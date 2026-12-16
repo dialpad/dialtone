@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, type RenderResult } from '@testing-library/react';
+import { ScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
 import { DtIconSend } from '../../icons';
+import { DropdownScrollbarDefaultContext } from '../Dropdown';
 import { withRouterLink } from '../../tests/helpers/link';
 import { finishTransitions } from '../../tests/helpers/transition';
 import { DtListItem } from '../ListItem';
@@ -152,6 +154,40 @@ describe('DtSplitButton Tests', function () {
     await finishTransitions();
     await flushPromises();
     expect(trigger).not.toHaveClass('d-btn--active');
+  });
+
+  // Vue reads the dropdown's `scrollbar` prop. In React the popover marks its content with
+  // `data-overlayscrollbars-initialize` while the scrollbar is on (the app provides the adapter and the browser has
+  // scroll-driven animations), so the test asks for that mark.
+  it.each([
+    [undefined, undefined, true],
+    [false, undefined, false],
+    [undefined, false, false],
+    [true, false, true],
+  ])('sets the dropdown scrollbar for dropdownScrollbar %s and app default %s to %s', async (dropdownScrollbar, appDefault, expected) => {
+    vi.stubGlobal('ScrollTimeline', class {});
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    result?.unmount();
+    const rendered = render(
+      withRouterLink(
+        <ScrollbarAdapterContext value={{ hasStylesheet: () => true, create: () => null }}>
+          <DropdownScrollbarDefaultContext value={appDefault}>
+            <DtSplitButton
+              dropdownScrollbar={dropdownScrollbar}
+              dropdownList={<DtListItem role="menuitem">Send later</DtListItem>}
+            >
+              Send
+            </DtSplitButton>
+          </DropdownScrollbarDefaultContext>
+        </ScrollbarAdapterContext>,
+      ),
+      { container: attachTo(document.body) },
+    );
+    result = rendered;
+    await click(rendered.container.querySelector('[data-qa="dt-split-button-end"]'));
+
+    expect(document.querySelector('[data-qa="dt-popover-content"]')?.hasAttribute('data-overlayscrollbars-initialize'))
+      .toBe(expected);
   });
 
   describe('Presentation Tests', () => {

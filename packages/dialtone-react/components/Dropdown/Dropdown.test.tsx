@@ -5,7 +5,9 @@ import { finishTransitions } from '../../tests/helpers/transition';
 import { DtListItem } from '../ListItem';
 import { DtListItemGroup } from '../ListItemGroup';
 import { DtPopover } from '../Popover';
+import { ScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
 import { DtDropdown, type DtDropdownAnchorScope, type DtDropdownProps } from './Dropdown';
+import { DropdownScrollbarDefaultContext } from './DropdownConstants';
 
 const MOCK_HIGHLIGHT_STUB = vi.fn();
 const MOCK_UPDATE_OPEN_STUB = vi.fn();
@@ -111,6 +113,108 @@ describe('DtDropdown Tests', () => {
 
       it('should render the list', () => {
         expect(listWrapper?.querySelector('#list')).toBeInTheDocument();
+      });
+    });
+
+    // Vue reads the popover's `scrollbar` prop. In React the popover marks its content with
+    // `data-overlayscrollbars-initialize` while the scrollbar is on (the app provides the adapter and the browser has
+    // scroll-driven animations), so the tests ask for that mark.
+    describe('scrollbar', () => {
+      const adapter = { hasStylesheet: () => true, create: () => null };
+
+      const popoverScrollbarOn = () => document.querySelector('[data-qa="dt-popover-content"]')
+        ?.hasAttribute('data-overlayscrollbars-initialize');
+
+      const mountWithAppDefault = (
+        appDefault: unknown,
+        props: Partial<DtDropdownProps> = {},
+        asPopover = false,
+      ) => {
+        // The outer beforeEach has mounted a dropdown already; only this one may be in the page.
+        result.unmount();
+        cleanup();
+        return render(
+          <ScrollbarAdapterContext value={adapter}>
+            <DropdownScrollbarDefaultContext value={appDefault}>
+              {asPopover
+                ? (
+                  <DtPopover
+                    {...baseProps}
+                    anchor={<button id="anchor">Open menu</button>}
+                    content={<div>Content</div>}
+                  />
+                )
+                : <DtDropdown {...baseProps} {...baseSlots} {...props} />}
+            </DropdownScrollbarDefaultContext>
+          </ScrollbarAdapterContext>,
+          { container: attachTo(document.body) },
+        );
+      };
+
+      beforeEach(() => {
+        vi.stubGlobal('ScrollTimeline', class {});
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      describe('When scrollbar is not set and the app sets no default', () => {
+        it('should leave the popover on the native scrollbar', () => {
+          mountWithAppDefault(undefined);
+
+          expect(popoverScrollbarOn()).toBe(false);
+        });
+      });
+
+      describe('When scrollbar is set', () => {
+        it('should turn the popover scrollbar on', () => {
+          mountWithAppDefault(undefined, { scrollbar: true });
+
+          expect(popoverScrollbarOn()).toBe(true);
+        });
+
+        // A bare attribute is Vue's `scrollbar=""`; JSX has no empty string for a boolean, a bare `scrollbar` is `true`.
+        it('should treat a bare attribute as on', () => {
+          result.unmount();
+          cleanup();
+          render(
+            <ScrollbarAdapterContext value={adapter}>
+              <DtDropdown {...baseProps} {...baseSlots} scrollbar />
+            </ScrollbarAdapterContext>,
+            { container: attachTo(document.body) },
+          );
+
+          expect(popoverScrollbarOn()).toBe(true);
+        });
+      });
+
+      describe('When the app turns it on for every dropdown', () => {
+        it('should turn the popover scrollbar on for a dropdown that does not set it', () => {
+          mountWithAppDefault(true);
+
+          expect(popoverScrollbarOn()).toBe(true);
+        });
+
+        it('should let one dropdown opt out with scrollbar false', () => {
+          mountWithAppDefault(true, { scrollbar: false });
+
+          expect(popoverScrollbarOn()).toBe(false);
+        });
+
+        it('should not reach a DtPopover used on its own', () => {
+          mountWithAppDefault(true, {}, true);
+
+          expect(popoverScrollbarOn()).toBe(false);
+        });
+      });
+
+      describe('When the app default is anything other than true', () => {
+        it('should leave the popover on the native scrollbar', () => {
+          mountWithAppDefault('always');
+
+          expect(popoverScrollbarOn()).toBe(false);
+        });
       });
     });
   });

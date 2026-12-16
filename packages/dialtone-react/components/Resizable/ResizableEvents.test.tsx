@@ -89,7 +89,7 @@ function drag (from: number, to: number, index = 0) {
     handle.dispatchEvent(new MouseEvent('pointerdown', { clientX: from, clientY: 200, bubbles: true, cancelable: true }));
   });
   act(() => {
-    document.dispatchEvent(new MouseEvent('pointermove', { clientX: to, clientY: 200, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: to, clientY: 200, bubbles: true }));
     document.dispatchEvent(new MouseEvent('pointerup', { clientX: to, clientY: 200, bubbles: true }));
   });
 }
@@ -107,10 +107,10 @@ describe('Resizable events', () => {
   });
 
   describe('panel-resize', () => {
-    it('source api: resizePanel fires once with (id, px, api)', () => {
+    it('source api: resizePanel fires once for the panel and once for the neighbor it trades with (id, px, api)', () => {
       mountLayout();
       act(() => resizable.current!.resizePanel('a', 300));
-      expect(events('panel-resize')).toEqual([['a', 300, 'api']]);
+      expect(events('panel-resize')).toEqual([['b', 450, 'api'], ['a', 300, 'api']]);
     });
 
     it('source drag: a drag end fires for each of the two panels with (id, px, drag)', () => {
@@ -137,10 +137,10 @@ describe('Resizable events', () => {
       expect(fired.map(e => e[1])).toEqual([sizes.a, sizes.b]);
     });
 
-    it('resizePanel does not fire twice', () => {
+    it('resizePanel does not fire twice per panel', () => {
       mountLayout();
       act(() => resizable.current!.resizePanel('b', 400));
-      expect(events('panel-resize')).toHaveLength(1);
+      expect(events('panel-resize')).toEqual([['c', 350, 'api'], ['b', 400, 'api']]);
     });
 
     it('a handle reset does not fire twice per panel', () => {

@@ -1,8 +1,9 @@
-import { createElement, StrictMode, useState } from 'react';
+import { createElement, StrictMode, useContext, useState } from 'react';
 import { render, type RenderResult } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OverlayScrollbars } from 'overlayscrollbars';
-import { useScrollbar, type ScrollbarOptions, type ScrollbarShowMode } from './useScrollbar';
+import { DtScrollbarProvider, useScrollbar, type ScrollbarOptions, type ScrollbarShowMode } from './useScrollbar';
+import { ScrollbarAdapterContext, type ScrollbarAdapter } from './scrollbar_adapter_key';
 
 interface ScrollableProps {
   /** `v-dt-scrollbar="value"` */
@@ -21,12 +22,13 @@ function Scrollable ({ opts, arg }: ScrollableProps) {
 const mocks = vi.hoisted(() => {
   const blockScrollbar = document.createElement('div');
   const inlineScrollbar = document.createElement('div');
+  const part = () => document.createElement('div');
   return {
     destroy: vi.fn(),
-    options: vi.fn(),
+    options: vi.fn(() => ({ scrollbars: {} })),
     elements: vi.fn(() => ({
-      scrollbarVertical: { scrollbar: blockScrollbar },
-      scrollbarHorizontal: { scrollbar: inlineScrollbar },
+      scrollbarVertical: { scrollbar: blockScrollbar, track: part(), handle: part() },
+      scrollbarHorizontal: { scrollbar: inlineScrollbar, track: part(), handle: part() },
     })),
     blockScrollbar,
     inlineScrollbar,
@@ -39,6 +41,9 @@ vi.mock('overlayscrollbars', () => {
     destroy: mocks.destroy,
     options: mocks.options,
     elements: mocks.elements,
+    on: vi.fn(),
+    off: vi.fn(),
+    update: vi.fn(),
   })), { plugin: mockPlugin });
   return {
     OverlayScrollbars: OverlayScrollbarsMock,
@@ -303,6 +308,107 @@ describe('DtScrollbarDirective Tests', () => {
 
       it('should not add inlineClasses to the vertical scrollbar element', () => {
         expect(mocks.blockScrollbar.classList.contains('d-h8')).toBe(false);
+      });
+    });
+  });
+
+  describe('Viewport Tests', () => {
+    describe('when viewport is self and scroll-driven animations are supported', () => {
+      let stylesheet: HTMLStyleElement;
+
+      beforeEach(() => {
+        vi.stubGlobal('ScrollTimeline', class {});
+        Element.prototype.animate = vi.fn(() => ({ cancel: vi.fn() })) as unknown as typeof Element.prototype.animate;
+        // What overlayscrollbars.css does to a bar, and how the directive tells it's loaded.
+        stylesheet = document.createElement('style');
+        stylesheet.textContent = '.os-scrollbar { position: absolute; } ' +
+          '[data-overlayscrollbars-initialize]:not([data-overlayscrollbars]):not(html):not(body) { overflow: auto; }';
+        document.head.append(stylesheet);
+        mountWith({ opts: { viewport: 'self' } });
+      });
+
+      afterEach(() => {
+        stylesheet.remove();
+        vi.unstubAllGlobals();
+        delete (Element.prototype as { animate?: unknown }).animate;
+      });
+
+      it('should use the bound element as its own viewport', () => {
+        expect(OverlayScrollbars).toHaveBeenCalledWith(
+          { target: root(), elements: { viewport: root() } },
+          expect.any(Object),
+        );
+      });
+    });
+
+    // Creating it moves the element's children; without the stylesheet the bars would be static blocks.
+    describe('when viewport is self and the stylesheet is missing', () => {
+      beforeEach(() => {
+        vi.stubGlobal('ScrollTimeline', class {});
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWith({ opts: { viewport: 'self' } });
+      });
+
+      afterEach(() => {
+        vi.mocked(console.info).mockRestore();
+        vi.unstubAllGlobals();
+      });
+
+      it('should leave the element native and say what is missing', () => {
+        expect(OverlayScrollbars).not.toHaveBeenCalled();
+        expect(console.info).toHaveBeenCalledWith(expect.stringContaining('overlayscrollbars.css'));
+      });
+    });
+
+    describe('when viewport is self and scroll-driven animations are unsupported', () => {
+      beforeEach(() => {
+        mountWith({ opts: { viewport: 'self' } });
+      });
+
+      it('should leave the element on its native scrollbar', () => {
+        expect(OverlayScrollbars).not.toHaveBeenCalled();
+        expect(root().classList.contains('d-scrollbar')).toBe(false);
+      });
+    });
+
+    describe('when viewport is an unknown value', () => {
+      beforeEach(() => {
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        mountWith({
+          // @ts-expect-error viewport is 'child' or 'self'; the directive still falls back at runtime.
+          opts: { viewport: 'parent' },
+        });
+      });
+
+      afterEach(() => {
+        vi.mocked(console.info).mockRestore();
+      });
+
+      it('should log an informational message', () => {
+        expect(console.info).toHaveBeenCalledWith(expect.stringContaining('"parent"'));
+      });
+
+      it('should fall back to the first child as the viewport', () => {
+        expect(OverlayScrollbars).toHaveBeenCalledWith(
+          { target: root(), elements: { viewport: viewportElement } },
+          expect.any(Object),
+        );
+      });
+    });
+
+    // Vue's install provides the adapter to components; the provider is React's install.
+    describe('when the app installs the directive', () => {
+      it('should provide the self-viewport scrollbar to components', () => {
+        const read: { adapter: ScrollbarAdapter | null } = { adapter: null };
+        const Reader = () => {
+          read.adapter = useContext(ScrollbarAdapterContext);
+          return createElement('div', { id: 'viewport' });
+        };
+        wrapper = render(createElement(DtScrollbarProvider, null, createElement(Reader)));
+
+        expect(typeof read.adapter!.create).toBe('function');
+        // DtPopover checks the stylesheet through it before creating.
+        expect(typeof read.adapter!.hasStylesheet).toBe('function');
       });
     });
   });

@@ -1,5 +1,3 @@
-import type { ResizableSizeValue } from './ResizableConstants';
-
 // ─── Layout Token Resolution ───────────────────────────────────────────────
 // Resolves Dialtone layout tokens (e.g., '500', '200', '8px') to pixel values.
 // Reads --dt-layout-{token} CSS custom properties at runtime to stay in sync
@@ -13,11 +11,12 @@ import type { ResizableSizeValue } from './ResizableConstants';
 const LAYOUT_BASE_PX = 64;
 
 /**
- * dialtone-vue's `LAYOUT_SIZE_VALUES` (`common/constants/layout.js`), the shared layout token scale without the
- * percentages. dialtone-react has no shared copy yet (DtBox keeps its own, with the percentages, as
+ * dialtone-vue's `LAYOUT_SIZE_STOPS` (`common/constants/layout.js`), the shared layout token scale without the
+ * percentages, as a const tuple so TypeScript can derive a literal union from it (see ResizableSize).
+ * dialtone-react has no shared copy yet (DtBox keeps its own, with the percentages, as
  * `DT_BOX_LAYOUT_VALUES`), so it lives here until one exists.
  */
-const LAYOUT_SIZE_VALUES = [
+export const LAYOUT_SIZE_STOPS = [
   '0',
   '1px', '2px', '8px', '25', '20px', '24px', '50', '75', '100', '125', '150',
   '175', '200', '250', '300', '350', '400', '450', '500', '550', '600', '650',
@@ -25,7 +24,7 @@ const LAYOUT_SIZE_VALUES = [
   '1200', '1250', '1300', '1350', '1400', '1450', '1500', '1550', '1600',
 ] as const;
 
-const layoutSizeValueSet = new Set<string>(LAYOUT_SIZE_VALUES);
+const layoutSizeValueSet = new Set<string>(LAYOUT_SIZE_STOPS);
 
 /** Cache for resolved token pixel values (populated on first use). */
 const tokenCache = new Map<string, number>();
@@ -161,7 +160,7 @@ export interface ParseSizeOptions {
  * parseSizeToPixels('1600', 1000) // Returns 1000 (clamped from 1024px)
  */
 export function parseSizeToPixels (
-  value: ResizableSizeValue,
+  value: string,
   containerSize: number,
   options?: ParseSizeOptions,
 ): number {
@@ -184,12 +183,23 @@ export function parseSizeToPixels (
   return warnInvalidSizeValue(value);
 }
 
-function warnInvalidSizeValue (value: ResizableSizeValue): 0 {
+function warnInvalidSizeValue (value: unknown): 0 {
   console.warn(
     `[resizable] Invalid ResizableSizeValue: ${value}. Expected a size token or percentage with 'p' suffix.`,
   );
   return 0;
 }
+
+// ─── Panel size props ───────────────────────────────────────────────────────
+// The parsing helpers for these props live in ResizableSizeParse.ts (internal).
+
+export type ResizableSizeProp =
+  | 'initialSize'
+  | 'userMinSize'
+  | 'userMaxSize'
+  | 'systemMinSize'
+  | 'systemMaxSize'
+  | 'collapseSize';
 
 export function validateContainerSize (containerSize: number): number {
   if (!isFinite(containerSize) || containerSize < 0) {
@@ -205,13 +215,13 @@ export function validateContainerSize (containerSize: number): number {
   return containerSize;
 }
 
-function isCollapsedPanel (containerSize: number, value: ResizableSizeValue): boolean {
+function isCollapsedPanel (containerSize: number, value: string): boolean {
   return containerSize === 0 && value === '0';
 }
 
 function validatePixelResult (
   result: number,
-  value: ResizableSizeValue,
+  value: string,
   containerSize: number,
   clampToContainer: boolean,
 ): number {
@@ -232,11 +242,11 @@ function validatePixelResult (
   return result;
 }
 
-export function isPercentageValue (value: ResizableSizeValue): boolean {
+export function isPercentageValue (value: string): boolean {
   return isPercentageToken(value);
 }
 
-export function isCSSValue (value: ResizableSizeValue): boolean {
+export function isCSSValue (value: string): boolean {
   return isSizeToken(value);
 }
 
@@ -247,7 +257,7 @@ export function pixelsToPercentage (pixels: number, containerSize: number): numb
 /**
  * Checks if a panel's userMinSize is percentage-based (e.g., '50p').
  */
-export function hasPercentageMinSize (panel: { userMinSize?: ResizableSizeValue }): boolean {
+export function hasPercentageMinSize (panel: { userMinSize?: string }): boolean {
   if (!panel.userMinSize) return false;
   return isPercentageToken(panel.userMinSize);
 }

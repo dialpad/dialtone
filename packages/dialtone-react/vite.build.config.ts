@@ -21,7 +21,7 @@ const componentEntries = Object.fromEntries(componentDirs
   .filter(d => d.isDirectory() && fs.existsSync(new URL(`./components/${d.name}/index.ts`, import.meta.url)))
   .map(d => [`components/${d.name}/index`, `components/${d.name}/index.ts`]));
 
-const NOT_SHIPPED = ['**/*.test.ts', '**/*.test.tsx', '**/*.stories.tsx', '**/*.parity.tsx'];
+const NOT_SHIPPED = ['**/*.test.ts', '**/*.test.tsx', '**/*.stories.tsx', '**/*.parity.tsx', '**/*.story.ts'];
 
 export default defineConfig({
   plugins: [

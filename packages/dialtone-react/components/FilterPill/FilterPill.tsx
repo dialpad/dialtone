@@ -1,6 +1,7 @@
 import {
   Children,
   useCallback,
+  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -27,7 +28,8 @@ import { DtIconCheck, DtIconChevronDown, DtIconClose, type IconSize } from '../.
 import { BUTTON_ICON_SIZES, DtButton, type ButtonSize, type DtButtonIconSlotScope } from '../Button';
 import { DtCheckbox } from '../Checkbox';
 import { DtCheckboxGroup } from '../CheckboxGroup';
-import { DtDropdown } from '../Dropdown';
+import { DtDropdown, DropdownScrollbarDefaultContext } from '../Dropdown';
+import { resolveMenuScrollbar } from '../Dropdown/dropdown_scrollbar_default';
 import { DtItemLayout } from '../ItemLayout';
 import { DtListItem } from '../ListItem';
 import {
@@ -304,6 +306,15 @@ export interface DtFilterPillProps extends NativeAttributes {
   dropdownListClass?: ClassValue;
 
   /**
+   * Shows the Dialtone scrollbar on the dropdown menu when its items overflow; `false` keeps the native scrollbar.
+   * Unset, it follows the app's `DropdownScrollbarDefaultContext` when that's provided as true or false, and is on
+   * otherwise. Sets DtDropdown's `scrollbar` prop and needs the same app setup: without a `DtScrollbarProvider` or the
+   * overlayscrollbars stylesheet, or in a browser without scroll-driven animations, the native scrollbar stays.
+   * Only applies when useDropdown is true.
+   */
+  dropdownScrollbar?: boolean;
+
+  /**
    * Applies a color mode to the positioned content element.
    * @values light, dark, invert
    * @default null
@@ -519,6 +530,8 @@ export function DtFilterPill (props: DtFilterPillProps) {
     popoverFooterClass = '',
     popoverDialogClass = '',
     dropdownListClass = '',
+    // undefined, not true: "not set" has to differ from an explicit choice.
+    dropdownScrollbar,
     contentMode = null,
     size = 200,
     children,
@@ -620,6 +633,7 @@ export function DtFilterPill (props: DtFilterPillProps) {
     ? !readOnly && showClear && controlledContractValid && controlledState.valid && isActive
     : !readOnly && showClear && activeFilterList.length > 0;
   const buttonKind = isActive && !disabled ? 'default' : 'muted';
+  const appDropdownScrollbar = useContext(DropdownScrollbarDefaultContext);
   const overlayUseDropdown = controlledAtBirth ? controlledDropdown : useDropdown;
   const displayFilters = deferSelection && pendingFilters ? pendingFilters : filters;
   const pendingActiveFilters = pendingFilters ? activeNames(pendingFilters) : [];
@@ -1369,6 +1383,7 @@ export function DtFilterPill (props: DtFilterPillProps) {
       <DtDropdown
         {...overlayProps}
         listClass={dropdownListClass}
+        scrollbar={resolveMenuScrollbar(dropdownScrollbar, appDropdownScrollbar)}
         anchor={attrs => anchor(attrs)}
         list={({ close }) => (controlledAtBirth
           ? withFallback(renderSlot(content, controlledContentBindings), renderControlledDropdownRows)

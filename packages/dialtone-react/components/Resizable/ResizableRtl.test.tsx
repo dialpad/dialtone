@@ -61,8 +61,10 @@ function key (index: number, name: string) {
 
 function pointer (type: string, x: number, y: number) {
   const target = type === 'pointerdown' ? handles()[0] : document;
+  // A move during a drag has the primary button held.
+  const buttons = type === 'pointermove' ? 1 : 0;
   act(() => {
-    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true }));
+    target.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, buttons, bubbles: true }));
   });
 }
 

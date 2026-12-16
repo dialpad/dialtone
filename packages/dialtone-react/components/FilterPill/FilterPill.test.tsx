@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, type RenderResult } from '@testing-library/react';
 import type { Mock } from 'vitest';
 import { DialtoneLocalization } from '../../common/localization';
+import { ScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
+import { DropdownScrollbarDefaultContext } from '../Dropdown';
 import { finishTransitions } from '../../tests/helpers/transition';
 import {
   DtFilterPill,
@@ -798,6 +800,57 @@ describe('DtFilterPill Tests', function () {
         await click(button);
 
         expect(document.querySelector('[data-qa="dt-dropdown-list-wrapper"]')).toHaveClass('custom-list-class');
+      });
+    });
+
+    // Vue reads the dropdown's and popover's `scrollbar` props. In React the popover marks its content with
+    // `data-overlayscrollbars-initialize` while the scrollbar is on (the app provides the adapter and the browser has
+    // scroll-driven animations), so the tests ask for that mark.
+    describe('Dropdown scrollbar', () => {
+      const adapter = { hasStylesheet: () => true, create: () => null };
+      const scrollbarOn = () => document.querySelector('[data-qa="dt-popover-content"]')
+        ?.hasAttribute('data-overlayscrollbars-initialize');
+
+      beforeEach(() => {
+        vi.stubGlobal('ScrollTimeline', class {});
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      it.each([
+        [undefined, undefined, true],
+        [false, undefined, false],
+        [undefined, false, false],
+        [true, false, true],
+      ])('Should resolve dropdownScrollbar %s with app default %s to %s', async (dropdownScrollbar, appDefault, expected) => {
+        result?.unmount();
+        result = render(
+          <ScrollbarAdapterContext value={adapter}>
+            <DropdownScrollbarDefaultContext value={appDefault}>
+              <DtFilterPill {...baseProps} useDropdown dropdownScrollbar={dropdownScrollbar} />
+            </DropdownScrollbarDefaultContext>
+          </ScrollbarAdapterContext>,
+          { container: attachTo(document.body) },
+        );
+        await click(screen.queryByTestId('dt-filter-pill__button'));
+
+        expect(scrollbarOn()).toBe(expected);
+      });
+
+      it('Should leave the popover overlay on the native scrollbar', async () => {
+        result?.unmount();
+        result = render(
+          <ScrollbarAdapterContext value={adapter}>
+            <DtFilterPill {...baseProps} useDropdown={false} />
+          </ScrollbarAdapterContext>,
+          { container: attachTo(document.body) },
+        );
+        await click(screen.queryByTestId('dt-filter-pill__button'));
+
+        expect(document.querySelector('[data-qa="dt-dropdown-list-wrapper"]')).toBeNull();
+        expect(scrollbarOn()).toBe(false);
       });
     });
   });

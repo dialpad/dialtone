@@ -153,7 +153,7 @@ function dragHandle (
     handleEl.dispatchEvent(new MouseEvent('pointerdown', { clientX: x, clientY: 200, bubbles: true, cancelable: true }));
   });
   act(() => {
-    document.dispatchEvent(new MouseEvent('pointermove', { clientX: x + delta, clientY: 200, bubbles: true }));
+    document.dispatchEvent(new MouseEvent('pointermove', { buttons: 1, clientX: x + delta, clientY: 200, bubbles: true }));
     document.dispatchEvent(new MouseEvent('pointerup', { clientX: x + delta, clientY: 200, bubbles: true }));
   });
 }

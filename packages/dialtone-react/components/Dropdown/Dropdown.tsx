@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useContext, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Placement } from 'tippy.js';
 import { cx, type ClassValue } from '../../common/cx';
 import { HighlightIdContext, useKeyboardListNavigation } from '../../common/keyboard-list-navigation';
@@ -13,7 +13,11 @@ import {
   type PopoverContentWidth,
   type PopoverDirection,
 } from '../Popover';
-import { DROPDOWN_PADDING_CLASSES, type DropdownPadding } from './DropdownConstants';
+import {
+  DROPDOWN_PADDING_CLASSES,
+  DropdownScrollbarDefaultContext,
+  type DropdownPadding,
+} from './DropdownConstants';
 
 const LIST_ITEM_ROLES = ['menuitem', 'menuitemradio'];
 // The keyboard list navigation mixin's `_getListItemNodes` selector, which the hook doesn't expose.
@@ -83,6 +87,16 @@ export interface DtDropdownProps extends PopoverPassThrough {
 
   /** Determines maximum width for the popover before overflow. Possible units rem|px|%|em */
   maxWidth?: string;
+
+  /**
+   * Shows the Dialtone scrollbar (v-dt-scrollbar) on the menu when its items overflow, so people can see there
+   * are more items. The menu keeps its DOM: no wrapper element. It's created just after the menu first opens and
+   * fades in, so opening costs the same as without it. Needs a `DtScrollbarProvider` around the app and the
+   * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
+   * animations, the native scrollbar stays. Unset, it follows the app's default
+   * (`DropdownScrollbarDefaultContext`), which is off unless the app provides `true`; `false` opts out of it.
+   */
+  scrollbar?: boolean;
 
   /**
    * Sets an ID on the list element of the component. Used by several aria attributes as well as when deriving the IDs
@@ -173,6 +187,8 @@ export function DtDropdown ({
   contentWidth = null,
   maxHeight = '',
   maxWidth = '',
+  // undefined, not false: "not set" (follow the app default) has to differ from an explicit opt-out.
+  scrollbar,
   listId: listIdProp,
   navigationType = LIST_ITEM_NAVIGATION_TYPES.ARROW_KEYS,
   fallbackPlacements = DEFAULT_FALLBACK_PLACEMENTS,
@@ -193,6 +209,8 @@ export function DtDropdown ({
   onOpened,
   ...rest
 }: DtDropdownProps) {
+  // An app turns the scrollbar on for every dropdown by providing true.
+  const appScrollbarDefault = useContext(DropdownScrollbarDefaultContext);
   const generatedListId = useId();
   const listId = listIdProp ?? generatedListId;
   const listRef = useRef<HTMLUListElement>(null);
@@ -464,6 +482,7 @@ export function DtDropdown ({
         modal={modal}
         maxHeight={maxHeight}
         maxWidth={maxWidth}
+        scrollbar={scrollbar ?? appScrollbarDefault === true}
         openWithArrowKeys={!openOnContext}
         openOnContext={openOnContext}
         {...rest}

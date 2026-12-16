@@ -180,6 +180,25 @@ describe('DtTooltipDirective Tests', () => {
       });
     });
 
+    describe('when the pointer leaves an anchor in test mode', () => {
+      it('should hide the tooltip without waiting for the leave delay', async () => {
+        // Vue's test mode (leaveDelay 0 unless set) isn't ported, so the tooltip takes the leave delay explicitly.
+        result = render(<Anchor qa="dt-tooltip-leave" value={{ message: MOCK_TOOLTIP_TEXT, delay: false, leaveDelay: 0 }} />);
+        const anchorButtonLeave = result.container.querySelector<HTMLElement>('[data-qa="dt-tooltip-leave"]')!;
+        await flushPromises();
+        mouseEnter(anchorButtonLeave);
+        await flushPromises();
+
+        // without this, a leave that cancels the open would also pass the hidden check below
+        expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).toBe('visible');
+
+        // a 0 ms leave delay: one leave is all a consumer test needs
+        fireEvent.mouseLeave(anchorButtonLeave);
+
+        expect(document.body.querySelector('.tippy-content')?.getAttribute('data-state')).not.toBe('visible');
+      });
+    });
+
     describe('when tooltip with dynamic argument is open', () => {
       beforeEach(async () => {
         updateWrapper();

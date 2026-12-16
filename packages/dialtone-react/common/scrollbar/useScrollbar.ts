@@ -1,5 +1,13 @@
-import { useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react';
+import { createElement, useEffectEvent, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ClickScrollPlugin, OverlayScrollbars } from 'overlayscrollbars';
+import { ScrollbarAdapterContext, type ScrollbarAdapter } from './scrollbar_adapter_key';
+import {
+  createSelfViewportScrollbar,
+  hasScrollbarStylesheet,
+  registerScrollPercentProperty,
+  supportsScrollTimeline,
+  type SelfViewportScrollbar,
+} from './scrollbar_self_viewport';
 
 /** How the scrollbar shows itself: `v-dt-scrollbar:<mode>`'s arg, or the value's `showScrollbar`. */
 export type ScrollbarShowMode = 'always' | 'enter' | 'scroll' | 'move';
@@ -28,7 +36,15 @@ export interface ScrollbarOptions {
   blockClasses?: string;
   /** Space-separated classes added to the inline-axis (aka horizontal) scrollbar. */
   inlineClasses?: string;
+  /**
+   * `'child'` (the default): the element's first child scrolls. `'self'`: the element itself scrolls, with no wrapper;
+   * the bars become its last children. Read when the hook attaches to the element.
+   */
+  viewport?: ScrollbarViewport;
 }
+
+/** Which element scrolls: the bound element's first child, or the element itself. */
+export type ScrollbarViewport = 'child' | 'self';
 
 /** The directive's `:arg`, as a hook option. */
 export interface UseScrollbarHookOptions {
@@ -45,6 +61,7 @@ interface ScrollbarConfig {
   offset: ScrollbarOffset | null;
   blockClasses: string | undefined;
   inlineClasses: string | undefined;
+  viewport: string | undefined;
 }
 
 /** One `useScrollbar` call on the element. */
@@ -55,12 +72,27 @@ interface Owner {
 /** What the directive keeps for an element: its instance, and the classes it has added to the scrollbars. */
 interface Registration {
   os: ScrollbarInstance;
+  /** Set for `viewport: 'self'`, which destroys through it. */
+  selfViewport: SelfViewportScrollbar | null;
   owners: Owner[];
   appliedBlockClasses: string | undefined;
   appliedInlineClasses: string | undefined;
 }
 
 const VALID_SHOW_SCROLLBAR = new Set<string>(['always', 'enter', 'scroll', 'move']);
+const VALID_VIEWPORT = new Set<string>(['child', 'self']);
+
+// Noted once, as Vue's directive does once per app.
+let stylesheetNoted = false;
+
+// `child` (the default): the element's first child scrolls, as always. `self`: the element itself scrolls, with no
+// wrapper; the bars become its last children.
+function resolveViewport (viewport: string | undefined) {
+  const resolved = viewport ?? 'child';
+  if (VALID_VIEWPORT.has(resolved)) return resolved;
+  console.info(`[v-dt-scrollbar] Unknown viewport value "${resolved}". Valid values: ${[...VALID_VIEWPORT].join(', ')}. Falling back to "child".`);
+  return 'child';
+}
 
 const OFFSET_SIDES = ['block-start', 'block-end', 'inline-start', 'inline-end'];
 
@@ -112,30 +144,43 @@ function applyScrollbarClasses (reg: Registration, config: ScrollbarConfig) {
   reg.appliedInlineClasses = config.inlineClasses;
 }
 
-// The directive's `mounted`.
-function create (el: HTMLElement, config: ScrollbarConfig): Registration {
+// The directive's `mounted`. Returns null where it leaves the element on its native scrollbar.
+function create (el: HTMLElement, config: ScrollbarConfig): Registration | null {
   OverlayScrollbars.plugin(ClickScrollPlugin);
   const autoHide = resolveShowScrollbar(config.showScrollbar);
   const noDelay = autoHide === 'never' || autoHide === 'leave'; // OS values, already resolved
+
+  if (resolveViewport(config.viewport) === 'self') {
+    // Unsupported browsers (no scroll-driven animations) keep the native scrollbar, without a note.
+    if (!supportsScrollTimeline()) return null;
+    // Creating it moves the element's children; without the stylesheet the bars would be static blocks.
+    if (!hasScrollbarStylesheet(el)) {
+      if (!stylesheetNoted) {
+        console.info('[v-dt-scrollbar] viewport "self" needs the overlayscrollbars/overlayscrollbars.css stylesheet. Keeping the native scrollbar.');
+      }
+      stylesheetNoted = true;
+      return null;
+    }
+    const selfViewport = createSelfViewportScrollbar(el, { autoHide });
+    if (!selfViewport) return null;
+    el.setAttribute('data-overlayscrollbars-initialize', 'true');
+    el.classList.add('d-scrollbar');
+    applyOffset(el, config.offset);
+    const reg: Registration = {
+      os: selfViewport.instance,
+      selfViewport,
+      owners: [],
+      appliedBlockClasses: undefined,
+      appliedInlineClasses: undefined,
+    };
+    applyScrollbarClasses(reg, config);
+    return reg;
+  }
+
   // @property inside a shadow DOM stylesheet doesn't register globally.
   // Without global registration Chrome's WAAPI can't interpolate
   // --os-scroll-percent as a number and the scrollbar thumb never moves.
-  try {
-    CSS.registerProperty({
-      name: '--os-scroll-percent',
-      syntax: '<number>',
-      inherits: true,
-      initialValue: '0',
-    });
-  } catch (error) {
-    // Chrome throws InvalidModificationError when the property is already
-    // registered — that's the expected case on non-web-component pages
-    // where overlayscrollbars.css is loaded globally. Anything else is a
-    // real failure and should not be silently swallowed.
-    if (!(error instanceof DOMException) || error.name !== 'InvalidModificationError') {
-      throw error;
-    }
-  }
+  registerScrollPercentProperty();
 
   const os = OverlayScrollbars({
     target: el,
@@ -152,7 +197,13 @@ function create (el: HTMLElement, config: ScrollbarConfig): Registration {
   el.setAttribute('data-overlayscrollbars-initialize', 'true');
   el.classList.add('d-scrollbar');
   applyOffset(el, config.offset);
-  const reg: Registration = { os, owners: [], appliedBlockClasses: undefined, appliedInlineClasses: undefined };
+  const reg: Registration = {
+    os,
+    selfViewport: null,
+    owners: [],
+    appliedBlockClasses: undefined,
+    appliedInlineClasses: undefined,
+  };
   applyScrollbarClasses(reg, config);
   return reg;
 }
@@ -172,8 +223,25 @@ function update (el: HTMLElement, reg: Registration, config: ScrollbarConfig) {
 }
 
 /**
+ * What DtScrollbarDirective's install provides to components in Vue (`app.use(DtScrollbarDirective)`): the
+ * self-viewport scrollbar DtPopover's `scrollbar` prop creates through. Provide it with `DtScrollbarProvider`.
+ */
+export const scrollbarAdapter: ScrollbarAdapter = {
+  create: createSelfViewportScrollbar,
+  hasStylesheet: hasScrollbarStylesheet,
+};
+
+/**
+ * The React counterpart of `app.use(DtScrollbarDirective)`: wrap the app once so DtDropdown, DtPopover and the
+ * menus that use them can show the Dialtone scrollbar (their `scrollbar` prop). Without it they keep the native one.
+ */
+export function DtScrollbarProvider ({ children }: { children?: ReactNode }) {
+  return createElement(ScrollbarAdapterContext.Provider, { value: scrollbarAdapter }, children);
+}
+
+/**
  * dialtone-vue's `v-dt-scrollbar` directive as a hook: an OverlayScrollbars scrollbar on `el`, whose first child is
- * the scrolling viewport. Adds the `d-scrollbar` class and `data-overlayscrollbars-initialize` attribute to `el`.
+ * the scrolling viewport (or `el` itself, with `viewport: 'self'`). Adds the `d-scrollbar` class and `data-overlayscrollbars-initialize` attribute to `el`.
  *
  * `el` is kept in state with a callback ref, so the scrollbar follows the element: a new element gets a new instance,
  * as on the directive's `mounted`, and losing one destroys its instance, as on `unmounted`. Like Vue's `unmounted`, that
@@ -198,12 +266,18 @@ export function useScrollbar (
   options?: UseScrollbarHookOptions,
 ): void {
   const showScrollbar = value?.showScrollbar ?? options?.arg;
-  const { blockClasses, inlineClasses } = value ?? {};
+  const { blockClasses, inlineClasses, viewport } = value ?? {};
   // The directive's `updated` runs when its binding changes, however its object is made: compare by value.
   const offsetKey = JSON.stringify(value?.offset ?? null);
   const config = useMemo<ScrollbarConfig>(
-    () => ({ showScrollbar, offset: JSON.parse(offsetKey) as ScrollbarOffset | null, blockClasses, inlineClasses }),
-    [showScrollbar, offsetKey, blockClasses, inlineClasses],
+    () => ({
+      showScrollbar,
+      offset: JSON.parse(offsetKey) as ScrollbarOffset | null,
+      blockClasses,
+      inlineClasses,
+      viewport,
+    }),
+    [showScrollbar, offsetKey, blockClasses, inlineClasses, viewport],
   );
 
   const ownerRef = useRef<Owner | null>(null);
@@ -222,12 +296,13 @@ export function useScrollbar (
 
     let reg = registrations.get(host);
     if (!reg) {
-      reg = create(host, owner.config);
-      registrations.set(host, reg);
+      // Null where the element stays on its native scrollbar: nothing is kept for it, as in Vue's directive.
+      reg = create(host, owner.config) ?? undefined;
+      if (reg) registrations.set(host, reg);
     } else {
       update(host, reg, owner.config);
     }
-    reg.owners.push(owner);
+    reg?.owners.push(owner);
     ownerRef.current = owner;
 
     return () => {
@@ -236,7 +311,8 @@ export function useScrollbar (
       if (!held) return;
       held.owners = held.owners.filter((o) => o !== owner);
       if (held.owners.length === 0) {
-        held.os.destroy();
+        if (held.selfViewport) held.selfViewport.destroy();
+        else held.os.destroy();
         registrations.delete(host);
       } else {
         // The element keeps the state the hooks still on it set last.

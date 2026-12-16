@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { action } from 'storybook/actions';
 import { CONTENT_MODE_TYPES } from '../../common/mode_constants';
+import { DtScrollbarProvider } from '../../common/scrollbar';
 import { DtIconBoxSelect, DtIconFilter } from '../../icons';
 import { DtBadge } from '../Badge';
 import { BUTTON_SIZE_MODIFIERS, DtButton, type ButtonSize } from '../Button';
@@ -121,6 +122,13 @@ export const argTypesData = {
   },
   dropdownListClass: {
     control: 'text',
+  },
+  dropdownScrollbar: {
+    control: 'boolean',
+    table: {
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else on)' },
+    },
   },
 
   startTooltipText: {
@@ -577,6 +585,27 @@ export const Default: Story = {
   decorators: [
     StoryComponent => <div><StoryComponent /></div>,
   ],
+};
+
+export const DropdownScrollbar: Story = {
+  // The provider is what Vue's Storybook gets from `app.use(DtScrollbarDirective)`.
+  render: args => <DtScrollbarProvider><FilterPillDefault {...args} /></DtScrollbarProvider>,
+  args: {
+    useDropdown: true,
+    popoverMaxHeight: '160px',
+    value: ['Orange', 'Apple', 'Avocado', 'Grapefruit', 'Strawberry', 'Banana', 'Cherry', 'Kiwi', 'Lemon',
+      'Mango', 'Peach', 'Pear'].map(name => ({ name })),
+  },
+  parameters: {
+    // The menu is closed in a snapshot, so it would only repeat Default.
+    percy: { skip: true },
+    docs: {
+      description: {
+        story: 'A dropdown with more options than fit shows the Dialtone scrollbar once it opens. It is on by ' +
+          'default; turn `dropdownScrollbar` off to compare with the native scrollbar.',
+      },
+    },
+  },
 };
 
 export const Variants: Story = {

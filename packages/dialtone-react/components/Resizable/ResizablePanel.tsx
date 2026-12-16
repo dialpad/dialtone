@@ -16,7 +16,6 @@ import {
   type ResizablePanelState,
   type ResizableSizeValue,
 } from './ResizableConstants';
-import { isValidSizing } from './ResizableUtils';
 
 /** What the default slot receives when it's a function: Vue's scoped slot props. */
 export interface DtResizablePanelSlotScope {
@@ -92,8 +91,6 @@ interface DtResizablePanelOwnProps {
 export type DtResizablePanelProps = DtResizablePanelOwnProps
   & Omit<HTMLAttributes<HTMLDivElement>, keyof DtResizablePanelOwnProps>;
 
-const SIZE_PROPS = ['initialSize', 'userMinSize', 'userMaxSize', 'systemMinSize', 'systemMaxSize', 'collapseSize'] as const;
-
 const EMPTY_LAYOUT = { panels: new Map(), handles: [] };
 
 /**
@@ -117,21 +114,6 @@ export function DtResizablePanel ({
   ref,
   ...attrs
 }: DtResizablePanelProps) {
-  // Vue's immediate watcher on the size props: logs every invalid one, on mount and whenever any of them changes.
-  const validated = useRef<string | null>(null);
-  useEffect(() => {
-    const sizes = [initialSize, userMinSize, userMaxSize, systemMinSize, systemMaxSize, collapseSize];
-    const key = JSON.stringify(sizes);
-    // A StrictMode re-run sees the same values, so it doesn't log twice.
-    if (validated.current === key) return;
-    validated.current = key;
-    sizes.forEach((v, i) => {
-      if (v !== undefined && !isValidSizing(v)) {
-        console.error(`[DtResizablePanel] Invalid ${SIZE_PROPS[i]}: "${v}".`);
-      }
-    });
-  }, [initialSize, userMinSize, userMaxSize, systemMinSize, systemMaxSize, collapseSize]);
-
   const ctx = useResizableContext();
   const layout = ctx?.layout ?? EMPTY_LAYOUT;
   const isResizing = ctx?.isResizing ?? false;

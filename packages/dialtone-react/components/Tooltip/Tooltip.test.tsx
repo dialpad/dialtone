@@ -1,9 +1,14 @@
-import { act, cleanup, render, screen, within, type RenderResult } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, type RenderResult } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { Instance, Placement, ReferenceElement } from 'tippy.js';
 import type { Mock } from 'vitest';
 import { DtTooltip, type DtTooltipProps } from './Tooltip';
-import { TOOLTIP_DELAY_MS, TOOLTIP_DIRECTIONS, TOOLTIP_KIND_MODIFIERS } from './TooltipConstants';
+import {
+  TOOLTIP_DELAY_MS,
+  TOOLTIP_DIRECTIONS,
+  TOOLTIP_KIND_MODIFIERS,
+  TOOLTIP_LEAVE_DELAY_MS,
+} from './TooltipConstants';
 
 // As in the Vue tests: no delay, and an explicit body rather than the 'body' lookup.
 const baseProps: DtTooltipProps = { delay: false, appendTo: document.body };
@@ -26,7 +31,16 @@ const tippyInstance = (reference: Element = anchorButton()): Instance => {
 // Vue Test Utils' flushPromises: lets tippy's popper finish its promise-based first update.
 const flushPromises = () => act(() => new Promise<void>(resolve => { setTimeout(resolve, 0); }));
 
-const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+// Vue Test Utils' `trigger('mouseenter')` and friends, and a native event on an element React doesn't listen to.
+const anchorWrapper = () => qa('dt-tooltip-anchor') as HTMLElement;
+const mouseEnter = (element: Element) => fireEvent.mouseEnter(element);
+const mouseLeave = (element: Element) => fireEvent.mouseLeave(element);
+const dispatch = (target: EventTarget, event: Event) => { act(() => { target.dispatchEvent(event); }); };
+// Moves fake timers on (Vitest's `advanceTimersByTimeAsync`), inside act so what the timers set off renders.
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const isVisible = () => tippyContent()?.getAttribute('data-state') === 'visible';
+
+const originalRequestAnimationFrame =globalThis.requestAnimationFrame;
 const originalCancelAnimationFrame = globalThis.cancelAnimationFrame;
 
 beforeAll(() => {
@@ -277,13 +291,279 @@ describe('DtTooltip tests', () => {
         });
       });
 
-      describe('When mouseleave tooltip', () => {
-        it('should hide tooltip', async () => {
-          await user.hover(anchorButton());
-          await user.unhover(anchorButton());
+      describe('When the pointer leaves the anchor', () => {
+        beforeEach(async () => {
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mouseEnter(anchorWrapper());
+          await advance(0);
+          mouseLeave(anchorWrapper());
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should keep the tooltip open for the default 100 ms leave delay', async () => {
+          await advance(99);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide the tooltip after the default 100 ms leave delay', async () => {
+          await advance(100);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should stay open while the pointer rests on the tooltip', async () => {
+          dispatch(tippyInstance().popper, new MouseEvent('mouseenter'));
+          await advance(500);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide after the pointer leaves the tooltip', async () => {
+          dispatch(tippyInstance().popper, new MouseEvent('mouseenter'));
+          dispatch(tippyInstance().popper, new MouseEvent('mouseleave'));
+          await advance(100);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should stay open when the pointer returns to the anchor', async () => {
+          mouseEnter(anchorWrapper());
+          await advance(500);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should keep focus where it is when the tooltip is clicked', () => {
+          const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+          dispatch(tippyInstance().popper.querySelector('.d-tooltip')!, press);
+
+          expect(press.defaultPrevented).toBe(true);
+        });
+
+        it('should hide at once on Escape during the leave delay', async () => {
+          fireEvent.keyDown(anchorWrapper(), { code: 'Escape', key: 'Escape' });
+          await advance(0);
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When leaveDelay is set', () => {
+        const leaveAnchor = async (leaveDelay: number) => {
+          result.unmount();
+          mockProps = { open: null, leaveDelay };
+          updateWrapper();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mouseEnter(anchorWrapper());
+          await advance(0);
+          mouseLeave(anchorWrapper());
+        };
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should hide at once when it is 0', async () => {
+          await leaveAnchor(0);
+
+          expect(isVisible()).toBe(false);
+        });
+
+        it('should keep the tooltip open for the whole time when it is 500', async () => {
+          await leaveAnchor(500);
+          await advance(499);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should hide the tooltip when the time is up when it is 500', async () => {
+          await leaveAnchor(500);
+          await advance(500);
+
+          expect(isVisible()).toBe(false);
+        });
+      });
+
+      describe('When the tooltip is appended to the anchor parent', () => {
+        // the bubble is not under document.body here, so ask tippy instead of the page
+        const isTippyVisible = () => tippyInstance().state.isVisible;
+        let button: HTMLElement;
+
+        beforeEach(async () => {
+          result.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, appendTo: 'parent' };
+          updateWrapper();
+          button = anchorButton();
+          mouseEnter(anchorWrapper());
+          await advance(0);
+          dispatch(tippyInstance().popper, new MouseEvent('mouseenter'));
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should be shown inside the anchor wrapper, so moving back never re-enters it', () => {
+          expect(isTippyVisible()).toBe(true);
+          expect(anchorWrapper().contains(tippyInstance().popper)).toBe(true);
+        });
+
+        it('should stay open when the pointer moves from the tooltip back onto the anchor', async () => {
+          expect(isTippyVisible()).toBe(true);
+          dispatch(tippyInstance().popper, new MouseEvent('mouseleave', { relatedTarget: button }));
+          await advance(500);
+
+          expect(isTippyVisible()).toBe(true);
+        });
+
+        it('should still hide when the pointer moves from the tooltip to somewhere else', async () => {
+          expect(isTippyVisible()).toBe(true);
+          dispatch(tippyInstance().popper, new MouseEvent('mouseleave', { relatedTarget: document.body }));
+          await advance(100);
+
+          expect(isTippyVisible()).toBe(false);
+        });
+      });
+
+      describe('When leaveDelay is not a number from 0 to 2147483647', () => {
+        // The prop validator is a Vue internal, and Vue never calls it for null. What it flags is checked as behaviour:
+        // each flagged value falls back to the 100 ms default, each accepted one is used as it is.
+        const leaveWith = async (leaveDelay: number | null) => {
+          result.unmount();
+          mockProps = { open: null, leaveDelay };
+          updateWrapper();
+          mouseEnter(anchorWrapper());
+          await advance(0);
+          mouseLeave(anchorWrapper());
+        };
+
+        beforeEach(() => {
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should be flagged by the prop validator (Vue never calls it for null)', async () => {
+          for (const flagged of [-1, NaN, Infinity, 2147483648]) {
+            await leaveWith(flagged);
+            await advance(99);
+            expect(isVisible()).toBe(true);
+            await advance(1);
+            expect(isVisible()).toBe(false);
+          }
+
+          await leaveWith(0);
+          expect(isVisible()).toBe(false);
+
+          await leaveWith(100);
+          await advance(99);
+          expect(isVisible()).toBe(true);
+          await advance(1);
+          expect(isVisible()).toBe(false);
+
+          await leaveWith(2147483647);
+          await advance(1000);
+          expect(isVisible()).toBe(true);
+        });
+
+        describe.each([null, NaN, -1, 2147483648])('with %s', (leaveDelay) => {
+          beforeEach(async () => {
+            await leaveWith(leaveDelay);
+          });
+
+          it('should keep the tooltip open for the default 100 ms', async () => {
+            await advance(99);
+
+            expect(isVisible()).toBe(true);
+          });
+
+          it('should hide the tooltip after the default 100 ms', async () => {
+            await advance(100);
+
+            expect(isVisible()).toBe(false);
+          });
+        });
+      });
+
+      describe('When the tooltip is controlled', () => {
+        it('should let the pointer through to what is under it', async () => {
+          result.unmount();
+          mockProps = { open: true };
+          updateWrapper();
           await flushPromises();
 
-          expect(tippyContent()).not.toHaveAttribute('data-state', 'visible');
+          expect(tippyInstance().popper.style.pointerEvents).toBe('none');
+        });
+      });
+
+      describe('When the tooltip is shown', () => {
+        it('should describe the anchor and not mark it expanded', async () => {
+          mouseEnter(anchorWrapper());
+          await flushPromises();
+          const button = anchorButton();
+          const describedBy = button.getAttribute('aria-describedby');
+
+          expect(describedBy).toBeTruthy();
+          expect(document.getElementById(describedBy!)!.textContent).toContain('Test message');
+          expect(button.hasAttribute('aria-expanded')).toBe(false);
+        });
+      });
+
+      describe('When the anchor gets focus and delay is on', () => {
+        let button: HTMLElement;
+
+        beforeEach(() => {
+          // unmount the tooltip from the outer beforeEach before rendering the replacement, so two tooltips never share
+          // document.body
+          result.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, delay: true };
+          updateWrapper();
+          button = anchorButton();
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should show at once for keyboard focus', async () => {
+          // jsdom never matches :focus-visible, so stand in for a keyboard focus
+          vi.spyOn(button, 'matches').mockImplementation(selector => selector === ':focus-visible');
+          fireEvent.focusIn(anchorWrapper());
+          await advance(0);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should not show for focus that is not visible', async () => {
+          const matches = vi.spyOn(button, 'matches').mockReturnValue(false);
+          fireEvent.focusIn(anchorWrapper());
+          await advance(TOOLTIP_DELAY_MS);
+
+          expect(isVisible()).toBe(false);
+
+          // baseline: the same tooltip does render for focus that is visible
+          matches.mockImplementation(selector => selector === ':focus-visible');
+          fireEvent.focusIn(anchorWrapper());
+          await advance(0);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should still wait for the delay on pointer hover', async () => {
+          mouseEnter(anchorWrapper());
+          await advance(TOOLTIP_DELAY_MS - 1);
+          expect(isVisible()).toBe(false);
+
+          await advance(1);
+          expect(isVisible()).toBe(true);
         });
       });
 
@@ -623,6 +903,519 @@ describe('DtTooltip tests', () => {
   });
 });
 
+describe('DtTooltip one open at a time', () => {
+  interface Mounted {
+    anchor: () => HTMLElement;
+    button: () => HTMLButtonElement;
+    setProps: (props: DtTooltipProps) => void;
+    unmount: () => void;
+  }
+  const mounted: Mounted[] = [];
+
+  const mountTooltip = (message: string, props: DtTooltipProps = {}): Mounted => {
+    let current: DtTooltipProps = { appendTo: document.body, delay: true, ...props };
+    const ui = () => <DtTooltip {...current} anchor={<button>{message} trigger</button>}>{message}</DtTooltip>;
+    const view = render(ui());
+    const handle: Mounted = {
+      anchor: () => view.container.querySelector<HTMLElement>('[data-qa="dt-tooltip-anchor"]')!,
+      button: () => view.container.querySelector('button')!,
+      setProps: (next) => {
+        current = { ...current, ...next };
+        view.rerender(ui());
+      },
+      unmount: view.unmount,
+    };
+    mounted.push(handle);
+    return handle;
+  };
+
+  const isShown = (message: string) => [...document.body.querySelectorAll('.tippy-content')]
+    .some(el => el.textContent?.includes(message) && el.getAttribute('data-state') === 'visible');
+
+  const tipOf = (handle: Mounted) => (handle.button() as ReferenceElement)._tippy!;
+
+  // jsdom never matches :focus-visible, so stand in for a keyboard focus
+  const focusByKeyboard = async (handle: Mounted) => {
+    vi.spyOn(handle.button(), 'matches').mockImplementation(selector => selector === ':focus-visible');
+    fireEvent.focusIn(handle.anchor());
+    await advance(0);
+  };
+
+  const hover = async (handle: Mounted) => {
+    mouseEnter(handle.anchor());
+    await advance(TOOLTIP_DELAY_MS);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    mounted.splice(0).forEach(handle => handle.unmount());
+    vi.useRealTimers();
+  });
+
+  it('should close a tooltip opened by keyboard focus when the pointer opens another', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+
+    await focusByKeyboard(mute);
+    expect(isShown('Mute')).toBe(true);
+
+    await hover(hold);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Mute')).toBe(false);
+  });
+
+  it('should leave the focused tooltip closed when the pointer leaves the other one', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(mute);
+    await hover(hold);
+
+    mouseLeave(hold.anchor());
+    await advance(1000);
+
+    expect(isShown('Hold')).toBe(false);
+    expect(isShown('Mute')).toBe(false);
+  });
+
+  it('should close a tooltip opened by the pointer when keyboard focus opens another', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+
+    await hover(mute);
+    expect(isShown('Mute')).toBe(true);
+
+    await focusByKeyboard(hold);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Mute')).toBe(false);
+  });
+
+  it('should not open a tooltip still waiting out its delay once another has opened', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+
+    mouseEnter(mute.anchor());
+    await advance(TOOLTIP_DELAY_MS - 100);
+    await focusByKeyboard(hold);
+    await advance(1000);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Mute')).toBe(false);
+  });
+
+  it('should keep a tooltip controlled by the open prop open while another opens', async () => {
+    mountTooltip('Onboarding hint', { open: true });
+    await advance(0);
+    const hold = mountTooltip('Hold');
+
+    await hover(hold);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Onboarding hint')).toBe(true);
+  });
+
+  it('should keep a tooltip open once the app takes control of it while it shows', async () => {
+    const copy = mountTooltip('Copied');
+    const hold = mountTooltip('Hold');
+    await hover(copy);
+    copy.setProps({ open: true });
+    await advance(0);
+
+    mouseLeave(copy.anchor());
+    await hover(hold);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Copied')).toBe(true);
+  });
+
+  it('should not take over from the open tooltip when the app gives up control', async () => {
+    const copy = mountTooltip('Copied');
+    const hold = mountTooltip('Hold');
+    await hover(copy);
+    copy.setProps({ open: true });
+    await advance(0);
+    mouseLeave(copy.anchor());
+    await hover(hold);
+
+    // the app's "Copied" time is up while the pointer is on Hold
+    copy.setProps({ open: null });
+    await advance(0);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Copied')).toBe(false);
+  });
+
+  it('should leave the open tooltip alone when one with no content gets hover', async () => {
+    const mute = mountTooltip('Mute');
+    const blank = mountTooltip(' ');
+    await hover(mute);
+
+    await hover(blank);
+
+    expect(isShown('Mute')).toBe(true);
+  });
+
+  it('should close a tooltip handed back by the app when another opened while the app had it', async () => {
+    const copy = mountTooltip('Copied');
+    const hold = mountTooltip('Hold');
+    await hover(copy);
+    copy.setProps({ open: true });
+    await advance(0);
+    mouseLeave(copy.anchor());
+    await hover(hold);
+    mouseLeave(hold.anchor());
+    await advance(1000);
+    expect(isShown('Hold')).toBe(false);
+
+    copy.setProps({ open: null });
+    await advance(0);
+
+    expect(isShown('Copied')).toBe(false);
+  });
+
+  it('should not cancel a pending hover when the app hands back a tooltip that already shows', async () => {
+    const copy = mountTooltip('Copied', { open: true });
+    await advance(0);
+    const hold = mountTooltip('Hold');
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 100);
+
+    copy.setProps({ open: null });
+    await advance(100);
+
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should keep a handed-back tooltip that shows when an empty one was handed back first', async () => {
+    const blank = mountTooltip(' ', { open: false });
+    const copy = mountTooltip('Copied', { open: true });
+    await advance(0);
+    // opened through the prop, the content check keeps the empty one hidden
+    blank.setProps({ open: true });
+    await advance(0);
+
+    blank.setProps({ open: null });
+    copy.setProps({ open: null });
+    await advance(0);
+
+    expect(isShown('Copied')).toBe(true);
+  });
+
+  it('should keep a handed-back tooltip that shows when an empty one mounted open was handed back first', async () => {
+    const blank = mountTooltip(' ', { open: true });
+    const copy = mountTooltip('Copied', { open: true });
+    await advance(0);
+
+    blank.setProps({ open: null });
+    copy.setProps({ open: null });
+    await advance(0);
+
+    expect(isShown('Copied')).toBe(true);
+  });
+
+  it('should close an empty tooltip mounted open once the app hands it back', async () => {
+    const blank = mountTooltip(' ', { open: true });
+    const hold = mountTooltip('Hold');
+    await advance(0);
+
+    blank.setProps({ open: null });
+    await hover(hold);
+
+    const visible = document.body.querySelectorAll('.tippy-content[data-state="visible"]');
+    expect(visible.length).toBe(1);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should not show a tooltip disabled during its delay, nor close the open one', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold');
+    await focusByKeyboard(hold);
+    mouseEnter(mute.anchor());
+    await advance(TOOLTIP_DELAY_MS - 100);
+
+    mute.setProps({ enabled: false });
+    await advance(100);
+
+    expect(isShown('Hold')).toBe(true);
+    expect(isShown('Mute')).toBe(false);
+  });
+
+  it('should not close other tooltips when a controlled tooltip opens', async () => {
+    const hint = mountTooltip('Onboarding hint', { open: false });
+    const hold = mountTooltip('Hold');
+    await hover(hold);
+
+    hint.setProps({ open: true });
+    await advance(0);
+
+    expect(isShown('Onboarding hint')).toBe(true);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should keep a hovered tooltip open when the pointer crosses a neighbor on its way to the bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS - 20);
+    mouseLeave(hold.anchor());
+    dispatch(tipOf(mute).popper, new MouseEvent('mouseenter'));
+    await advance(1000);
+
+    expect(isShown('Mute')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should open the neighbor once the hovered tooltip closes when the pointer does not reach its bubble', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS - 1);
+
+    expect(isShown('Mute')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should not open a neighbor the pointer left before the open tooltip closed', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(20);
+    mouseLeave(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS - 20 + 1);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should still open a waiting neighbor when focus that is not from the keyboard lands on the open tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    // for example a popover handing focus back to its anchor
+    fireEvent.focusIn(mute.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should not let a tooltip with no content stop a waiting neighbor', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const empty = mountTooltip('', { delay: false });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    // no mouseleave on Hold: the empty tooltip's anchor could sit inside Hold's
+    mouseEnter(empty.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should open a waiting neighbor after the hover delay when the open tooltip has a longer leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+
+    expect(isShown('Mute')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should not hold back a neighbor with a delay when the open tooltip has a longer leave delay', async () => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold');
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    await hover(hold);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should not open a waiting neighbor when Escape closes the open tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    dispatch(document.body, new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await advance(1000);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should not open a waiting neighbor once keyboard focus opens another tooltip', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    await focusByKeyboard(park);
+    await advance(1000);
+
+    expect(isShown('Park')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should keep a waiting neighbor open once keyboard focus opens it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    await focusByKeyboard(hold);
+    await advance(1000);
+
+    expect(isShown('Mute')).toBe(false);
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should keep the open tooltip when keyboard focus returns to it while a neighbor waits', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    await focusByKeyboard(mute);
+    await advance(1000);
+
+    expect(isShown('Mute')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should not open a neighbor that stopped waiting when the pointer reached one inside it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    // Park's anchor sits inside Hold's: the pointer enters both without leaving Hold
+    mouseEnter(hold.anchor());
+    mouseEnter(park.anchor());
+    await advance(1000);
+
+    expect(isShown('Park')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should keep a waiting tooltip open once the app takes control of it', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    hold.setProps({ open: true });
+    await advance(0);
+    await focusByKeyboard(park);
+    await advance(1000);
+
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it('should not open a waiting tooltip after the app takes control and hands it back', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    const park = mountTooltip('Park');
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    hold.setProps({ open: false });
+    await advance(0);
+    hold.setProps({ open: null });
+    await advance(0);
+    await focusByKeyboard(park);
+    await advance(1000);
+
+    expect(isShown('Park')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should keep a keyboard-opened tooltip when the open one is removed in the same moment', async () => {
+    const park = mountTooltip('Park');
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    // The app moves keyboard focus and removes the open tooltip in one update
+    vi.spyOn(park.button(), 'matches').mockImplementation(selector => selector === ':focus-visible');
+    act(() => {
+      fireEvent.focusIn(park.anchor());
+      mounted.splice(mounted.indexOf(mute), 1);
+      mute.unmount();
+    });
+    await advance(1000);
+
+    expect(isShown('Park')).toBe(true);
+    expect(isShown('Hold')).toBe(false);
+  });
+
+  it('should not let the anchor of a removed tooltip stop a waiting neighbor', async () => {
+    const external = document.createElement('button');
+    document.body.appendChild(external);
+    const removed = render(
+      <DtTooltip appendTo={document.body} delay={false} externalAnchorElement={external}>Removed</DtTooltip>,
+    );
+    await advance(0);
+    removed.unmount();
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { delay: false });
+    await hover(mute);
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+
+    dispatch(external, new MouseEvent('mouseenter'));
+    await advance(1000);
+
+    expect(isShown('Hold')).toBe(true);
+    external.remove();
+  });
+});
+
 // Behaviour the Vue suite doesn't cover. Each expectation was checked against dialtone-vue's DtTooltip in jsdom, except
 // the text anchor: jsdom has no innerText, so there Vue keeps the text and appends an empty <span> as the anchor.
 describe('DtTooltip React port', () => {
@@ -667,7 +1460,7 @@ describe('DtTooltip React port', () => {
   it('calls only onShown when hovered without open', async () => {
     const onShown = vi.fn();
     const onOpenChange = vi.fn();
-    render(<DtTooltip anchor={<button>Hover me</button>} message="Tip" delay={false} transition={false}
+    render(<DtTooltip anchor={<button>Hover me</button>} message="Tip" delay={false} leaveDelay={0} transition={false}
       appendTo={document.body} onShown={onShown} onOpenChange={onOpenChange} />);
 
     await user.hover(anchorButton());
@@ -726,7 +1519,7 @@ describe('DtTooltip React port', () => {
     const external = document.body.appendChild(document.createElement('button'));
     external.textContent = 'External';
     const { container, unmount } = render(<DtTooltip externalAnchorElement={external} message="Tip" delay={false}
-      appendTo={document.body} />);
+      leaveDelay={0} appendTo={document.body} />);
     expect(container.innerHTML).toBe('<div data-qa="dt-tooltip-container"></div>');
 
     await user.hover(external);

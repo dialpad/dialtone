@@ -21,6 +21,7 @@ import { cx, type ClassValue } from '../../common/cx';
 import { addOwnedClass, removeOwnedClass } from '../../common/owned_classes';
 import { disableRootScrolling, enableRootScrolling } from '../../common/utils';
 import { useFocusTrap } from '../../common/focustrap';
+import { useScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
 import { useModal } from '../../common/modal';
 import { useMode, type ModeProps } from '../../common/mode';
 import { hasContent, renderSlot, type SlotProp } from '../../common/slots';
@@ -39,7 +40,25 @@ import {
   type PopoverSticky,
 } from './PopoverConstants';
 import { PopoverHeaderFooter, type PopoverHeaderFooterHandle } from './PopoverHeaderFooter';
+import { usePopoverScrollbar, type PopoverScrollbarValue } from './popover_scrollbar';
 import { createTippyPopover, getPopperOptions } from './TippyUtils';
+
+// Apps already told that the scrollbar prop is missing something, so the note appears once per app. React has no app
+// object: an app is the outermost element its root renders into (crossing shadow hosts), the closest stand-in.
+const scrollbarNotified = new WeakSet<Node>();
+
+function appRootOf (el: Element): Node {
+  let node: Node = el;
+  for (;;) {
+    const parent: Node | null = node.parentNode;
+    if (!parent || parent === document || parent === document.documentElement || parent === document.body) return node;
+    const host = parent.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (parent as ShadowRoot).host : undefined;
+    node = host ?? parent;
+  }
+}
+
+// Scroll-driven animations, read where Vue reads them (the browser, once mounted).
+const supportsScrollTimeline = () => typeof (globalThis as { ScrollTimeline?: unknown }).ScrollTimeline !== 'undefined';
 
 const OPEN_MODAL_SELECTOR = '.d-modal[aria-hidden="false"], .d-modal--transparent[aria-hidden="false"], ' +
   '.d-modal[open], .d-modal--transparent[open]';
@@ -202,6 +221,16 @@ export interface DtPopoverProps extends ModeProps, NativeAttributes {
 
   /** Determines maximum height for the popover before overflow. Possible units rem|px|em */
   maxHeight?: string;
+
+  /**
+   * Shows the Dialtone scrollbar (the v-dt-scrollbar scrollbar) on the content region when it overflows, with no wrapper
+   * element. It's created just after the popover first opens and fades in, so opening costs the same as without
+   * it, and it stays until the popover unmounts. Needs a `DtScrollbarProvider` around the app and the
+   * overlayscrollbars/overlayscrollbars.css stylesheet; without either, or in a browser without scroll-driven
+   * animations, the native scrollbar stays. Creating it can move the content's children out and back, so an
+   * iframe in the content can reload once, then; removing it moves nothing.
+   */
+  scrollbar?: boolean;
 
   /** Determines maximum width for the popover before overflow. Possible units rem|px|%|em */
   maxWidth?: string;
@@ -402,6 +431,7 @@ export function DtPopover ({
   tether = true,
   sticky = false,
   maxHeight = '',
+  scrollbar = false,
   maxWidth = '',
   showCloseButton = false,
   anchorClass,
@@ -435,7 +465,22 @@ export function DtPopover ({
   const rootRef = useRef<HTMLDivElement>(null);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const anchorWrapperRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  // The content region, kept in state too so the scrollbar hook follows it as it renders and unrenders.
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
+  const setContent = useCallback((node: HTMLDivElement | null) => {
+    contentRef.current = node;
+    setContentEl(node);
+  }, []);
+  const scrollbarAdapter = useScrollbarAdapterContext();
+  // Set after mount, so the server render and hydration agree.
+  const [scrollbarSupported, setScrollbarSupported] = useState(false);
+  const [scrollbarCreated, setScrollbarCreated] = useState(false);
+  // From the end of the enter transition until the leave transition starts.
+  const [scrollbarEntered, setScrollbarEntered] = useState(false);
+  // The stylesheet was missing when the scrollbar looked for it. Cleared when the content has hidden (a close and
+  // reopen in one task doesn't hide it), so the next open looks again; until then the native scrollbar shows.
+  const [scrollbarStylesheetMissing, setScrollbarStylesheetMissing] = useState(false);
   const headerRef = useRef<PopoverHeaderFooterHandle>(null);
   // Vue's anchorEl: null until resolved, undefined when the wrapper has no element.
   const anchorElRef = useRef<Element | null | undefined>(null);
@@ -532,6 +577,48 @@ export function DtPopover ({
   const isCurrentVisibility = (generation: number, expectedIsOpen: boolean) => !isUnmountingRef.current &&
     visibility.current.generation === generation && visibility.current.isOpen === expectedIsOpen;
 
+  // The scrollbar prop is on, the app provided the scrollbar adapter and the browser has scroll-driven animations.
+  // While it is, the content carries `data-overlayscrollbars-initialize`: OverlayScrollbars 2.10's stylesheet hides
+  // the native scrollbar on it, so no classic gutter disappears when the Dialtone bar is created. Dropped while the
+  // stylesheet is missing, so one that arrives later can't hide the native scrollbar with no Dialtone bar to
+  // replace it. Pinned by the initialize-attribute tests in Popover.test.tsx and the Chromium classic-gutter check.
+  const scrollbarActive = scrollbar && scrollbarSupported && Boolean(scrollbarAdapter) && !scrollbarStylesheetMissing;
+
+  // Names every way it may have been turned on, including a component's menu that has it on by default, which the
+  // reader never asked for. Generic on purpose: a list of those components here would go stale.
+  const notifyScrollbar = (missing: string) => {
+    const app = rootRef.current ? appRootOf(rootRef.current) : null;
+    if (!app || scrollbarNotified.has(app)) return;
+    scrollbarNotified.add(app);
+    console.info('[Dialtone] The scrollbar on DtDropdown or DtPopover (their `scrollbar` prop, the ' +
+      'DropdownScrollbarDefaultContext app default, or a component menu that has it on by default) needs ' +
+      `${missing}. Keeping the native scrollbar. Provide DropdownScrollbarDefaultContext as false to turn the ` +
+      'default off.');
+  };
+
+  // Null unless the prop is on in a browser with scroll-driven animations; without the adapter, the hook only says
+  // what's missing.
+  const scrollbarBinding: PopoverScrollbarValue | null = scrollbar && scrollbarSupported
+    ? {
+      entered: scrollbarEntered,
+      stylesheetMissing: scrollbarStylesheetMissing,
+      // Read live: observers can run after a close and before React has rendered it.
+      isOpen: () => visibility.current.isOpen,
+      create: scrollbarAdapter?.create,
+      hasStylesheet: scrollbarAdapter?.hasStylesheet,
+      onCreated: setScrollbarCreated,
+      onStylesheetMissing: () => setScrollbarStylesheetMissing(true),
+      info: notifyScrollbar,
+    }
+    : null;
+  usePopoverScrollbar(contentEl, scrollbarBinding);
+
+  // Vue's mounted: a browser without scroll-driven animations keeps the native scrollbar, and nothing is said about
+  // the setup.
+  useLayoutEffect(() => {
+    setScrollbarSupported(supportsScrollTimeline());
+  }, []);
+
   function calculateAnchorZindex (): number {
     // if a modal is currently active render at modal-element z-index, otherwise at popover z-index
     const root = rootRef.current?.getRootNode();
@@ -627,8 +714,17 @@ export function DtPopover ({
     } as DOMRect;
   });
 
-  const onClickOutside = useEffectEvent(() => {
+  // A tooltip anchored in this content is appended elsewhere (body), so tippy reports a press on
+  // its bubble as outside this popover. The bubble belongs to the content: do not close.
+  const isPressOnContentTooltip = (event?: Event) => {
+    const tooltipRoot = (event?.target as Element | null | undefined)?.closest?.('[data-tippy-root]') as
+      (HTMLElement & { _tippy?: Instance }) | null | undefined;
+    return !!dialogEl?.contains(tooltipRoot?._tippy?.reference ?? null);
+  };
+
+  const onClickOutside = useEffectEvent((event?: Event) => {
     if (!closeOnClick) return;
+    if (isPressOnContentTooltip(event)) return;
     // If a popover is opened inside of this one, do not hide on click out
     const innerModals = dialogEl?.querySelector('.d-popover__anchor--opened');
     if (!innerModals) closePopover();
@@ -688,7 +784,7 @@ export function DtPopover ({
       // We have to manage hideOnClick functionality manually to handle popover within popover situations.
       hideOnClick: false,
       zIndex: modal ? 650 : calculateAnchorZindex(),
-      onClickOutside: () => onClickOutside(),
+      onClickOutside: (_instance, event) => onClickOutside(event),
       onShow: () => { onShow(); },
       onMount: () => { latest.current.associateContainingDialog(); },
     });
@@ -1170,8 +1266,20 @@ export function DtPopover ({
             show={isOpen}
             name={transition}
             appear={toAppear}
-            onAfterEnter={() => { onEnterTransitionComplete(); }}
-            onAfterLeave={() => { onLeaveTransitionComplete(); }}
+            onAfterEnter={() => {
+              // After the end of every property the enter transition moves. Recorded whether or not the scrollbar
+              // prop is on, so a prop turned on while open still creates it.
+              if (visibility.current.isOpen) setScrollbarEntered(true);
+              onEnterTransitionComplete();
+            }}
+            // Cleared when the content actually starts to hide: a close and reopen in one task leaves it shown.
+            onBeforeLeave={() => { setScrollbarEntered(false); }}
+            onAfterLeave={() => {
+              // After the fade-out rather than at its start, so the initialize attribute (which hides the native
+              // scrollbar) doesn't come back while the content is still visible.
+              setScrollbarStylesheetMissing(false);
+              onLeaveTransitionComplete();
+            }}
           >
             <PopoverDialog
               element={dialogEl}
@@ -1204,9 +1312,16 @@ export function DtPopover ({
                     />
                   )}
                   <div
-                    ref={contentRef}
+                    ref={setContent}
                     data-qa={dataQa ? `${dataQa}-content` : 'dt-popover-content'}
-                    className={cx('d-popover__content', POPOVER_PADDING_CLASSES[padding], contentClass)}
+                    data-overlayscrollbars-initialize={scrollbarActive ? '' : undefined}
+                    className={cx(
+                      'd-popover__content',
+                      POPOVER_PADDING_CLASSES[padding],
+                      // Bound here rather than added by the scrollbar, so a re-render of the content's classes keeps it.
+                      scrollbarCreated ? 'd-scrollbar' : undefined,
+                      contentClass,
+                    )}
                   >
                     {renderSlot(content, closeScope)}
                   </div>

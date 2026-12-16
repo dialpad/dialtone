@@ -64,7 +64,9 @@ function buildPanelState (
   const constraints = position?.constraints ?? calculateConstraintHierarchy(config, containerSize);
 
   const pixelSize = position?.width ?? 0;
-  const collapsed = position?.collapsed ?? Boolean(config.collapsed);
+  // With no layout (container hidden) the saved state still knows a collapse made at
+  // runtime; the prop only gives the starting state.
+  const collapsed = position?.collapsed ?? saved?.collapsed ?? Boolean(config.collapsed);
 
   return {
     ...config,
@@ -217,6 +219,10 @@ export function useResizableGroup (options: UseResizableGroupOptions) {
     storage.saveToStorage(savedState);
   }, [getPanels, storage, update]);
 
+  const hasSavedPanel = useCallback((panelId: string): boolean => {
+    return !!live.current.savedState?.some(s => s.id === panelId);
+  }, []);
+
   const reloadFromStorage = useCallback((): void => {
     update({ savedState: storage.loadFromStorage() });
   }, [storage, update]);
@@ -275,6 +281,7 @@ export function useResizableGroup (options: UseResizableGroupOptions) {
 
     saveCurrentLayout,
     updateSavedPanel,
+    hasSavedPanel,
     reloadFromStorage,
     clearSavedState,
 

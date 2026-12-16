@@ -20,6 +20,7 @@ import {
   type ResizableResetBehavior,
 } from './ResizableConstants';
 import { pixelsToPercentage } from './ResizableUtils';
+import { CLICK_MOVE_TOLERANCE_PX } from './Composables/UseResizableCalculations';
 import { useResizableKeyboard } from './Composables/UseResizableKeyboard';
 import type { LayoutResult } from './Composables/ComputeLayout';
 
@@ -91,6 +92,7 @@ export function DtResizableHandle ({
   const containerSize = ctx?.containerSize ?? 1000;
   const activeHandleId = ctx?.activeHandleId;
   const startResize = ctx?.startResize ?? noop;
+  const stopResize = ctx?.stopResize ?? noop;
   const resetPanels = ctx?.resetPanels ?? noopReset;
   const registerHandle = ctx?.registerHandle ?? noop;
   const unregisterHandle = ctx?.unregisterHandle ?? noop;
@@ -195,6 +197,23 @@ export function DtResizableHandle ({
     if (ref) ref.current = el;
   }, [ref]);
 
+  // Chromium matches :focus-visible on a script focus when nothing else had focus,
+  // so a click would leave the keyboard focus ring behind. This flag hides it until
+  // a key is pressed or focus leaves.
+  const [focusedByPointer, setFocusedByPointer] = useState(false);
+
+  // True from pointerdown until the pointer is released or cancelled. Keys are
+  // ignored while it is set, and it clears on release even when Escape cancelled
+  // the drag first (a cancelled drag never reports its end to the group).
+  const pointerIsDown = useRef(false);
+  const stopWatchingPointerUp = useRef<(() => void) | null>(null);
+
+  // The press's document listeners outlive the render that started it, so they read the latest values.
+  const latest = useRef({ isDisabled, stopResize });
+  useLayoutEffect(() => {
+    latest.current = { isDisabled, stopResize };
+  });
+
   // ── Keyboard resize ──────────────────────────────────────────────────────
 
   const keyboard = useResizableKeyboard({
@@ -204,6 +223,7 @@ export function DtResizableHandle ({
     beforePanelId: resolvedBeforePanelId,
     afterPanelId: resolvedAfterPanelId,
     handleElement,
+    beforePanelLeft: layout.panels.get(resolvedBeforePanelId)?.left ?? 0,
     onResize (beforeId, beforeSize, afterId, afterSize) {
       if (commitPanelSize) {
         commitPanelSize(beforeId, beforeSize, 'keyboard');
@@ -231,7 +251,10 @@ export function DtResizableHandle ({
   useLayoutEffect(() => {
     const el = handleElement.current;
     onMount(el);
-    return () => onUnmount(el);
+    return () => {
+      stopWatchingPointerUp.current?.();
+      onUnmount(el);
+    };
   }, []);
 
   const resolveDomNeighbors = useEffectEvent(() => {
@@ -264,11 +287,68 @@ export function DtResizableHandle ({
   // ── Event handlers ───────────────────────────────────────────────────────
 
   function handlePointerDown (event: PointerEvent<HTMLDivElement>) {
-    if (!isDisabled) {
-      event.preventDefault();
-      startResize(handleId);
-    }
+    // Only the primary button; a missing value (synthetic test events) counts as primary.
+    if (!isDisabled && !(event.button > 0)) startPress(event);
     onPointerDown?.(event);
+  }
+
+  function startPress (event: PointerEvent<HTMLDivElement>) {
+    // preventDefault stops text selection during a drag, but it also stops the
+    // browser from focusing the handle.
+    event.preventDefault();
+
+    // Focus the handle only on a click without a drag, so dragging does not pull
+    // focus out of a composer or editor inside a panel. preventScroll keeps the
+    // page from jumping to the handle.
+    stopWatchingPointerUp.current?.();
+    const { clientX, clientY } = event;
+    // Farthest the pointer got from the press. A drag that comes back to its
+    // start is still a drag, so the release point alone cannot decide.
+    let travel = 0;
+    // Escape cancels the drag; the release that follows must not focus the handle.
+    let canceled = false;
+    const onEscape = (keyEvent: globalThis.KeyboardEvent) => {
+      if (keyEvent.key === 'Escape') canceled = true;
+    };
+    const trackTravel = (pointerEvent: globalThis.PointerEvent) => {
+      travel = Math.max(travel, Math.hypot(pointerEvent.clientX - clientX, pointerEvent.clientY - clientY));
+    };
+    const onPointerMove = (moveEvent: globalThis.PointerEvent) => {
+      // No button held means the release never reached the document (the pointer
+      // went up outside the window, or the browser dropped the event). End the
+      // press and the drag without focusing or committing, so keys work again.
+      if (moveEvent.buttons === 0) {
+        stopWatchingPointerUp.current?.();
+        latest.current.stopResize();
+        return;
+      }
+      trackTravel(moveEvent);
+    };
+    const onPointerEnd = (endEvent: globalThis.PointerEvent) => {
+      stopWatchingPointerUp.current?.();
+      if (endEvent.type === 'pointercancel') return;
+      trackTravel(endEvent);
+      if (canceled || travel > CLICK_MOVE_TOLERANCE_PX) return;
+      // The parent can disable the handle while the pointer is down.
+      if (latest.current.isDisabled) return;
+      setFocusedByPointer(true);
+      handleElement.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerEnd);
+    document.addEventListener('pointercancel', onPointerEnd);
+    document.addEventListener('keydown', onEscape);
+    stopWatchingPointerUp.current = () => {
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerup', onPointerEnd);
+      document.removeEventListener('pointercancel', onPointerEnd);
+      document.removeEventListener('keydown', onEscape);
+      pointerIsDown.current = false;
+      stopWatchingPointerUp.current = null;
+    };
+    pointerIsDown.current = true;
+
+    startResize(handleId, { x: clientX, y: clientY });
   }
 
   function handleDoubleClick (event: MouseEvent<HTMLDivElement>) {
@@ -279,7 +359,12 @@ export function DtResizableHandle ({
   }
 
   function handleKeyDown (event: KeyboardEvent<HTMLDivElement>) {
-    keyboard.handleKeyDown(event);
+    // A handle can be disabled while it holds focus (or between pointerdown and pointerup), and
+    // commitDrag overwrites any size a key step sets mid-drag.
+    if (!isDisabled && !pointerIsDown.current) {
+      setFocusedByPointer(false);
+      keyboard.handleKeyDown(event);
+    }
     onKeyDown?.(event);
   }
 
@@ -289,6 +374,7 @@ export function DtResizableHandle ({
   }
 
   function handleBlurEvent (event: FocusEvent<HTMLDivElement>) {
+    setFocusedByPointer(false);
     keyboard.handleBlur();
     onBlur?.(event);
   }
@@ -304,6 +390,7 @@ export function DtResizableHandle ({
         {
           'd-resizable-handle--active': isActive,
           'd-resizable-handle--disabled': isDisabled,
+          'd-resizable-handle--pointer-focus': focusedByPointer,
         },
       )}
       style={{ ...handleStyles, ...style }}

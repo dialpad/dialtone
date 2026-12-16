@@ -8,12 +8,14 @@ import { DtListItemGroup } from '../ListItemGroup';
 import { LIST_ITEM_NAVIGATION_TYPES } from '../ListItem/ListItemConstants';
 import { POPOVER_CONTENT_WIDTHS } from '../Popover';
 import { POPOVER_DIRECTIONS } from '../Popover/PopoverConstants';
+import { DtScrollbarProvider, useScrollbar } from '../../common/scrollbar';
 import { DtStack } from '../Stack';
 import { MemoryRouterProvider } from '../../tests/helpers/router';
 import { DtDropdown, type DtDropdownAnchorScope, type DtDropdownProps } from './Dropdown';
 import { DROPDOWN_PADDING_CLASSES } from './DropdownConstants';
 import { DtDropdownSeparator } from './DropdownSeparator';
 import { DROPDOWN_STORY_ITEMS } from './DropdownStoryConstants';
+import { wheelCheck, shrinkCheck, overscrollCheck, modalLockCheck } from './DropdownScrollbarChecks.story';
 
 // Slots are args named as in Vue: `anchor`, `list` and `footer` are HTML strings, as the .story.vue templates render
 // them with v-html.
@@ -140,6 +142,16 @@ export const argTypesData = {
     // Not in Vue's argTypes: see contentMode.
     type: 'string',
   },
+  scrollbar: {
+    table: {
+      category: 'props',
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else off)' },
+    },
+    control: {
+      type: 'boolean',
+    },
+  },
 
   // Action Event Handlers
   onOpened: {
@@ -203,6 +215,7 @@ function DropdownDefault ({
   padding,
   modal,
   maxHeight,
+  scrollbar,
   maxWidth,
   listClass,
   navigationType,
@@ -236,6 +249,7 @@ function DropdownDefault ({
       padding={padding}
       modal={modal}
       maxHeight={maxHeight}
+      scrollbar={scrollbar}
       maxWidth={maxWidth}
       listClass={listClass}
       navigationType={navigationType}
@@ -645,6 +659,94 @@ function DropdownControlledArrows ({ visibilityChangeCallback, onOpened }: Dropd
   );
 }
 
+const SCROLLBAR_ACTIONS = [
+  'Copy link', 'Rename', 'Move to folder', 'Duplicate', 'Archive', 'Share', 'Download', 'Print',
+];
+const SCROLLBAR_ITEMS = Array.from({ length: 40 }, (_, i) => `${SCROLLBAR_ACTIONS[i % SCROLLBAR_ACTIONS.length]} ${i + 1}`);
+
+// DropdownScrollbar.story.vue. The provider is what Vue's Storybook gets from `app.use(DtScrollbarDirective)`.
+function DropdownScrollbar ({ scrollbar, visibilityChangeCallback }: DropdownStoryArgs) {
+  return (
+    <DtScrollbarProvider>
+      <DtDropdown
+        scrollbar={scrollbar}
+        maxHeight="320px"
+        data-qa="dropdown-scrollbar"
+        visibilityChangeCallback={visibilityChangeCallback}
+        anchor={attrs => (
+          <DtButton data-qa="dropdown-scrollbar-anchor" {...ariaOf(attrs)}>
+            {scrollbar ? 'Dialtone scrollbar' : 'Native scrollbar'}
+          </DtButton>
+        )}
+        list={({ close }) => SCROLLBAR_ITEMS.map(item => (
+          <DtListItem key={item} role="menuitem" navigationType="arrow-keys" onClick={close}>
+            {item}
+          </DtListItem>
+        ))}
+      />
+    </DtScrollbarProvider>
+  );
+}
+
+// The page scrollbars for the modal lock check: a scrollbar whose viewport is another scrollbar.
+function PageScrollbars () {
+  const [outer, setOuter] = useState<HTMLElement | null>(null);
+  const [inner, setInner] = useState<HTMLElement | null>(null);
+  useScrollbar(outer, undefined, { arg: 'always' });
+  useScrollbar(inner, undefined, { arg: 'always' });
+  return (
+    <div ref={setOuter} className="d-h-250 d-w-400" data-qa="dropdown-scrollbar-check-page">
+      <div ref={setInner} className="d-h-250">
+        <div tabIndex={0} role="region" aria-label="Page content">
+          {Array.from({ length: 20 }, (_, i) => <p key={i}>Page line {i + 1}</p>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// DropdownScrollbarChecks.story.vue
+function DropdownScrollbarChecks () {
+  const [counts, setCounts] = useState({ scrollbar: 200, native: 200 });
+  return (
+    <DtScrollbarProvider>
+      <div>
+        <PageScrollbars />
+        {(['scrollbar', 'native'] as const).map(mode => (
+          <DtDropdown
+            key={mode}
+            scrollbar={mode === 'scrollbar'}
+            maxHeight="320px"
+            data-qa={`dropdown-scrollbar-check-${mode}`}
+            anchor={attrs => (
+              <DtButton data-qa={`dropdown-scrollbar-check-${mode}-button`} {...ariaOf(attrs)}>
+                {mode}
+              </DtButton>
+            )}
+            list={(
+              <>
+                <DtListItem
+                  role="menuitem"
+                  navigationType="arrow-keys"
+                  data-qa={`dropdown-scrollbar-check-${mode}-shrink`}
+                  onClick={() => setCounts(current => ({ ...current, [mode]: 20 }))}
+                >
+                  Show 20 items
+                </DtListItem>
+                {Array.from({ length: counts[mode] }, (_, i) => (
+                  <DtListItem key={i} role="menuitem" navigationType="arrow-keys">
+                    Item {i + 1}
+                  </DtListItem>
+                ))}
+              </>
+            )}
+          />
+        ))}
+      </div>
+    </DtScrollbarProvider>
+  );
+}
+
 export const Default: Story = {
   render: args => <DropdownDefault {...args} />,
   args: {},
@@ -718,6 +820,52 @@ export const LinkRows: Story = {
       },
     },
   },
+};
+
+export const Scrollbar: Story = {
+  render: args => <DropdownScrollbar {...args} />,
+  args: { scrollbar: true, visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    docs: {
+      description: {
+        story: 'A menu with more items than fit shows the Dialtone scrollbar, so people can see there are more below. It is created just after the menu first opens and fades in, with no wrapper element around the list; creating it can move the menu\'s children out and back, so an `iframe` in the menu can reload once. The app needs a `DtScrollbarProvider` around it and the `overlayscrollbars/overlayscrollbars.css` stylesheet. Turn `scrollbar` off to compare with the native scrollbar.',
+      },
+    },
+  },
+};
+
+// Browser checks for the Dialtone scrollbar, played by the Storybook test runner in CI (see
+// DropdownScrollbarChecks.story.ts); hidden from the sidebar, the docs page and Percy (their plays open and close
+// menus, so a snapshot would depend on when it's taken). Each is a plain object: Storybook reads `tags` statically,
+// so they can't come from a shared factory.
+const scrollbarCheckRender = () => <DropdownScrollbarChecks />;
+
+export const ScrollbarWheelCheck: Story = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: wheelCheck,
+  parameters: { percy: { skip: true } },
+};
+
+export const ScrollbarShrinkCheck: Story = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: shrinkCheck,
+  parameters: { percy: { skip: true } },
+};
+
+export const ScrollbarOverscrollCheck: Story = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: overscrollCheck,
+  parameters: { percy: { skip: true } },
+};
+
+export const ScrollbarModalLockCheck: Story = {
+  render: scrollbarCheckRender,
+  tags: ['!dev', '!autodocs'],
+  play: modalLockCheck,
+  parameters: { percy: { skip: true } },
 };
 
 export const ControlledArrows: Story = {

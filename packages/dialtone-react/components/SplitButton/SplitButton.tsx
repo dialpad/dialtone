@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { cx, type ClassValue } from '../../common/cx';
 import type { DtLinkTo } from '../../common/link';
 import { hasContent, renderSlot, type SlotProp } from '../../common/slots';
@@ -10,6 +10,8 @@ import {
   type ButtonSize,
 } from '../Button/ButtonConstants';
 import { DtDropdown } from '../Dropdown/Dropdown';
+import { DropdownScrollbarDefaultContext } from '../Dropdown/DropdownConstants';
+import { resolveMenuScrollbar } from '../Dropdown/dropdown_scrollbar_default';
 import type { DtPopoverCloseScope, PopoverDirection } from '../Popover';
 import { SplitButtonEnd } from './SplitButtonEnd';
 import { SplitButtonStart, type SplitButtonIconScope } from './SplitButtonStart';
@@ -80,6 +82,14 @@ export interface DtSplitButtonProps {
    * bottom-end, auto, auto-start, auto-end
    */
   dropdownPlacement?: PopoverDirection;
+
+  /**
+   * Shows the Dialtone scrollbar on the dropdown menu when its items overflow; `false` keeps the native scrollbar.
+   * Unset, it follows the app's `DropdownScrollbarDefaultContext` when that's provided as true or false, and is on
+   * otherwise. Sets DtDropdown's `scrollbar` prop and needs the same app setup: without a `DtScrollbarProvider` or the
+   * overlayscrollbars stylesheet, or in a browser without scroll-driven animations, the native scrollbar stays.
+   */
+  dropdownScrollbar?: boolean;
 
   /**
    * The fill and outline of the button associated with its visual importance.
@@ -212,6 +222,8 @@ export function DtSplitButton ({
   assertiveOnFocus = false,
   disabled = false,
   dropdownPlacement = 'bottom-end',
+  // undefined, not true: "not set" has to differ from an explicit choice.
+  dropdownScrollbar,
   importance = 'primary',
   kind = 'default',
   endActive = false,
@@ -242,6 +254,7 @@ export function DtSplitButton ({
   onStartClicked,
   onEndClicked,
 }: DtSplitButtonProps) {
+  const appDropdownScrollbar = useContext(DropdownScrollbarDefaultContext);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // Vue validates in created() and in every updated(): once per commit here. The token is new on every render, so
@@ -314,6 +327,7 @@ export function DtSplitButton ({
       return (
         <DtDropdown
           placement={dropdownPlacement}
+          scrollbar={resolveMenuScrollbar(dropdownScrollbar, appDropdownScrollbar)}
           // Vue listens on the popover's root element, which the dropdown's content leaves once tippy appends it to
           // the body. React's events bubble through the portal, so only clicks inside the root's DOM count.
           onClick={(event: MouseEvent<HTMLDivElement>) => {
