@@ -281,6 +281,9 @@ export const cases = [
   leads('control-spacing-16px', 'tokens', 'spacing 16px', '--dt-spacing-200'),
   leads('control-foreground-muted', 'tokens', 'foreground muted', '--dt-color-foreground-muted'),
   leads('control-radius-8px', 'tokens', 'radius 8px', '--dt-size-radius-400'),
+  // "height" selects layout tokens, which must not displace a literal match. The
+  // CLI's mixed search lists documentation first for this phrase, as above.
+  baseline('control-line-height', 'tokens', 'line height', [order(['--dt-font-line-height-100'])], { adapters: ['core', 'mcp'] }),
   leads('control-toggle-switch', 'components', 'toggle switch', 'DtToggle'),
   leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),
   leads('control-user-avatar', 'components', 'user avatar', 'DtAvatar'),
