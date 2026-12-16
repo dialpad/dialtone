@@ -1,0 +1,122 @@
+<template>
+  <dt-stack
+    gap="500"
+    :dir="$attrs.rtl ? 'rtl' : undefined"
+  >
+    <!-- Each example has a fixed width, 384px (--dt-layout-600): More shows because the tabs don't fit in it. -->
+    <dt-box
+      v-for="example in examples"
+      :key="example.name"
+      inline-size="600"
+      :data-qa="`tabs-menu-${example.name}`"
+    >
+      <dt-stack gap="100">
+        <dt-text
+          as="p"
+          variant="body-sm"
+          tone="tertiary"
+        >
+          {{ example.description }}
+        </dt-text>
+        <dt-tab-group
+          overflow="menu"
+          :label="example.label"
+          :size="$attrs.size"
+          :spread="example.spread"
+          :selected="selected[example.name]"
+          @change="event => { selected[example.name] = event.selected; $attrs.onChange?.(event); }"
+        >
+          <template #tabs>
+            <dt-tab
+              v-for="tab in tabs"
+              :id="`${example.name}-${tab.id}`"
+              :key="tab.id"
+              :panel-id="`${example.name}-${tab.panelId}`"
+              :href="example.links ? tab.href : undefined"
+              trailing-class="d-pie-100"
+            >
+              <template
+                v-if="example.icons"
+                #startIcon="{ iconSize }"
+              >
+                <dt-icon
+                  :name="tab.icon"
+                  :size="iconSize"
+                />
+              </template>
+              {{ tab.label }}
+              <template
+                v-if="example.counts && tab.count"
+                #trailing
+              >
+                <dt-badge
+                  kind="count"
+                  :text="tab.count"
+                />
+              </template>
+            </dt-tab>
+          </template>
+          <template
+            v-if="example.trigger"
+            #overflow="{ count, hiddenTabs }"
+          >
+            <dt-tabs-overflow-trigger
+              :recipe="example.trigger"
+              :count="count"
+              :hidden-tabs="hiddenTabs"
+              :tabs="tabs"
+              :prefix="`${example.name}-`"
+              :selected="selected[example.name]"
+              :group-label="example.label"
+            />
+          </template>
+          <dt-tabs-story-panels
+            :tabs="tabs"
+            :prefix="`${example.name}-`"
+          />
+        </dt-tab-group>
+      </dt-stack>
+    </dt-box>
+  </dt-stack>
+</template>
+
+<script>
+import { DtTabGroup, DtTab } from './';
+import { DtBox } from '../Box';
+import { DtStack } from '../Stack';
+import { DtText } from '../Text';
+import { DtIcon } from '../Icon';
+import { DtBadge } from '../Badge';
+import DtTabsOverflowTrigger from './TabsOverflowTrigger.story.vue';
+import DtTabsStoryPanels from './TabsStoryPanels.story.vue';
+import { buildTabs, selectedPanelId } from './TabsOverflowStoryConstants';
+
+const tabs = buildTabs({ count: 10, linkTabs: true, icons: true, counts: true });
+const farDown = selectedPanelId(tabs, 'far down');
+
+const EXAMPLES = [
+  { name: 'default', label: 'Workspace views', description: 'The default More, with the selected tab pinned last.' },
+  {
+    name: 'combined',
+    label: 'Inbox views',
+    description: 'The hidden tabs\' unread total as a badge; the hidden count is in More\'s name.',
+    trigger: 'combined',
+    counts: true,
+  },
+  { name: 'kebab', label: 'Call views', description: 'An icon-only trigger, named with the count.', trigger: 'kebab' },
+  { name: 'icons', label: 'Report views', description: 'A start icon in each tab.', icons: true },
+  { name: 'links', label: 'Site sections', description: 'Link tabs: their rows are links.', links: true, spread: 'grow' },
+];
+
+export default {
+  name: 'DtTabsMenu',
+  components: { DtTabGroup, DtTab, DtBox, DtStack, DtText, DtIcon, DtBadge, DtTabsOverflowTrigger, DtTabsStoryPanels },
+  data () {
+    return {
+      tabs,
+      examples: EXAMPLES,
+      selected: Object.fromEntries(EXAMPLES.map(example => [example.name, `${example.name}-${farDown}`])),
+    };
+  },
+};
+</script>

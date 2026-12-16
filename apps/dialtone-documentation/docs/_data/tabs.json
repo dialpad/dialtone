@@ -91,6 +91,31 @@
       "item": "hidden",
       "applies": "N/A",
       "description": "Use on the tabpanel element, use this to hide tabpanels that are not currently selected."
+    },
+    {
+      "item": "aria-posinset, aria-setsize",
+      "applies": ".d-tab",
+      "description": "With overflow=\"menu\", each tab in the row gives its place in the whole set, the tabs in the More menu included."
+    },
+    {
+      "item": "aria-haspopup=\"menu\"",
+      "applies": ".d-tablist__more",
+      "description": "With overflow=\"menu\", marks More (DtTabOverflow) as the button for the menu of hidden tabs."
+    },
+    {
+      "item": "aria-expanded=\"[true/false]\"",
+      "applies": ".d-tablist__more",
+      "description": "Whether the More menu is open. While it's open, aria-controls points at the menu."
+    },
+    {
+      "item": "role=\"menu\"",
+      "applies": ".d-popover__dialog",
+      "description": "The More menu, named by More. It holds the id More's aria-controls points at; .d-tablist__menu is the list inside it."
+    },
+    {
+      "item": "role=\"menuitem\"",
+      "applies": "More menu rows",
+      "description": "A row for a hidden tab. When only More shows, rows are role=\"menuitemradio\" and the selected tab's row has aria-checked=\"true\"."
     }
   ]
 }

@@ -223,7 +223,7 @@ computed: {
 
 ### A component's own menu, on by default
 
-A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`) has the scrollbar on by default and its own `dropdownScrollbar` prop. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
+A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`, DtTabGroup's More menu) has the scrollbar on by default and its own setting: the `dropdownScrollbar` prop, or for DtTabGroup the `scrollbar` key of `overflowMenuProps`. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
 
 1. The component's own prop, when set.
 2. The app default, when provided as `true` or `false`; `false` turns these menus off app-wide.

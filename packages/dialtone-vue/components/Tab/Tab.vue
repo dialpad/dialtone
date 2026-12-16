@@ -7,7 +7,9 @@
       { 'd-tablist__item--vertical': groupContext.orientation === 'vertical' },
       { 'd-btn--disabled': isDisabled },
       { 'd-tab--is-selected': !groupContext.outlined && groupContext.kind !== 'muted' && isSelected },
+      overflowClasses,
     ]"
+    :style="overflowStyle"
     :importance="buttonImportance"
     :kind="buttonKind"
     :active="buttonActive"
@@ -17,14 +19,16 @@
     :aria-controls="`dt-panel-${panelId}`"
     :aria-label="label"
     :aria-disabled="isDisabled ? 'true' : undefined"
+    :aria-posinset="overflowPosition?.posinset"
+    :aria-setsize="overflowPosition?.setsize"
     :label-class="labelClass"
     :block-start-icon-class="blockStartIconClass"
     :block-end-icon-class="blockEndIconClass"
     :leading-class="leadingClass"
     :trailing-class="trailingClass"
     data-qa="dt-tab"
-    :tabindex="isFocusTarget ? '0' : '-1'"
-    v-bind="$attrs"
+    :tabindex="tabindex"
+    v-bind="forwardedAttrs"
     v-on="tabListeners"
   >
     <template
@@ -113,7 +117,12 @@ export default {
     DtButton,
   },
 
-  inject: ['groupContext', 'setFocus'],
+  inject: {
+    groupContext: { from: 'groupContext' },
+    setFocus: { from: 'setFocus' },
+    tabRegistry: { from: 'tabRegistry', default: null },
+    overflowContext: { from: 'tabOverflowContext', default: null },
+  },
 
   inheritAttrs: false,
 
@@ -259,6 +268,53 @@ export default {
       return focusedId ? focusedId === this.id : this.isSelected;
     },
 
+    // overflow="menu" only: the group decides which tabs are in the row; everything below is unset otherwise.
+    inMenuMode () {
+      return Boolean(this.overflowContext?.menu);
+    },
+
+    isOverflowHidden () {
+      return this.inMenuMode && Object.hasOwn(this.overflowContext.hidden, this.id);
+    },
+
+    truncatedSize () {
+      const truncate = this.inMenuMode && this.overflowContext.truncate;
+      return truncate?.id === this.id ? truncate.size : 0;
+    },
+
+    overflowClasses () {
+      if (!this.inMenuMode) return undefined;
+      return {
+        'd-tablist__item--overflow-hidden': this.isOverflowHidden,
+        'd-tablist__item--overflow-truncated': Boolean(this.truncatedSize),
+      };
+    },
+
+    overflowStyle () {
+      return this.truncatedSize ? { maxInlineSize: `${this.truncatedSize}px` } : undefined;
+    },
+
+    overflowPosition () {
+      return this.inMenuMode && Object.hasOwn(this.overflowContext.positions, this.id)
+        ? this.overflowContext.positions[this.id]
+        : undefined;
+    },
+
+    // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it. Until the group has laid out
+    // the row, the usual rule names it (the selected or focused tab).
+    tabindex () {
+      if (this.inMenuMode && this.overflowContext.tabStopId !== undefined) {
+        return this.overflowContext.tabStopId === this.id ? '0' : '-1';
+      }
+      return this.isFocusTarget ? '0' : '-1';
+    },
+
+    // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling.
+    forwardedAttrs () {
+      if (!this.inMenuMode) return this.$attrs;
+      return Object.fromEntries(Object.entries(this.$attrs).filter(([key]) => key.toLowerCase() !== 'tabindex'));
+    },
+
     buttonKind () {
       if (this.groupContext.outlined) {
         return this.groupContext.kind === 'muted' ? 'muted' : 'default';
@@ -287,16 +343,31 @@ export default {
     },
   },
 
+  watch: {
+    // Keyboard navigation starts from the remembered tab, so it follows a renamed tab.
+    id (newId, oldId) {
+      if (this.groupContext.focusedTabId === oldId) {
+        this.setFocus(newId);
+      }
+    },
+  },
+
   mounted () {
     if (this.selected) {
       this.groupContext.selected = this.panelId;
     }
+    this.tabRegistry?.register(this);
   },
 
   beforeUnmount () {
     if (this.groupContext.focusedTabId === this.id) {
       this.setFocus(null);
     }
+  },
+
+  // After unmount, not before: a tab leaving through a transition is still in the tablist until it ends.
+  unmounted () {
+    this.tabRegistry?.unregister(this);
   },
 
   methods: {

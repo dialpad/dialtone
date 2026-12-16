@@ -34,26 +34,10 @@
           </dt-tab>
         </template>
 
-        <div>
-          <dt-tab-panel
-            :id="`${i}2`"
-            :tab-id="`${i}1`"
-          >
-            <p>First Panel</p>
-          </dt-tab-panel>
-          <dt-tab-panel
-            :id="`${i}4`"
-            :tab-id="`${i}3`"
-          >
-            <p>Second Panel</p>
-          </dt-tab-panel>
-          <dt-tab-panel
-            :id="`${i}6`"
-            :tab-id="`${i}5`"
-          >
-            <p>Third Panel</p>
-          </dt-tab-panel>
-        </div>
+        <dt-tabs-story-panels
+          :tabs="panels"
+          :prefix="`${i}`"
+        />
       </dt-tab-group>
     </div>
   </dt-stack>
@@ -62,14 +46,20 @@
 <script>
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
-import DtTabPanel from './TabPanel.vue';
 import { DtStack } from '@/components/Stack';
+import DtTabsStoryPanels from './TabsStoryPanels.story.vue';
 
 export default {
   name: 'DtTabsVariants',
-  components: { DtTabGroup, DtTab, DtTabPanel, DtStack },
+  components: { DtTabGroup, DtTab, DtStack, DtTabsStoryPanels },
   data () {
     return {
+      panels: [
+        { id: '1', panelId: '2', label: 'First' },
+        { id: '3', panelId: '4', label: 'Second' },
+        { id: '5', panelId: '6', label: 'Third' },
+      ],
+
       variantsTabs: [
         {
           description: 'Default tabs',
