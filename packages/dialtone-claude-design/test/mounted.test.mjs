@@ -318,7 +318,9 @@ const emptyState = (tpl, x = () => '') => {
   let body = null;
   m[2].replace(/<template #icon="\{ iconSize \}"><dt-icon-([a-z-]+) :size="iconSize" \/><\/template>/, (v, n) => { icon = n; return ''; })
     .replace(/<template #body>([\s\S]*?)<\/template>/, (v, b) => { body = b; return ''; });
-  if (!a['body-text'] && !body) return { error: 'error: DtEmptyState: You should provide either bodyText or content on body slot.' };
+  // Dialtone's refusal, as the renderer records it: the component's own message, as the error and its warning.
+  const refusal = 'error: DtEmptyState: You should provide either bodyText or content on body slot.';
+  if (!a['body-text'] && !body) return { error: refusal, warnings: [refusal] };
   const sm = a.size === '200';
   const sz = sm ? 'sm' : 'lg';
   return { html: `<div class="d-stack d-empty-state d-empty-state--size-${sz}">${icon ? `<span class="d-empty-state__icon"><svg class="d-icon d-icon--${icon} d-icon--size-800" aria-hidden="true"></svg></span>` : ''}<div class="d-stack d-empty-state__content d-empty-state__content--${sz}"><div class="d-text d-text-headline--${sm ? 'md' : '2xl'}${x(sm, icon)} d-empty-state__header-text">${a['header-text'] ?? ''}</div>${a['body-text'] ? `<p class="d-text d-text-body--${sz} d-empty-state__body-text">${a['body-text']}</p>` : ''}</div>${body ? `<div>${body}</div>` : ''}</div>` };
@@ -398,6 +400,23 @@ describe('children in a named slot, text props and markup a component always dra
     assert.match(bundle.dts, /bodyText\?: string;/);
     assert.match(bundle.dts, /What goes in its `body` slot/);
     assert.deepEqual(checkTypes({ dts: bundle.dts.replace('headerText?: string;', 'headerText?: number;'), model: em, esbuild, iconNames: ['phone', 'video', 'box'] }), ['index.d.ts: EmptyStateProps.headerText is number, its text prop takes string']);
+  });
+  // A refusal is a render Dialtone completed and warned about; a render that failed without a word from Dialtone (a
+  // timeout on a busy runner) says nothing about the component, and leaving it out would make the output depend on load.
+  it('fails on a fill whose render failed without Dialtone saying why, instead of leaving it out', () => {
+    const slow = buildEmpty((t) => {
+      const r = emptyState(t);
+      return r.error ? { error: 'timed out after 15000 ms', warnings: [] } : r;
+    });
+    assert.deepEqual(slow.model.errors, ['mounted: DtEmptyState render with slots 000 failed', 'mounted: DtEmptyState render with slots 100 failed']);
+  });
+  // The docs write a text prop as HTML: the stored text is what it stands for, escaped once in the reference render.
+  it('reads a docs text prop as the text it stands for', () => {
+    const docs = [{ name: 'empty-state', examples: [{ heading: 'Entity', template: '<dt-empty-state header-text="Sales &amp; Support" body-text="x"></dt-empty-state>' }] }];
+    const its = mountedItems([EMPTY], [emptyApi], docs);
+    const doc = its.plan[0].docs[0];
+    assert.equal(doc.set['header-text'], 'Sales & Support');
+    assert.match(its.items.find(i => i.id === doc.id).template, /header-text="Sales &amp; Support"/);
   });
   it('catches a value that changes the markup it always draws differently beside a slot', () => {
     const odd = buildEmpty((t) => emptyState(t, (sm, icon) => (sm && icon ? ' d-x' : '')));

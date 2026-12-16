@@ -289,7 +289,8 @@ function docInstances (c, examples, props) {
           if (v === null || (!prop(k) && !text(k))) { why = `bound ${k0}`; break; }
         } else if (/^[@#]|^v-/.test(k)) { why = `bound ${k}`; break; }
         if (k === 'class') { set.class = v ?? ''; continue; }
-        if (text(k)) { set[text(k).label] = v ?? ''; continue; }
+        // The docs write it as HTML: keep the text it stands for (the reference render escapes it again).
+        if (text(k)) { set[text(k).label] = decode(v ?? ''); continue; }
         const p = prop(k);
         if (p) {
           const val = p.kind === 'boolean' ? (v === undefined || v === '' || v === 'true' ? 'true' : v) : v;
@@ -594,8 +595,11 @@ function slotModel (c, byId) {
   for (const bits of [c.baseBits, ...c.masks.map(m => m.bits)]) {
     const r = get(maskId(bits));
     const failed = byId.get(maskId(bits))?.error;
-    // The bare render and the one with everything filled must render (read above); any other may be refused.
-    if (!r && failed && bits !== c.baseBits && /0/.test(bits)) { out.refused.push({ bits, error: failed.split('\n')[0] }); continue; }
+    // The bare render and the one with everything filled must render (read above); any other may be refused. A refusal
+    // is Dialtone's own: a render it completed and warned about. One that failed without a word from it (a timeout)
+    // fails the build, so the output can't depend on how busy the runner was.
+    const refused = failed && byId.get(maskId(bits))?.warnings?.length;
+    if (!r && refused && bits !== c.baseBits && /0/.test(bits)) { out.refused.push({ bits, error: failed.split('\n')[0] }); continue; }
     if (!r) { errors.push(`mounted: ${c.component} render with slots ${bits} failed`); continue; }
     const filled = out.slots.filter(o => o.k !== 'f' && on(o, bits));
     const drawn = out.slots.flatMap(o => (o.k === 'f' ? partNodes(o.h, new Set(textsOn(bits).map(t => t.n)), texts) : on(o, bits) ? expected(o) : o.always ? wrap(o.w, []) : []));
