@@ -45,7 +45,7 @@ function selectedCount (output) {
 describe('migration selection', () => {
   it('--all selects the required migrations only (excludes opt-in)', () => {
     const output = runDryRun(['--all']);
-    assert.equal(selectedCount(output), 15);
+    assert.equal(selectedCount(output), 14);
     assert.ok(!output.includes('[OPT-IN]'), '--all must not select opt-in migrations');
   });
 

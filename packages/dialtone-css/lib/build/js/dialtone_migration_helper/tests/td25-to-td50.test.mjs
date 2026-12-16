@@ -7,11 +7,24 @@ for (const [runner, run] of Object.entries(runners)) {
   describe(`td25-to-td50 config (${runner})`, () => {
     const apply = (input) => run(config, input);
 
-    it('rewrites the --td25 token in var() and declarations', () => {
+    it('rewrites the --td25 token inside var()', () => {
       assert.equal(
         apply('.a { transition-delay: var(--td25); transition: opacity var(--tdur) var(--td25); }'),
         '.a { transition-delay: var(--td50); transition: opacity var(--tdur) var(--td50); }',
       );
+    });
+
+    it('leaves a --td25 declaration alone, so a local shim keeps its value and its --td50 uses', () => {
+      const shim = '.panel { --td25: 25ms; transition-delay: var(--td50); }';
+      assert.equal(apply(shim), shim);
+      assert.equal(
+        apply('.panel { --td25: 25ms; transition-delay: var(--td25); }'),
+        '.panel { --td25: 25ms; transition-delay: var(--td50); }',
+      );
+    });
+
+    it('rewrites var() with inner whitespace and a fallback', () => {
+      assert.equal(apply('a { transition-delay: var( --td25 , 0s); }'), 'a { transition-delay: var( --td50 , 0s); }');
     });
 
     it('rewrites the d-t-delay25 class in markup', () => {
@@ -28,7 +41,7 @@ for (const [runner, run] of Object.entries(runners)) {
 
     it('leaves other delay stops and longer names alone', () => {
       const untouched = [
-        'var(--td50)', 'var(--td100)', 'var(--td250)', 'var(--td25-custom)', 'var(--my-td25)',
+        'var(--td50)', 'var(--td100)', 'var(--td250)', 'var(--td25-custom)', 'var(--my-td25)', '--td25: 25ms',
         'd-t-delay50', 'd-t-delay250', 'd-t-delay25x', 'my-d-t-delay25', 'td25',
       ].join(' ');
       assert.equal(apply(untouched), untouched);

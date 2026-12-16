@@ -62,6 +62,8 @@ The fastest path is the master migration script. It orchestrates all tools in th
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
 > The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+>
+> The pinned version does not include the td25 task: `@dialpad/dialtone-css@9.10.0` does not have `td25-to-td50`, so `--all` and `--health-check` at that version skip it without a message. The task is opt-in. After the release that removes `--td25`, run it separately: `npx dialtone-migrate --only td25-to-td50 --cwd ./src`. See [Transition delay 25 ms removed](./td25-removal/).
 
 ```bash
 # Check which migrations your codebase still needs

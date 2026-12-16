@@ -160,19 +160,6 @@ const MIGRATIONS = [
     fileExtensions: ['.vue', '.html', '.js', '.ts', '.jsx', '.tsx', '.md'],
   },
   {
-    id: 'td25-to-td50',
-    name: 'Remove td25 Delay',
-    description: '--td25 and .d-t-delay25 removed. They become --td50 and .d-t-delay50, so the delay changes from 25 ms to 50 ms.',
-    category: 'required',
-    type: 'config',
-    configName: 'td25-to-td50',
-    detectPatterns: [
-      /(?<![A-Za-z0-9_-])--td25(?![A-Za-z0-9_-])/,
-      /(?<![A-Za-z0-9_-])d-t-delay25(?![A-Za-z0-9_-])/,
-    ],
-    fileExtensions: ['.css', '.less', '.scss', '.sass', '.styl', '.html', '.vue', '.md', '.js', '.ts', '.jsx', '.tsx'],
-  },
-  {
     id: 'utility-class-to-token-stops',
     name: 'Utility Class Token Stops',
     description: 'Pixel-based utility class names migrated to token-stop-based names (d-h16 → d-h-25, d-p8 → d-p-100, etc.).',
@@ -317,6 +304,19 @@ const MIGRATIONS = [
   },
 
   // ── Opt-in (deprecation, best practices) ──────────────────────────
+  {
+    id: 'td25-to-td50',
+    name: 'Remove td25 Delay',
+    description: '--td25 and .d-t-delay25 removed. They become --td50 and .d-t-delay50, so the delay changes from 25 ms to 50 ms.',
+    category: 'opt-in',
+    type: 'config',
+    configName: 'td25-to-td50',
+    detectPatterns: [
+      /var\(\s*--td25(?![A-Za-z0-9_-])/,
+      /(?<![A-Za-z0-9_-])d-t-delay25(?![A-Za-z0-9_-])/,
+    ],
+    fileExtensions: ['.css', '.less', '.scss', '.sass', '.styl', '.html', '.vue', '.md', '.js', '.ts', '.jsx', '.tsx'],
+  },
   {
     id: 'base-to-semantic',
     name: 'Base to Semantic Colors',

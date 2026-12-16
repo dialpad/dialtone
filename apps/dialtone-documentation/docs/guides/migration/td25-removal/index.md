@@ -20,15 +20,15 @@ All other delay stops (`50`, `100`, `150`, `200`, `300`) are unchanged.
 
 ## Migration
 
-Run the migration script from your project root:
+This task ships with the release that removes `--td25`. An older installed `dialtone-migrate` reports `td25-to-td50` as an unknown id. Upgrade `@dialpad/dialtone-css` first. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it too, or run the command from outside the project with `--cwd <project path>`.
 
-This task ships with the release that removes `--td25`. An older installed `dialtone-migrate` reports `td25-to-td50` as an unknown id: upgrade `@dialpad/dialtone-css` first.
+The task is opt-in: `--all` does not run it, so name it with `--only`. Run the migration script from your project root:
 
 ```bash
 npx dialtone-migrate --only td25-to-td50 --cwd ./src
 ```
 
-The script rewrites `--td25` and `d-t-delay25` in `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx` and `.tsx` files. Add `--dry-run` to list the files it would change. Add `--yes` to apply without prompting.
+The script rewrites `var(--td25)` and `d-t-delay25` in `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx` and `.tsx` files. Add `--dry-run` to list the files it would change. Add `--yes` to apply without prompting.
 
 ```html
 <!-- Before -->
