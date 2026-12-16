@@ -20,7 +20,7 @@ All other delay stops (`50`, `100`, `150`, `200`, `300`) are unchanged.
 
 ## Migration
 
-This task ships with the release that removes `--td25`. An older installed `dialtone-migrate` reports `td25-to-td50` as an unknown id. Upgrade `@dialpad/dialtone-css` first. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it too, or run the command from outside the project with `--cwd <project path>`.
+This task ships with the release that removes `--td25`. An older installed `dialtone-migrate` reports `td25-to-td50` as an unknown id. Upgrade `@dialpad/dialtone-css` first, and `@dialpad/dialtone` too if your project has it. Both packages ship a `dialtone-migrate`, and `npx` can run the older one.
 
 The task is opt-in: `--all` does not run it, so name it with `--only`. Run the migration script from your project root:
 
