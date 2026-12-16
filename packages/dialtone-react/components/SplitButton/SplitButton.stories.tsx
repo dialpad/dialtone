@@ -11,6 +11,7 @@ import {
   type ButtonKind,
   type ButtonSize,
 } from '../Button';
+import { DtScrollbarProvider } from '../../common/scrollbar';
 import { DtIcon } from '../Icon/Icon';
 import { ICON_NAMES, type IconName } from '../Icon/IconConstants';
 import { DtListItem } from '../ListItem';
@@ -26,6 +27,8 @@ type SplitButtonStoryArgs = Omit<DtSplitButtonProps, 'startIcon' | 'endIcon' | '
   startIcon?: IconName;
   endIcon?: IconName;
   end?: string;
+  // The story's own arg: the menu's options, in place of the three the template lists.
+  dropdownOptions?: string[];
 };
 
 // Vue's getIconNames(): every icon name, after an empty choice.
@@ -194,6 +197,14 @@ export const argTypesData = {
     },
   },
 
+  dropdownScrollbar: {
+    control: 'boolean',
+    table: {
+      type: { summary: 'boolean' },
+      defaultValue: { summary: 'undefined (the app default, else on)' },
+    },
+  },
+
   // Action Event Handlers
   onStartClicked: {
     table: {
@@ -243,6 +254,7 @@ function SplitButtonDefault ({ default: defaultSlot, startIcon, endIcon, end, ..
       assertiveOnFocus={args.assertiveOnFocus}
       disabled={args.disabled}
       dropdownPlacement={args.dropdownPlacement}
+      dropdownScrollbar={args.dropdownScrollbar}
       importance={args.importance}
       kind={args.kind}
       endActive={args.endActive}
@@ -262,7 +274,7 @@ function SplitButtonDefault ({ default: defaultSlot, startIcon, endIcon, end, ..
       onEndClicked={args.onEndClicked}
       startIcon={iconSlot(startIcon)}
       endIcon={iconSlot(endIcon)}
-      dropdownList={({ close }) => options.map(option => (
+      dropdownList={({ close }) => (args.dropdownOptions ?? options).map(option => (
         <DtListItem
           key={option}
           role="menuitem"
@@ -553,6 +565,31 @@ const centered: Story['decorators'] = [
 
 export const Default: Story = {
   render: args => <SplitButtonDefault {...args} />,
+
+  decorators: centered,
+};
+
+export const WithDropdownScrollbar: Story = {
+  // The provider is what Vue's Storybook gets from `app.use(DtScrollbarDirective)`.
+  render: args => <DtScrollbarProvider><SplitButtonDefault {...args} /></DtScrollbarProvider>,
+
+  args: {
+    ...argsData,
+    dropdownOptions: Array.from({ length: 40 }, (_, index) => `Option ${index + 1}`),
+  },
+
+  argTypes: { dropdownOptions: { table: { disable: true } } },
+
+  parameters: {
+    // The menu is closed in a snapshot, so it would only repeat Default.
+    percy: { skip: true },
+    docs: {
+      description: {
+        story: 'A menu taller than the viewport shows the Dialtone scrollbar once it opens. It is on by default; ' +
+          'turn `dropdownScrollbar` off to compare with the native scrollbar.',
+      },
+    },
+  },
 
   decorators: centered,
 };

@@ -1699,7 +1699,10 @@ describe('DtPopover Tests', () => {
     );
 
     // A provided adapter is `{ create, hasStylesheet }`; `null` is an app that never provided it.
-    const mountWithScrollbar = (props: DtPopoverProps = {}, { adapter = makeAdapter() as StandInAdapter | null } = {}) => {
+    const mountWithScrollbar = (
+      props: DtPopoverProps = {},
+      { adapter = makeAdapter() as StandInAdapter | null } = {},
+    ) => {
       scrollbarProps = props;
       scrollbarContainer = attachTo(document.body);
       scrollbarResult = render(

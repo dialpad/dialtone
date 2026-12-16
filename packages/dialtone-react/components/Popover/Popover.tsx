@@ -52,7 +52,8 @@ function appRootOf (el: Element): Node {
   for (;;) {
     const parent: Node | null = node.parentNode;
     if (!parent || parent === document || parent === document.documentElement || parent === document.body) return node;
-    node = parent.nodeType === Node.DOCUMENT_FRAGMENT_NODE && (parent as ShadowRoot).host ? (parent as ShadowRoot).host : parent;
+    const host = parent.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (parent as ShadowRoot).host : undefined;
+    node = host ?? parent;
   }
 }
 

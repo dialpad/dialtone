@@ -8,7 +8,7 @@
  */
 
 import { act, render, type RenderResult } from '@testing-library/react';
-import { createRef, useEffectEvent, useLayoutEffect } from 'react';
+import { createRef, useEffect, useEffectEvent } from 'react';
 import { DtResizable, type DtResizableInstance } from './Resizable';
 import { DtResizablePanel } from './ResizablePanel';
 import { DtResizableHandle } from './ResizableHandle';
@@ -26,11 +26,13 @@ interface LayoutProps {
   showD?: boolean;
 }
 
-// Calls back when the group's container size turns positive, the way a watcher on it would.
+// Calls back when the group's container size turns positive, the way a watcher on it would. It is a passive
+// effect so the group's ref is attached again (a layout effect would see it null), and it runs before the
+// group's own passive effect that replays the waiting requests, as Vue's watcher does.
 function ContainerProbe ({ onPositive }: { onPositive: () => void }) {
   const size = useResizableContext()?.containerSize ?? 0;
   const notify = useEffectEvent(onPositive);
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (size > 0) notify();
   }, [size]);
   return null;

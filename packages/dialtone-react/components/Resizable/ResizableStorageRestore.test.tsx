@@ -77,8 +77,8 @@ function mountLayout ({ lateC = false }: { lateC?: boolean } = {}) {
   return wrapper;
 }
 
+// The element already holds the current ref (the layout functions read it), so it is not replaced here.
 function mountElement (element: React.ReactElement) {
-  resizable = createRef<DtResizableInstance>();
   wrapper = render(element);
 }
 

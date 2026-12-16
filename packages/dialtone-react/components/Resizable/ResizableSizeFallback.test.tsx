@@ -16,10 +16,10 @@ import type { MockInstance } from 'vitest';
 const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 
 // The context of the group, as of its last render.
-let readerContext: ResizableContext | null = null;
+const reader: { context: ResizableContext | null } = { context: null };
 
 function LayoutReader () {
-  readerContext = useResizableContext();
+  reader.context = useResizableContext();
   return <span />;
 }
 
@@ -63,7 +63,7 @@ function mountWith (panelProps: Partial<DtResizablePanelProps>) {
   const panelId = `panel-${++counter}`;
   resizable = createRef<DtResizableInstance>();
   wrapper = render(layout(panelId, panelProps));
-  return { panelId, position: () => readerContext!.layout.panels.get(panelId)! };
+  return { panelId, position: () => reader.context!.layout.panels.get(panelId)! };
 }
 
 describe('invalid size props', () => {
@@ -132,7 +132,7 @@ describe('invalid size props', () => {
     // Sizing the other panel makes the layout recompute with the bad prop still set.
     act(() => resizable.current!.resizePanel('other', 400));
 
-    expect(readerContext!.layout.panels.get('other')!.width).toBe(400);
+    expect(reader.context!.layout.panels.get('other')!.width).toBe(400);
     expect(position().constraints.userMinSizePixels).toBeUndefined();
     expect(errorSpy).toHaveBeenCalledTimes(1);
   });

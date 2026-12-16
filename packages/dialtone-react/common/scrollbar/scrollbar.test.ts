@@ -399,16 +399,16 @@ describe('DtScrollbarDirective Tests', () => {
     // Vue's install provides the adapter to components; the provider is React's install.
     describe('when the app installs the directive', () => {
       it('should provide the self-viewport scrollbar to components', () => {
-        let adapter: ScrollbarAdapter | null = null;
+        const read: { adapter: ScrollbarAdapter | null } = { adapter: null };
         const Reader = () => {
-          adapter = useContext(ScrollbarAdapterContext);
+          read.adapter = useContext(ScrollbarAdapterContext);
           return createElement('div', { id: 'viewport' });
         };
         wrapper = render(createElement(DtScrollbarProvider, null, createElement(Reader)));
 
-        expect(typeof adapter!.create).toBe('function');
+        expect(typeof read.adapter!.create).toBe('function');
         // DtPopover checks the stylesheet through it before creating.
-        expect(typeof adapter!.hasStylesheet).toBe('function');
+        expect(typeof read.adapter!.hasStylesheet).toBe('function');
       });
     });
   });

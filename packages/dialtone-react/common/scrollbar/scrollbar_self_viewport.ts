@@ -152,7 +152,12 @@ function pinBars (el: HTMLElement, os: ScrollbarInstance) {
     animations.forEach(animation => animation.cancel());
     animations = [];
     if (blockMax <= 0) return;
-    const pin = (target: HTMLElement, keyframes: PropertyIndexedKeyframes, timeline: AnimationTimeline, end: number) => {
+    const pin = (
+      target: HTMLElement,
+      keyframes: PropertyIndexedKeyframes,
+      timeline: AnimationTimeline,
+      end: number,
+    ) => {
       // Kept as they're made, so a throw part-way (see createSelfViewportScrollbar) leaves none running.
       animations.push(target.animate(
         keyframes,
@@ -229,7 +234,9 @@ export function hasScrollbarStylesheet (el: HTMLElement): boolean {
   const initialized = document.createElement('div');
   initialized.setAttribute('data-overlayscrollbars-initialize', '');
   holder.append(bar, initialized);
-  const host: ParentNode = root.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? (root as DocumentFragment) : el.ownerDocument.body;
+  const host: ParentNode = root.nodeType === Node.DOCUMENT_FRAGMENT_NODE
+    ? (root as DocumentFragment)
+    : el.ownerDocument.body;
   host.append(holder);
   const found = window.getComputedStyle(bar).position === 'absolute' &&
     window.getComputedStyle(initialized).overflow === 'auto';
