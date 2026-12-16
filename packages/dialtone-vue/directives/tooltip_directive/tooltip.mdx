@@ -55,9 +55,6 @@ Set `enterDelay` with object syntax to change the hover wait, in milliseconds. T
 <dt-button v-dt-tooltip="{ message: 'Tooltip text', enterDelay: 500 }">Placeholder button</dt-button>
 ```
 
-The first copy of Dialtone Vue registered on a page owns the shared tooltip renderer, so the options of a second copy
-on the same page can be ignored.
-
 ## Binding options and modifiers
 
 Bind a string for the message or an object with `DtTooltip` props such as
@@ -82,6 +79,9 @@ changes alone do not trigger an update when the value is unchanged.
 In tests (`NODE_ENV` is `test`) the directive turns `delay` off and sets `leaveDelay`
 to 0, so a test that hovers and leaves sees the tooltip show and hide at once. Pass
 either option explicitly to override that.
+
+The first copy of Dialtone Vue registered on a page owns the shared tooltip renderer, so the options of a second copy
+on the same page can be ignored.
 
 Keep essential information and an accessible name on the anchor itself. Native
 disabled buttons cannot receive focus or pointer events; use a focusable `span`
