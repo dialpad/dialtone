@@ -369,6 +369,7 @@ describe('the mount-fit rule', () => {
       '<span class="d-text d-text--line-clamp">a clamp with no count</span>',
       '<span class="d-text d-text--line-clamp" style="--dt-text-line-clamp: 0">a count under 1</span>',
       '<div class="d-stack d-stack--row" tabindex="0">an attribute it doesn\'t pass</div>',
+      '<div class="d-stack constructor">a class named like an inherited object key</div>',
     ].join('')), []);
   });
 });

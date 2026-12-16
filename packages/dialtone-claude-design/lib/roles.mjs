@@ -609,6 +609,8 @@ function fitSlots (el, f, take) {
   }
   return { bits: bits.join(''), label };
 }
+// Own keys only: a class, tag or attribute named like an inherited object key (constructor) maps to nothing.
+const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 export function mountFit (el, fit) {
   const hit = Object.entries(fit ?? {}).find(([, f]) => el.classes.includes(f.base));
   if (!hit) return null;
@@ -621,32 +623,33 @@ export function mountFit (el, fit) {
   for (const a of el.attrNames ?? []) {
     if (MOUNT_ATTRS.test(a)) continue;
     if (!f.slots) return null;
-    if (f.attrs[a] === attrs[a]) continue;
-    const p = f.attrValues[`${a}=${attrs[a]}`];
+    if (own(f.attrs, a) === own(attrs, a)) continue;
+    const p = own(f.attrValues, `${a}=${own(attrs, a)}`);
     if (!p || !take(p)) return null;
   }
-  if (el.tag !== f.tag && !(f.tags[el.tag] && take(f.tags[el.tag]))) return null;
+  if (el.tag !== f.tag && !(own(f.tags, el.tag) && take(own(f.tags, el.tag)))) return null;
   const vars = new Map();
   const presence = new Set(Object.values(f.presence ?? {}).flat());
   const shown = [];
   const dropped = new Set();
   for (const c of el.classes) {
     if (c === f.base || f.defaults.includes(c)) continue;
-    if (f.classes[c]) {
-      if (!take(f.classes[c])) return null;
-      for (const d of f.drops?.[c] ?? []) dropped.add(d);
+    if (own(f.classes, c)) {
+      if (!take(own(f.classes, c))) return null;
+      for (const d of own(f.drops, c) ?? []) dropped.add(d);
       continue;
     }
     if (presence.has(c)) { shown.push(c); continue; }
-    if (!f.numbers[c]) return null;
-    vars.set(f.numbers[c][1], f.numbers[c][0]);
+    const n = own(f.numbers, c);
+    if (!n) return null;
+    vars.set(n[1], n[0]);
   }
   // Defaults: one a taken value drops isn't on what the mounted one renders; one that's missing and that no taken value
   // drops is the value that only drops it (a clear Button has no d-btn--primary), or it's left out of the markup.
   for (const d of f.defaults) {
     const on = el.classes.includes(d);
     if (on && dropped.has(d)) return null;
-    if (!on && !dropped.has(d) && f.absent?.[d] && !take(f.absent[d])) return null;
+    if (!on && !dropped.has(d) && own(f.absent, d) && !take(own(f.absent, d))) return null;
   }
   let label = '';
   if (f.slots) {
