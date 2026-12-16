@@ -211,6 +211,17 @@ export function DtTab ({
     tabRegistry?.changed();
   }, [signature, tabRegistry]);
 
+  // A row also shows the tab's slot content, which Vue's rows follow reactively. Slot values are new elements on every
+  // render of whoever owns them, so compare identities: a re-render of this tab alone (same props) refreshes nothing.
+  const slotsMounted = useRef(false);
+  useLayoutEffect(() => {
+    if (!slotsMounted.current) {
+      slotsMounted.current = true;
+      return;
+    }
+    tabRegistry?.changed();
+  }, [children, leading, trailing, startIcon, endIcon, blockStartIcon, blockEndIcon, tabRegistry]);
+
   // Keyboard navigation starts from the remembered tab, so it follows a renamed tab.
   const previousId = useRef(id);
   useLayoutEffect(() => {

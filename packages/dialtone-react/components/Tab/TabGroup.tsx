@@ -421,7 +421,11 @@ export function DtTabGroup ({
       if (registryRef.current.unregister(tab) && isMenuRef.current) onMenuRegistryChange();
     },
     changed: () => {
-      if (isMenuRef.current) onMenuRegistryChange();
+      if (!isMenuRef.current) return;
+      onMenuRegistryChange();
+      // Called from a tab's layout effect while the menu's handle is detached (a layout pass clears and re-sets it),
+      // the call above can miss it: once the pass is done, it reaches the menu and the rows re-render.
+      queueMicrotask(() => menuRef.current?.registryChanged());
     },
   }), [onMenuRegistryChange]);
 

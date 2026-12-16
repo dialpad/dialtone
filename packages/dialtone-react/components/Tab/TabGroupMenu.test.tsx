@@ -694,6 +694,39 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([['fixture-leading', 'fixture-icon', 'fixture-end', 'fixture-trailing'], 'noopener']);
     });
 
+    it('updates an open menu row when a hidden tab\'s content, icon or trailing badge changes', async () => {
+      let n = 1;
+      mockSlots = {
+        tabs: () => [...tabs().slice(0, 5), tab(6, <b data-qa="tab-6-label">{`Billing ${n}`}</b>, {
+          startIcon: <i data-qa="fixture-icon">{`icon ${n}`}</i>,
+          trailing: <i data-qa="fixture-trailing">{`badge ${n}`}</i>,
+        })],
+      };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      n = 2;
+      await rerenderGroup();
+      await settle();
+
+      expect(['tab-6-label', 'fixture-icon', 'fixture-trailing']
+        .map(qa => row('6').querySelector(`[data-qa="${qa}"]`)?.textContent))
+        .toEqual(['Billing 2', 'icon 2', 'badge 2']);
+    });
+
+    it('merges a consumer\'s className and runs its onClick on the DtTabOverflow trigger', async () => {
+      const onClick = vi.fn();
+      mockSlots = { overflowTrigger: <DtTabOverflow className="mine" onClick={onClick} /> };
+      await updateWrapper();
+      await resize(390);
+
+      await openMenu();
+
+      expect([trigger().classList.contains('d-tablist__more'), trigger().classList.contains('mine'),
+        onClick.mock.calls.length, row('6') !== null]).toEqual([true, true, 1, true]);
+    });
+
     it('updates a tab\'s place in the set when a reorder keeps the same row and menu', async () => {
       let order = ['1', '2', '3', '4'];
       mockProps = { selected: 'p4' };

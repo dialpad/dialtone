@@ -8,7 +8,7 @@ import {
   type ButtonHTMLAttributes,
   type Ref,
 } from 'react';
-import type { ClassValue } from '../../common/cx';
+import { cx, type ClassValue } from '../../common/cx';
 import { devWarn } from '../../common/dev';
 import { useI18n } from '../../common/localization';
 import { hasContent, renderSlot, type SlotProp } from '../../common/slots';
@@ -105,6 +105,8 @@ export function DtTabOverflow ({
   leading,
   trailing,
   ref,
+  className: attrsClassName,
+  onClick: attrsOnClick,
   ...attrs
 }: DtTabOverflowProps) {
   const i18n = useI18n();
@@ -164,7 +166,6 @@ export function DtTabOverflow ({
 
   return (
     <DtButton
-      className="d-tablist__more"
       importance="clear"
       kind={buttonKind}
       size={buttonSize}
@@ -191,7 +192,12 @@ export function DtTabOverflow ({
       blockEndIcon={blockEndIcon !== undefined ? withScope(blockEndIcon) : undefined}
       leading={leading !== undefined ? renderSlot(leading, slotProps) : undefined}
       trailing={trailing !== undefined ? renderSlot(trailing, slotProps) : undefined}
-      onClick={() => trigger?.toggle()}
+      className={cx('d-tablist__more', attrsClassName)}
+      onClick={(event) => {
+        // Both run, as Vue's `@click` beside `$attrs`: the toggle first, then the consumer's.
+        trigger?.toggle();
+        attrsOnClick?.(event as Parameters<NonNullable<typeof attrsOnClick>>[0]);
+      }}
       ref={ref}
     >
       {hasVisibleText && (

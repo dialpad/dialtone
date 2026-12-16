@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { action } from 'storybook/actions';
+import { DtBox } from '../Box';
 import { DtStack } from '../Stack';
+import { DtText } from '../Text';
 import { DtTab } from './Tab';
 import { DtTabGroup, type DtTabGroupChangeEvent, type DtTabGroupProps } from './TabGroup';
 import { DtTabPanel } from './TabPanel';
@@ -21,6 +23,8 @@ import {
   TabsMenuVertical,
   TabsOverflowPlayground,
   TabsScroll,
+  TabsStoryPanels,
+  overflowMode,
   type TabsOverflowStoryArgs,
 } from './TabsOverflowTemplates.story';
 
@@ -113,6 +117,18 @@ function validateChange (event: DtTabGroupChangeEvent) {
   }
 }
 
+const defaultPanels = [
+  { id: '2', tabId: '1', label: 'First' },
+  { id: '4', tabId: '3', label: 'Second' },
+  { id: '6', tabId: '5', label: 'Third' },
+];
+
+const variantsPanels = [
+  { id: '1', panelId: '2', label: 'First', disabled: false, href: undefined, icon: undefined, count: undefined },
+  { id: '3', panelId: '4', label: 'Second', disabled: false, href: undefined, icon: undefined, count: undefined },
+  { id: '5', panelId: '6', label: 'Third', disabled: false, href: undefined, icon: undefined, count: undefined },
+];
+
 // TabsDefault.story.vue
 function TabsDefault ({ default: defaultSlot, tabs, ...args }: TabsStoryArgs) {
   return (
@@ -120,6 +136,7 @@ function TabsDefault ({ default: defaultSlot, tabs, ...args }: TabsStoryArgs) {
       <DtTabGroup
         size={args.size}
         spread={args.spread}
+        overflow={overflowMode(args.overflow)}
         borderless={args.borderless}
         disabled={args.disabled}
         tabListClass={args.tabListClass}
@@ -151,26 +168,41 @@ function TabsDefault ({ default: defaultSlot, tabs, ...args }: TabsStoryArgs) {
           </>
         )}
       >
-        <div>
-          <DtTabPanel
-            id="2"
-            tabId="1"
-          >
-            {htmlParagraph(defaultSlot, 'First Panel')}
-          </DtTabPanel>
-          <DtTabPanel
-            id="4"
-            tabId="3"
-          >
-            {htmlParagraph(defaultSlot, 'Second Panel')}
-          </DtTabPanel>
-          <DtTabPanel
-            id="6"
-            tabId="5"
-          >
-            {htmlParagraph(defaultSlot, 'Third Panel')}
-          </DtTabPanel>
-        </div>
+        {/* The docs site's placeholder panel; the default slot control replaces the placeholder text. */}
+        <DtBox
+          borderWidth="200"
+          borderColor="subtle"
+          paddingBlock="800"
+          paddingInline="200"
+          className="d-bas-dashed"
+        >
+          {defaultPanels.map(panel => (
+            <DtTabPanel
+              key={panel.id}
+              id={panel.id}
+              tabId={panel.tabId}
+            >
+              {defaultSlot
+                ? (
+                    <DtText as="div">
+                      <span dangerouslySetInnerHTML={{ __html: defaultSlot }} />
+                    </DtText>
+                  )
+                : (
+                    <DtText
+                      as="p"
+                      variant="code-xs"
+                      tone="muted"
+                      align="center"
+                    >
+                      <strong>{panel.label}</strong>
+                      {' '}
+                      tab content panel
+                    </DtText>
+                  )}
+            </DtTabPanel>
+          ))}
+        </DtBox>
       </DtTabGroup>
     </div>
   );
@@ -250,26 +282,7 @@ function TabsVariants () {
               </>
             )}
           >
-            <div>
-              <DtTabPanel
-                id={`${i}2`}
-                tabId={`${i}1`}
-              >
-                <p>First Panel</p>
-              </DtTabPanel>
-              <DtTabPanel
-                id={`${i}4`}
-                tabId={`${i}3`}
-              >
-                <p>Second Panel</p>
-              </DtTabPanel>
-              <DtTabPanel
-                id={`${i}6`}
-                tabId={`${i}5`}
-              >
-                <p>Third Panel</p>
-              </DtTabPanel>
-            </div>
+            <TabsStoryPanels tabs={variantsPanels} prefix={`${i}`} />
           </DtTabGroup>
         </div>
       ))}

@@ -51,7 +51,9 @@ type StoryArgs = TabsOverflowStoryArgs;
 const asIconSize = (size: string | undefined) => size as IconSize | undefined;
 
 // The overflow mode of the `overflow` arg: 'unset' (a choice the control adds) is none.
-const overflowMode = (value: string | undefined): TabOverflow | undefined => TAB_OVERFLOWS.find(mode => mode === value);
+export const overflowMode = (value: string | undefined): TabOverflow | undefined => (
+  TAB_OVERFLOWS.find(mode => mode === value)
+);
 
 // The overflow stories' tab panels, the way the docs site shows them. A story with several groups prefixes the tab and
 // panel ids.

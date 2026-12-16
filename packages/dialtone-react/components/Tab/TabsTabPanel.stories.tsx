@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { DtBox } from '../Box';
+import { DtText } from '../Text';
 import { DEFAULT_TAB_GROUP_STATE, TabGroupContext } from './TabGroupContext';
 import { DtTabPanel, type DtTabPanelProps } from './TabPanel';
 
@@ -23,19 +25,43 @@ const meta = {
 export default meta;
 type Story = StoryObj<DtTabPanelProps>;
 
-// Vue's story provides a fixed group context with panel 1 selected, outside any DtTabGroup.
-const groupContextValue = {
-  groupContext: { ...DEFAULT_TAB_GROUP_STATE, selected: '1', disabled: false },
-  setFocus: () => {},
-  setSelected: () => {},
-};
-
+// TabPanelDefault.story.vue: a panel shows when its group selects it, so the story stands in for the group and selects
+// the panel's own id, outside any DtTabGroup.
 export const TabPanel: Story = {
-  render: args => (
-    <TabGroupContext.Provider value={groupContextValue}>
-      <DtTabPanel {...args}>
-        Tab panel content
-      </DtTabPanel>
+  render: ({ id, tabId, hidden, tabPanelClass }) => (
+    <TabGroupContext.Provider
+      value={{
+        groupContext: { ...DEFAULT_TAB_GROUP_STATE, selected: id, disabled: false },
+        setFocus: () => {},
+        setSelected: () => {},
+      }}
+    >
+      {/* The docs site's placeholder panel. DtBox has no border-style prop, so the dashed style is the one utility. */}
+      <DtBox
+        borderWidth="200"
+        borderColor="subtle"
+        paddingBlock="800"
+        paddingInline="200"
+        className="d-bas-dashed"
+      >
+        <DtTabPanel
+          id={id}
+          tabId={tabId}
+          hidden={hidden}
+          tabPanelClass={tabPanelClass}
+        >
+          <DtText
+            as="p"
+            variant="code-xs"
+            tone="muted"
+            align="center"
+          >
+            <strong>Tab</strong>
+            {' '}
+            panel content
+          </DtText>
+        </DtTabPanel>
+      </DtBox>
     </TabGroupContext.Provider>
   ),
 };
