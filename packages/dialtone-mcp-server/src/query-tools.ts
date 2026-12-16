@@ -31,6 +31,7 @@ import {
   createRetrievalEnvelope,
   paginate,
   formatRetrievalEnvelope,
+  bundledDataLine,
 } from '@dialpad/dialtone-query-core';
 import type {
   BundledProvenance,
@@ -325,6 +326,11 @@ function reply(envelope: RetrievalEnvelope, isError = false) {
     ...(isError ? { isError: true } : {}),
   };
 }
+/** A search answer from bundled data leads with the bundled package version. */
+function searchReply(name: string, provenance: BundledProvenance, text: string) {
+  const lead = bundledDataLine([provenance.domains[specs[name].domain]]);
+  return readableReply(lead ? `${lead}\n\n${text}` : text);
+}
 function readableReply(text: string, isError = false) {
   return {
     content: [{ type: 'text' as const, text }],
@@ -507,7 +513,9 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
             page,
           )
         : `No exact token source name matched "${pageArgs.query}". Use ${callText(name, { query: pageArgs.query, projection: 'summary' })} and select a returned name.`;
-      return readableReply(
+      return searchReply(
+        name,
+        provenance,
         output +
           searchFooter(name, pageArgs, pagination, provenance, data.warnings),
       );
@@ -540,7 +548,9 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
     if (page.length && spec.followUp)
       output +=
         spec.followUp.heading + page.map(spec.followUp.line).join('\n');
-    return readableReply(
+    return searchReply(
+      name,
+      provenance,
       output + searchFooter(name, pageArgs, pagination, provenance, data.warnings),
     );
   } catch (error) {

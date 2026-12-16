@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRetrievalEnvelope, paginate } from '../src/retrieval.js';
+import { bundledDataLine, createRetrievalEnvelope, formatRetrievalEnvelope, paginate } from '../src/retrieval.js';
 const stamp = {
   schemaVersion: 1,
   buildHash: 'a'.repeat(64),
@@ -109,5 +109,26 @@ describe('bounded C2 result contract', () => {
     expect(result.budget.estimatedTokens).toBe(
       Math.ceil(Buffer.byteLength(JSON.stringify(result)) / 4),
     );
+  });
+});
+describe('bundled version line', () => {
+  const vue = stamp.domains.components;
+  const docs = { package: '@dialpad/dialtone-docs', version: '1.2.0', schemaVersion: 1, hash: 'c'.repeat(64) };
+  const installed = { ...vue, package: '@dialpad/dialtone', version: '10.20.0', selection: 'installed' as const };
+  it('names each bundled package version once and skips installed data', () => {
+    expect(bundledDataLine([vue, docs, vue, installed])).toBe(
+      'Bundled data: @dialpad/dialtone-vue@4.3.1, @dialpad/dialtone-docs@1.2.0. Not checked against your installed Dialtone.',
+    );
+    expect(bundledDataLine([installed])).toBeNull();
+  });
+  it('leads a bundled detail reply without moving its JSON off the second line', () => {
+    const detail = (domains: typeof stamp.domains) => formatRetrievalEnvelope(createRetrievalEnvelope({
+      tool: 'get_component', args: { component: 'DtButton' }, mode: 'detail', domain: 'components', match: 'exact', items: [],
+    }, { ...stamp, domains }));
+    const [first, json, rest] = detail(stamp.domains).split('\n');
+    expect(first).toMatch(/^Bundled data: @dialpad\/dialtone-vue@4\.3\.1\. Not checked against your installed Dialtone\. Selected detail: exact\. Source: bundled data;/);
+    expect(JSON.parse(json).source.selection).toBe('bundled');
+    expect(rest).toBeUndefined();
+    expect(detail({ components: installed })).toMatch(/^Selected detail: exact\. Source: installed data;/);
   });
 });

@@ -177,9 +177,18 @@ export function createRetrievalEnvelope(
   return envelope;
 }
 
+/** One plain line naming the bundled package versions behind an answer; null when every stamp is installed. */
+export function bundledDataLine(stamps: DomainStamp[]): string | null {
+  const bundled = [...new Set(stamps.filter(stamp => stamp.selection !== 'installed')
+    .map(stamp => `${stamp.package}@${stamp.version}`))];
+  return bundled.length ? `Bundled data: ${bundled.join(', ')}. Not checked against your installed Dialtone.` : null;
+}
+
 /** JSON text retains every fact clients can read in structuredContent. */
 export function formatRetrievalEnvelope(result: RetrievalEnvelope): string {
   const qualification =
     `Source: ${result.source.selection} data; installed compatibility not checked. Documentation links are latest references.`;
-  return `${result.mode === 'detail' ? 'Selected detail' : 'Discovery'}: ${result.match}. ${qualification}\n${JSON.stringify(result)}`;
+  // The version line joins the first line, so the JSON stays on the second.
+  const lead = result.source.selection === 'bundled' ? bundledDataLine(Object.values(result.source.domains)) : null;
+  return `${lead ? `${lead} ` : ''}${result.mode === 'detail' ? 'Selected detail' : 'Discovery'}: ${result.match}. ${qualification}\n${JSON.stringify(result)}`;
 }

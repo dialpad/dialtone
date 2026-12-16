@@ -22,6 +22,26 @@ test('failed project selection keeps bundled discovery and honest exact/no-match
   assert.equal(unknown.match, 'no-match');
   assert.equal(unknown.continuation.tool, 'search_components');
 });
+test('every bundled answer leads with the bundled package version', () => {
+  const context = resolveProjectData();
+  const lead = domain => {
+    const { package: name, version } = bundledProvenance.domains[domain];
+    return `Bundled data: ${name}@${version}`;
+  };
+  for (const [name, args, domain] of [
+    ['search_components', { query: 'button' }, 'components'],
+    ['search_utility_classes', { query: 'd-p-100' }, 'utilityClasses'],
+    ['search_tokens', { query: '--dt-color-foreground-primary', projection: 'themes' }, 'tokens'],
+    ['search_icons', { query: 'voicemail' }, 'icons'],
+    ['search_documentation', { query: 'checkbox' }, 'documentation'],
+    ['get_component', { component: 'DtButton' }, 'components'],
+    ['get_documentation', { id: 'components/checkbox' }, 'documentation'],
+  ]) {
+    const text = module.executeQueryTool(name, args, context).content[0].text;
+    assert.ok(text.startsWith(lead(domain)), `${name}: ${text.split('\n')[0]}`);
+  }
+});
+
 test('search_components returns DtRootLayout, whose bare @deprecated props must not break the page', () => {
   const root = components.find(component => component.displayName === 'DtRootLayout');
   assert.ok(root?.props.some(prop => prop.tags?.deprecated?.some(tag => typeof tag.description !== 'string')), 'bundled data has a bare deprecated tag');

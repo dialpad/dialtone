@@ -1,12 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createConsumerFixture } from '../../../scripts/retrieval/fixtures.mjs';
+
+async function connect(cwd, { args = [], env = {} } = {}) {
+  const inherited = { ...process.env };
+  for (const name of ['DIALTONE_PROJECT_ROOT', 'DIALTONE_LOOKUP_ROOT', 'DIALTONE_DATA']) delete inherited[name];
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [fileURLToPath(new URL('../build/index.js', import.meta.url)), ...args],
+    cwd,
+    env: { ...inherited, ...env },
+    stderr: 'pipe',
+  });
+  const client = new Client({ name: 'dialtone-selection-test', version: '1.0.0' });
+  await client.connect(transport);
+  return client;
+}
+
+test('installed lookup from the working directory is opt-in; bundled stays the default', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'dialtone-opt-in-'));
+  try {
+    const fixture = await createConsumerFixture(parent, 'dt9-legacy', {
+      packages: { '@dialpad/dialtone': { 'dist/vue3/component-documentation.json': [{ displayName: 'DtButton' }] } },
+    });
+    const cwd = join(fixture.dependencyRoot, 'src');
+    await mkdir(cwd);
+    for (const [options, selection] of [
+      [{}, 'bundled'],
+      [{ args: ['--installed'] }, 'installed'],
+      [{ env: { DIALTONE_DATA: 'installed' } }, 'installed'],
+    ]) {
+      const client = await connect(cwd, options);
+      try {
+        const detail = await client.callTool({ name: 'get_component', arguments: { component: 'DtButton' } });
+        const search = await client.callTool({ name: 'search_components', arguments: { query: 'button' } });
+        const label = JSON.stringify(options);
+        assert.equal(detail.structuredContent.source.domains.components.selection, selection, label);
+        if (selection === 'bundled') {
+          assert.equal(detail.structuredContent.source.domains.components.fallbackReason, 'project-root-not-configured', label);
+          assert.match(search.content[0].text, /^Bundled data: @dialpad\/dialtone-vue@/, label);
+        } else {
+          assert.equal(detail.structuredContent.source.domains.components.version, '9.185.0', label);
+          assert.doesNotMatch(detail.content[0].text, /^Bundled data/, label);
+          assert.doesNotMatch(search.content[0].text, /^Bundled data/, label);
+        }
+      } finally {
+        await client.close();
+      }
+    }
+  } finally {
+    await rm(parent, { recursive: true, force: true, maxRetries: 3 });
+  }
+});
 
 test('tools and resources share installed data and preserve availability routing', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'dialtone-project-context-'));

@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createConsumerFixture, sha256 } from '../../../scripts/retrieval/fixtures.mjs';
-import { resolveData, resolveProjectData } from '../src/node-data-resolver.js';
+import { discoverProjectData, resolveData, resolveProjectData } from '../src/node-data-resolver.js';
 import { getComponentDetail, searchComponents, componentDocumentation } from '../src/index.js';
 import { normalizeDeprecatedValues } from '../src/deprecation-entry.js';
 
@@ -128,6 +128,26 @@ test('workspace-root declarations apply only inside the explicit authorized boun
   expect(selected.provenance.domains.documentation.fallbackReason).toBeNull();
   await mkdir(join(app.dependencyRoot, '.git'));
   expect(resolveProjectData(app.dependencyRoot, app.directory).data.sources.components.kind).toBe('bundled');
+});
+
+test('opted-in discovery selects the nearest declaring app above the working directory', async () => {
+  const app = await fixture();
+  const nested = join(app.dependencyRoot, 'src/components');
+  await mkdir(nested, { recursive: true });
+  expect(discoverProjectData(nested).provenance.domains.components).toMatchObject({ selection: 'installed', version: '9.185.0' });
+  // A repository boundary between the working directory and the app ends the search.
+  await mkdir(join(app.dependencyRoot, 'src/.git'));
+  const stopped = discoverProjectData(nested);
+  expect(stopped.provenance.domains.components).toMatchObject({ selection: 'bundled', fallbackReason: 'no-installed-dialtone-found' });
+  expect(stopped.data.warnings).toEqual([expect.stringContaining('No package.json declaring Dialtone')]);
+});
+
+test('opted-in discovery reads dependencies hoisted inside the same repository only', async () => {
+  const app = await fixture('nested-umbrella');
+  await rename(join(app.dependencyRoot, 'node_modules'), join(app.directory, 'node_modules'));
+  expect(discoverProjectData(app.dependencyRoot).provenance.domains.components.selection).toBe('bundled');
+  await mkdir(join(app.directory, '.git'));
+  expect(discoverProjectData(app.dependencyRoot).provenance.domains.components).toMatchObject({ selection: 'installed', version: '10.5.1' });
 });
 
 test('invalid JSON is distinguished from a missing installed dataset', async () => {

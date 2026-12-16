@@ -3,7 +3,8 @@
 // Resolves Dialtone data from the project's installed packages, falling back
 // to the CLI's bundled data one domain at a time.
 //
-// CLI resolution order (DLT-3639); MCP uses resolveProjectData below:
+// CLI resolution order (DLT-3639); MCP uses resolveProjectData and
+// discoverProjectData below:
 // 1. --bundled: bundled data only.
 // 2. The project declares @dialpad/dialtone: use that package's data, with
 //    icons from the @dialpad/dialtone-icons it depends on. Separately
@@ -382,14 +383,40 @@ const bundledDomains = (fallbackReason: string | null): Record<string, DomainSta
   Object.entries(bundledProvenance.domains).map(([key, stamp]) => [key,
     bundledStamp(stamp, key === 'documentation' || key === 'componentDocumentation' ? null : fallbackReason)]));
 
+const DIALTONE_PACKAGES = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css', '@dialpad/dialtone-icons'];
+const declaresDialtone = (manifest: unknown) => object(manifest) && DIALTONE_PACKAGES.some(name => declaredSpec(manifest, name) !== null);
+
+function bundledContext(reason: string, configured: boolean, warning?: string): ProjectData {
+  const data = assemble();
+  if (warning) data.warnings.push(warning);
+  return { data, configured, componentExports: null, provenance: { ...bundledProvenance, domains: bundledDomains(reason) } };
+}
+
+/**
+ * Opt-in MCP selection without explicit roots: the nearest manifest declaring
+ * Dialtone from cwd upward, stopping at the repository root. Its repository
+ * (or the app itself, outside one) bounds the lookup, so hoisted workspace
+ * dependencies resolve but another repository's never do.
+ */
+export function discoverProjectData(cwd: string): ProjectData {
+  for (const dir of ancestors(cwd)) {
+    const repository = existsSync(join(dir, '.git'));
+    if (declaresDialtone(readManifest(join(dir, 'package.json')))) {
+      const lookupRoot = [...ancestors(dir)].find(ancestor => existsSync(join(ancestor, '.git'))) ?? dir;
+      return resolveProjectData(dir, lookupRoot);
+    }
+    if (repository) break;
+  }
+  return bundledContext('no-installed-dialtone-found', true,
+    'No package.json declaring Dialtone was found from the working directory up to the repository root. Using bundled references; installed compatibility is not checked.');
+}
+
 /** Explicit, bounded MCP selection. CLI callers retain resolveData's policy. */
 export function resolveProjectData(projectRoot?: string, lookupRoot?: string): ProjectData {
   const configured = projectRoot !== undefined || lookupRoot !== undefined;
-  const fallback = (reason: string): ProjectData => {
-    const data = assemble();
-    if (configured) data.warnings.push(`Installed project data was not selected: ${reason}. Using bundled references; installed compatibility is not checked.`);
-    return { data, configured, componentExports: null, provenance: { ...bundledProvenance, domains: bundledDomains(reason) } };
-  };
+  const fallback = (reason: string) => bundledContext(reason, configured, configured
+    ? `Installed project data was not selected: ${reason}. Using bundled references; installed compatibility is not checked.`
+    : undefined);
   if (!configured) return fallback('project-root-not-configured');
   if (!projectRoot) return fallback('project-root-required');
   if (!isAbsolute(projectRoot) || (lookupRoot !== undefined && !isAbsolute(lookupRoot)))
@@ -414,10 +441,9 @@ export function resolveProjectData(projectRoot?: string, lookupRoot?: string): P
   }
   // Only the explicit lookup boundary authorizes ancestor declarations. The
   // closest declaring manifest wins; never combine declarations across apps.
-  const packageNames = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css', '@dialpad/dialtone-icons'];
   for (const dir of ancestors(root)) {
     const candidate = dir === root ? manifest : readManifest(join(dir, 'package.json'));
-    if (object(candidate) && packageNames.some(name => declaredSpec(candidate, name) !== null)) {
+    if (object(candidate) && declaresDialtone(candidate)) {
       manifest = candidate;
       break;
     }
