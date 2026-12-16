@@ -1038,13 +1038,16 @@ const roleData = {
   fold: foldData,
   // The mounted components' props, kebab-case, each with its values (or 'boolean'), and their slot props ('icon', one
   // of icons, or 'string'), for rule mounted-props; and the prop value each class and tag stands for, for rule
-  // mount-fit.
+  // mount-fit. requires: the props a prop takes effect beside (Text's size, beside a variant).
   mounted: {
     namespace: NAMESPACE,
     components: Object.fromEntries(mountModel.comps.map(c => [c.name, Object.fromEntries([
       ...c.props.map(p => [p.label, p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values]),
       ...c.slots.filter(o => o.k !== 'c').map(o => [o.label, o.k === 'i' ? 'icon' : 'string']),
     ])])),
+    requires: Object.fromEntries(mountModel.comps
+      .map(c => [c.name, Object.fromEntries(c.props.filter(p => p.ctx).map(p => [p.label, Object.keys(p.ctx)]))])
+      .filter(([, r]) => Object.keys(r).length)),
     icons: icons.names,
     fit: mountFitData(mountModel),
   },

@@ -685,10 +685,13 @@ export function mountedModel (plan, byId) {
 // changes, and its modes. A component whose only slot is its children, straight in the root, has no slot data.
 function specOf (c) {
   const plain = c.slots.length === 0 || (c.slots.length === 1 && c.slots[0].k === 'c' && !c.slots[0].w.length && !Object.values(c.masks).some(m => Object.keys(m.delta).length));
+  // w: the props a value takes effect beside (Text's size, beside a variant): unset, the runtime skips it.
+  const nameOf = (label) => c.props.find(q => q.label === label)?.name ?? label;
   const p = Object.fromEntries(c.props.map(pr => [pr.name, pr.kind === 'number' ? { k: 'n', d: pr.template } : {
     k: pr.kind === 'boolean' ? 'b' : 'e', u: pr.values, d: pr.deltas,
     ...(Object.keys(pr.x ?? {}).length ? { x: pr.x } : {}),
     ...(Object.keys(pr.i ?? {}).length ? { i: pr.i } : {}),
+    ...(pr.ctx ? { w: Object.keys(pr.ctx).map(nameOf) } : {}),
   }]));
   const spec = { t: c.root.tag, c: c.root.classes, a: c.root.attrs, p };
   if (plain) return spec;
@@ -794,6 +797,10 @@ export function mountedBundle (model, namespace, iconNames = []) {
         }
         var key = p.k === 'b' ? (flag(v) ? 'true' : 'false') : String(v);
         if (p.u.indexOf(key) < 0) { warn(name + ': ' + k + '="' + v + '" is not one of its values'); return null; }
+        if (p.w && p.w.some(function (n) { return props[n] === undefined || props[n] === null || props[n] === ''; })) {
+          warn(name + ': ' + k + ' takes effect only beside ' + p.w.join(' and '));
+          return null;
+        }
         apply(p.x && p.x[ctx] && own.call(p.x[ctx], key) ? p.x[ctx][key] : p.d[key]);
         if (p.i && p.i[key]) for (var si in p.i[key]) sizes[si] = p.i[key][si];
         return key;
@@ -901,7 +908,12 @@ export function mountFitData (model) {
     const classes = {};
     const tags = {};
     const numbers = {};
+    // drops: the defaults a class's value drops; absent: the value that only drops a default (its missing class).
+    const drops = {};
+    const absent = {};
     for (const p of c.props) {
+      // A value Dialtone renders only beside another prop (Text's size, beside a variant) isn't read back alone.
+      if (p.ctx) continue;
       if (p.kind === 'number') {
         const t = p.template ?? {};
         const v = /^\s*(--[a-z0-9-]+)\s*:\s*\{v\}\s*;?\s*$/.exec(t.s?.style ?? '')?.[1];
@@ -914,10 +926,17 @@ export function mountFitData (model) {
         const keys = Object.keys(d);
         const value = p.kind === 'boolean' ? `{{ ${v} }}` : v;
         if (keys.length === 1 && d.t) tags[d.t] ??= [p.label, value];
-        else if (d.a?.length === 1 && keys.every(k => k === 'a' || k === 'r') && (d.r ?? []).every(x => defaults.includes(x))) classes[d.a[0]] ??= [p.label, value];
+        else if (d.a?.length === 1 && keys.every(k => k === 'a' || k === 'r') && (d.r ?? []).every(x => defaults.includes(x))) {
+          if (!classes[d.a[0]]) {
+            classes[d.a[0]] = [p.label, value];
+            if (d.r?.length) drops[d.a[0]] = d.r;
+          }
+        } else if (keys.length === 1 && d.r?.length === 1 && defaults.includes(d.r[0])) {
+          absent[d.r[0]] ??= [p.label, value];
+        }
       }
     }
-    out[c.name] = { base, tag: c.root.tag, defaults, classes, tags, numbers };
+    out[c.name] = { base, tag: c.root.tag, defaults, classes, tags, numbers, drops, absent };
     if (!slotted) continue;
     const attrValues = {};
     for (const p of c.props) {

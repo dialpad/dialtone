@@ -103,6 +103,23 @@ describe('the runtime', () => {
     assert.equal(server.renderToStaticMarkup(React.createElement(Stack, { direction: 'sideways' }, 'x')), '<div class="d-stack d-stack--justify-start">x</div>');
     assert.deepEqual(warned, ['[DialtoneProduct] Stack: direction="sideways" is not one of its values']);
   });
+  // DtText draws a size only beside a variant: the runtime does the same, and says why.
+  it('skips a value Dialtone renders only beside another prop when that prop is unset', () => {
+    const t = { comps: [{
+      name: 'Text', component: 'DtText', root: { tag: 'span', classes: ['d-text'], attrs: {} }, slots: [], masks: {}, modes: [], docs: [], leftOut: [], slotsLeftOut: [],
+      props: [
+        { name: 'variant', label: 'variant', kind: 'enum', values: ['body-md'], deltas: { 'body-md': { a: ['d-text--body-md'] } } },
+        { name: 'size', label: 'size', kind: 'enum', ctx: { variant: 'body-md' }, values: ['300'], deltas: { 300: { a: ['d-text--fs-300'] } } },
+      ],
+    }] };
+    const warned = [];
+    const window = { React, console: { warn: (m) => warned.push(m) } };
+    req('node:vm').runInNewContext(mountedBundle(t, 'NS').js, { window });
+    const draw = (props) => server.renderToStaticMarkup(React.createElement(window.NS.Text, props, 'x'));
+    assert.equal(draw({ variant: 'body-md', size: '300' }), '<span class="d-text d-text--body-md d-text--fs-300">x</span>');
+    assert.equal(draw({ size: '300' }), '<span class="d-text">x</span>');
+    assert.deepEqual(warned, ['[NS] Text: size takes effect only beside variant']);
+  });
   it('types each prop as its values, and the check catches a union that differs from the data', () => {
     assert.deepEqual(checkTypes({ dts: bundle.dts, model, esbuild }), []);
     assert.match(bundle.dts, /direction\?: 'column' \| 'row';/);
@@ -238,8 +255,8 @@ describe('slot props', () => {
       `<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone')}</span><span class="d-btn__label">Call</span></button>`,
       `<button class="d-btn d-btn--icon-only" type="button" aria-label="Video"><span class="d-btn__icon d-btn__icon--top">${icon('video')}</span></button>`,
     ].join('')), [
-      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">, with its children inside',
-      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" top-icon="video">, keeping its aria-label, with its children inside',
+      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">Call</x-import>, in place of its markup',
+      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" top-icon="video"></x-import>, keeping its aria-label, in place of its markup',
     ]);
     assert.deepEqual(found([
       `<button class="d-btn" type="button"><span class="d-btn__icon d-btn__icon--top">${icon('video')}</span><span class="d-btn__label">Up</span></button>`,
@@ -261,6 +278,18 @@ describe('the x-import rule', () => {
     assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px" align="center" wrap="yes" style="width: 2px"></x-import><x-import component-from-global-scope="DialtoneProduct.Toggle"></x-import>'),
       ['mounted-props gap', 'mounted-props align', 'mounted-props wrap', 'mounted-style style', 'mounted-props']);
   });
+  // A name an object inherits (constructor) is still an unknown prop, and the check goes on to the next import.
+  it('flags a prop named like an inherited object key, and keeps checking', () => {
+    assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" constructor="x"></x-import><x-import component-from-global-scope="DialtoneProduct.toString"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px"></x-import>'),
+      ['mounted-props constructor', 'mounted-props', 'mounted-props gap']);
+  });
+  // DtText draws a size only beside a variant (requires: the props one needs).
+  it('flags a prop given without the prop it needs', () => {
+    const text = { namespace: 'DialtoneProduct', components: { Text: { size: ['300'], variant: ['body-md'] } }, requires: { Text: { size: ['variant'] } } };
+    const found = (h) => checkMountedImports(h, 'a.dc.html', text).map(f => f.message);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Text" variant="body-md" size="300"></x-import>'), []);
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Text" size="300"></x-import>'), ['size takes effect only beside variant: give DialtoneProduct.Text a variant too']);
+  });
   it('takes an icon slot prop at an icon name only, and a text slot prop at any text', () => {
     const withSlots = { ...mounted, components: { Button: { 'start-icon': 'icon', subtitle: 'string' } }, icons: ['phone'] };
     const found = (h) => checkMountedImports(h, 'a.dc.html', withSlots).map(f => f.message);
@@ -275,8 +304,8 @@ describe('the mount-fit rule', () => {
   const found = (body, file = 'a.dc.html') => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, file, { classData }).filter(f => f.rule === 'mount-fit').map(f => f.message);
   it('reads back the class or tag each value adds, and a number prop with its style variable', () => {
     assert.deepEqual(fit, {
-      Stack: { base: 'd-stack', tag: 'div', defaults: ['d-stack--justify-start'], classes: { 'd-stack--row': ['direction', 'row'], 'd-stack--justify-end': ['justify', 'end'], 'd-stack--wrap': ['wrap', '{{ true }}'] }, tags: { ul: ['as', 'ul'] }, numbers: {} },
-      Text: { base: 'd-text', tag: 'span', defaults: [], classes: {}, tags: {}, numbers: { 'd-text--line-clamp': ['max-lines', '--dt-text-line-clamp'] } },
+      Stack: { base: 'd-stack', tag: 'div', defaults: ['d-stack--justify-start'], classes: { 'd-stack--row': ['direction', 'row'], 'd-stack--justify-end': ['justify', 'end'], 'd-stack--wrap': ['wrap', '{{ true }}'] }, tags: { ul: ['as', 'ul'] }, numbers: {}, drops: { 'd-stack--justify-end': ['d-stack--justify-start'] }, absent: {} },
+      Text: { base: 'd-text', tag: 'span', defaults: [], classes: {}, tags: {}, numbers: { 'd-text--line-clamp': ['max-lines', '--dt-text-line-clamp'] }, drops: {}, absent: {} },
     });
     // A value read beside another (Text's size with a variant) can drop that other's class: not read back. Two values
     // with one class: the first.
@@ -293,6 +322,26 @@ describe('the mount-fit rule', () => {
     ]);
     assert.deepEqual(found('<div class="d-stack d-stack--row">x</div>', 'a.html'), []);
     assert.deepEqual(checkHtml('<x-dc><div class="d-stack d-stack--row">the artboard root</div></x-dc>', 'a.dc.html', { classData }).filter(f => f.rule === 'mount-fit'), []);
+  });
+  // A value that drops a default: markup without that default is that value (a clear Button has no d-btn--primary), and
+  // markup carrying a default a taken value drops isn't what the mounted one renders.
+  it('reads a missing default as the value that drops it, and leaves a default beside the value that drops it', () => {
+    const b = mountFitData({ comps: [{ name: 'B', root: { tag: 'div', classes: ['b', 'b--primary'], attrs: {} }, props: [
+      { label: 'importance', kind: 'enum', values: ['primary', 'clear', 'outlined'], deltas: { clear: { r: ['b--primary'] }, outlined: { a: ['b--outlined'], r: ['b--primary'] } } },
+    ] }] });
+    const fitB = (body) => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, 'a.dc.html', { classData: { mounted: { namespace: 'NS', fit: b } } })
+      .filter(f => f.rule === 'mount-fit').map(f => f.message.replace(/^the mounted B renders this: <x-import component-from-global-scope="NS.B"/, '').replace(/>, with its children inside$/, ''));
+    assert.deepEqual(fitB('<div class="b">clear</div><div class="b b--outlined">outlined</div><div class="b b--primary">primary</div>'), [' importance="clear"', ' importance="outlined"', '']);
+    assert.deepEqual(fitB('<div class="b b--primary b--outlined">both</div>'), []);
+    assert.deepEqual(found('<div class="d-stack d-stack--justify-start d-stack--justify-end">a default beside the value that drops it</div>'), []);
+  });
+  // A value read beside another prop (Text's size, beside a variant) isn't read back.
+  it('doesn\'t read back a value Dialtone renders only beside another prop', () => {
+    const t = mountFitData({ comps: [{ name: 'T', root: { tag: 'span', classes: ['t'], attrs: {} }, props: [
+      { label: 'variant', kind: 'enum', values: ['body'], deltas: { body: { a: ['t--body'] } } },
+      { label: 'size', kind: 'enum', ctx: { variant: 'body' }, values: ['3'], deltas: { 3: { a: ['t--fs-3'] } } },
+    ] }] });
+    assert.deepEqual(t.T.classes, { 't--body': ['variant', 'body'] });
   });
   it('leaves markup a mounted one can\'t render the same', () => {
     assert.deepEqual(found([

@@ -101,7 +101,7 @@ function api (name) {
     rules: (info.exclusions ?? [])
       .filter(r => r.disableValues?.props && !r.whenSlots && Object.values(r.when ?? {}).every(v => typeof v !== 'function'))
       .map(r => ({
-        when: Object.fromEntries(Object.entries(r.when).map(([k, v]) => [k, show(v)])),
+        when: Object.fromEntries(Object.entries(r.when ?? {}).map(([k, v]) => [k, show(v)])),
         disable: Object.fromEntries(Object.entries(r.disableValues.props).map(([k, vs]) => [k, vs.map(show)])),
       })),
     deprecated: [...(info.props ?? []), ...(info.slots ?? []), ...(info.events ?? [])]

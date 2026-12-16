@@ -482,7 +482,8 @@ export function checkMarkup (
 // style on one is flagged. Icon isn't checked here. `class`, `class-name` and `className` are the documented className
 // prop (index.d.ts: more classes on its root), which the canvas passes as className.
 // mounted: { namespace, components: { Stack: { gap: ['0', …], wrap: 'boolean' }, Text: { 'max-lines': 'number' },
-// Button: { 'start-icon': 'icon' } }, icons: [names] }: a slot prop takes an icon name ('icon') or any text ('string').
+// Button: { 'start-icon': 'icon' } }, icons: [names], requires: { Text: { size: ['variant'] } } }: a slot prop takes an
+// icon name ('icon') or any text ('string'); a prop in requires takes effect only beside those props.
 // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
 const X_IMPORT_ATTRS = /^(component-from-global-scope|class|class-name|classname|aria-[a-z-]+|data-[a-z0-9-]+|id|role|title|key)$/;
 export function checkMountedImports (html, file, mounted) {
@@ -498,7 +499,8 @@ export function checkMountedImports (html, file, mounted) {
     const [ns, name] = from.split('.');
     if (ns !== mounted.namespace || name === 'Icon') continue;
     const where = `${file}:${lineAt(m.index)} <x-import ${from}>`;
-    const comp = mounted.components[name];
+    // Own keys only: a name an object inherits (constructor, toString) is no component or prop.
+    const comp = Object.hasOwn(mounted.components, name) ? mounted.components[name] : undefined;
     if (!comp) {
       error(where, undefined, undefined, `${from} isn't in the bundle: it has ${Object.keys(mounted.components).join(', ')} and Icon`);
       continue;
@@ -509,8 +511,10 @@ export function checkMountedImports (html, file, mounted) {
         continue;
       }
       if (X_IMPORT_ATTRS.test(k)) continue;
-      const p = comp[k];
+      const p = Object.hasOwn(comp, k) ? comp[k] : undefined;
       if (!p) { error(where, k, v, `${from} has no prop ${k}`); continue; }
+      const needs = (mounted.requires?.[name]?.[k] ?? []).filter(n => !attrs.some(([a]) => a === n));
+      if (needs.length) error(where, k, v, `${k} takes effect only beside ${needs.join(' and ')}: give ${from} a ${needs.join(' and ')} too`);
       if (v === undefined || /^\{\{[\s\S]*\}\}$/.test(v.trim())) continue;
       if (p === 'string') continue;
       if (p === 'icon') {
@@ -543,10 +547,12 @@ const rawAttrs = (raw) => Object.fromEntries([...(raw ?? '').matchAll(/([^\s"'=<
   .map(a => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
 // A component with slots (fit.slots): its child elements, in order, must each be a slot's wrapper (its Dialtone
 // classes exactly), an icon slot's holding one icon (an svg with d-icon--<name>, or a mounted Icon) and a text slot's
-// only text, with no text straight inside the root. Returns the filled slots as bits, or null.
+// only text, with no text straight inside the root. Returns the filled slots as bits and the children's text (the
+// label, what goes inside the x-import), or null.
 function fitSlots (el, f, take) {
   if ((el.node?.own ?? '').trim()) return null;
   const bits = f.slots.map(() => '0');
+  let label = '';
   let i = 0;
   for (const kid of el.node?.kids ?? []) {
     const kc = (kid.cls ?? '').split(/\s+/).filter(x => /^d-/.test(x)).sort().join(' ');
@@ -562,10 +568,12 @@ function fitSlots (el, f, take) {
       if (!name || !take([s.label, name])) return null;
     } else if (s.k === 't') {
       if (kid.kids.length || !kid.own.trim() || !take([s.label, kid.own.trim()])) return null;
+    } else if (s.k === 'c') {
+      label = kid.own.trim();
     }
     bits[i++] = '1';
   }
-  return bits.join('');
+  return { bits: bits.join(''), label };
 }
 export function mountFit (el, fit) {
   const hit = Object.entries(fit ?? {}).find(([, f]) => el.classes.includes(f.base));
@@ -587,25 +595,39 @@ export function mountFit (el, fit) {
   const vars = new Map();
   const presence = new Set(Object.values(f.presence ?? {}).flat());
   const shown = [];
+  const dropped = new Set();
   for (const c of el.classes) {
     if (c === f.base || f.defaults.includes(c)) continue;
-    if (f.classes[c]) { if (!take(f.classes[c])) return null; continue; }
+    if (f.classes[c]) {
+      if (!take(f.classes[c])) return null;
+      for (const d of f.drops?.[c] ?? []) dropped.add(d);
+      continue;
+    }
     if (presence.has(c)) { shown.push(c); continue; }
     if (!f.numbers[c]) return null;
     vars.set(f.numbers[c][1], f.numbers[c][0]);
   }
+  // Defaults: one a taken value drops isn't on what the mounted one renders; one that's missing and that no taken value
+  // drops is the value that only drops it (a clear Button has no d-btn--primary), or it's left out of the markup.
+  for (const d of f.defaults) {
+    const on = el.classes.includes(d);
+    if (on && dropped.has(d)) return null;
+    if (!on && !dropped.has(d) && f.absent?.[d] && !take(f.absent[d])) return null;
+  }
+  let label = '';
   if (f.slots) {
-    const bits = fitSlots(el, f, take);
-    if (bits === null) return null;
+    const read = fitSlots(el, f, take);
+    if (read === null) return null;
     // The classes its filled slots add (d-btn--icon-only) are on it, and no others of theirs.
-    if (shown.sort().join(' ') !== [...(f.presence[bits] ?? [])].sort().join(' ')) return null;
+    if (shown.sort().join(' ') !== [...(f.presence[read.bits] ?? [])].sort().join(' ')) return null;
+    label = read.label;
   }
   for (const d of el.style) {
-    const label = vars.get(d.prop.trim());
-    if (!label || !/^[1-9][0-9]*$/.test(d.value.trim()) || !take([label, d.value.trim()])) return null;
+    const l = vars.get(d.prop.trim());
+    if (!l || !/^[1-9][0-9]*$/.test(d.value.trim()) || !take([l, d.value.trim()])) return null;
   }
-  if ([...vars.values()].some(label => !props.has(label))) return null;
-  return { name, props: [...props] };
+  if ([...vars.values()].some(l => !props.has(l))) return null;
+  return { name, props: [...props], slotted: !!f.slots, label };
 }
 // In a canvas file only (an export renders a mounted component as the same markup): not the artboard root, not in
 // prose, and not inside a component's markup (an ancestor with a component's class or a part class).
@@ -621,7 +643,12 @@ export function checkMountFit (elements, { mounted, componentBases = [] } = {}) 
     const kept = (el.attrNames ?? []).filter(a => a !== 'class' && a !== 'style' && MOUNT_ATTRS.test(a));
     const keptList = kept.length > 1 ? `${kept.slice(0, -1).join(', ')} and ${kept.at(-1)}` : kept[0];
     const xImport = `<x-import component-from-global-scope="${mounted.namespace}.${m.name}"${m.props.map(([k, v]) => ` ${k}="${v}"`).join('')}>`;
-    findings.push({ rule: 'mount-fit', severity: RULE['mount-fit'].severity, where: el.where, prop: 'class', value: el.classes.join(' '), message: `the mounted ${m.name} renders this: ${xImport}${kept.length ? `, keeping its ${keptList}` : ''}, with its children inside` });
+    const keeping = kept.length ? `, keeping its ${keptList}` : '';
+    // A component with slots draws its own icons and label wrapper: the x-import takes only the label's text.
+    const message = m.slotted
+      ? `the mounted ${m.name} renders this: ${xImport}${m.label}</x-import>${keeping}, in place of its markup`
+      : `the mounted ${m.name} renders this: ${xImport}${keeping}, with its children inside`;
+    findings.push({ rule: 'mount-fit', severity: RULE['mount-fit'].severity, where: el.where, prop: 'class', value: el.classes.join(' '), message });
   }
   return findings;
 }
