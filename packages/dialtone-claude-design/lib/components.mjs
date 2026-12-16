@@ -7,7 +7,6 @@
 // tables that don't match the Vue component's markup.
 
 import { apiSection, gridCard, comboList, CARD_GRID_BYTES } from './combos.mjs';
-import { checkHtml } from './roles.mjs';
 import { layoutPx } from './states.mjs';
 import { pretty } from '../render/clean.mjs';
 
@@ -27,39 +26,39 @@ export const presetPage = (component) => PRESET_PAGES[component] ?? component.re
 // Two renders that differ only in their ids are the same example.
 const signature = (html) => html.replace(/\s(?:id|for|aria-labelledby|aria-describedby|aria-controls|aria-owns|aria-activedescendant)="[^"]*"/g, '');
 
+// A card's examples: the first `max` with distinct headings, in order, skipping one that renders what an example already
+// on the card does (the same markup once ids, id references and empty <template>s are set aside), so the next example
+// fills its slot. skipped: each one that changed the card, as "<heading> (= <the heading it repeats>)"; an example
+// without a heading is named by title, as the card labels it.
+export function cardPicks (ordered, max, title = '') {
+  const headings = new Set();
+  const shown = new Map();
+  const picks = [];
+  const skipped = [];
+  for (const e of ordered) {
+    if (picks.length >= max) break;
+    if (headings.has(e.heading)) continue;
+    headings.add(e.heading);
+    const sig = signature(e.html).replace(/<template><\/template>/g, '');
+    if (shown.has(sig)) { skipped.push(`${e.heading || title} (= ${shown.get(sig)})`); continue; }
+    shown.set(sig, e.heading || title);
+    picks.push(e);
+  }
+  return { picks, skipped };
+}
+
 // Where a docs page's class table or examples don't match what Dialtone 10's Vue component renders.
-// Tabs: the table names dialtone-css's CSS-only legacy tab (d-tab, kept for the emoji picker); DtTab renders a muted
-// d-btn with d-tablist__item inside DtTabGroup's d-tab-neux wrapper. Avatar: DtAvatar sizes the presence dot with a
-// class the table doesn't list.
-// patch: changes to a row's "Applies to" or description. Chip: its close-size modifiers sit on the close button,
-// `.d-chip__close` (chip.less); `.d-chip-close-btn` has no rule. Button and Tabs: Dialtone 10's docs deprecate the
-// inverted kind and prop for a mode boundary, which the tables don't say.
+// Tabs: the table keeps dialtone-css's CSS-only legacy tab (d-tab, kept for the emoji picker) as legacy rows, which the
+// system leaves out. Avatar: DtAvatar sizes the presence dot with a class the table doesn't list.
+// patch: changes to a row's "Applies to" or description. Button and Tabs: the docs point an inverted component at
+// v-dt-mode or DtModeIsland; on a canvas the boundary is a data-theme attribute.
 const INVERTED = 'Deprecated in Dialtone 10: for inverted styling, put the component in a theme boundary instead, `data-theme="dark"` or `"light"` on a container (Dialtone\'s v-dt-mode).';
 export const CLASS_CORRECTIONS = {
-  chip: {
-    patch: {
-      'd-chip__close--sm': { applies: '.d-chip__close' },
-      'd-chip__close--xs': { applies: '.d-chip__close' },
-    },
-  },
   button: { patch: { 'd-btn--inverted': { description: INVERTED } } },
-  // Emoji picker: the table spells the tab class with three underscores (d-emoji-picker___tab); dialtone-css's is
-  // d-emoji-picker__tab. The hover class goes on the emoji buttons inside it (EmojiSelector.vue).
-  'emoji-picker': {
-    drop: ['d-emoji-picker___tab'],
-    add: [{ class: 'd-emoji-picker__tab', applies: '.d-emoji-picker', description: 'Emoji\'s Tab in selector wrapper.' }],
-    patch: { 'hover-emoji': { applies: 'Each emoji button in .d-emoji-picker__tab' } },
-  },
   tooltip: { patch: { 'd-tooltip--hover': { description: 'CSS-only: shows the tooltip while its trigger is hovered or focused. Not recommended, and not for a canvas: a frame never opens on hover. To show an open tooltip, copy its open frame (States, below).' } } },
   tabs: {
     patch: { 'd-tablist--inverted': { description: INVERTED } },
     drop: ['d-tab', 'd-tab--selected'],
-    add: [
-      { class: 'd-tab-neux', applies: 'Wraps .d-tablist', description: 'DtTabGroup\'s wrapper around the tablist.' },
-      { class: 'd-tablist--horizontal-underline', applies: '.d-tablist', description: 'The underline under a horizontal tablist. DtTabGroup adds it unless the group is outlined or muted.' },
-      { class: 'd-tablist__item', applies: 'Each tab', description: 'Each tab: a muted button, `d-btn d-btn--muted d-tablist__item`, with `role="tab"`, `aria-selected="false"` and `tabindex="-1"`.' },
-      { class: 'd-tab--is-selected', applies: '.d-tablist__item', description: 'The selected tab: `d-btn d-tablist__item d-tab--is-selected`, without `d-btn--muted`, with `aria-selected="true"` and `tabindex="0"`.' },
-    ],
   },
   avatar: {
     add: [
@@ -86,6 +85,9 @@ export const README_SAMPLES = {
 // Examples (docs or presets) whose card should show them first. Tabs leads with the Combinator's default preset: the
 // tabs with their panels.
 const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
+// Docs examples a README leaves out whatever else fits, named in a closing line of their own, apart from what the size
+// cap leaves out: Tabs' four largest, which stay out by decision (coverage.json excuses them) rather than by what fits.
+export const README_LEAVE = { tabs: ['Long menu', 'Icon-only More', 'Vertical'] };
 
 // The base class a page's README line names, where the first example's root isn't the component (Box's examples
 // wrap their boxes in a d-stack; Checkbox's and Radio's in their group; Motion Text's first demo in a DtText).
@@ -95,21 +97,21 @@ const ROOT_CLASS = { box: 'd-box', checkbox: 'd-checkbox', radio: 'd-radio', 'mo
 const UNLISTED_MODIFIER = /--(hover|inverted)$/;
 
 // Notes a component's README carries after its classes.
-const COMPONENT_NOTES = {
-  card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page, and name a menu button for the card it controls ("Card options for …").',
-  checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier. In a product build the input sets `indeterminate` too, which is what a screen reader announces as mixed.',
+export const COMPONENT_NOTES = {
+  card: 'A card title that starts a section is a heading: the titled examples below use `<h3>` with `d-m-0` where Dialtone\'s render a `<p>`. Pick the level that fits the page.',
+  checkbox: 'The mixed state is a DOM property (`indeterminate`) that HTML can\'t carry, so these examples show it with Dialtone\'s `d-checkbox--indeterminate` modifier.',
   tooltip: 'On a canvas a tooltip never opens on hover or focus: show it open with its open frame (States), beside the closed one.',
+  // The reveal is CSS, gated by the state class (checked with no scripts); the finished state has no animation.
+  'motion-text': 'The examples below show the finished state (`d-motion-text--complete`), which doesn\'t animate. To show the reveal on a canvas, use `d-motion-text--animating` in its place: the words slide and fade in once, when the artboard appears. Looping and replaying need DtMotionText\'s script, which a canvas doesn\'t run.',
 };
 
 // What a docs example carries only to show itself off on the docs page, out of every copy (agents are told to copy
-// the markup and change the content): base background colors that mark a layout's regions (RootLayout, Modal's
-// custom header) become the semantic surfaces, primary for RootLayout's content and secondary elsewhere; a dashed
-// outline drawn around a button group goes; a card title becomes a heading.
+// the markup and change the content): base background colors that mark a layout's regions (Modal's custom header)
+// become the secondary surface; a dashed outline drawn around a button group goes; a card title becomes a heading.
 const BASE_BG = 'd-bgc-(?:neutral|black|white|berry|blue|coral|gold|green|indigo|magenta|olive|purple|red|tan|teal)-\\d+';
 export function copyable (html, stats = {}) {
   const count = (k) => { stats[k] = (stats[k] ?? 0) + 1; };
-  let out = html.replace(new RegExp(`(<main class="d-root-layout__content"[^>]*><[a-z]+ class="[^"]*?)\\b${BASE_BG}\\b`, 'g'), (m, pre) => { count('baseBackgrounds'); return `${pre}d-bgc-primary`; });
-  out = out.replace(new RegExp(`\\b${BASE_BG}\\b`, 'g'), () => { count('baseBackgrounds'); return 'd-bgc-secondary'; });
+  let out = html.replace(new RegExp(`\\b${BASE_BG}\\b`, 'g'), () => { count('baseBackgrounds'); return 'd-bgc-secondary'; });
   out = out.replace(/class="([^"]*\bd-btn-group\b[^"]*)"/g, (m, c) => {
     const kept = c.split(/\s+/).filter(x => x !== 'd-ba' && x !== 'd-bas-dashed');
     if (kept.length !== c.split(/\s+/).length) count('demoOutlines');
@@ -140,22 +142,12 @@ export function danglingRefs (html) {
   for (const m of html.matchAll(REF)) for (const id of m[2].split(/\s+/).filter(Boolean)) if (!ids.has(id)) out.push(`${m[1]} → ${id}`);
   return [...new Set(out)];
 }
-const danglingNote = (refs) => `This example names ids it doesn't include (${refs.slice(0, 3).map(r => `\`${r}\``).join(', ')}${refs.length > 3 ? ', …' : ''}): it shows the styling, not the whole component. Before you copy it, add the parts those ids name, or remove the references.`;
 // eslint-disable-next-line max-len -- one regex literal, cannot be wrapped
 const BASE_TOKEN = /var\(--dt-color-(?:neutral|black|white|berry|blue|coral|gold|green|indigo|magenta|olive|purple|red|tan|teal)-\d+\)/;
 const baseInStyle = (html) => [...html.matchAll(/\sstyle="([^"]*)"/g)].some(m => BASE_TOKEN.test(m[1]));
-// The notes an example gets above its markup: what to fix before copying it. The name and id findings are the role
-// check's own (lib/roles.mjs), so a note appears exactly where a copy would fail the check.
-const roleFindings = (html) => checkHtml(`<!doctype html><html><body><main class="dt-text-body-md">${html}</main></body></html>`, 'example', {});
+// The notes an example gets above its markup: what to fix before copying it.
 export function exampleNotes (html) {
   const notes = [];
-  const refs = danglingRefs(html);
-  if (refs.length) notes.push(danglingNote(refs));
-  const found = roleFindings(html);
-  const repeated = [...new Set(found.filter(f => f.rule === 'ids' && f.prop === 'id').map(f => f.value))];
-  if (repeated.length) notes.push(`Dialtone's render repeats ${repeated.length === 1 ? 'an id' : 'ids'} in this example (${repeated.slice(0, 3).map(id => `\`${id}\``).join(', ')}): give each element its own id, and each copy its own, when you copy it.`);
-  const unnamed = found.filter(f => f.rule === 'name').length;
-  if (unnamed) notes.push(`Dialtone's example leaves ${unnamed === 1 ? 'a control' : `${unnamed} controls`} without an accessible name (an icon-only button, a field with no label): give each an \`aria-label\` or a \`<label>\` ("Call", "Remove Unread") when you copy it.`);
   if (baseInStyle(html)) notes.push('This example sets custom colors from base colors (`--dt-color-blue-400` and the like), which this system\'s rules don\'t allow: keep the component\'s own colors, or name the part that needs a custom one for a product designer.');
   return notes;
 }
@@ -188,6 +180,66 @@ export const STATES_LEAD = 'Rendered with Dialtone\'s Vue components, closed and
 const frameStyle = ([w, h]) => `inline-size: var(--dt-layout-${w}); block-size: var(--dt-layout-${h})`;
 const frameHtml = (frame, html) => `<div class="frame" style="${frameStyle(frame)}">${html}</div>`;
 
+// Whether a class is a component's own base class, the one components.md's index lists for it: a block class (no
+// __ element or -- modifier), defined by a dialtone-css component stylesheet (not a utility like d-p-400) or named for
+// the component, carried by the component's rendered markup, and not another component's (named for it,
+// d-checkbox-group, or its class table's base, d-btn). Returns why not, or null. owners: class → docs page that owns
+// it (ownersOf).
+export function baseProblem (cls, page, { componentClasses, owners, markupClasses }) {
+  if (/__|--/.test(cls)) return 'an element or modifier class, not a base';
+  // The class named for the component counts even without a rule of its own (d-illustration marks Dialtone's inline
+  // SVGs; no stylesheet styles it).
+  if (!componentClasses.has(cls) && cls !== `d-${page}`) return 'not a dialtone-css component class (a utility, or not defined)';
+  if (!markupClasses.has(cls)) return 'not in the component\'s rendered markup';
+  const owner = ownerOf(cls, owners);
+  if (owner && owner !== page) return `the ${owner} component's ${owners.has(cls) ? 'base' : 'class'}`;
+  return null;
+}
+// The page a class belongs to: the page it's the base of, else the longest page name it extends (d-input-icon is
+// Input's, d-skeleton-text Skeleton's).
+function ownerOf (cls, owners) {
+  if (owners.has(cls)) return owners.get(cls);
+  let best = null;
+  for (const [c, n] of owners) if (c === `d-${n}` && cls.startsWith(`${c}-`) && (!best || n.length > best.length)) best = n;
+  return best;
+}
+// The base components.md lists for a page: its class table's base, else the class named for it, else the first class
+// in its markup that passes baseProblem and is the page's own: defined in the page's stylesheet (<page>.less) or
+// extending d-<page>. None when nothing does: a component with no class of its own (Hovercard), or one whose markup
+// carries only other stylesheets' classes (Combobox multi-select's form field, d-description). classSheets: class →
+// the component stylesheets that define it.
+// Class tables whose base isn't the component's own (baseProblem), and which pickBase passes over: Dialtone's
+// Checkbox and Radio pages list their group's base. A page here that stops failing fails the build too.
+export const KNOWN_TABLE_BASES = { checkbox: 'd-checkbox-group', radio: 'd-radio-group' };
+// The build's errors for components.md's bases (indexBases): a class table's base that isn't the component's own,
+// unless known, and a known entry that no longer fails.
+export function tableBaseErrors (indexBases, known = KNOWN_TABLE_BASES) {
+  const failing = indexBases.filter(b => b.tableProblem);
+  return [
+    ...failing.filter(b => known[b.page] !== b.tableBase)
+      .map(b => `${b.name}'s class table lists ${b.tableBase} as its base: ${b.tableProblem}`),
+    ...Object.entries(known).filter(([page, cls]) => !failing.some(b => b.page === page && b.tableBase === cls))
+      .map(([page, cls]) => `KNOWN_TABLE_BASES names ${page}: ${cls}, which no longer fails: drop the entry`),
+  ];
+}
+export function pickBase (page, tableBase, markupOrder, ctx) {
+  const word = (s) => s.split('-')[0].replace(/^btn$/, 'button');
+  const own = (c) => ctx.classSheets?.get(c)?.has(page) || c.startsWith(`d-${page}-`) || word(c.slice(2)) === word(page);
+  return [tableBase, `d-${page}`, ...markupOrder.filter(own)].find(c => c && !baseProblem(c, page, ctx)) ?? null;
+}
+// Who owns which base: every docs page owns the class named for it (d-checkbox-group; d-icon, though Icon has no card
+// here), then each carded page the base of its own class table (d-btn, d-tablist) where no page is named for it.
+// A page's class-table base: the class that applies to nothing (the root), else the table's first class.
+const tableBaseOf = (d) => d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class;
+export function ownersOf (docs, pageNames = []) {
+  const owners = new Map([...pageNames, ...docs.map(d => d.name)].map(n => [`d-${n}`, n]));
+  for (const d of docs) {
+    const t = tableBaseOf(d);
+    if (t && !/__|--/.test(t) && !owners.has(t)) owners.set(t, d.name);
+  }
+  return owners;
+}
+
 export function buildComponents ({
   docs: docsIn,
   rendered,
@@ -196,7 +248,12 @@ export function buildComponents ({
   dialtoneVersion,
   knownClasses,
   deprecatedClasses = {},
+  componentClasses = new Set(),
+  classSheets = new Map(),
+  pageNames = [],
   step3 = { apis: [], classMaps: new Map(), grids: [] },
+  // Per docs page, the line a mounted component's README opens with (generate.mjs, lib/mounted.mjs).
+  mountLine = {},
 }) {
   const byId = new Map(rendered.results.map(r => [r.id, r]));
   const files = {};
@@ -253,17 +310,15 @@ export function buildComponents ({
     }
   }
   // Examples that point at ids they don't include, and those left off a card for it.
-  // Examples with a note above their markup (lib exampleNotes: missing ids, unnamed buttons, base colors).
+  // Examples with a note above their markup (lib exampleNotes: base colors).
   const fixStats = {
     incompleteExamples: [],
     incompleteOffCards: 0,
-    notedExamples: { ids: 0, names: 0, baseColors: 0 },
+    cardDuplicatesSkipped: [],
+    notedExamples: { baseColors: 0 },
   };
   const countNotes = (html) => {
-    const notes = exampleNotes(html).join(' ');
-    if (/names ids it doesn't include|repeats (an id|ids)/.test(notes)) fixStats.notedExamples.ids++;
-    if (/without an accessible name/.test(notes)) fixStats.notedExamples.names++;
-    if (/from base colors/.test(notes)) fixStats.notedExamples.baseColors++;
+    if (baseInStyle(html)) fixStats.notedExamples.baseColors++;
   };
   // Pages that get a card and README: only their class tables are published, so only theirs are checked.
   const carded = new Set();
@@ -272,7 +327,9 @@ export function buildComponents ({
   // A component's class has parts or variants (d-chip__close, d-btn--primary); a utility (d-p-400, d-w-500, d-d-block)
   // has neither, so it's never a component's base.
   const blocks = new Set([...knownClasses].flatMap(c => /^(d-[a-z0-9-]+?)(?:__|--)/.exec(c)?.[1] ?? []));
-  const nonComponentBases = [];
+  // Each index entry's base class and whether it's the component's own (baseProblem), for the build check.
+  const owners = ownersOf(docs, pageNames);
+  const indexBases = [];
   // Every docs example that reaches a README, as "<page>: <heading>" (a repeated heading numbered): what the coverage
   // gate checks (checks.mjs).
   const emittedDocs = [];
@@ -321,15 +378,24 @@ export function buildComponents ({
     const rootClasses = /^<[a-z]+[^>]*\sclass="([^"]+)"/.exec(all[0].html)?.[1].split(/\s+/) ?? [];
     const isComponent = (c) => blocks.has(c) && knownClasses.has(c);
     const rootClass = rootClasses.find(isComponent) ?? (isComponent(`d-${d.name}`) ? `d-${d.name}` : undefined);
-    const base = ROOT_CLASS[d.name] ?? d.classes.find(c => c.applies === 'N/A')?.class ?? d.classes[0]?.class ?? rootClass;
-    if (base && /^d-[a-z0-9-]+$/.test(base) && !blocks.has(base)) nonComponentBases.push(`${d.name}: ${base}`);
+    const tableBase = tableBaseOf(d);
+    // Which examples show the component on its card (shows(), below).
+    const cardBase = ROOT_CLASS[d.name] ?? tableBase ?? rootClass;
+    // The base components.md lists, its modifiers, and the role data's component base: the component's own
+    // (baseProblem): its class table's base, else the class named for it, else the first class in its markup that
+    // passes; none when nothing does (a component with no class of its own, like Hovercard).
+    const markupOrder = [...new Set(all.flatMap(e => classesIn(e.html)))];
+    const baseCtx = { componentClasses, classSheets, owners, markupClasses: new Set(markupOrder) };
+    const base = pickBase(d.name, tableBase, markupOrder, baseCtx);
+    // tableProblem: why the class table's base isn't the component's own, when pickBase passed over it.
+    const tableProblem = tableBase ? baseProblem(tableBase, d.name, baseCtx) : null;
+    indexBases.push({ name, page: d.name, base, tableBase, tableProblem });
     const modifiers = (d.classes.length ? d.classes.map(c => c.class) : markupClassList).filter(c => c.startsWith(`${base}--`) && /^d-[a-z0-9_-]+$/.test(c) && !UNLISTED_MODIFIER.test(c) && !/deprecat/i.test(d.classes.find(x => x.class === c)?.description ?? '')).filter((c, i, a) => a.indexOf(c) === i);
 
-    // The card: the first examples with distinct headings, docs examples before presets.
-    const seen = new Set();
+    // The card: the first examples with distinct headings and markup (cardPicks), docs examples before presets.
     const first = CARD_FIRST[d.name] ?? [];
     // Examples that show the component itself (its base class) before demo harnesses that only show its trigger.
-    const shows = (e) => !base || new RegExp(`class="([^"]*\\s)?${base}(\\s|")`).test(e.html);
+    const shows = (e) => !cardBase || new RegExp(`class="([^"]*\\s)?${cardBase}(\\s|")`).test(e.html);
     const pool = [...examples, ...extra];
     const rest = pool.filter(e => !first.includes(e.heading));
     // A card shows only complete examples when the page has one: no reference to an id the example leaves out.
@@ -344,9 +410,9 @@ export function buildComponents ({
     fixStats.incompleteOffCards += orderedAll.length - ordered.length;
     // A layered component's card leads with its first state pair, closed and open side by side, then fewer examples.
     const cardState = pageStates[0];
-    const cardExamples = ordered
-      .filter(e => (seen.has(e.heading) ? false : seen.add(e.heading)))
-      .slice(0, cardState ? MAX_CARD_EXAMPLES - 1 : MAX_CARD_EXAMPLES);
+    const cardMax = cardState ? MAX_CARD_EXAMPLES - 1 : MAX_CARD_EXAMPLES;
+    const { picks: cardExamples, skipped: cardSkipped } = cardPicks(ordered, cardMax, d.title);
+    for (const s of cardSkipped) fixStats.cardDuplicatesSkipped.push(`${pascal(d.title)}: ${s}`);
     const stateHeight = cardState ? 2 * layoutPx(cardState.frame[1]) + 110 : 0;
     // The card's pairwise grid of the component's visual axes, after the examples.
     const pageApis = step3.apis.filter(c => c.page === d.name);
@@ -412,15 +478,16 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     const classRows = d.classes.map(c => `| \`${c.class}\` | ${c.applies === 'N/A' ? '' : `\`${c.applies}\``} | ${String(c.description ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')} |`).join('\n');
     const note = (html) => exampleNotes(html).map(n => `${n}\n\n`).join('');
     const block = (e) => `### ${e.heading || d.title}\n\n${note(e.html)}\`\`\`html\n${pretty(e.html)}\n\`\`\``;
-    let readme = `# ${name}\n\n${d.description ? `${d.description}\n\n` : ''}Dialtone docs: ${docsUrl}\n\n`;
+    let readme = `# ${name}\n\n${d.description ? `${d.description}\n\n` : ''}Dialtone docs: ${docsUrl}\n\n${mountLine[d.name] ? `${mountLine[d.name]}\n\n` : ''}`;
     if (classRows) readme += `## Classes (dialtone-css)\n\n| Class | Applies to | Description |\n|---|---|---|\n${classRows}\n\n`;
     else if (markupClassList.length) readme += `## Classes in the markup\n\nThe docs page has no class table; these are the dialtone-css classes its rendered examples use: ${markupClassList.map(c => `\`${c}\``).join(', ')}.\n\n`;
     if (COMPONENT_NOTES[d.name]) readme += `${COMPONENT_NOTES[d.name]}\n\n`;
-    const intro = `Rendered in a browser with Dialtone's Vue components (@dialpad/dialtone ${dialtoneVersion}), after they finish mounting. Copy the markup and change the content; don't restyle it. Give every copy its own ids and update each reference to them (\`for\`, \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`url(#…)\`): two copies with one id share a label.`;
+    const intro = `Rendered in a browser with Dialtone's Vue components (@dialpad/dialtone ${dialtoneVersion}), after they finish mounting. Copy the markup and change the content; don't restyle it.`;
     // Examples are added while the README stays under its cap (measured as the system stores it); the ones left out
     // are named in a closing line, and a section none of whose examples fits isn't written.
     let left = 0;
     const omitted = [];
+    const decided = [];
     const fits = (text) => stored(readme + text) <= README_BUDGET;
     const addSection = (heading, lead, list, source) => {
       if (!list.length) return;
@@ -428,6 +495,12 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       let kept = 0;
       for (const e of list) {
         const b = `${block(e)}\n\n`;
+        if (source === 'docs' && (README_LEAVE[d.name] ?? []).includes(e.heading)) {
+          // Each occurrence, named as coverage.json names it: "Vertical", "Vertical (2)".
+          const n = decided.filter(x => x.heading === e.heading).length + 1;
+          decided.push({ heading: e.heading, name: `"${n > 1 ? `${e.heading} (${n})` : e.heading}"` });
+          continue;
+        }
         if (fits(text + b)) {
           text += b;
           kept++;
@@ -493,15 +566,19 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       // anywhere else, and with both kinds the line can't say which grid a cell came from.
       cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
     ].filter(Boolean);
-    readme = `${readme.trimEnd()}\n${left ? `\nLeft out to keep this file under its size cap: ${leftParts.join('; ')}.\n` : ''}`;
+    const closing = [
+      decided.length && `Left out by decision: docs example${decided.length === 1 ? '' : 's'} ${decided.map(x => x.name).join(', ')} (${docsUrl}).`,
+      left && `Left out to keep this file under its size cap: ${leftParts.join('; ')}.`,
+    ].filter(Boolean);
+    readme = `${readme.trimEnd()}\n${closing.length ? `\n${closing.join('\n\n')}\n` : ''}`;
     files[`components/${name}/README.md`] = readme;
     carded.add(d.name);
-    if (base && /^d-[a-z-]+$/.test(base) && blocks.has(base)) pageBases.add(base);
+    if (base && /^d-[a-z-]+$/.test(base)) pageBases.add(base);
 
     const sample = byId.get(`sample/${d.name}`)?.html;
     const snippet = sample ?? (all[0].html.length <= README_SNIPPET ? all[0].html : null);
     names.push(name);
     index.push(`- **${name}**${base ? ` (\`${base}\`${modifiers.length ? `; ${modifiers.slice(0, 5).map(m => `\`${m}\``).join(', ')}${modifiers.length > 5 ? '…' : ''}` : ''})` : ''}: ${short(d.description || '', 110)}${snippet ? `\n  \`${snippet.replace(/`/g, '\\`')}\`` : ''}`);
   }
-  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort(), nonComponentBases, emittedDocs };
+  return { files, index: index.join('\n'), names, noCard, count: index.length, unknownDocClasses, presetStats, legacyDropped, unfilledDropped, step3Stats, appliesToUnknown: appliesToUnknown.filter(u => carded.has(u.split(':')[0])), fixStats, pageBases: [...pageBases].sort(), indexBases, emittedDocs };
 }

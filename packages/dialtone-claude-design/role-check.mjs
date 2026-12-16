@@ -2,9 +2,9 @@
 // Role check: flags Dialtone tokens used outside their role in a design's HTML, plus base colors (tokens and
 // utilities), raw values, font shorthands, physical directions and deprecated or unknown tokens; in the markup,
 // hand-built controls, inline overrides on Dialtone components, deprecated or legacy classes, physical and unknown
-// classes, and a frame without a text style; and the accessibility basics a static check can see: controls without a
-// name, repeated ids and references to ids that aren't there, focus styles that hide the ring, and text below 4.5:1 on
-// a background the same rule or element sets. Rules: lib/roles.mjs.
+// classes, and a frame without a text style; inline layout and spacing a Stack or Box class sets (stack-fit,
+// fold-back); and the mounted components' x-imports and the markup one renders the same (mounted-props,
+// mounted-style, mount-fit). Rules: lib/roles.mjs.
 //
 //   node role-check.mjs <file or folder>… [--bundle <bundle.css>] [--role-data <role-data.json>] [--upstream] [--json]
 //
@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkHtml, themeMapsFromCss } from './lib/roles.mjs';
+import { checkHtml } from './lib/roles.mjs';
 import { upstreamFor, cardOf } from './lib/upstream.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +36,7 @@ if (!fs.existsSync(roleDataPath)) stop(`no role data at ${roleDataPath}: run the
 
 const bundle = fs.readFileSync(bundlePath, 'utf8');
 const roleData = JSON.parse(fs.readFileSync(roleDataPath, 'utf8'));
-for (const k of ['source', 'deprecatedTokens', 'deprecatedClasses', 'componentBases', 'knownClasses', 'buttonClasses', 'capturedStyles']) if (!roleData[k]) stop(`the role data has no ${k}: regenerate it`);
+for (const k of ['source', 'deprecatedTokens', 'deprecatedClasses', 'componentBases', 'knownClasses', 'buttonClasses', 'capturedStyles', 'stack', 'fold', 'mounted']) if (!roleData[k]) stop(`the role data has no ${k}: regenerate it`);
 // The bundle's header names its source commit; the role data must come from the same one.
 const bundleSha = /Generated from dialpad\/dialtone ([0-9a-f]{40})/.exec(bundle)?.[1];
 if (!bundleSha) stop('the bundle has no source commit in its header');
@@ -46,12 +46,14 @@ const defined = new Set([...bundle.matchAll(/(--dt-[a-z0-9-]+)\s*:/g)].map(m => 
 const options = {
   defined,
   deprecated: new Set(roleData.deprecatedTokens),
-  themes: themeMapsFromCss(bundle),
   classData: {
     componentBases: roleData.componentBases,
     deprecatedClasses: roleData.deprecatedClasses,
     knownClasses: new Set(roleData.knownClasses),
     buttonClasses: new Set(roleData.buttonClasses),
+    stack: roleData.stack,
+    fold: roleData.fold,
+    mounted: roleData.mounted,
   },
   captured: new Set(roleData.capturedStyles),
 };
