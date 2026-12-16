@@ -6,6 +6,11 @@ import type { TokensData } from '../../src/types.js';
 const tokens: TokensData = {
   '--dt-shadow-card-1-blur': { light: { value: '0.2rem' } },
   '--dt-shadow-card': { light: { value: '0 0.1rem 0.2rem black' } },
+  '--dt-shadow-focus-inset-blur': { light: { value: '0' } },
+  '--dt-shadow-focus-inset': { light: { value: '0 0 0 0.2rem blue inset' } },
+  '--dt-shadow-focus': { light: { value: '0 0 0 0.2rem blue' } },
+  '--dt-spacing-100': { light: { value: '8px' } },
+  '--dt-spacing-100-negative': { light: { value: '-0.8rem' } },
   '--dt-font-size-200': { light: { value: '16px' } },
   '--dt-checkbox-size-height': { light: { value: '3.2rem' } },
   '--dt-spacing-200': { light: { value: '16px' } },
@@ -26,11 +31,24 @@ describe('natural phrasing', () => {
   test('the property family ranks before a literal word match', () => {
     expect(names('32px height')).toEqual(['--dt-layout-50', '--dt-checkbox-size-height']);
   });
-  test('a value matches whole numbers, not the end of a larger one', () => {
-    expect(names('8px height')).toEqual(['--dt-layout-8px']);
+  test.each(['8px height', '.8rem height'])('%s matches whole numbers, not the end of a larger one', query => {
+    expect(names(query)).toEqual(['--dt-layout-8px']);
+  });
+  test('a minus sign selects the negative token', () => {
+    expect(names('margin -8px')).toEqual(['--dt-spacing-100-negative']);
+    expect(names('margin 8px')).toEqual(['--dt-spacing-100', '--dt-spacing-100-negative']);
   });
   test('a composite token ranks before its parts', () => {
     expect(names('card shadow')).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
+  });
+  test('a whole shadow whose name extends another shadow is not a part', () => {
+    expect(names('focus shadow')).toEqual(['--dt-shadow-focus-inset', '--dt-shadow-focus', '--dt-shadow-focus-inset-blur']);
+  });
+  test('a query word that names an object property is an ordinary word', () => {
+    expect(names('constructor')).toEqual([]);
+  });
+  test('property words can be turned off, as the mixed CLI search does', () => {
+    expect(searchTokens('padding 16px', tokens, { propertyWords: false }).results).toEqual([]);
   });
 });
 
@@ -40,7 +58,7 @@ describe('closest matches (opt-in)', () => {
   test('when no token matches every word, the closest matches return with a note', () => {
     const { results, notes } = closest('card shadow elevation');
     expect(results.map(result => result.name)).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
-    expect(notes).toContain('No token matched every word of "card shadow elevation"; showing tokens that match 2 of 3 words.');
+    expect(notes).toContain('No token matched every word of "card shadow elevation"; the closest tokens match 2 of 3 words.');
     expect(closest('card shadow').notes).toEqual([]);
   });
   test('without the option, a partial match still returns nothing', () => {

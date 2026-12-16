@@ -265,15 +265,17 @@ export const cases = [
   // DLT-4027: phrasings people type for a need, each expected in the top 3. Expected
   // tokens come from the token source and the layout and spacing token guide: layout
   // tokens for widths and heights, spacing tokens for padding, margin and gap.
-  // The CLI's search command mixes every domain and lists documentation before
-  // tokens for two of these phrasings, so those two check query-core and MCP only.
-  topThree('natural-height-32px', 'tokens', '32px height', '--dt-layout-50', { adapters: ['core', 'mcp'] }),
-  topThree('natural-layout-height-24px', 'tokens', 'layout 24px height', '--dt-layout-24px'),
-  topThree('natural-padding-16px', 'tokens', 'padding 16px', '--dt-spacing-200'),
-  topThree('natural-gap-8px', 'tokens', 'gap 8px', '--dt-spacing-100', { adapters: ['core', 'mcp'] }),
-  topThree('natural-muted-text', 'tokens', 'muted text', '--dt-color-foreground-muted'),
-  topThree('natural-card-shadow', 'tokens', 'card shadow', '--dt-shadow-card'),
-  topThree('natural-radius-8px', 'tokens', '8px radius', '--dt-size-radius-400'),
+  // Token cases check query-core and MCP: the CLI's mixed search keeps utilities
+  // first and leaves property words to `dialtone token`.
+  ...[
+    ['natural-height-32px', '32px height', '--dt-layout-50'],
+    ['natural-layout-height-24px', 'layout 24px height', '--dt-layout-24px'],
+    ['natural-padding-16px', 'padding 16px', '--dt-spacing-200'],
+    ['natural-gap-8px', 'gap 8px', '--dt-spacing-100'],
+    ['natural-muted-text', 'muted text', '--dt-color-foreground-muted'],
+    ['natural-card-shadow', 'card shadow', '--dt-shadow-card'],
+    ['natural-radius-8px', '8px radius', '--dt-size-radius-400'],
+  ].map(([id, query, token]) => topThree(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
   topThree('natural-icon-button', 'components', 'icon button', 'DtButton'),
   docPageInTopThree('natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'),
   docPageInTopThree('natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'),
@@ -281,8 +283,8 @@ export const cases = [
   leads('control-spacing-16px', 'tokens', 'spacing 16px', '--dt-spacing-200'),
   leads('control-foreground-muted', 'tokens', 'foreground muted', '--dt-color-foreground-muted'),
   leads('control-radius-8px', 'tokens', 'radius 8px', '--dt-size-radius-400'),
-  // "height" selects layout tokens, which must not displace a literal match. The
-  // CLI's mixed search lists documentation first for this phrase, as above.
+  // With "height" as a property word, line-height tokens still lead: no layout
+  // token's text says "line". The CLI's mixed search lists documentation first.
   baseline('control-line-height', 'tokens', 'line height', [order(['--dt-font-line-height-100'])], { adapters: ['core', 'mcp'] }),
   leads('control-toggle-switch', 'components', 'toggle switch', 'DtToggle'),
   leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),

@@ -27,16 +27,19 @@ const PROPERTY_FAMILIES: Record<string, RegExp> = {
   text: /^--dt-(color-foreground|text)-/,
 };
 
+/** What follows a whole shadow's name in one of its layer parts, such as `-1-blur`. */
+const SHADOW_PART = /^(\d+-)?(blur|spread|color|type|offset-x|offset-y)$/;
+
 /**
  * Shadow layer parts (blur, spread, color...) whose whole shadow also matched.
- * Only shadows: elsewhere a longer name is a variant, such as `-strong`.
+ * A longer shadow name can be a whole shadow too, such as `--dt-shadow-focus-inset`.
  */
 function shadowParts(names: string[]): Set<string> {
   const all = new Set(names);
   return new Set(names.filter(name => {
     if (!name.startsWith('--dt-shadow-')) return false;
     for (let end = name.lastIndexOf('-'); end > 0; end = name.lastIndexOf('-', end - 1)) {
-      if (all.has(name.slice(0, end))) return true;
+      if (all.has(name.slice(0, end)) && SHADOW_PART.test(name.slice(end + 1))) return true;
     }
     return false;
   }));
@@ -44,49 +47,57 @@ function shadowParts(names: string[]): Set<string> {
 
 /**
  * Search design tokens using simple AND-logic (like Dialtone docs site). A CSS
- * property word also matches its token family. With `closestMatches`, when no
- * token matches every word, the tokens whose own text matches the most words
- * return with a note; a `--` token name never does, so a wrong name stays empty.
+ * property word also matches its token family, unless `propertyWords` is false.
+ * With `closestMatches`, when no token matches every word, the tokens whose own
+ * text matches the most words return with a note; a `--` token name never does,
+ * so a wrong name stays empty.
  */
-export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean; closestMatches?: boolean }): { results: SearchResult[]; notes: string[] } {
+export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean; closestMatches?: boolean; propertyWords?: boolean }): { results: SearchResult[]; notes: string[] } {
   console.error(`\n[TOKEN SEARCH DEBUG] Query: "${query}"`);
   if (!query.trim()) return { results: [], notes: [] };
   const exactName = query.trim().replace(/^var\(([^)]+)\)$/, '$1').toLowerCase();
 
-  // Normalize query: lowercase, replace hyphens/slashes with spaces
-  const normalized = exactName.replace(/[/-]/g, ' ');
+  // Normalize query: lowercase, replace hyphens/slashes with spaces. A minus sign
+  // before a number is kept, marked with ~, so -8px stays negative.
+  const normalized = exactName.replace(/(^|\s)-(?=\.?\d)/g, '$1~').replace(/[/-]/g, ' ');
   const words = normalized.split(/\s+/).filter(w => w.length > 0);
 
-  // Create regex for each word (handle px/rem conversion). A px or rem value that
-  // starts with a digit must not continue a larger number: 8px is not the end of 48px.
+  // Create regex for each word (handle px/rem conversion). A px or rem value
+  // must not continue a larger number: 8px is not the end of 48px.
   const regexArray = words.map((word: string) => {
-    const start = /^\d/.test(word) ? '(?<![\\d.])' : '';
+    const negative = word.startsWith('~');
+    const unsigned = negative ? word.slice(1) : word;
+    // .8rem is 0.8rem, so it gets the same boundary.
+    const value = unsigned.replace(/^\.(?=\d)/, '0.');
+    const start = /^\d/.test(value) ? `(?<![\\d.])${negative ? '-' : ''}` : '';
     // For px values, match EITHER px OR rem
-    if (word.endsWith('px')) {
-      const px = parseFloat(word);
+    if (value.endsWith('px')) {
+      const px = parseFloat(value);
       const rem = `${px / 10}rem`;
-      const escapedPx = word.replace(/\./g, '\\.');
+      const escapedPx = value.replace(/\./g, '\\.');
       const escapedRem = rem.replace(/\./g, '\\.');
       return new RegExp(`${start}(${escapedPx}|${escapedRem})`, 'i');
     }
 
     // For rem values, match EITHER rem OR px
-    if (word.endsWith('rem')) {
-      const remValue = parseFloat(word);
+    if (value.endsWith('rem')) {
+      const remValue = parseFloat(value);
       const px = `${remValue * 10}px`;
-      const escapedRem = word.replace(/\./g, '\\.');
+      const escapedRem = value.replace(/\./g, '\\.');
       const escapedPx = px.replace(/\./g, '\\.');
       return new RegExp(`${start}(${escapedRem}|${escapedPx})`, 'i');
     }
 
     // For other words, simple regex
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = unsigned.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(escaped, 'i');
   });
 
   console.error(`[TOKEN SEARCH DEBUG] Words:`, words);
 
-  const families = words.map(word => PROPERTY_FAMILIES[word]);
+  // Own keys only: a word such as "constructor" is not a property word.
+  const families = words.map(word => options?.propertyWords !== false && Object.hasOwn(PROPERTY_FAMILIES, word)
+    ? PROPERTY_FAMILIES[word] : undefined);
   const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
   // Closest matches count only the token's own text, and no single letters,
   // which match inside almost any name.
@@ -167,7 +178,7 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   sortExactFirst(filtered, exactName, name =>
     (queryFamilies.every(family => family.test(name)) ? 0 : 2) + (parts.has(name) ? 1 : 0));
   if (showsClosest && filtered.length > 0) {
-    notes.unshift(`No token matched every word of "${query}"; showing tokens that match ${most} of ${words.length} words.`);
+    notes.unshift(`No token matched every word of "${query}"; the closest tokens match ${most} of ${words.length} words.`);
   }
 
   console.error(`[TOKEN SEARCH DEBUG] After filter: ${filtered.length} results\n`);
