@@ -442,6 +442,11 @@ export default {
     }
     // Leaving, through a transition or not: the group's Tab stop moves off it now (a navigation group's fallback).
     this.leaving = true;
+    // Vue stops patching a tab once it starts to leave, so a navigation tab drops its own Tab stop here: otherwise a
+    // tab leaving through a transition stays a second Tab stop until the leave ends.
+    if (this.isNavigation) {
+      this.$el.setAttribute('tabindex', '-1');
+    }
   },
 
   // After unmount, not before: a tab leaving through a transition is still in the tablist until it ends.

@@ -203,12 +203,15 @@ describe('DtTabGroup tab registry Tests', () => {
       mockSlots = { tabs: component };
       mockGlobal = { stubs: { transition: false } };
       updateWrapper();
+      const stops = () => wrapper.findAll('[data-qa="dt-tab"]')
+        .filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id'));
+      await nextTick();
+      const before = stops();
 
       state.value = false;
       await nextTick();
 
-      const stops = wrapper.findAll('[data-qa="dt-tab"]').filter(t => t.attributes('tabindex') === '0').map(t => t.attributes('id'));
-      expect(stops).toEqual(['dt-tab-2']);
+      expect([before, stops()]).toEqual([['dt-tab-1'], ['dt-tab-2']]);
     });
 
     it('roves in DOM order after a reorder that doesn\'t re-render the group', async () => {
