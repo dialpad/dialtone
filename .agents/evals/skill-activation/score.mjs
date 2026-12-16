@@ -285,6 +285,8 @@ const shellAt = (re, e, end = false) => {
   return end ? m.index + m[0].length : m.index;
 };
 const editAtIn = (files) => (e) => {
+  // A failed Edit changed nothing; a shell call's exit code is its last command's, so a chained write may have run.
+  if (e.failed && e.type !== 'shell') return -1;
   if (e.type === 'edit') return 0;
   const at = [shellAt(SHELL_WRITE, e), ...(e.type === 'shell' ? [...e.arg.matchAll(ABS_WRITE)] : [])
     .filter((m) => files.some((f) => m[1].endsWith(`/${f}`))).map((m) => m.index)].filter((x) => x >= 0);
@@ -393,11 +395,15 @@ const INNER_LITERAL = /'([^'\\\n]*)'|`([^`\\\n]*)`/g;
 const clean = (t) => t.replace(/\$\{[^}]*\}/g, 'item').trim();
 const literalsIn = (text) => [...text.matchAll(LITERAL)].flatMap((m) => [clean(m[1] ?? m[2] ?? m[3]),
   ...(m[2] === undefined ? [] : [...m[2].matchAll(INNER_LITERAL)].map((n) => clean(n[1] ?? n[2])))]);
+// A template for a named slot (an icon, say) is not the element's label; one for the default slot, or a bare
+// v-if wrapper, holds it.
+const TEMPLATE = /<template\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/template>/g;
+const NAMED_SLOT = /(?:^|\s)(?:#|v-slot:)(?!default\b)[\w[-]/;
 // An element holds its own text; an element nested in it (a button in a span) is read as its own string.
 function elementStrings(src, out) {
   for (const m of src.matchAll(UI_ELEMENT)) {
     elementStrings(m[3], out);
-    const flat = (s) => s.replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, ' ').replace(/<[^>]+>/g, ' ')
+    const flat = (s) => s.replace(TEMPLATE, (_, attrs, body) => (NAMED_SLOT.test(attrs) ? ' ' : body)).replace(/<[^>]+>/g, ' ')
       .replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\s+/g, ' ').trim();
     const tag = m[1].toLowerCase();
     const kind = /button$/.test(tag) ? 'button' : /^(?:a|dt-?link)$/.test(tag) ? 'link'
