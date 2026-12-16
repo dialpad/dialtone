@@ -10,6 +10,19 @@ const baseline = (id, domain, query, checks, options = {}) => ({
   checks,
   ...options,
 });
+const topThree = (id, domain, query, name, options) =>
+  baseline(id, domain, query, [includes(name)], options);
+const leads = (id, domain, query, name) =>
+  baseline(id, domain, query, [order([name])]);
+// The CLI and query-core return records; MCP returns headed Markdown sections.
+const docPageInTopThree = (id, query, docId, title) =>
+  baseline(id, 'documentation', query, [], {
+    checksByAdapter: {
+      core: [contains('source-page', `"docId":"${docId}"`)],
+      cli: [contains('source-page', `"docId":"${docId}"`)],
+      mcp: [contains('subject-heading', `### ${title} —`)],
+    },
+  });
 const missing = (id, domain, query, diagnostic) =>
   baseline(id, domain, query, [{ id: 'negative', kind: 'empty' }], {
     checksByAdapter: {
@@ -254,39 +267,24 @@ export const cases = [
   // tokens for widths and heights, spacing tokens for padding, margin and gap.
   // The CLI's search command mixes every domain and lists documentation before
   // tokens for two of these phrasings, so those two check query-core and MCP only.
-  ...[
-    ['natural-height-32px', '32px height', '--dt-layout-50', ['core', 'mcp']],
-    ['natural-layout-height-24px', 'layout 24px height', '--dt-layout-24px'],
-    ['natural-padding-16px', 'padding 16px', '--dt-spacing-200'],
-    ['natural-gap-8px', 'gap 8px', '--dt-spacing-100', ['core', 'mcp']],
-    ['natural-muted-text', 'muted text', '--dt-color-foreground-muted'],
-    ['natural-card-shadow', 'card shadow', '--dt-shadow-card'],
-    ['natural-radius-8px', '8px radius', '--dt-size-radius-400'],
-  ].map(([id, query, token, adapters]) =>
-    baseline(id, 'tokens', query, [includes(token)], adapters ? { adapters } : {})),
-  baseline('natural-icon-button', 'components', 'icon button', [includes('DtButton')]),
-  ...[
-    ['natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'],
-    ['natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'],
-  ].map(([id, query, docId, title]) => baseline(id, 'documentation', query, [], {
-    checksByAdapter: {
-      core: [contains('source-page', `"docId":"${docId}"`)],
-      cli: [contains('source-page', `"docId":"${docId}"`)],
-      mcp: [contains('subject-heading', `### ${title} —`)],
-    },
-  })),
+  topThree('natural-height-32px', 'tokens', '32px height', '--dt-layout-50', { adapters: ['core', 'mcp'] }),
+  topThree('natural-layout-height-24px', 'tokens', 'layout 24px height', '--dt-layout-24px'),
+  topThree('natural-padding-16px', 'tokens', 'padding 16px', '--dt-spacing-200'),
+  topThree('natural-gap-8px', 'tokens', 'gap 8px', '--dt-spacing-100', { adapters: ['core', 'mcp'] }),
+  topThree('natural-muted-text', 'tokens', 'muted text', '--dt-color-foreground-muted'),
+  topThree('natural-card-shadow', 'tokens', 'card shadow', '--dt-shadow-card'),
+  topThree('natural-radius-8px', 'tokens', '8px radius', '--dt-size-radius-400'),
+  topThree('natural-icon-button', 'components', 'icon button', 'DtButton'),
+  docPageInTopThree('natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'),
+  docPageInTopThree('natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'),
   // Controls: phrasings that already led with the right result before DLT-4027.
-  ...[
-    ['control-spacing-16px', 'spacing 16px', '--dt-spacing-200'],
-    ['control-foreground-muted', 'foreground muted', '--dt-color-foreground-muted'],
-    ['control-radius-8px', 'radius 8px', '--dt-size-radius-400'],
-  ].map(([id, query, token]) => baseline(id, 'tokens', query, [order([token])])),
-  ...[
-    ['control-toggle-switch', 'toggle switch', 'DtToggle'],
-    ['control-progress-bar', 'progress bar', 'DtProgressBar'],
-    ['control-user-avatar', 'user avatar', 'DtAvatar'],
-    ['control-confirmation-dialog', 'confirmation dialog', 'DtModal'],
-  ].map(([id, query, component]) => baseline(id, 'components', query, [order([component])])),
+  leads('control-spacing-16px', 'tokens', 'spacing 16px', '--dt-spacing-200'),
+  leads('control-foreground-muted', 'tokens', 'foreground muted', '--dt-color-foreground-muted'),
+  leads('control-radius-8px', 'tokens', 'radius 8px', '--dt-size-radius-400'),
+  leads('control-toggle-switch', 'components', 'toggle switch', 'DtToggle'),
+  leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),
+  leads('control-user-avatar', 'components', 'user avatar', 'DtAvatar'),
+  leads('control-confirmation-dialog', 'components', 'confirmation dialog', 'DtModal'),
   baseline(
     'legacy-import-qualification',
     'components',

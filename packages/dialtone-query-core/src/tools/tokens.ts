@@ -57,8 +57,8 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const normalized = exactName.replace(/[/-]/g, ' ');
   const words = normalized.split(/\s+/).filter(w => w.length > 0);
 
-  // Create regex for each word (handle px/rem conversion). A value that starts
-  // with a digit must not continue a larger number: 8px is not the end of 48px.
+  // Create regex for each word (handle px/rem conversion). A px or rem value that
+  // starts with a digit must not continue a larger number: 8px is not the end of 48px.
   const regexArray = words.map((word: string) => {
     const start = /^\d/.test(word) ? '(?<![\\d.])' : '';
     // For px values, match EITHER px OR rem
@@ -87,8 +87,14 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   console.error(`[TOKEN SEARCH DEBUG] Words:`, words);
 
   const families = words.map(word => PROPERTY_FAMILIES[word]);
+  const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
+  // Closest matches count only the token's own text, and no single letters,
+  // which match inside almost any name.
+  const countable = words.map(word => word.length > 1);
+  const fallback = options?.closestMatches && !exactName.startsWith('--');
   const results: SearchResult[] = [];
-  const partial: { result: SearchResult; matched: number }[] = [];
+  let closest: SearchResult[] = [];
+  let most = 0;
 
   // Check each token: ALL words must match somewhere
   for (const [tokenName, themeVariants] of Object.entries(data) as [string, TokenData][]) {
@@ -123,11 +129,13 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
 
     const literal = regexArray.map((regex: RegExp) => regex.test(combinedText));
     const allWordsMatch = literal.every((hit, index) => hit || families[index]?.test(tokenName));
-    // The fallback counts only the token's own text, and no single letters,
-    // which match inside almost any name.
-    const matched = allWordsMatch ? words.length
-      : literal.filter((hit, index) => hit && words[index].length > 1).length;
-    if (matched === 0) continue;
+    let matched = 0;
+    if (!allWordsMatch) {
+      // Closest matches only matter while no token matches every word.
+      if (!fallback || results.length > 0) continue;
+      matched = literal.filter((hit, index) => hit && countable[index]).length;
+      if (matched === 0 || matched < most) continue;
+    }
 
     const metadata = themeVariants['metadata'] as Metadata | undefined;
     const result: SearchResult = {
@@ -138,16 +146,16 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
       },
       metadata: metadata || null
     };
-    if (allWordsMatch) results.push(result);
-    else partial.push({ result, matched });
+    if (allWordsMatch) {
+      results.push(result);
+    } else {
+      if (matched > most) [most, closest] = [matched, []];
+      closest.push(result);
+    }
   }
 
-  let fallbackNote: string | null = null;
-  if (options?.closestMatches && !exactName.startsWith('--') && results.length === 0 && partial.length > 0) {
-    const most = Math.max(...partial.map(entry => entry.matched));
-    results.push(...partial.filter(entry => entry.matched === most).map(entry => entry.result));
-    fallbackNote = `No token matched every word of "${query}"; showing tokens that match ${most} of ${words.length} words.`;
-  }
+  const showsClosest = results.length === 0 && closest.length > 0;
+  if (showsClosest) results.push(...closest);
 
   console.error(`[TOKEN SEARCH DEBUG] Found ${results.length} raw matches`);
 
@@ -155,11 +163,12 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const { results: filtered, notes } = applySmartFilterKeepingExact(results, data, exactName);
   // The named property's family first, and a shadow's parts after the whole
   // shadow; ties keep source order.
-  const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
   const parts = shadowParts(filtered.map(result => result.name));
   sortExactFirst(filtered, exactName, name =>
     (queryFamilies.every(family => family.test(name)) ? 0 : 2) + (parts.has(name) ? 1 : 0));
-  if (fallbackNote && filtered.length > 0) notes.unshift(fallbackNote);
+  if (showsClosest && filtered.length > 0) {
+    notes.unshift(`No token matched every word of "${query}"; showing tokens that match ${most} of ${words.length} words.`);
+  }
 
   console.error(`[TOKEN SEARCH DEBUG] After filter: ${filtered.length} results\n`);
 
