@@ -24,11 +24,11 @@ const notedByAppContext = new WeakMap();
 // The names Vue's directive lookup accepts for a kebab-case name.
 function isRegistered (directives, name) {
   const camelName = camelize(name);
-  return Boolean(directives[name] || directives[camelName] || directives[capitalize(camelName)]);
+  return directives[name] || directives[camelName] || directives[capitalize(camelName)];
 }
 
 /**
- * Dev-only: notes, once per app, that a component needs a directive the app hasn't registered. Vue's own warning
+ * Dev-only: notes, once per directive per app, that a component needs a directive the app hasn't registered. Vue's own warning
  * names the directive but not what's lost or how to register it.
  *
  * @param {string} componentName - shown in the message, e.g. 'DtModal'
