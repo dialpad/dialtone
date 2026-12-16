@@ -1,9 +1,19 @@
 {
   "classes": [
     {
+      "class": "d-tab-neux",
+      "applies": "N/A",
+      "description": "DtTabGroup's wrapper around the tablist and its panels."
+    },
+    {
       "class": "d-tablist",
       "applies": "N/A",
       "description": "Parent wrapper class for the tablist."
+    },
+    {
+      "class": "d-tablist--horizontal-underline",
+      "applies": ".d-tablist",
+      "description": "The underline under a horizontal tablist. DtTabGroup adds it unless the group is outlined or muted."
     },
     {
       "class": "d-tablist--no-border",
@@ -18,7 +28,8 @@
     {
       "class": "d-tablist--inverted",
       "applies": "N/A",
-      "description": "Inverts the tablist to work on dark backgrounds."
+      "description": "Legacy. Inverts the tablist to work on dark backgrounds. For inverted styling, put the tabs in a theme boundary instead: the v-dt-mode directive or DtModeIsland.",
+      "legacy": true
     },
     {
       "class": "d-tablist--spread-grow",
@@ -31,14 +42,26 @@
       "description": "All tabs are the same width regardless of content length."
     },
     {
+      "class": "d-tablist__item",
+      "applies": "Each tab",
+      "description": "Each tab. DtTab renders it on a DtButton, whose kind and importance follow the group's kind and outlined props."
+    },
+    {
+      "class": "d-tab--is-selected",
+      "applies": ".d-tablist__item",
+      "description": "Draws the selected tab's indicator. DtTab leaves it off when the group is outlined or muted."
+    },
+    {
       "class": "d-tab",
       "applies": "N/A",
-      "description": "Styles each tab."
+      "description": "Legacy. The CSS-only tab, which DtTab doesn't render. Use .d-tablist__item.",
+      "legacy": true
     },
     {
       "class": "d-tab--selected",
       "applies": ".d-tab",
-      "description": "Styles the selected tab."
+      "description": "Legacy. The CSS-only selected tab. Use .d-tab--is-selected.",
+      "legacy": true
     }
   ],
   "accessible": [
@@ -54,22 +77,22 @@
     },
     {
       "item": "role=\"tab\"",
-      "applies": ".d-tab",
+      "applies": ".d-tablist__item",
       "description": "Indicates an interactive element within a tablist. Elements with a tab role must either be a child of a tablist or have an id part of the aria-owns property of a tablist. (<a class=\"d-link\" href=\"https://www.w3.org/TR/wai-aria-1.1/#tab\" target=\"_blank\" rel=\"noopener noreferrer\">Source</a>)"
     },
     {
       "item": "aria-controls=\"[tabpanel-id]\"",
-      "applies": ".d-tab",
+      "applies": ".d-tablist__item",
       "description": "Use on the tab element, this communicates a connection between a tab and a tabpanel. (<a class=\"d-link\" href=\"https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-controls\" target=\"_blank\" rel=\"noopener noreferrer\">Source</a>)"
     },
     {
       "item": "aria-selected=\"[true/false]\"",
-      "applies": ".d-tab--selected",
+      "applies": ".d-tablist__item",
       "description": "Use on the tab element, this is set to true when it is the selected element. It is set to false when it is not selected. (<a class=\"d-link\" href=\"https://www.w3.org/TR/wai-aria-1.1/#aria-selected\" target=\"_blank\" rel=\"noopener noreferrer\">Source</a>)"
     },
     {
       "item": "id=\"[unique-id]\"",
-      "applies": ".d-tab",
+      "applies": ".d-tablist__item",
       "description": "Use on the tab element, this provides a unique identifier that the tabpanel can reference with the aria-labelledby attribute."
     },
     {
@@ -94,7 +117,7 @@
     },
     {
       "item": "aria-posinset, aria-setsize",
-      "applies": ".d-tab",
+      "applies": ".d-tablist__item",
       "description": "With overflow=\"menu\", each tab in the row gives its place in the whole set, the tabs in the More menu included. Not with navigation: its tabs are links."
     },
     {

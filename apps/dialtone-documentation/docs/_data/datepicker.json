@@ -6,19 +6,9 @@
       "description": "Datepicker's parent wrapper."
     },
     {
-      "class": "d-datepicker--body",
-      "applies": ".d-datepicker",
-      "description": "Datepicker's body wrapper."
-    },
-    {
-      "class": "d-datepicker__week-day",
+      "class": "d-datepicker__weekday",
       "applies": ".d-datepicker",
       "description": "Week day container styles."
-    },
-    {
-      "class": "d-datepicker__week",
-      "applies": ".d-datepicker",
-      "description": "Week container styles."
     },
     {
       "class": "d-datepicker__day",
@@ -26,17 +16,12 @@
       "description": "Day container styles."
     },
     {
-      "class": "d-datepicker__day--disabled",
-      "applies": ".d-datepicker__day",
-      "description": "Day disabled styles."
-    },
-    {
       "class": "d-datepicker__day--selected",
       "applies": ".d-datepicker__day",
       "description": "Selected day styles."
     },
     {
-      "class": "d-datepicker__month-year-picker",
+      "class": "d-datepicker__month-year",
       "applies": ".d-datepicker",
       "description": "Month year picker container styles."
     }

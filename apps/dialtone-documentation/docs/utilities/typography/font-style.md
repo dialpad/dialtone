@@ -23,12 +23,12 @@ Use `d-fs-italic` to change an element's font-style.
 <p class="d-fs-italic">The quick brown fox jumps over the lazy dog.</p>
 ```
 
-## No italics
+## Unset
 
-Use `d-fs-none` to remove an element's font-style.
+Use `d-fs-unset` to remove an element's font-style.
 
 ```vue demo
-<p class="d-fs-none">The quick brown fox jumps over the lazy dog.</p>
+<p class="d-fs-unset">The quick brown fox jumps over the lazy dog.</p>
 ```
 
 <script setup>

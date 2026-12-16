@@ -11,11 +11,6 @@
       "description": "Emoji picker's header wrapper."
     },
     {
-      "class": "d-emoji-picker--body",
-      "applies": ".d-emoji-picker",
-      "description": "Emoji picker's body wrapper."
-    },
-    {
       "class": "d-emoji-picker--footer",
       "applies": ".d-emoji-picker",
       "description": "Emoji picker's footer wrapper."
@@ -38,7 +33,8 @@
     {
       "class": "d-tab--selected",
       "applies": ".d-emoji-picker__tabset-list",
-      "description": "Selected tab style."
+      "description": "Legacy. The CSS-only selected tab. DtTab marks the selected tab with .d-tab--is-selected.",
+      "legacy": true
     },
     {
       "class": "d-emoji-picker__skin-list",
@@ -76,13 +72,13 @@
       "description": "Search label in selector wrapper."
     },
     {
-      "class": "d-emoji-picker___tab",
+      "class": "d-emoji-picker__tab",
       "applies": ".d-emoji-picker",
       "description": "Emoji's Tab in selector wrapper."
     },
     {
       "class": "hover-emoji",
-      "applies": ".d-emoji-picker___tab",
+      "applies": "Each emoji button in .d-emoji-picker__tab",
       "description": "Emoji's hover effect in selector wrapper."
     },
     {
