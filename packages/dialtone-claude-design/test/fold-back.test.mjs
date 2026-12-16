@@ -69,6 +69,15 @@ describe('foldBack, when a class would render differently', () => {
     assert.deepEqual(found(['d-box'], [decl('padding-left', '2px'), decl('padding', '4px')]), [
       'inline padding: 4px on a Box: no class to suggest, because the style\'s padding-left sets part of the same padding',
     ]);
+    // The same property twice: the later one wins, and dropping either changes what renders.
+    assert.deepEqual(found(['d-box'], [decl('padding', '4px'), decl('padding', '8px')]), [
+      'inline padding: 4px on a Box: no class to suggest, because the style sets padding more than once',
+      'inline padding: 8px on a Box: no class to suggest, because the style sets padding more than once',
+    ]);
+    assert.deepEqual(found(['d-stack'], [decl('gap', '4px'), decl('gap', '8px')]), [
+      'inline gap: 4px on a Stack: no class to suggest, because the style sets gap more than once',
+      'inline gap: 8px on a Stack: no class to suggest, because the style sets gap more than once',
+    ]);
     // The axis classes a two-value padding replaces don't count against it.
     assert.deepEqual(found(['d-box', 'd-box--pbl-200'], [decl('padding', '4px 8px')]), [
       'inline padding: 4px 8px on a Box: use d-box--pbl-100 (4px) in place of d-box--pbl-200 and d-box--pi-200 (8px), and drop padding from the style',

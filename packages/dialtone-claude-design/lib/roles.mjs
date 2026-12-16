@@ -477,6 +477,8 @@ export function foldBack (el, { fold, stack }) {
       ({ advice = null, issue = null } = layout ?? {});
     }
     if ((advice || issue) && shared) issue = `the style's ${shared.prop} also sets it`;
+    // The same property twice: the later one wins, and dropping either declaration changes what renders.
+    if ((advice || issue) && el.style.some(x => x !== d && x.prop.toLowerCase() === prop)) issue = `the style sets ${d.prop} more than once`;
     const kind = base === 'd-stack' ? 'Stack' : 'Box';
     if (issue) {
       out.push({ prop: d.prop, value: d.value, message: `inline ${d.prop}: ${d.value} on a ${kind}: no class to suggest, because ${issue}` });
@@ -651,8 +653,11 @@ function fitSlots (el, f, take, props) {
       if (kid.kids.length || !kid.own.trim() || !take([s.label, kid.own.trim()])) return null;
     } else if (s.k === 'c') {
       // The x-import takes the label as text: markup inside it, or a nbsp (read as a space), wouldn't come through.
+      // Nor would an attribute on the label wrapper (a title): the mounted one draws its own wrapper.
+      const extra = Object.keys(rawAttrs(kid.raw)).filter(a => a !== 'class');
       if (kid.kids.length) issue ??= 'its label holds markup';
       else if (kid.nbsp) issue ??= 'its label holds a non-breaking space';
+      else if (extra.length) issue ??= `its label wrapper carries ${extra.join(' and ')}, which the x-import doesn't keep`;
       label = kid.own.trim();
     }
     bits[i++] = '1';

@@ -368,7 +368,8 @@ In the markup it also flags:
   renders the same (every class a default or a prop value, a tag `as` lists, no inline style but `max-lines`'s
   variable, and for Button its slots' markup), with the `x-import` to use. Not the artboard root, and not inside a
   component's own markup. The `x-import` is given only when it renders the same; otherwise the warning names why and
-  gives none: a label with markup or a non-breaking space, an icon at another size than the mounted one draws, a
+  gives none: a label with markup or a non-breaking space, a label wrapper with an attribute of its own (a `title`),
+  an icon at another size than the mounted one draws, a
   Button without the `type` the mounted one sets, or a default the mounted one adds that would show. A missing
   default doesn't show when `bundle.css` styles it only inside another component (`withInert`), when it's a Stack
   class that sets what `.d-stack` already does on a Stack that isn't reversed, or when it's Box's border color with
@@ -380,8 +381,8 @@ In the markup it also flags:
   the classes that set the Stack's whole layout (`d-stack--row` also centers). Only px or a `--dt-spacing-*` token.
   The stops are read at build (`foldStops` in `lib/primitives.mjs`, into the role data's `fold`): each class with the
   px of the spacing token its rule sets. A class is named only when it renders the same; otherwise the warning names
-  why and names none: a shorthand (`flex-flow`, `place-items`, `row-gap`) or a `--stack-*` or `--box-*` property in
-  the same style, a reversed Stack (where `start` and `flex-start` differ), or a narrower Box padding class or
+  why and names none: the same property twice in the style, a shorthand (`flex-flow`, `place-items`, `row-gap`) or a
+  `--stack-*` or `--box-*` property in the same style, a reversed Stack (where `start` and `flex-start` differ), or a narrower Box padding class or
   declaration on the same sides (side and axis classes win over the padding class).
 
 Inline styles count in any HTML, an exported design's body as much as an artboard. The exception is the place Dialtone

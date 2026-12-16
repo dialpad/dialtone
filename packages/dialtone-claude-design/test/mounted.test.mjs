@@ -293,11 +293,13 @@ describe('slot props', () => {
       '<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__label">Call&nbsp;</span></button>',
       `<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone', 200)}</span><span class="d-btn__label">Call</span></button>`,
       '<button class="d-btn d-btn--outlined"><span class="d-btn__label">Send</span></button>',
+      '<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__label" title="Saves this draft">Save</span></button>',
     ].join('')), [
       none('its label holds markup'),
       none('its label holds a non-breaking space'),
       none('its start-icon is size 200, and the mounted one draws it at 300'),
       none('the mounted one sets type="button", which this markup leaves out'),
+      none('its label wrapper carries title, which the x-import doesn\'t keep'),
     ]);
     // A small Button's icons are size 200: the mounted one draws them the same.
     assert.deepEqual(found(`<button class="d-btn d-btn--outlined d-btn--sm" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone', 200)}</span><span class="d-btn__label">Call</span></button>`), [
