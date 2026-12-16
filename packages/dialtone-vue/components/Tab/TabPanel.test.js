@@ -205,13 +205,23 @@ describe('DtTabPanel Tests', () => {
     });
 
     it('focusFirstElement focuses the first focusable element', async () => {
-      await expect(wrapper.vm.focusFirstElement()).resolves.toBe(await mixin.focusFirstElement());
+      // Reference call first, then move focus away so the delegate's own focus is observed.
+      const expected = await mixin.focusFirstElement();
+      expect(document.activeElement).toBe(get('programmatic'));
+      document.activeElement.blur();
+      expect(document.activeElement).not.toBe(get('programmatic'));
+
+      await expect(wrapper.vm.focusFirstElement()).resolves.toBe(expected);
       expect(document.activeElement).toBe(get('programmatic'));
     });
 
     it('focusElementById focuses the matching element', async () => {
-      await expect(wrapper.vm.focusElementById('[data-qa="last"]'))
-        .resolves.toBe(await mixin.focusElementById('[data-qa="last"]'));
+      const expected = await mixin.focusElementById('[data-qa="last"]');
+      expect(document.activeElement).toBe(get('last'));
+      document.activeElement.blur();
+      expect(document.activeElement).not.toBe(get('last'));
+
+      await expect(wrapper.vm.focusElementById('[data-qa="last"]')).resolves.toBe(expected);
       expect(document.activeElement).toBe(get('last'));
     });
 

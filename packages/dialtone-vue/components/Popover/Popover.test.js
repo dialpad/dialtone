@@ -667,13 +667,23 @@ describe('DtPopover Tests', () => {
     });
 
     it('focusFirstElement focuses the first focusable element', async () => {
-      await expect(wrapper.vm.focusFirstElement(container)).resolves.toBe(await mixin.focusFirstElement(container));
+      // Reference call first, then move focus away so the delegate's own focus is observed.
+      const expected = await mixin.focusFirstElement(container);
+      expect(document.activeElement).toBe(get('programmatic'));
+      document.activeElement.blur();
+      expect(document.activeElement).not.toBe(get('programmatic'));
+
+      await expect(wrapper.vm.focusFirstElement(container)).resolves.toBe(expected);
       expect(document.activeElement).toBe(get('programmatic'));
     });
 
     it('focusElementById focuses the matching element in the popover root', async () => {
-      await expect(wrapper.vm.focusElementById('[data-qa="dt-button"]'))
-        .resolves.toBe(await mixin.focusElementById('[data-qa="dt-button"]'));
+      const expected = await mixin.focusElementById('[data-qa="dt-button"]');
+      expect(document.activeElement).toBe(button.element);
+      document.activeElement.blur();
+      expect(document.activeElement).not.toBe(button.element);
+
+      await expect(wrapper.vm.focusElementById('[data-qa="dt-button"]')).resolves.toBe(expected);
       expect(document.activeElement).toBe(button.element);
     });
 
