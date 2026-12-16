@@ -54,6 +54,8 @@ describe('natural phrasing', () => {
   });
   test('a minus sign selects the negative token', () => {
     expect(names('margin -8px')).toEqual(['--dt-spacing-100-negative']);
+    // The "-8px" inside the name --dt-layout-8px is not a negative value.
+    expect(names('height -8px')).toEqual([]);
     expect(names('margin 8px')).toEqual(['--dt-spacing-100', '--dt-spacing-100-negative']);
   });
   test('a composite token ranks before its parts', () => {

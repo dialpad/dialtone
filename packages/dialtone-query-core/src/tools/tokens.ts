@@ -102,6 +102,9 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   const families = words.map(word => usesFamilies && Object.hasOwn(PROPERTY_FAMILIES, word)
     ? PROPERTY_FAMILIES[word] : undefined);
   const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
+  // A signed value matches values and descriptions only: the -8px inside
+  // --dt-layout-8px is part of a name, not a negative value.
+  const signed = words.map(word => word.startsWith('~'));
   const results: SearchResult[] = [];
 
   // Check each token: ALL words must match somewhere
@@ -134,10 +137,11 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
     }
 
     const combinedText = searchableTexts.join(' ');
+    const valueText = searchableTexts.slice(1).join(' ');
 
     // Check if ALL words match somewhere, a property word also by its family
     const allWordsMatch = regexArray.every((regex: RegExp, index: number) =>
-      regex.test(combinedText) || families[index]?.test(tokenName));
+      regex.test(signed[index] ? valueText : combinedText) || families[index]?.test(tokenName));
 
     if (allWordsMatch) {
       const metadata = themeVariants['metadata'] as Metadata | undefined;
