@@ -6,7 +6,7 @@ Filters deprecated items from general discovery, retains exact legacy-name match
 
 See [the retrieval contract](./RETRIEVAL.md) for readable searches, structured component/API and prose detail, compatible search inputs, provenance and continuation. Searches return Markdown text; only the two selected detail tools advertise structured output.
 
-Set `DIALTONE_PROJECT_ROOT` to an absolute application dependency directory to select installed lookup data. Without configuration, lookups stay bundled. See [installed project selection](./RETRIEVAL.md#installed-project-selection) for lookup boundaries, hoisting and restart behavior.
+Lookups use bundled data by default, and each answer from bundled data starts by naming the bundled package versions (for documentation, the server release that bundles it). To use the project's installed Dialtone, start the server with `--installed` (or set `DIALTONE_DATA=installed`): it uses the nearest `package.json` declaring Dialtone at or above its working directory, within the repository. Or set `DIALTONE_PROJECT_ROOT` to an absolute application dependency directory; explicit roots take precedence. See [installed project selection](./RETRIEVAL.md#installed-project-selection) for lookup boundaries, hoisting and restart behavior.
 
 ## Installation
 
@@ -18,7 +18,7 @@ npm install --save-dev --save-exact @dialpad/dialtone-mcp-server
 
 Installation does not register a client connection. Follow the [MCP setup guide](https://dialtone.dialpad.com/guides/mcp-server/#installation) for Claude Code's `.mcp.json`/local/user scopes and Codex's complete user `config.toml` entry. It includes a package-manager runner and a resolved-entry alternative that handles hoisted installations. A bare local bin is not guaranteed to be on the client's PATH.
 
-A launcher's cwd or prefix does not select installed data. Check a detail response's selected source/version and fallback reason after connecting.
+A launcher's cwd or prefix does not select installed data unless the server is started with `--installed` or `DIALTONE_DATA=installed`. Check a detail response's selected source/version and fallback reason after connecting.
 
 Keep existing trust, approvals and tool allowlists. Connection, raw server inventory, client-filtered exposure and actual tool calls are separate checks. Other clients, including the Claude Desktop development recipe below, need their own verification; no all-client compatibility claim is made here.
 

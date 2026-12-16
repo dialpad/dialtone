@@ -334,7 +334,7 @@ For programmatic use, prefer `--format json` instead of parsing the default term
 
 ## Data sources
 
-MCP uses [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its environment settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
+MCP uses bundled data unless it's started with `--installed` (or `DIALTONE_DATA=installed`) or given [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
 
 The CLI looks for installed packages the way Node does, in the `node_modules` folders in and above the directory you run it from:
 

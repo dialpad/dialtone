@@ -67,7 +67,7 @@ export default [
     // pass to page.evaluate().
     files: [
       'packages/dialtone-claude-design/render/browser-*.{js,mjs}',
-      'packages/dialtone-claude-design/{a11y-check,check-cards,check}.mjs',
+      'packages/dialtone-claude-design/{theme-check,check-cards,check}.mjs',
     ],
     languageOptions: {
       globals: {

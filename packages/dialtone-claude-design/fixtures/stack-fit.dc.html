@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: inline flex that Stack's classes can set (role-check must warn on exactly these)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<div data-theme="light" class="d-text-body--md" style="width: 720px; height: 640px; box-sizing: border-box; padding: var(--dt-spacing-400); background: var(--dt-color-surface-primary); color: var(--dt-color-foreground-primary);">
+<div style="display: flex; flex-direction: row; gap: var(--dt-spacing-200); align-items: center"><span>a row, gap, centered: d-stack--row d-stack--gap-200</span></div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-100)"><span>a column with a gap: d-stack--gap-100</span></div>
+<div style="display: flex"><span>a plain row stretches: d-stack--row d-stack--align-stretch</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span>a row with space between: d-stack--row d-stack--justify-between</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start"><span>a column at the start: d-stack--align-start</span></div>
+<div style="display: flex; flex-direction: row-reverse"><span>a reversed row: d-stack--row-reverse d-stack--align-stretch</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--dt-spacing-100); align-items: center"><span>a wrapping row: d-stack--row d-stack--gap-100 d-stack--wrap</span></div>
+<div style="display: flex; flex-direction: column"><span>a bare column: d-stack alone</span></div>
+<div style="display: inline-flex; gap: var(--dt-spacing-100)"><span>inline-flex: no Stack</span></div>
+<div style="display: flex; gap: 12px"><span>a raw gap: no class for it (raw-size error)</span></div>
+<div style="display: flex; row-gap: var(--dt-spacing-100); column-gap: var(--dt-spacing-200)"><span>two gaps: no Stack</span></div>
+<button class="base-button__button d-btn d-btn--primary" type="button" style="display: flex"><span class="d-btn__label">a control: no Stack</span></button>
+<div class="d-stack d-stack--row" style="display: flex"><span>already a Stack</span></div>
+<div style="display: flex; align-items: last baseline"><span>an alignment Stack has no class for</span></div>
+<div class="d-card" style="display: flex"><span>a component's own element</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: markup Stack, Box, Text and Button a mounted one fits (role-check must flag exactly the marked ones with mount-fit: 7 warnings)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+<script src="ds/dialtoneproduct/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<div data-theme="light" class="d-text-body--md d-stack d-stack--gap-300">
+<div class="d-stack d-stack--row d-stack--gap-200 d-stack--align-center"><span>warning: a row Stack (direction, gap, align)</span></div>
+<section class="d-box d-box--surface-secondary d-box--p-300 d-box--br-400"><span>warning: a Box on a tag its as lists</span></section>
+<p class="d-text d-text-body--md d-text--tone-secondary">warning: a Text with a variant and a tone</p>
+<span class="d-text d-text--clamp" style="--dt-text-line-clamp: 2;">warning: a Text clamped to two lines (max-lines)</span>
+<div class="d-stack d-stack--wrap" id="chips" aria-label="Filters"><span>warning: a boolean, keeping its id and aria-label</span></div>
+<div class="d-stack d-stack--row d-w100p"><span>fine: a utility class no prop sets</span></div>
+<div class="d-stack d-stack--gap-100" style="padding: var(--dt-spacing-200);"><span>fine: inline style</span></div>
+<form class="d-stack d-stack--gap-100" aria-label="Search"><span>fine: a tag Stack's as doesn't list</span></form>
+<div class="d-card"><div class="d-card__content"><h3 class="d-text d-text-headline--md">fine: inside a component's markup</h3></div></div>
+<div class="d-box d-box--p-200 d-stack d-stack--gap-100"><span>fine: a Box and a Stack on one element</span></div>
+<div class="d-stack d-stack--gap-100 d-stack--gap-200"><span>fine: two values of one prop</span></div>
+<span class="d-text d-text--clamp">fine: a clamp with no line count</span>
+<div class="d-stack d-stack--row" tabindex="0" aria-label="Scrollable row"><span>fine: an attribute an x-import doesn't pass</span></div>
+<x-import component-from-global-scope="DialtoneProduct.Stack" direction="row" gap="200">fine: already mounted</x-import>
+<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__icon d-btn__icon--left"><svg class="d-icon d-icon--phone d-icon--size-300" aria-hidden="true" role="img" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h12v12H0z" fill="currentColor"/></svg></span><span class="d-btn__label">warning: a Button with a start icon (start-icon)</span></button>
+<button class="d-btn d-btn--muted d-btn--outlined d-btn--icon-only" type="button" aria-label="warning: an icon-only Button"><span class="d-btn__icon d-btn__icon--top"><svg class="d-icon d-icon--video d-icon--size-300" aria-hidden="true" role="img" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h12v12H0z" fill="currentColor"/></svg></span></button>
+<button class="d-btn d-btn--outlined" type="button">fine: a label straight in the button, outside d-btn__label</button>
+<button class="d-btn d-btn--outlined d-btn--icon-only" type="button"><span class="d-btn__icon d-btn__icon--left"><svg class="d-icon d-icon--phone d-icon--size-300" aria-hidden="true" role="img" viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h12v12H0z" fill="currentColor"/></svg></span><span class="d-btn__label">fine: icon-only with a label, which the mounted one doesn't draw</span></button>
+<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__label">fine: a trailing slot</span><span class="d-btn__trailing"><kbd>C</kbd></span></button>
+</div>
+</x-dc>
+</body>
+</html>

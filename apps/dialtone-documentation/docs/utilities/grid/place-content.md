@@ -105,7 +105,7 @@ Use `d-plc-space-between{-n}` to distribute grid items along the block axis so t
   <template #content>
     <tbody>
       <template v-for="c in alignments">
-        <tr v-for="i in alignments">
+        <tr v-for="i in alignments.filter(a => !(c.startsWith('space-') && a === 'stretch'))">
           <th scope="row" class="d-code--sm d-docsite-code">
             <span v-if="i !== c">.d-plc-{{ c }}-{{ i }}</span>
             <span v-else>.d-plc-{{ c }}</span>

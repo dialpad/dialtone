@@ -28,7 +28,8 @@
     {
       "class": "d-btn--inverted",
       "applies": ".d-btn",
-      "description": "Base inverted button style."
+      "description": "Legacy. Base inverted button style. Deprecated in Dialtone 10: for inverted styling, put the button in a theme boundary instead, the v-dt-mode directive or DtModeIsland.",
+      "legacy": true
     },
     {
       "class": "d-btn--loading",
