@@ -60,7 +60,7 @@
     {
       "class": "d-tab--selected",
       "applies": ".d-tab",
-      "description": "Legacy. The CSS-only selected tab. Use DtTab: it marks the selected tab with aria-selected and, unless the group is outlined or muted, .d-tab--is-selected.",
+      "description": "Legacy. The CSS-only selected tab. Use DtTab: it marks the selected tab with .d-tab--is-selected, unless the group is outlined or muted.",
       "legacy": true
     }
   ],
