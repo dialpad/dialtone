@@ -44,6 +44,46 @@ Pick the first of these that fits:
 - **Deprecated:** use the replacement the result names, in its logical form. For example, if a result points to the physical class `d-ml-100`, use the logical `d-mis-100`. If a deprecated result names no replacement, look up the current family and verify the name before using it.
 - **Bundled data:** when a result's source says `bundled`, say once in your summary that results come from bundled data and may differ from the installed version. Prefer lookups that read the installed packages: the CLI run from the app, or the MCP server with `DIALTONE_PROJECT_ROOT` set. Documentation and examples are always bundled; check them against the installed version.
 
+## Mistakes that give no error
+
+None of these throws an error. Production is silent, and development shows at most a generic Vue warning. Check each one:
+
+- **Unregistered directives:** some components use a Dialtone directive they look up by name, so it does nothing until the app installs it once with `app.use()`, even when the components are registered. Install `DtFocustrapDirective` for DtModal, DtImageViewer, DtBanner with `important` and DtPopover with `modal` or `focustrap`, or Tab moves focus out of them. Install `DtScrollbarDirective` and import `overlayscrollbars/overlayscrollbars.css` for DtBox `scrollbar`, or the native scrollbar shows. Install `DtTooltipDirective` for the DtFilterPill and DtSplitButton tooltips, or they never show. Import the directives from the same package as the components.
+- **Layout stops are not spacing stops:** the same stop number gives different pixels. `--dt-spacing-550` and DtBox `padding="550"` are 44px; `--dt-layout-550` and DtBox `inline-size="550"` are 352px. DtStack `gap` and DtBox padding take spacing stops; DtBox `inline-size`, `block-size` and their `min-` and `max-` forms take layout stops. Pick the stop from the table below, not from the number.
+- **`critical`, not `error`:** DtNotice and DtToast have no `error` kind. `kind="error"` renders a plain notice with no icon or color; use `kind="critical"`.
+- **`headerText`, not `title`:** DtNotice and DtToast take their heading as `headerText`. With `title`, no heading renders.
+- **Tokens need the theme:** `@dialpad/dialtone/css` defines no `--dt-*` tokens. They come from `initDialtoneTheme` (from `@dialpad/dialtone/themes/config`) or from the `@dialpad/dialtone/css-default-theme` stylesheet. Without one, every `var(--dt-*)` is empty. When the tokens come from `initDialtoneTheme`, a token read in script (for example with `getComputedStyle`) is an empty string until its tokens have loaded, so read tokens after it runs.
+- **Trimmed CSS:** components add classes at runtime, such as `d-stack--gap-400` and `d-box--is-550`, that never appear in your source. PurgeCSS, or a single-file build that keeps only the rules it finds in your source, drops them, and PurgeCSS's default extractor also drops variant classes such as `fv:d-bc-accent` that you do write. Leave Dialtone's CSS untrimmed, or safelist every Dialtone class with a pattern such as `/(^|:)d-/`, then check the page in a browser.
+- **Not released yet:** a component, prop or value in Dialtone's repository (its default branch is `staging`) may not be in a published release, and a prop the installed component doesn't have gives no error. If lookups of the installed packages don't find it, don't build around it: use what is installed and say what is missing.
+
+Pixel values in `@dialpad/dialtone` 10 (`@dialpad/dialtone-vue` 4); earlier versions differ, so confirm with a lookup:
+
+| Stop | Spacing | Layout |
+| --- | --- | --- |
+| 25 | 2px | 16px |
+| 50 | 4px | 32px |
+| 75 | 6px | 48px |
+| 100 | 8px | 64px |
+| 125 | 10px | 80px |
+| 150 | 12px | 96px |
+| 175 | 14px | 112px |
+| 200 | 16px | 128px |
+| 250 | 20px | 160px |
+| 300 | 24px | 192px |
+| 350 | 28px | 224px |
+| 400 | 32px | 256px |
+| 450 | 36px | 288px |
+| 500 | 40px | 320px |
+| 525 | 42px | none |
+| 550 | 44px | 352px |
+| 600 | 48px | 384px |
+| 650 | 52px | 416px |
+| 700 | 56px | 448px |
+| 750 | 60px | 480px |
+| 800 | 64px | 512px |
+
+Spacing also has `0` and `1` (1px). Layout also has `0`, continues in steps of 50 (32px) up to `1600` (1024px), and has fixed stops `1px`, `2px`, `8px`, `20px` and `24px`.
+
 ## Check your result
 
 - Imports match what the project installs (check `package.json`): `@dialpad/dialtone/vue` for an app on `@dialpad/dialtone` (`/vue3` before 9.173), `@dialpad/dialtone-vue` for an app on that package. Match the import to the app's installed package and exports; a bundled hint may name the other one. If the project has its own import rule, follow it.

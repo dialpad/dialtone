@@ -154,6 +154,37 @@ test('use-dialtone Text bullet agrees with the typography rules of client-rules.
   assert.match(bullet, /\bAvoid\b.*font-size.*line-height/i, 'Text bullet must say to avoid separate font-size and line-height');
 });
 
+// The stop table is typed by hand, so check every pixel value against the token source: a token change fails here.
+const tokens = ['root.json', 'base/default.json'].map((file) => JSON.parse(read(join(packageRoot, '../dialtone-tokens/tokens', file))));
+const tokenPx = (path) => {
+  const token = tokens.map((source) => path.split('.').reduce((node, key) => node?.[key], source)).find(Boolean);
+  if (!token) return undefined;
+  const literal = token.value.match(/^(\d+(?:\.\d+)?)px$/);
+  if (literal) return Number(literal[1]);
+  const [, ref, factor = '1'] = token.value.match(/^\{([^}]+)\}(?: \* ([\d.]+))?$/);
+  return tokenPx(ref) * Number(factor);
+};
+const stopKeys = (family) => Object.keys(tokens[1][family]).filter((key) => /^\d+$/.test(key)).map(Number);
+
+test('use-dialtone stop table matches the spacing and layout tokens', () => {
+  const { body } = parseSkill('use-dialtone');
+  const rows = [...body.matchAll(/^\| (\d+) \| (\d+px|none) \| (\d+px|none) \|$/gm)];
+  const cell = (family, stop) => (tokenPx(`${family}.${stop}`) === undefined ? 'none' : `${tokenPx(`${family}.${stop}`)}px`);
+  for (const [, stop, spacing, layout] of rows) {
+    assert.equal(spacing, cell('spacing', stop), `spacing ${stop}`);
+    assert.equal(layout, cell('layout', stop), `layout ${stop}`);
+  }
+  // Every spacing stop from 25 and every layout stop up to 800 has a row; the line after the table covers the rest.
+  const expected = [...new Set([...stopKeys('spacing').filter((s) => s >= 25), ...stopKeys('layout').filter((s) => s >= 25 && s <= 800)])];
+  assert.deepEqual(rows.map((row) => Number(row[1])), expected.sort((a, b) => a - b));
+  const rest = body.split('\n').find((line) => line.startsWith('Spacing also has'));
+  assert.ok(rest, 'expected a "Spacing also has" line after the table');
+  const top = Math.max(...stopKeys('layout'));
+  assert.ok(rest.includes(`\`${top}\` (${tokenPx(`layout.${top}`)}px)`), `the line should name the top layout stop, ${top}`);
+  const fixed = Object.keys(tokens[1].layout).filter((key) => /^\d+px$/.test(key));
+  assert.deepEqual(rest.match(/`\d+px`/g)?.map((name) => name.slice(1, -1)), fixed, 'the line should name the fixed layout stops in token order');
+});
+
 test('the package ships every skill file', () => {
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot, encoding: 'utf8' }));
   const shipped = new Set(files.map((f) => f.path));
