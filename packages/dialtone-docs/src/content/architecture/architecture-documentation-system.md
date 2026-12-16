@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [vuepress, documentation, vue-docgen-api, component-documentation, json-data, frontmatter, useComponentTableData, dialtone-documentation, manual-docs, auto-generated]
 ai_summary: "How the Dialtone documentation system works across three layers: manual markdown, semi-auto JSON data, and auto-generated Vue API docs."
-last_updated: 2026-03-04
+last_updated: 2026-12-15
 related_packages: [dialtone-vue, dialtone-css, dialtone-tokens, dialtone-icons, dialtone-documentation]
 ---
 
@@ -88,6 +88,8 @@ A typical file structure:
 ```
 
 These files are currently **hand-maintained**. They are not auto-generated from source. When a new CSS class or ARIA attribute is added to a component, the corresponding JSON file must be updated manually.
+
+A class kept only for existing markup gets `"legacy": true`, and its description starts with "Legacy." and names what to use instead. `apps/dialtone-documentation/scripts/class-tables.test.mjs` (part of `dialtone-documentation:test`) fails when a `classes` row, or a class in its `applies`, isn't in the built `dialtone-css`.
 
 Data files are loaded at runtime by the `useComponentTableData` composable:
 
