@@ -1,19 +1,19 @@
 {
   "classes": [
     {
-      "class": "d-tab-neux",
-      "applies": "N/A",
-      "description": "DtTabGroup's wrapper around the tablist and its panels."
-    },
-    {
       "class": "d-tablist",
       "applies": "N/A",
       "description": "Parent wrapper class for the tablist."
     },
     {
+      "class": "d-tab-neux",
+      "applies": "N/A",
+      "description": "DtTabGroup's wrapper around the tablist and its panels."
+    },
+    {
       "class": "d-tablist--horizontal-underline",
       "applies": ".d-tablist",
-      "description": "The underline under a horizontal tablist. DtTabGroup adds it unless the group is outlined or muted."
+      "description": "Bottom-aligns a horizontal tablist's tabs when a tab stacks its icon above its label. DtTabGroup adds it unless the group is outlined or muted."
     },
     {
       "class": "d-tablist--no-border",
@@ -28,7 +28,7 @@
     {
       "class": "d-tablist--inverted",
       "applies": "N/A",
-      "description": "Legacy. Inverts the tablist to work on dark backgrounds. For inverted styling, put the tabs in a theme boundary instead: the v-dt-mode directive or DtModeIsland.",
+      "description": "Legacy. Inverts the tablist to work on dark backgrounds. Deprecated in Dialtone 10: for inverted styling, put the tabs in a theme boundary instead, the v-dt-mode directive or DtModeIsland.",
       "legacy": true
     },
     {
@@ -54,13 +54,13 @@
     {
       "class": "d-tab",
       "applies": "N/A",
-      "description": "Legacy. The CSS-only tab, which DtTab doesn't render. Use .d-tablist__item.",
+      "description": "Legacy. The CSS-only tab, which DtTab doesn't render. Use DtTab: it renders each tab as a DtButton with .d-tablist__item.",
       "legacy": true
     },
     {
       "class": "d-tab--selected",
       "applies": ".d-tab",
-      "description": "Legacy. The CSS-only selected tab. Use .d-tab--is-selected.",
+      "description": "Legacy. The CSS-only selected tab. Use DtTab: it marks the selected tab with .d-tab--is-selected.",
       "legacy": true
     }
   ],

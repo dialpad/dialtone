@@ -18,10 +18,13 @@ const tables = readdirSync(dataDir)
   .map(file => ({ file, classes: JSON.parse(readFileSync(`${dataDir}${file}`, 'utf8')).classes }))
   .filter(table => Array.isArray(table.classes));
 
-// A name like d-badge--decorate-{$color} documents a family: some built class must start with its prefix.
+// d-progress-bar--size-{100|200|300|400} lists its classes: each one must be built. A family like
+// d-badge--decorate-{$color} or d-progress-circle--size-{100-800} can't be listed: some built class must have its prefix.
 const isBuilt = (name) => {
-  const pattern = /^([^{]+)\{/.exec(name);
-  return pattern ? [...builtClasses].some(c => c.startsWith(pattern[1])) : builtClasses.has(name);
+  const [, prefix, values] = /^([^{]+)\{([^}]*)\}$/.exec(name) ?? [];
+  if (!prefix) return builtClasses.has(name);
+  if (values.includes('|')) return values.split('|').every(value => builtClasses.has(`${prefix}${value}`));
+  return [...builtClasses].some(c => c.startsWith(prefix));
 };
 
 test('every class a docs class table names is in the built dialtone-css', () => {

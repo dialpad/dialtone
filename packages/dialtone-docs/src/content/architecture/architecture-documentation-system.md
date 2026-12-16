@@ -89,7 +89,7 @@ A typical file structure:
 
 These files are currently **hand-maintained**. They are not auto-generated from source. When a new CSS class or ARIA attribute is added to a component, the corresponding JSON file must be updated manually.
 
-A class kept only for existing markup gets `"legacy": true`, and its description starts with "Legacy." and names what to use instead. `apps/dialtone-documentation/scripts/class-tables.test.mjs` (part of `dialtone-documentation:test`) fails when a `classes` row, or a class in its `applies`, isn't in the built `dialtone-css`.
+A class kept only for existing markup gets `"legacy": true`, and its description starts with "Legacy." and names what to use instead. `apps/dialtone-documentation/scripts/class-tables.test.mjs` (part of `dialtone-documentation:test`, which CI runs when documentation files change) fails when a `classes` row, or a `d-` class in its `applies`, isn't in the built `dialtone-css`.
 
 Data files are loaded at runtime by the `useComponentTableData` composable:
 
