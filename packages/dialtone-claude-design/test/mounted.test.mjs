@@ -289,6 +289,11 @@ describe('the x-import rule', () => {
     const found = (h) => checkMountedImports(h, 'a.dc.html', text).map(f => f.message);
     assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Text" variant="body-md" size="300"></x-import>'), []);
     assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Text" size="300"></x-import>'), ['size takes effect only beside variant: give DialtoneProduct.Text a variant too']);
+    // A prop with values written bare (variant, with no ="…") has no value: it's an error, and gives size no variant.
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Text" variant size="300"></x-import>'), [
+      'variant needs a value: one of DialtoneProduct.Text\'s values (body-md)',
+      'size takes effect only beside variant: give DialtoneProduct.Text a variant too',
+    ]);
   });
   it('takes an icon slot prop at an icon name only, and a text slot prop at any text', () => {
     const withSlots = { ...mounted, components: { Button: { 'start-icon': 'icon', subtitle: 'string' } }, icons: ['phone'] };
