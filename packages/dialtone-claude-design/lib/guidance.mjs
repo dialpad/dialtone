@@ -132,9 +132,11 @@ export const EXCLUDED_DOCS_PAGES = {
 // The pages left out for what they are (the index, a page Icon's own card covers, two directives, a deprecated page),
 // not components left out of the system: the build's reference check and the role data's component bases skip them.
 export const NOT_COMPONENT_PAGES = new Set(['index', 'icon', 'scrollbar', 'mode-island', 'input-group']);
-// Whether a text names the component of an excluded page (root-layout): RootLayout, or its d-root-layout classes.
+// Whether a text names the component of an excluded page (root-layout): RootLayout or DtRootLayout, or its
+// d-root-layout classes.
 export const excludedMention = (page) => {
-  const nameRe = new RegExp(`(?<![\\w-])${page.replace(/(^|-)([a-z])/g, (m, dash, c) => c.toUpperCase())}(?![\\w-])`);
+  const name = page.replace(/(^|-)([a-z])/g, (m, dash, c) => c.toUpperCase());
+  const nameRe = new RegExp(`(?<![\\w-])(?:Dt)?${name}(?![\\w-])`);
   const classRe = new RegExp(`(?<![\\w-])d-${page}(?=__|--|[^\\w-]|$)`);
   return (text) => nameRe.test(text) || classRe.test(text);
 };
