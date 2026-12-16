@@ -142,7 +142,11 @@ const COMPONENTS = [
   { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { startTooltipText: 'Filter' },
     // The clear button, which carries the end tooltip, never renders without showClear.
     notUsing: { endTooltipText: 'Clear', showClear: false } },
+  // A read-only pill shows a default tooltip.
+  { name: 'DtFilterPill', component: DtFilterPill, ...TOOLTIP, using: { readOnly: true } },
   { name: 'DtSplitButton', component: DtSplitButton, ...TOOLTIP, using: { endTooltipText: 'More' }, notUsing: {} },
+  // The start half has its own tooltip.
+  { name: 'DtSplitButton', component: DtSplitButton, ...TOOLTIP, using: { startTooltipText: 'Call' } },
 ];
 
 describe('Components that resolve a directive by name', () => {
@@ -162,7 +166,7 @@ describe('Components that resolve a directive by name', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(COMPONENTS)('$name notes its directive and the line that registers it when the app has not registered it', ({
+  it.each(COMPONENTS)('$name with $using notes its directive and the line that registers it when the app has not registered it', ({
     name, component, directive, plugin, using,
   }) => {
     mountWithout(component, using);
