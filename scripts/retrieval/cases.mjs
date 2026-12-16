@@ -1,5 +1,6 @@
 const contains = (id, value) => ({ id, kind: 'contains', value });
 const order = (value) => ({ id: 'top-results', kind: 'order', value });
+const includes = (value) => ({ id: 'top-results', kind: 'includes', value });
 const baseline = (id, domain, query, checks, options = {}) => ({
   id,
   domain,
@@ -9,6 +10,19 @@ const baseline = (id, domain, query, checks, options = {}) => ({
   checks,
   ...options,
 });
+const topThree = (id, domain, query, name, options) =>
+  baseline(id, domain, query, [includes(name)], options);
+const leads = (id, domain, query, name, options) =>
+  baseline(id, domain, query, [order([name])], options);
+// The CLI and query-core return records; MCP returns headed Markdown sections.
+const docPageInTopThree = (id, query, docId, title) =>
+  baseline(id, 'documentation', query, [], {
+    checksByAdapter: {
+      core: [contains('source-page', `"docId":"${docId}"`)],
+      cli: [contains('source-page', `"docId":"${docId}"`)],
+      mcp: [contains('subject-heading', `### ${title} —`)],
+    },
+  });
 const missing = (id, domain, query, diagnostic) =>
   baseline(id, domain, query, [{ id: 'negative', kind: 'empty' }], {
     checksByAdapter: {
@@ -263,6 +277,39 @@ export const cases = [
     'DLT3652MissingDocument',
     'No documentation',
   ),
+  // DLT-4027: phrasings people type for a need, each expected in the top 3. Expected
+  // tokens come from the token source and the layout and spacing token guide: layout
+  // tokens for widths and heights, spacing tokens for padding, margin and gap.
+  // Token cases check query-core and MCP: the CLI's mixed search keeps utilities
+  // first and leaves property words to `dialtone token`. Each token leads.
+  ...[
+    ['natural-height-32px', '32px height', '--dt-layout-50'],
+    ['natural-layout-height-24px', 'layout 24px height', '--dt-layout-24px'],
+    ['natural-padding-16px', 'padding 16px', '--dt-spacing-200'],
+    ['natural-gap-8px', 'gap 8px', '--dt-spacing-100'],
+    ['natural-muted-text', 'muted text', '--dt-color-foreground-muted'],
+    ['natural-card-shadow', 'card shadow', '--dt-shadow-card'],
+    ['natural-radius-8px', '8px radius', '--dt-size-radius-400'],
+  ].map(([id, query, token]) => leads(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
+  topThree('natural-icon-button', 'components', 'icon button', 'DtButton'),
+  docPageInTopThree('natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'),
+  docPageInTopThree('natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'),
+  // Controls: phrasings that already led with the right result before DLT-4027.
+  leads('control-spacing-16px', 'tokens', 'spacing 16px', '--dt-spacing-200'),
+  leads('control-foreground-muted', 'tokens', 'foreground muted', '--dt-color-foreground-muted'),
+  leads('control-radius-8px', 'tokens', 'radius 8px', '--dt-size-radius-400'),
+  // With "height" as a property word, line-height tokens still lead: no layout
+  // token's text says "line". A property word on its own keeps its literal
+  // matches. The CLI's mixed search lists documentation first for these.
+  ...[
+    ['control-line-height', 'line height', '--dt-font-line-height-100'],
+    ['control-width', 'width', '--dt-checkbox-size-width'],
+    ['control-text', 'text', '--dt-font-text-case-uppercase'],
+  ].map(([id, query, token]) => leads(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
+  leads('control-toggle-switch', 'components', 'toggle switch', 'DtToggle'),
+  leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),
+  leads('control-user-avatar', 'components', 'user avatar', 'DtAvatar'),
+  leads('control-confirmation-dialog', 'components', 'confirmation dialog', 'DtModal'),
   baseline(
     'legacy-import-qualification',
     'components',
