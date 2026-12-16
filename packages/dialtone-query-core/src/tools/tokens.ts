@@ -14,7 +14,38 @@ import type {
 } from '../types.js';
 
 /**
- * Search design tokens using simple AND-logic (like Dialtone docs site)
+ * CSS property words that never appear in a token's own text, mapped to the
+ * family the token guide names for them: spacing for padding, margin and gap,
+ * layout for widths and heights, foreground colors and text styles for text.
+ */
+const PROPERTY_FAMILIES: Record<string, RegExp> = {
+  padding: /^--dt-spacing-/,
+  margin: /^--dt-spacing-/,
+  gap: /^--dt-spacing-/,
+  height: /^--dt-layout-/,
+  width: /^--dt-layout-/,
+  text: /^--dt-(color-foreground|text)-/,
+};
+
+/**
+ * Shadow layer parts (blur, spread, color...) whose whole shadow also matched.
+ * Only shadows: elsewhere a longer name is a variant, such as `-strong`.
+ */
+function shadowParts(names: string[]): Set<string> {
+  const all = new Set(names);
+  return new Set(names.filter(name => {
+    if (!name.startsWith('--dt-shadow-')) return false;
+    for (let end = name.lastIndexOf('-'); end > 0; end = name.lastIndexOf('-', end - 1)) {
+      if (all.has(name.slice(0, end))) return true;
+    }
+    return false;
+  }));
+}
+
+/**
+ * Search design tokens using simple AND-logic (like Dialtone docs site). A CSS
+ * property word also matches its token family. When no token matches every
+ * word, the tokens whose own text matches the most words return with a note.
  */
 export function searchTokens(query: string, data: TokensData, options?: { includeHsl?: boolean }): { results: SearchResult[]; notes: string[] } {
   console.error(`\n[TOKEN SEARCH DEBUG] Query: "${query}"`);
@@ -52,7 +83,9 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
 
   console.error(`[TOKEN SEARCH DEBUG] Words:`, words);
 
+  const families = words.map(word => PROPERTY_FAMILIES[word]);
   const results: SearchResult[] = [];
+  const partial: { result: SearchResult; matched: number }[] = [];
 
   // Check each token: ALL words must match somewhere
   for (const [tokenName, themeVariants] of Object.entries(data) as [string, TokenData][]) {
@@ -85,27 +118,45 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
 
     const combinedText = searchableTexts.join(' ');
 
-    // Check if ALL regexes match somewhere
-    const allWordsMatch = regexArray.every((regex: RegExp) => regex.test(combinedText));
+    const literal = regexArray.map((regex: RegExp) => regex.test(combinedText));
+    const allWordsMatch = literal.every((hit, index) => hit || families[index]?.test(tokenName));
+    // The fallback counts only the token's own text, and no single letters,
+    // which match inside almost any name.
+    const matched = allWordsMatch ? words.length
+      : literal.filter((hit, index) => hit && words[index].length > 1).length;
+    if (matched === 0) continue;
 
-    if (allWordsMatch) {
-      const metadata = themeVariants['metadata'] as Metadata | undefined;
-      results.push({
-        type: 'design-token',
-        name: tokenName,
-        details: {
-          allThemes: themeVariants
-        },
-        metadata: metadata || null
-      });
-    }
+    const metadata = themeVariants['metadata'] as Metadata | undefined;
+    const result: SearchResult = {
+      type: 'design-token',
+      name: tokenName,
+      details: {
+        allThemes: themeVariants
+      },
+      metadata: metadata || null
+    };
+    if (allWordsMatch) results.push(result);
+    else partial.push({ result, matched });
+  }
+
+  const fallbackNotes: string[] = [];
+  if (results.length === 0 && partial.length > 0) {
+    const most = Math.max(...partial.map(entry => entry.matched));
+    results.push(...partial.filter(entry => entry.matched === most).map(entry => entry.result));
+    fallbackNotes.push(`No token matched every word of "${query}"; showing tokens that match ${most} of ${words.length} words.`);
   }
 
   console.error(`[TOKEN SEARCH DEBUG] Found ${results.length} raw matches`);
 
   // Apply smart filter (remove deprecated, swap discouraged with alternatives)
   const { results: filtered, notes } = applySmartFilterKeepingExact(results, data, exactName);
-  sortExactFirst(filtered, exactName);
+  // The named property's family first, and a shadow's parts after the whole
+  // shadow; ties keep source order.
+  const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
+  const parts = shadowParts(filtered.map(result => result.name));
+  sortExactFirst(filtered, exactName, name =>
+    (queryFamilies.every(family => family.test(name)) ? 0 : 2) + (parts.has(name) ? 1 : 0));
+  notes.unshift(...fallbackNotes);
 
   console.error(`[TOKEN SEARCH DEBUG] After filter: ${filtered.length} results\n`);
 

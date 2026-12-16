@@ -1,5 +1,6 @@
 const contains = (id, value) => ({ id, kind: 'contains', value });
 const order = (value) => ({ id: 'top-results', kind: 'order', value });
+const includes = (value) => ({ id: 'top-results', kind: 'includes', value });
 const baseline = (id, domain, query, checks, options = {}) => ({
   id,
   domain,
@@ -248,6 +249,44 @@ export const cases = [
     'DLT3652MissingDocument',
     'No documentation',
   ),
+  // DLT-4027: phrasings people type for a need, each expected in the top 3. Expected
+  // tokens come from the token source and the layout and spacing token guide: layout
+  // tokens for widths and heights, spacing tokens for padding, margin and gap.
+  // The CLI's search command mixes every domain and lists documentation before
+  // tokens for two of these phrasings, so those two check query-core and MCP only.
+  ...[
+    ['natural-height-32px', '32px height', '--dt-layout-50', ['core', 'mcp']],
+    ['natural-layout-height-24px', 'layout 24px height', '--dt-layout-24px'],
+    ['natural-padding-16px', 'padding 16px', '--dt-spacing-200'],
+    ['natural-gap-8px', 'gap 8px', '--dt-spacing-100', ['core', 'mcp']],
+    ['natural-muted-text', 'muted text', '--dt-color-foreground-muted'],
+    ['natural-card-shadow', 'card shadow', '--dt-shadow-card'],
+    ['natural-radius-8px', '8px radius', '--dt-size-radius-400'],
+  ].map(([id, query, token, adapters]) =>
+    baseline(id, 'tokens', query, [includes(token)], adapters ? { adapters } : {})),
+  baseline('natural-icon-button', 'components', 'icon button', [includes('DtButton')]),
+  ...[
+    ['natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'],
+    ['natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'],
+  ].map(([id, query, docId, title]) => baseline(id, 'documentation', query, [], {
+    checksByAdapter: {
+      core: [contains('source-page', `"docId":"${docId}"`)],
+      cli: [contains('source-page', `"docId":"${docId}"`)],
+      mcp: [contains('subject-heading', `### ${title} —`)],
+    },
+  })),
+  // Controls: phrasings that already led with the right result before DLT-4027.
+  ...[
+    ['control-spacing-16px', 'spacing 16px', '--dt-spacing-200'],
+    ['control-foreground-muted', 'foreground muted', '--dt-color-foreground-muted'],
+    ['control-radius-8px', 'radius 8px', '--dt-size-radius-400'],
+  ].map(([id, query, token]) => baseline(id, 'tokens', query, [order([token])])),
+  ...[
+    ['control-toggle-switch', 'toggle switch', 'DtToggle'],
+    ['control-progress-bar', 'progress bar', 'DtProgressBar'],
+    ['control-user-avatar', 'user avatar', 'DtAvatar'],
+    ['control-confirmation-dialog', 'confirmation dialog', 'DtModal'],
+  ].map(([id, query, component]) => baseline(id, 'components', query, [order([component])])),
   baseline(
     'legacy-import-qualification',
     'components',

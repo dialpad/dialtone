@@ -209,7 +209,8 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     const utility = results.findIndex((result: { type: string; name: string }) => result.type === 'utility-class' && result.name === 'd-p-100');
     expect(utility).toBeGreaterThanOrEqual(0);
     expect(box).toBeGreaterThan(utility);
-    expect(results[0].type).toBe('utility-class');
+    // "padding" also selects spacing tokens, which lead the value facts.
+    expect(results[0]).toMatchObject({ type: 'design-token', name: '--dt-spacing-100' });
     expect(r.stderr).not.toMatch(DEBUG_TAG);
   });
 

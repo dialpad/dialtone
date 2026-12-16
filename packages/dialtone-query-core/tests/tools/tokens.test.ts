@@ -1,5 +1,43 @@
-import { expect, test } from 'vitest';
-import { formatTokenResults } from '../../src/tools/tokens.js';
+import { describe, expect, test } from 'vitest';
+import { formatTokenResults, searchTokens } from '../../src/tools/tokens.js';
+import type { TokensData } from '../../src/types.js';
+
+// Listed parts first, as in the built data, so ranking has to move the composite up.
+const tokens: TokensData = {
+  '--dt-shadow-card-1-blur': { light: { value: '0.2rem' } },
+  '--dt-shadow-card': { light: { value: '0 0.1rem 0.2rem black' } },
+  '--dt-font-size-200': { light: { value: '16px' } },
+  '--dt-checkbox-size-height': { light: { value: '3.2rem' } },
+  '--dt-spacing-200': { light: { value: '16px' } },
+  '--dt-layout-25': { light: { value: '16px' } },
+  '--dt-layout-50': { light: { value: '32px' } },
+  '--dt-color-foreground-muted': { light: { value: '#777' } },
+  '--dt-color-foreground-muted-inverted': { light: { value: '#999', description: 'Muted text on inverted surfaces.' } },
+};
+const names = (query: string) => searchTokens(query, tokens).results.map(result => result.name);
+
+describe('natural phrasing', () => {
+  test('a CSS property word selects its token family', () => {
+    expect(names('padding 16px')).toEqual(['--dt-spacing-200']);
+    expect(names('muted text')).toEqual(['--dt-color-foreground-muted', '--dt-color-foreground-muted-inverted']);
+  });
+  test('the property family ranks before a literal word match', () => {
+    expect(names('32px height')).toEqual(['--dt-layout-50', '--dt-checkbox-size-height']);
+  });
+  test('a composite token ranks before its parts', () => {
+    expect(names('card shadow')).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
+  });
+  test('when no token matches every word, the closest matches return with a note', () => {
+    const { results, notes } = searchTokens('card shadow elevation', tokens);
+    expect(results.map(result => result.name)).toEqual(['--dt-shadow-card', '--dt-shadow-card-1-blur']);
+    expect(notes).toContain('No token matched every word of "card shadow elevation"; showing tokens that match 2 of 3 words.');
+    expect(searchTokens('card shadow', tokens).notes).toEqual([]);
+  });
+  test('the closest matches come from the token text, not from a property family', () => {
+    const withBorder = { ...tokens, '--dt-size-border-100': { light: { value: '0.1rem' } } };
+    expect(searchTokens('border width', withBorder).results.map(result => result.name)).toEqual(['--dt-size-border-100']);
+  });
+});
 
 test.each([
   ['--dt-spacing-400', 'padding: var(--dt-spacing-400)', '0.8rem'],

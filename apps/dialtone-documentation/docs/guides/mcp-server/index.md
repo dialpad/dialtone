@@ -171,7 +171,11 @@ Find design tokens (CSS variables) from Dialtone's design system. Use when your 
 "spacing 100"              → --dt-spacing-100, --dt-spacing-100-negative
 "font family"              → --dt-font-family-body, --dt-font-family-expressive
 "font weight bold"         → --dt-font-weight-bold
+"padding 16px"             → --dt-spacing-200
+"32px height"              → --dt-layout-50
 ```
+
+CSS property words select their token family: padding, margin and gap find spacing tokens, width and height find layout tokens, and text finds foreground colors and text styles. When no token matches every word, the tokens that match the most words return with a note that says so.
 
 **Parameters:**
 
