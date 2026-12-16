@@ -50,6 +50,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | --- | --- | --- | --- | --- |
 | 20 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
 | 21 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
+| 22 | [Modal mixin](./modal-mixin/) | Deprecation | — | `DtModalMixin` deprecated in favor of the `v-dt-focustrap` directive. DtPopover and DtTabPanel keep its methods as deprecated delegates until the next major version. |
 
 ## Quick start
 
