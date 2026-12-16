@@ -397,12 +397,15 @@ const literalsIn = (text) => [...text.matchAll(LITERAL)].flatMap((m) => [clean(m
 function elementStrings(src, out) {
   for (const m of src.matchAll(UI_ELEMENT)) {
     elementStrings(m[3], out);
-    const inner = m[3].replace(UI_ELEMENT, ' ').replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, ' ')
-      .replace(/<[^>]+>/g, ' ').replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!inner) continue;
+    const flat = (s) => s.replace(/<template\b[^>]*>[\s\S]*?<\/template>/g, ' ').replace(/<[^>]+>/g, ' ')
+      .replace(/\{\{[\s\S]*?\}\}/g, ' ').replace(/\s+/g, ' ').trim();
     const tag = m[1].toLowerCase();
     const kind = /button$/.test(tag) ? 'button' : /^(?:a|dt-?link)$/.test(tag) ? 'link'
       : /^h\d$/.test(tag) || (/text$/.test(tag) && /\bas="h\d"/.test(m[2])) ? 'heading' : 'text';
+    // A button, link or heading is named by everything inside it, a nested span included; other elements keep only
+    // their own text, because the nested element was already read as its own string.
+    const inner = flat(kind === 'text' ? m[3].replace(UI_ELEMENT, ' ') : m[3]);
+    if (!inner) continue;
     out.push({ kind, text: inner });
   }
 }
