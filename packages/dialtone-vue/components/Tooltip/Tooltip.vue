@@ -49,7 +49,7 @@ import {
   TOOLTIP_STICKY_VALUES,
   TOOLTIP_DELAY_MS,
   TOOLTIP_LEAVE_DELAY_MS,
-  TOOLTIP_MAX_LEAVE_DELAY_MS,
+  TOOLTIP_MAX_TIMER_MS,
   TOOLTIP_FADE_MS,
 } from './TooltipConstants.js';
 import {
@@ -80,6 +80,12 @@ import {
 import ModeMixin from '@/common/mixins/mode';
 
 const TOOLTIP_ARROW_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="7"><path d="M 14.5,7 8,0 1.5,7 Z"/></svg>';
+
+// A delay setTimeout can run as given, or the fallback for null, NaN, a negative or an oversized value.
+function timerMs (value, fallback) {
+  const ms = value === null ? NaN : Number(value);
+  return Number.isFinite(ms) && ms >= 0 && ms <= TOOLTIP_MAX_TIMER_MS ? ms : fallback;
+}
 
 /**
  * A tooltip is a floating label that briefly explains an action, function, or an element.
@@ -287,6 +293,22 @@ export default {
     },
 
     /**
+     * The enter delay in milliseconds before the tooltip is shown when the pointer moves over the
+     * anchor. DtHovercard has a prop with the same name and default. Setting `delay` to false does not
+     * wait at all, and keyboard focus shows the tooltip at once, whether `delay` is true or false. A
+     * tooltip the pointer reaches while moving along neighbors still skips the delay. Use a number from
+     * 0 to 2147483647. Null, NaN, a negative number or a larger one is ignored and the default of 300
+     * is used instead.
+     * @type number
+     * @default 300
+     */
+    enterDelay: {
+      type: Number,
+      default: TOOLTIP_DELAY_MS,
+      validator: (value) => Number.isFinite(value) && value >= 0 && value <= TOOLTIP_MAX_TIMER_MS,
+    },
+
+    /**
      * The leave delay in milliseconds before the tooltip is hidden after the pointer leaves the
      * anchor or the tooltip. It gives the pointer time to cross the gap and rest on the tooltip.
      * Setting `delay` to false does not skip it. Keyboard focus loss and Escape hide the tooltip at once, and
@@ -298,7 +320,7 @@ export default {
     leaveDelay: {
       type: Number,
       default: TOOLTIP_LEAVE_DELAY_MS,
-      validator: (value) => Number.isFinite(value) && value >= 0 && value <= TOOLTIP_MAX_LEAVE_DELAY_MS,
+      validator: (value) => Number.isFinite(value) && value >= 0 && value <= TOOLTIP_MAX_TIMER_MS,
     },
 
     /**
@@ -379,9 +401,12 @@ export default {
   computed: {
     // Vue skips the prop validator for null, and setTimeout runs at once for NaN, negative or
     // oversized values, so guard here where the timer is set.
+    enterDelayMs () {
+      return timerMs(this.enterDelay, TOOLTIP_DELAY_MS);
+    },
+
     leaveDelayMs () {
-      const ms = this.leaveDelay === null ? NaN : Number(this.leaveDelay);
-      return Number.isFinite(ms) && ms >= 0 && ms <= TOOLTIP_MAX_LEAVE_DELAY_MS ? ms : TOOLTIP_LEAVE_DELAY_MS;
+      return timerMs(this.leaveDelay, TOOLTIP_LEAVE_DELAY_MS);
     },
 
 
@@ -393,7 +418,7 @@ export default {
       return {
         arrow: this.tippyArrow,
         offset: this.offset,
-        delay: this.delay ? TOOLTIP_DELAY_MS : false,
+        delay: this.delay ? this.enterDelayMs : false,
         placement: this.placement,
         sticky: this.sticky,
         theme: this.inverted ? 'inverted' : this.theme,
@@ -575,7 +600,7 @@ export default {
         this.inTimer = setTimeout(() => {
           // the tooltip may have been disabled, or another opened, during the wait
           if (this.enabled && noneOpenedSince()) this.triggerShow(e);
-        }, TOOLTIP_DELAY_MS);
+        }, this.enterDelayMs);
       } else {
         this.triggerShow(e);
       }
@@ -601,8 +626,9 @@ export default {
 
     // While the open tooltip waits out its leave delay, a neighbor with no delay, or one that skipped
     // it, that the pointer reaches waits for it to close instead of closing it, so the pointer can
-    // still cross the neighbor to that bubble. It waits no longer than the hover delay. A tooltip
-    // that waited out its delay has already waited that long, so it opens now.
+    // still cross the neighbor to that bubble. It waits at most TOOLTIP_DELAY_MS, on purpose not
+    // this tooltip's enterDelay: enterDelay is the wait for a pointer passing over, not this cap. A
+    // tooltip that waited out its enter delay has waited long enough, so it opens now.
     showOrWait () {
       const show = () => {
         if (!this.enabled || this.open !== null) return false;
