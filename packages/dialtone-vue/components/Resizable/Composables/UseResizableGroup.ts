@@ -198,6 +198,10 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   // the measurement.
   const openLatePanelIds = new Set<string>();
   let latePanelIds = new Set<string>();
+  // The panels that gave room to the late panels open now, kept while one is
+  // open even if the panel closes, so it is known when it comes back. A late
+  // panel that got a saved entry later is not one of them.
+  const donorPanelIds = new Set<string>();
 
   /** Sizes a collapse rule would collapse its panel at, plus 1 px: the late pass stops above them. */
   function collapseRuleFloors(size: number): Map<string, number> {
@@ -224,6 +228,7 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   function applyLatePanelRatios(): void {
     if (!layoutState.value || containerSize.value <= 0 || latePanelIds.size === 0) return;
     const changes = sharesForLatePanels(layoutState.value, latePanelIds);
+    changes.forEach((_, id) => { if (!openLatePanelIds.has(id)) donorPanelIds.add(id); });
     if (changes.size > 0) lateShares.value = new Map([...lateShares.value, ...changes]);
   }
 
@@ -240,7 +245,8 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
     if (!savedState.value) return;
     // A panel that made room comes back while a late panel is still open: the
     // room is worked out again from the user's shares, as when it closed.
-    if (openLatePanelIds.size > 0 && savedState.value.some(s => s.id === panelId && s.manualTargetRatio !== undefined && !s.collapsed)) {
+    if (openLatePanelIds.size > 0 && donorPanelIds.has(panelId)
+      && savedState.value.some(s => s.id === panelId && s.manualTargetRatio !== undefined && !s.collapsed)) {
       refreshLateShares();
       return;
     }
@@ -274,8 +280,12 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   function refreshLateShares(): void {
     lateEdit = null;
     lateShares.value = new Map();
+    if (openLatePanelIds.size === 0) donorPanelIds.clear();
     if (containerSize.value > 0) {
-      if (savedState.value) lateShares.value = sharesForLatePanels(savedState.value, openLatePanelIds);
+      if (savedState.value) {
+        lateShares.value = sharesForLatePanels(savedState.value, openLatePanelIds);
+        lateShares.value.forEach((_, id) => { if (!openLatePanelIds.has(id)) donorPanelIds.add(id); });
+      }
     } else {
       // Hidden: the late panels still open make room again together on measure.
       openLatePanelIds.forEach(id => latePanelIds.add(id));
@@ -325,8 +335,13 @@ export function useResizableGroup(options: UseResizableGroupOptions) {
   /** Whether a load of this saved layout opens the same late panels as are open now. True with no storage: nothing loads. */
   function loadRestoresLatePanels(saved: SavedPanelData[]): boolean {
     if (!persisted) return true;
-    const late = panelsLateOnLoad(new Map(saved.map(entry => [entry.id, entry]))) ?? [];
-    return late.length === openLatePanelIds.size && late.every(id => openLatePanelIds.has(id));
+    const savedMap = new Map(saved.map(entry => [entry.id, entry]));
+    const late = panelsLateOnLoad(savedMap) ?? [];
+    // A panel that starts collapsed with no saved entry loads collapsed, not late.
+    const open = registeredPanels.value
+      .filter(p => openLatePanelIds.has(p.id) && !(p.collapsed && !savedMap.has(p.id)))
+      .map(p => p.id);
+    return late.length === open.length && late.every(id => open.includes(id));
   }
 
   watch(isInitializing, initializing => { if (!initializing) settleLoadedLayout(); });

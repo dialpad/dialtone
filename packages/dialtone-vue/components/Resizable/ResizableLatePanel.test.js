@@ -1029,4 +1029,45 @@ describe('A panel that mounts after a hand resize', () => {
     // The same as closing c before the menu opened.
     expect(sizes()).toEqual({ a: 400, b: 400, menu: 200 });
   });
+
+  describe('a late panel that got a saved entry after a fixed late panel opened', () => {
+    function saveMenu (storageKey) {
+      localStorage.setItem(storageKey, JSON.stringify([
+        { id: 'a', pixelSize: 400, manualTargetRatio: 0.4 },
+        { id: 'b', pixelSize: 400, manualTargetRatio: 0.4 },
+        { id: 'menu', pixelSize: 200, manualTargetRatio: 0.2 },
+      ]));
+    }
+
+    it('opens at its saved size, and keeps it when the fixed panel closes', async () => {
+      saveMenu('late-saved-after-fixed');
+      wrapper = mount(LateMenu, { props: { storageKey: 'late-saved-after-fixed' }, attachTo: document.body });
+      await settle();
+      await wrapper.setProps({ showFixed: true });
+      await settle();
+      expect(sizes()).toEqual({ fixed: 100, a: 400, b: 500 });
+      await wrapper.setProps({ showMenu: true });
+      await settle();
+      expect(sizes().menu).toBe(200);
+      await wrapper.setProps({ showFixed: false });
+      await settle();
+      expect(sizes()).toEqual({ a: 400, b: 400, menu: 200 });
+    });
+  });
+
+  it('applies a keyboard step to the user\'s split when a panel that starts collapsed mounts after the first layout', async () => {
+    wrapper = mount(LateMenu, { props: { storageKey: 'late-collapsed-later' }, attachTo: document.body });
+    await settle();
+    await key(0, 'ArrowRight');
+    await wrapper.setProps({ showMenu: true });
+    await settle();
+    await wrapper.setProps({ showSide: true });
+    await settle();
+    expect(sizes()).toEqual({ a: 406, b: 394, menu: 200, side: 0 });
+    await key(0, 'ArrowRight');
+    expect(sizes()).toEqual({ a: 414, b: 386, menu: 200, side: 0 });
+    await wrapper.setProps({ showMenu: false });
+    await settle();
+    expect(sizes()).toEqual({ a: 519, b: 481, side: 0 });
+  });
 });
