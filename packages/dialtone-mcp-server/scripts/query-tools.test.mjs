@@ -44,7 +44,6 @@ test('every bundled answer leads with the bundled package version', () => {
     assert.ok(text.startsWith(lead(domain)), `${name}: ${text.split('\n')[0]}`);
   }
 });
-
 test('search_components returns DtRootLayout, whose bare @deprecated props must not break the page', () => {
   const root = components.find(component => component.displayName === 'DtRootLayout');
   assert.ok(root?.props.some(prop => prop.tags?.deprecated?.some(tag => typeof tag.description !== 'string')), 'bundled data has a bare deprecated tag');

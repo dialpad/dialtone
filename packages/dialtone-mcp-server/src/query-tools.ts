@@ -329,7 +329,6 @@ function reply(envelope: RetrievalEnvelope, isError = false) {
     ...(isError ? { isError: true } : {}),
   };
 }
-/** A search answer from bundled data leads with the bundled package version. */
 function searchReply(domain: string, provenance: BundledProvenance, text: string) {
   const lead = bundledDataLine({ [domain]: provenance.domains[domain] }, RELEASE);
   return readableReply(lead ? `${lead}\n\n${text}` : text);
