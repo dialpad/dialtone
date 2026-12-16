@@ -1,0 +1,49 @@
+---
+title: "Transition delay 25 ms removed"
+description: "The --td25 token and the .d-t-delay25 utility have been removed. Use --td50 and .d-t-delay50. The delay changes from 25 ms to 50 ms."
+keywords: ["--td25", "d-t-delay25", "transition-delay", "motion", "tokens", "utilities"]
+---
+
+## TLDR
+
+> [!CRITICAL] Breaking Change
+> The `--td25` token and the `.d-t-delay25` utility are removed. Run the migration script to switch to `--td50` and `.d-t-delay50`. The delay changes from 25 ms to 50 ms.
+
+## What changed
+
+| Before | After |
+| --- | --- |
+| `var(--td25)` (25 ms) | `var(--td50)` (50 ms) |
+| `.d-t-delay25` | `.d-t-delay50` |
+
+All other delay stops (`50`, `100`, `150`, `200`, `300`) are unchanged.
+
+## Migration
+
+Run the migration script from your project root:
+
+This task ships with the release that removes `--td25`. An older installed `dialtone-migrate` reports `td25-to-td50` as an unknown id: upgrade `@dialpad/dialtone-css` first.
+
+```bash
+npx dialtone-migrate --only td25-to-td50 --cwd ./src
+```
+
+The script rewrites `--td25` and `d-t-delay25` in `.css`, `.less`, `.scss`, `.sass`, `.styl`, `.html`, `.vue`, `.md`, `.js`, `.ts`, `.jsx` and `.tsx` files. Add `--dry-run` to list the files it would change. Add `--yes` to apply without prompting.
+
+```html
+<!-- Before -->
+<div class="d-t-delay25">...</div>
+
+<!-- After -->
+<div class="d-t-delay50">...</div>
+```
+
+```css
+/* Before */
+.panel { transition-delay: var(--td25); }
+
+/* After */
+.panel { transition-delay: var(--td50); }
+```
+
+If you need a shorter delay than 50 ms, remove the delay instead.

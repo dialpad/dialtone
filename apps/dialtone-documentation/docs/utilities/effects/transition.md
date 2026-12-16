@@ -131,15 +131,6 @@ A transition with zero duration and zero delay never fires `transitionend`. With
       </tr>
     </tbody>
     <tbody>
-      <tr>
-        <th scope="row">
-          <dt-stack gap="50">
-            <span class="d-code--sm d-docsite-code">.d-t-delay25</span>
-            <span><dt-badge type="critical" kind="label" text="Deprecated" /></span>
-          </dt-stack>
-        </th>
-        <td class="d-code--sm">transition-delay: var(--td25) !important;<br/>Use .d-t-delay50. Removed in the next major release.</td>
-      </tr>
       <tr v-for="d in [50, 100, 150, 200, 300]">
         <th scope="row" class="d-code--sm d-docsite-code">.d-t-delay{{ d }}</th>
         <td class="d-code--sm">transition-delay: var(--td{{ d }}) !important;</td>

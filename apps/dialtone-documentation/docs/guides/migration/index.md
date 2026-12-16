@@ -26,32 +26,33 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 5 | [Layout & spacing tokens](./layout-and-spacing-tokens/) | **Yes** | `dialtone-migrate`, [exact version](#master-migration-script-recommended) | `--dt-size-*` becomes `--dt-layout-*`, `--dt-space-*` becomes `--dt-spacing-*`. |
 | 6 | [Success to positive](./success-to-positive/) | Deprecation | `dialtone-migrate`, [exact version](#master-migration-script-recommended) | `success*` design tokens and `d-fc-success*` / `d-bgc-success*` / `d-bc-success*` utility classes deprecated in favor of `positive*`. Includes ESLint and Stylelint rules. |
 | 7 | [Border-radius logical names](./border-radius/) | **Yes** | ESLint + `dialtone-migrate --only border-radius` | Physical directional radius classes (`d-btr*`, `d-bbr*`, `d-blr*`, `d-brr*`) replaced by logical equivalents (`d-bbsr*`, `d-bber*`, `d-bisr*`, `d-bier*`). Numeric stops standardized. |
+| 8 | [Transition delay 25 ms removed](./td25-removal/) | **Yes** | `dialtone-migrate --only td25-to-td50` | `--td25` and `.d-t-delay25` removed. Use `--td50` and `.d-t-delay50`; the delay changes from 25 ms to 50 ms. |
 
 ### Components
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
-| 8 | [Flex to DtStack](./flex-to-stack/) | Deprecation | `dialtone-migrate-flex-to-stack` | Replace `d-d-flex` utilities with the `<dt-stack>` component. |
-| 9 | [Link and button navigation](./link-and-button-navigation/) | Deprecation | `dialtone-migrate --only link-rendering` | DtButton and DtLink gain `to`/`href` props; `<a class="d-btn">` and `<router-link class="d-link">` workarounds replaced with components. DtLink `d-td-*` classes replaced by the `:underline` prop. |
-| 10 | [Component sizes to numeric](./component-sizes/) | Deprecation | ESLint + `dialtone-migrate --only tshirt-to-numeric` | `size="sm"` becomes `:size="200"` across all components. |
-| 11 | [Avatar updates](./avatar-updates/) | **Yes** | Manual (grep) | `DtAvatar` size prop moves to numeric, `iconSize` removed, group avatar behavior changed. |
-| 12 | [Logical naming](./logical-naming/) | Deprecation | `dialtone-migration-helper` | Slots, props, events: `left`/`right` becomes `start`/`end`. |
-| 13 | [Removal of Dialtone recipes](./recipes-to-ui-kits/) | **Yes** | Migration script | All `DtRecipe*` components have been removed. Use standalone `@dialpad/` UI Kit packages instead. |
-| 14 | [Component props & events](./component-props/) | **Yes** | `dialtone-migrate --only component-props` | Value renames (including DtBox `surface`/`bc`, DtText `tone-strong`, DtButton `link-kind`), `show` becomes `open`, `hide-*` inversion, `title` becomes `header-text`, event/slot renames, `rootClass` removal. |
-| 15 | [DtChip interactive default](./chip-interactive/) | **Yes** | `dialtone-migrate --only chip-interactive` | `interactive` prop default changed from `true` to `false`. Chips that need click/keyboard behavior must opt in with `:interactive="true"`. |
-| 16 | [Badge and Chip API updates](./badge-chip-api/) | **Yes** | `dialtone-migrate-badge-api`, `dialtone-migrate-chip-api` | Badge gains `kind` groups (`status`, `counter`, `release`, `lifecycle`) and moves to `variant`/`emphasis`/`label`, with `startIcon`, `endIcon`, `leading` and `trailing` slots; Chip moves to `variant`/`emphasis`, uses the `startIcon`, `startAvatar` and `endIcon` slots, defaults `showClose` to `false` (the remove button works without `interactive`), and puts attributes other than `class`, `style` and `data-qa` on the label. |
-| 17 | [DtComboboxMultiSelect layout](./combobox-multi-select-layout/) | **Yes** | — | Chips and the text box now share one wrapping row inside `DtInput`'s new `leading` slot. The measuring methods and `d-combobox-multi-select__chip-wrapper--{size}` classes are removed, and `reservedRightSpace` now sets the text box minimum width (default 32px, was 64px reserved). |
-| 18 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate --only scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
-| 19 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
-| 20 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
-| 21 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
+| 9 | [Flex to DtStack](./flex-to-stack/) | Deprecation | `dialtone-migrate-flex-to-stack` | Replace `d-d-flex` utilities with the `<dt-stack>` component. |
+| 10 | [Link and button navigation](./link-and-button-navigation/) | Deprecation | `dialtone-migrate --only link-rendering` | DtButton and DtLink gain `to`/`href` props; `<a class="d-btn">` and `<router-link class="d-link">` workarounds replaced with components. DtLink `d-td-*` classes replaced by the `:underline` prop. |
+| 11 | [Component sizes to numeric](./component-sizes/) | Deprecation | ESLint + `dialtone-migrate --only tshirt-to-numeric` | `size="sm"` becomes `:size="200"` across all components. |
+| 12 | [Avatar updates](./avatar-updates/) | **Yes** | Manual (grep) | `DtAvatar` size prop moves to numeric, `iconSize` removed, group avatar behavior changed. |
+| 13 | [Logical naming](./logical-naming/) | Deprecation | `dialtone-migration-helper` | Slots, props, events: `left`/`right` becomes `start`/`end`. |
+| 14 | [Removal of Dialtone recipes](./recipes-to-ui-kits/) | **Yes** | Migration script | All `DtRecipe*` components have been removed. Use standalone `@dialpad/` UI Kit packages instead. |
+| 15 | [Component props & events](./component-props/) | **Yes** | `dialtone-migrate --only component-props` | Value renames (including DtBox `surface`/`bc`, DtText `tone-strong`, DtButton `link-kind`), `show` becomes `open`, `hide-*` inversion, `title` becomes `header-text`, event/slot renames, `rootClass` removal. |
+| 16 | [DtChip interactive default](./chip-interactive/) | **Yes** | `dialtone-migrate --only chip-interactive` | `interactive` prop default changed from `true` to `false`. Chips that need click/keyboard behavior must opt in with `:interactive="true"`. |
+| 17 | [Badge and Chip API updates](./badge-chip-api/) | **Yes** | `dialtone-migrate-badge-api`, `dialtone-migrate-chip-api` | Badge gains `kind` groups (`status`, `counter`, `release`, `lifecycle`) and moves to `variant`/`emphasis`/`label`, with `startIcon`, `endIcon`, `leading` and `trailing` slots; Chip moves to `variant`/`emphasis`, uses the `startIcon`, `startAvatar` and `endIcon` slots, defaults `showClose` to `false` (the remove button works without `interactive`), and puts attributes other than `class`, `style` and `data-qa` on the label. |
+| 18 | [DtComboboxMultiSelect layout](./combobox-multi-select-layout/) | **Yes** | — | Chips and the text box now share one wrapping row inside `DtInput`'s new `leading` slot. The measuring methods and `d-combobox-multi-select__chip-wrapper--{size}` classes are removed, and `reservedRightSpace` now sets the text box minimum width (default 32px, was 64px reserved). |
+| 19 | [Scrollbar :never → :always](./scrollbar-always/) | **Yes** | `dialtone-migrate --only scrollbar-always` | `v-dt-scrollbar:never` renamed to `v-dt-scrollbar:always`; `DtBox` `scrollbar="never"` renamed to `scrollbar="always"`. |
+| 20 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
+| 21 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
+| 22 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
 
 ### Framework
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
-| 22 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
-| 23 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
+| 23 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
+| 24 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
 
 ## Quick start
 
@@ -159,7 +160,10 @@ npx dialtone-migrate --only scrollbar-always --cwd ./src
 # 18. Typography utilities to DtText
 npx dialtone-migrate --only typography --cwd ./src
 
-# 19. ESLint auto-fix pass
+# 19. Transition delay 25 ms removed (--td25 and .d-t-delay25 become 50 ms)
+npx dialtone-migrate --only td25-to-td50 --cwd ./src
+
+# 20. ESLint auto-fix pass
 npx eslint --fix "src/**/*.vue"
 ```
 
