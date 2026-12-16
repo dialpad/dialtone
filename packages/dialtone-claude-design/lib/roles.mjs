@@ -342,9 +342,16 @@ const NORMAL = {
   'justify-content': { 'flex-start': 'start', 'flex-end': 'end', normal: 'start', initial: 'start', left: 'start' },
 };
 const norm = (prop, v) => (v == null ? v : NORMAL[prop]?.[v] ?? v);
+const FLEX_PROPS = ['flex-direction', 'align-items', 'justify-content', 'gap', 'flex-wrap'];
+const styleValue = (style, p) => style.filter(d => d.prop.toLowerCase() === p).map(d => d.value.trim().toLowerCase())
+  .at(-1);
+const stackBase = (stack) => ({
+  ...Object.fromEntries(Object.entries(stack.base).map(([p, v]) => [p, norm(p, v)])),
+  'flex-wrap': 'nowrap',
+});
 export function stackFit (style, stack) {
   if (!stack) return null;
-  const get = (p) => style.filter(d => d.prop.toLowerCase() === p).map(d => d.value.trim().toLowerCase()).at(-1);
+  const get = (p) => styleValue(style, p);
   if (get('display') !== 'flex' || style.some(d => FLEX_OTHER.test(d.prop.toLowerCase()))) return null;
   const want = {
     'flex-direction': get('flex-direction') ?? 'row',
@@ -353,13 +360,16 @@ export function stackFit (style, stack) {
     gap: get('gap') ?? '0',
     'flex-wrap': get('flex-wrap') ?? 'nowrap',
   };
-  const now = Object.fromEntries(Object.entries(stack.base).map(([p, v]) => [p, norm(p, v)]));
-  now['flex-wrap'] = 'nowrap';
+  return stackClasses(want, stack, FLEX_PROPS);
+}
+// The Stack classes that set props to want, from the base, or null when no set of them does.
+function stackClasses (want, stack, props) {
+  const now = stackBase(stack);
   // Single-purpose classes first; a class that also sets something already settled must leave it as wanted.
   const classes = Object.entries(stack.classes).sort(([, a], [, b]) => Object.keys(a).length - Object.keys(b).length);
   const out = ['d-stack'];
   const settled = new Set();
-  for (const prop of ['flex-direction', 'align-items', 'justify-content', 'gap', 'flex-wrap']) {
+  for (const prop of props) {
     if (!(now[prop] === want[prop] || (prop === 'gap' && /^0(px)?$/.test(want.gap) && /^0(px)?$/.test(now.gap ?? '')))) {
       const keeps = (ds) => Object.entries(ds)
         .every(([p, v]) => p === prop || !settled.has(p) || norm(p, v) === want[p]);
@@ -385,10 +395,27 @@ const toPx = (v, stops) => {
 };
 const nearest = (px, stops) => stops
   .reduce((best, s) => (Math.abs(s.px - px) < Math.abs(best.px - px) ? s : best), stops[0]);
+const STACK_LAYOUT = ['flex-direction', 'align-items', 'justify-content', 'flex-wrap'];
+// A Stack's inline direction, alignment or wrap: the classes that set what its classes and that style set together
+// (d-stack--row also centers), in place of the ones that no longer fit; null when no set of classes does.
+const layoutFold = (el, stack) => {
+  const state = stackBase(stack);
+  for (const [c, ds] of Object.entries(stack.classes)) {
+    if (el.classes.includes(c)) for (const [p, v] of Object.entries(ds)) state[p] = norm(p, v);
+  }
+  for (const p of STACK_LAYOUT) state[p] = norm(p, styleValue(el.style, p) ?? state[p]);
+  const fit = stackClasses(state, stack, STACK_LAYOUT);
+  if (!fit) return null;
+  const add = fit.filter(c => c !== 'd-stack' && !el.classes.includes(c));
+  const drop = el.classes.filter(c => STACK_LAYOUT.some(p => p in (stack.classes[c] ?? {})) && !fit.includes(c));
+  if (add.length) return `use ${add.join(' and ')}${drop.length ? ` in place of ${drop.join(' and ')}` : ''}`;
+  return drop.length ? `drop ${drop.join(' and ')}` : 'its classes set that already';
+};
 export function foldBack (el, { fold, stack }) {
   const base = ['d-stack', 'd-box'].find(b => el.classes.includes(b));
   if (!base || !fold?.[base]) return [];
   const out = [];
+  let layout;
   for (const d of el.style) {
     const prop = d.prop.toLowerCase();
     const value = d.value.trim().toLowerCase();
@@ -399,23 +426,21 @@ export function foldBack (el, { fold, stack }) {
     const picks = [];
     for (const [p, v] of parts) {
       const stops = fold[base][p];
-      if (!stops?.length) continue;
-      const px = toPx(v, stops);
-      if (px == null) continue;
+      const px = stops?.length ? toPx(v, stops) : null;
+      if (px == null) break;
       const s = nearest(px, stops);
       const old = el.classes.find(c => c !== s.class && stops.some(x => x.class === c));
       picks.push(`${s.class} (${s.px}px${s.px === px ? '' : `, the nearest stop to ${px}px`})${old ? ` in place of ${old}` : ''}`);
     }
-    // A Stack's direction, alignment or wrap: the class that sets just that (single-purpose first).
-    if (!picks.length && base === 'd-stack' && stack && /^(flex-direction|align-items|justify-content|flex-wrap)$/.test(prop)) {
-      const hit = Object.entries(stack.classes)
-        .sort(([, a], [, b]) => Object.keys(a).length - Object.keys(b).length)
-        .find(([, ds]) => norm(prop, ds[prop]) === norm(prop, value));
-      if (hit) picks.push(hit[0]);
+    // Every part at a stop, or none: half a padding as a class leaves the other half unset.
+    let advice = picks.length === parts.length ? `use ${picks.join(' and ')}` : null;
+    if (!advice && base === 'd-stack' && stack && STACK_LAYOUT.includes(prop)) {
+      if (layout === undefined) layout = layoutFold(el, stack);
+      advice = layout;
     }
-    if (picks.length) {
+    if (advice) {
       const kind = base === 'd-stack' ? 'Stack' : 'Box';
-      out.push({ prop: d.prop, value: d.value, message: `inline ${d.prop}: ${d.value} on a ${kind}: use ${picks.join(' and ')}, and drop ${d.prop} from the style` });
+      out.push({ prop: d.prop, value: d.value, message: `inline ${d.prop}: ${d.value} on a ${kind}: ${advice}, and drop ${d.prop} from the style` });
     }
   }
   return out;
