@@ -157,6 +157,7 @@ import ModeMixin from '@/common/mixins/mode';
 import { createTippyPopover, getPopperOptions } from './TippyUtils';
 import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
@@ -624,7 +625,7 @@ export default {
 
     /**
      * Sets the element to which the popover is going to append to.
-     * 'body' will append to the nearest ancestor <dialog> element when inside one
+     * 'body' will append to the nearest ancestor `<dialog>` element when inside one
      * (keeping the popover in the browser's top layer), or to the nearest body otherwise.
      * To always append to body regardless of dialog context, pass document.body as an HTMLElement.
      * 'root' will try append to the iFrame's parent body if it is contained in an iFrame
@@ -693,6 +694,10 @@ export default {
      */
     'mouseleave-popover-anchor',
   ],
+
+  setup (props) {
+    useDirectiveWarning('DtPopover', 'dt-focustrap', () => props.modal || props.focustrap);
+  },
 
   data () {
     return {

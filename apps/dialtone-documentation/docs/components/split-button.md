@@ -18,6 +18,7 @@ In addition to the [Button component's](button.md) documentation:
 - The default button supports text or icons, while the secondary action is always an icon.
 - The secondary action selected from its menu replaces the primary action.
 - Ensure that primary and secondary actions are clearly labeled to avoid user confusion.
+- Tooltips (`start-tooltip-text`, `end-tooltip-text`) need `app.use(DtTooltipDirective)`, and a `dropdownList` menu needs `app.use(DtFocustrapDirective)`, once in your app. Without them, tooltips don't show and Tab leaves the menu, and in development the console says so.
 
 <dialtone-usage>
 <template #do>
@@ -236,7 +237,7 @@ The start button supports navigation via `start-href` (renders as `<a>`) or `sta
 
 ```vue demo
 <!-- @wrapper -->
-<dt-stack direction="row" gap="100" class="d-fw-wrap">
+<dt-stack direction="row" gap="100" wrap>
   <dt-split-button importance="outlined" end-tooltip-text="More calling options">
     <template #startIcon="{ size }">
       <dt-icon-phone :size="size" />

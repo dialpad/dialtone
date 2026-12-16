@@ -103,21 +103,23 @@ const emits = defineEmits([
   'focus-skin-selector',
 ]);
 
-const TABS_DATA = [
-  { label: props.tabSetLabels[0], icon: DtIconClock },
-  { label: props.tabSetLabels[1], icon: DtIconSatisfied },
-  { label: props.tabSetLabels[2], icon: DtIconLivingThing },
-  { label: props.tabSetLabels[3], icon: DtIconFood },
-  { label: props.tabSetLabels[4], icon: DtIconObject },
-  { label: props.tabSetLabels[5], icon: DtIconTransportation },
-  { label: props.tabSetLabels[6], icon: DtIconLightbulb },
-  { label: props.tabSetLabels[7], icon: DtIconHeart },
-  { label: props.tabSetLabels[8], icon: DtIconFlag },
-  { label: props.tabSetLabels[9], icon: DtIconDialpadStar },
+const TAB_ICONS = [
+  DtIconClock,
+  DtIconSatisfied,
+  DtIconLivingThing,
+  DtIconFood,
+  DtIconObject,
+  DtIconTransportation,
+  DtIconLightbulb,
+  DtIconHeart,
+  DtIconFlag,
+  DtIconDialpadStar,
 ];
 
 const tabs = computed(() => {
-  const tabsData = props.showRecentlyUsedTab ? TABS_DATA : TABS_DATA.slice(1);
+  // Labels are read here, not once at setup, so the tabs follow a locale switch.
+  const allTabs = TAB_ICONS.map((icon, index) => ({ label: props.tabSetLabels[index], icon }));
+  const tabsData = props.showRecentlyUsedTab ? allTabs : allTabs.slice(1);
   // if showCustomEmojisTab is false remove last index of TABS_DATA
   if (!props.showCustomEmojisTab) {
     tabsData.pop();

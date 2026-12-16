@@ -161,6 +161,21 @@ export const cases = [
   baseline('icon-keyword-order', 'icons', 'notification', [
     order(['bell-off', 'bell-plus', 'bell-ring']),
   ]),
+  baseline('icon-synonym-spinner', 'icons', 'spinner', [order(['loading'])]),
+  baseline('icon-synonym-recording', 'icons', 'recording', [
+    order(['record-filled', 'record', 'video']),
+  ]),
+  // CLI search also returns every documentation match for "screen", which exceeds its output budget.
+  baseline(
+    'icon-synonym-screen-sharing',
+    'icons',
+    'screen sharing',
+    [order(['screen-share-off', 'share-screen'])],
+    { adapters: ['core', 'mcp'] },
+  ),
+  baseline('icon-synonym-celebrate', 'icons', 'celebrate party joy happy', [
+    order(['party-popper']),
+  ]),
   missing(
     'icon-missing',
     'icons',

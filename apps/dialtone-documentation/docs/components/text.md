@@ -181,7 +181,7 @@ Override the font-weight of the text. Applies to any kind/size combination. If o
 <dt-stack
   :direction="{ default: 'column', md: 'row' }"
   gap="200"
-  class="d-fw-wrap"
+  wrap
 >
   <dt-text strength="bold">Bold</dt-text>
   <dt-text strength="semibold">Semibold</dt-text>
@@ -235,7 +235,7 @@ Override the font family. By default, `DtText` does not emit a font-family class
 <dt-stack
   :direction="{ default: 'column', md: 'row' }"
   gap="200"
-  class="d-fw-wrap"
+  wrap
 >
   <dt-text>Inherited</dt-text>
   <dt-text family="sans">Sans</dt-text>

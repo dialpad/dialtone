@@ -78,7 +78,7 @@
                   v-if="item.values"
                   direction="row"
                   align="baseline"
-                  class="d-fw-wrap"
+                  wrap
                   gap="75"
                 >
                   <template
@@ -96,14 +96,19 @@
                 <dt-text v-else-if="item.type" as="code" kind="code" :size="100" class="d-docsite-code">
                   {{ item.type }}
                 </dt-text>
+                <!--
+                  Markdown output is block content (usually a <p>), so both wrappers are block elements.
+                  Inside a <p>, the browser's parser closes the <p> early and hydration drops the description.
+                -->
                 <dt-text
                   v-if="item.description"
-                  as="p"
+                  as="div"
                   kind="body"
                   :size="200"
                   wrap="balance"
                 >
                   <markdown-render
+                    block
                     :markdown="item.description"
                   />
                 </dt-text>
@@ -126,9 +131,9 @@
 </template>
 
 <script setup>
-import MarkdownRender from '@baseComponents/MarkdownRender.vue';
 import { computed } from 'vue';
 import ClampedTableWrapper from './ClampedTableWrapper.vue';
+import MarkdownRender from './MarkdownRender.vue';
 
 const props = defineProps({
   categoryName: {

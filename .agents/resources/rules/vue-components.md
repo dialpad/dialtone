@@ -12,7 +12,7 @@ Apply to `packages/dialtone-vue/components/**`. These are shared authoring rules
 
 - Use `validator` — NEVER `validate`. Vue silently ignores `validate`.
 - Import allowed values from the component's current constants module (`*Constants.js` or `*Constants.ts`) or an existing shared constants module in component validators; never hardcode valid value arrays in components. Validator tests may declare expected public values independently of production constants.
-- Add JSDoc with `@values` annotation. List values only: describe accepted types such as an `HTMLElement` in prose.
+- Add JSDoc with `@values` annotation. List values only: describe accepted types such as an `HTMLElement` in prose. Wrap HTML tag names in backticks (`` `<dialog>` ``): the docs API table renders descriptions as Markdown with raw HTML, so a bare tag becomes a real element.
 - `@deprecated` on a prop marks the whole prop deprecated. Don't use it for a value the prop still accepts.
 - For a deprecated value, add one `@deprecatedValue <value> [use <replacement>] [; <note>]` per value, for example `@deprecatedValue between use space-between` or `@deprecatedValue inverted; Use the v-dt-mode directive instead.` Keep the value in `@values` while the prop accepts it; hidden legacy aliases that `@values` leaves out on purpose, such as t-shirt sizes, stay out of both. Without `use`, a note is required. The docs build publishes it as `deprecatedValues` on the prop, and example qualification rejects examples that use it.
 - A default set from a constant, or spread in from a shared prop definition, needs `@default <literal>` so the docs show the value. `dialtone-combinator:check-controls` compares every documented default with the runtime default.

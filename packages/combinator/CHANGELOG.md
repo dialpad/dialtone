@@ -1,3 +1,22 @@
+# [1.13.0](https://github.com/dialpad/dialtone/compare/combinator/v1.12.0...combinator/v1.13.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-3559 keep the last valid slot render while slot markup is invalid ([#1784](https://github.com/dialpad/dialtone/issues/1784)) ([712960a](https://github.com/dialpad/dialtone/commit/712960a3044706377c18c4872663540849f422e6))
+* **Combinator:** DLT-4022 keep demo elements across re-renders so focus isn't lost ([#1811](https://github.com/dialpad/dialtone/issues/1811)) ([f970249](https://github.com/dialpad/dialtone/commit/f97024918855289fda11c0f90e42f7c5eadbd16b))
+
+
+### Features
+
+* **Choice Card:** DLT-4002 add choice card ([#1819](https://github.com/dialpad/dialtone/issues/1819)) ([54a2118](https://github.com/dialpad/dialtone/commit/54a21187a9375a14c394d459ab5b0a948c32c2e8))
+* **Dropdown, Popover, Scrollbar:** DLT-4058 show the Dialtone scrollbar in a menu that scrolls ([#1822](https://github.com/dialpad/dialtone/issues/1822)) ([984e8d9](https://github.com/dialpad/dialtone/commit/984e8d9798ea1c05e00bc8bbcc10b9346ba0887b))
+* **Segmented Control:** DLT-4069 add overflow prop ([#1837](https://github.com/dialpad/dialtone/issues/1837)) ([a8b171c](https://github.com/dialpad/dialtone/commit/a8b171c0f3366cf722da767f8ee6921050dc6dc4))
+* **Split Button, Filter Pill:** DLT-4063 show the Dialtone scrollbar in their menus by default ([#1823](https://github.com/dialpad/dialtone/issues/1823)) ([6baa405](https://github.com/dialpad/dialtone/commit/6baa405348d4a925b6e8f893a08d2ddb09ff81c1))
+* **Tab, Segmented Control, Collapsible:** DLT-4079 name accessible-name props after their ARIA attribute ([#1840](https://github.com/dialpad/dialtone/issues/1840)) ([ce0f03f](https://github.com/dialpad/dialtone/commit/ce0f03f2c1021d61639f308129753838b0d730d3))
+* **Tab, Segmented Control:** DLT-4077 add maxVisible to cap the visible items ([#1843](https://github.com/dialpad/dialtone/issues/1843)) ([e17b488](https://github.com/dialpad/dialtone/commit/e17b48841cf44cfb142587ffc504a46d0effa531))
+* **Tab:** DLT-4011 add overflow to DtTabGroup: scroll and a More menu ([#1820](https://github.com/dialpad/dialtone/issues/1820)) ([95202a9](https://github.com/dialpad/dialtone/commit/95202a9a281e60d389f4bf0b22cb3074ca02a8b2))
+
 # [1.12.0](https://github.com/dialpad/dialtone/compare/combinator/v1.11.0...combinator/v1.12.0) (2026-12-08)
 
 

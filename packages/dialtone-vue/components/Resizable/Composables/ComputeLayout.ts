@@ -588,19 +588,43 @@ export function ratiosForLatePanels(
   latePanelIds: Set<string>,
   floors: Map<string, number> = new Map()
 ): Map<string, number> {
+  return makeRoomForLatePanels(input, latePanelIds, floors).changes;
+}
+
+/**
+ * The share of its room above its floor that each hand-sized panel keeps
+ * while the late panels are open: 1 when they give nothing, 0 when they give
+ * all of it. Every one of them keeps the same share, so a change of `d` to a
+ * hand-sized panel on screen is a change of `d / scale` to the share the user
+ * set, and running the late pass again on that share gives the screen back.
+ */
+export function lateRoomScale(
+  input: LayoutInput,
+  latePanelIds: Set<string>,
+  floors: Map<string, number> = new Map()
+): number {
+  return makeRoomForLatePanels(input, latePanelIds, floors).scale;
+}
+
+function makeRoomForLatePanels(
+  input: LayoutInput,
+  latePanelIds: Set<string>,
+  floors: Map<string, number>
+): { changes: Map<string, number>; scale: number } {
   const { panels, containerSize, savedState } = input;
   const changes = new Map<string, number>();
-  if (containerSize <= 0) return changes;
+  const unchanged = { changes, scale: 1 };
+  if (containerSize <= 0) return unchanged;
 
   // A late panel's stored share on top of the hand-sized ones overshoots the
   // group, which is the overshoot this function resolves, so the shares stay.
   const working = buildWorkingPanels(panels, containerSize, buildSavedIndex(savedState), true);
   const visible = working.filter(p => !p.collapsed);
   const late = visible.filter(p => latePanelIds.has(p.config.id));
-  if (late.length === 0) return changes;
+  if (late.length === 0) return unchanged;
 
   const others = visible.filter(p => !latePanelIds.has(p.config.id) && !p.isFixed);
-  if (others.length === 0 || others.some(p => p.manualTargetRatio === undefined)) return changes;
+  if (others.length === 0 || others.some(p => p.manualTargetRatio === undefined)) return unchanged;
 
   // Fixed late panels and late panels with a stored ratio are reserved here;
   // the others need their initial sizes, within the limits the layout gives
@@ -610,7 +634,7 @@ export function ratiosForLatePanels(
     .filter(p => !p.isFixed && p.manualTargetRatio === undefined)
     .reduce((sum, p) => sum + clampToTier(p.width, p.constraints, 'system'), 0);
   const shortfall = reserved + lateFlexible - containerSize;
-  if (shortfall <= 0) return changes;
+  if (shortfall <= 0) return unchanged;
 
   const room = others.map(p => roomAboveFloor(p, floors.get(p.config.id)));
   const totalRoom = room.reduce((sum, r) => sum + r, 0);
@@ -635,7 +659,7 @@ export function ratiosForLatePanels(
       changes.set(p.config.id, (p.width - (cut * lateRoom[i]) / totalLateRoom) / containerSize);
     });
   }
-  return changes;
+  return { changes, scale: totalRoom > 0 ? 1 - take / totalRoom : 0 };
 }
 
 // ============================================================================

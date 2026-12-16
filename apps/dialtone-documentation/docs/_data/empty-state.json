@@ -26,16 +26,6 @@
       "description": "Styles empty state content on small size"
     },
     {
-      "class": "d-empty-state__content--md",
-      "applies": ".d-empty-state__content",
-      "description": "Styles empty state content on medium size"
-    },
-    {
-      "class": "d-empty-state__content--lg",
-      "applies": ".d-empty-state__content",
-      "description": "Styles empty state content on large size"
-    },
-    {
       "class": "d-empty-state__header-text",
       "applies": ".d-empty-state",
       "description": "Styles empty state header text"
@@ -46,12 +36,12 @@
       "description": "Styles empty state body text"
     },
     {
-      "class": "d-empty-state--size--sm",
+      "class": "d-empty-state--size-sm",
       "applies": ".d-empty-state",
       "description": "Styles empty state in small size"
     },
     {
-      "class": "d-empty-state--size--md",
+      "class": "d-empty-state--size-md",
       "applies": ".d-empty-state",
       "description": "Styles empty state in medium size"
     }

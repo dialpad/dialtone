@@ -1,3 +1,15 @@
+# [5.6.0](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.5.2...dialtone-icons/v5.6.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **Dialtone Icons:** DLT-3724 make filter and mask ids unique per instance ([#1782](https://github.com/dialpad/dialtone/issues/1782)) ([57b69ef](https://github.com/dialpad/dialtone/commit/57b69ef97b5cecdd8cc603f264fd12c0f738f72d))
+
+
+### Features
+
+* **Icons:** DDT-2682 add ai-transcript icon ([#1807](https://github.com/dialpad/dialtone/issues/1807)) ([abc7068](https://github.com/dialpad/dialtone/commit/abc7068a7351efe904c6129df651d677783beb8c))
+
 ## [5.5.2](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.5.1...dialtone-icons/v5.5.2) (2026-12-02)
 
 ## [5.5.1](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.5.0...dialtone-icons/v5.5.1) (2026-11-24)

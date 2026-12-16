@@ -13,7 +13,7 @@ Use `d-bc-{color}` to set an element's border color.
 
 ```vue demo
 <!-- @wrapper -->
-<dt-stack gap="200" :direction="{ 'default': 'column', 'md': 'row' }" class="d-fw-wrap">
+<dt-stack gap="200" :direction="{ 'default': 'column', 'md': 'row' }" wrap>
   <div class="d-p-200 d-ba d-baw2 d-bc-subtle">Subtle</div>
   <div class="d-p-200 d-ba d-baw2 d-bc-default">Default</div>
   <div class="d-p-200 d-ba d-baw2 d-bc-moderate">Moderate</div>

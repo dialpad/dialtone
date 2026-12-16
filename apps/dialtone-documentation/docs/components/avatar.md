@@ -88,7 +88,7 @@ The component prioritizes different sources for content display, sequentially ch
 Unless otherwise specified via the `color` prop, a background color will be provided based on the `seed` prop. This background is based on a hashed version of the user ID, allowing the colors to be consistent across sessions. Colors are dynamically computed using OKLCH and adapt to the current theme.
 
 ```vue demo
-<dt-stack direction="row" gap="200" class="d-w-500 d-fw-wrap">
+<dt-stack direction="row" gap="200" wrap class="d-w-500">
   <dt-avatar v-for="seed in seeds" :seed="seed" full-name="Daniel Parker" />
 </dt-stack>
 <!-- @code -->
@@ -130,7 +130,7 @@ Avatar supports a 100-based sizing scale. T-shirt sizes (`xs`, `sm`, `md`, `lg`,
 | `900` | — | 256px |
 
 ```vue demo
-<dt-stack direction="row" align="center" justify="center" gap="200" class="d-fw-wrap">
+<dt-stack direction="row" align="center" justify="center" gap="200" wrap>
   <dt-avatar v-for="size in sizes" :size="size">
     <template #icon>
       <dt-icon-user />
