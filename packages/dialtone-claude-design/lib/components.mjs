@@ -99,8 +99,8 @@ export const README_SAMPLES = {
 // Examples (docs or presets) whose card should show them first. Tabs leads with the Combinator's default preset: the
 // tabs with their panels.
 const CARD_FIRST = { avatar: ['Presence'], tabs: ['Preset: default'] };
-// Docs examples a README leaves out whatever else fits, named in its closing line with the ones the size cap leaves
-// out: Tabs' four largest, which stay out by decision (coverage.json excuses them) rather than by what fits.
+// Docs examples a README leaves out whatever else fits, named in a closing line of their own, apart from what the size
+// cap leaves out: Tabs' four largest, which stay out by decision (coverage.json excuses them) rather than by what fits.
 export const README_LEAVE = { tabs: ['Long menu', 'Icon-only More', 'Vertical'] };
 
 // The base class a page's README line names, where the first example's root isn't the component (Box's examples
@@ -500,6 +500,7 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
     // are named in a closing line, and a section none of whose examples fits isn't written.
     let left = 0;
     const omitted = [];
+    const decided = [];
     const fits = (text) => stored(readme + text) <= README_BUDGET;
     const addSection = (heading, lead, list, source) => {
       if (!list.length) return;
@@ -507,8 +508,11 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       let kept = 0;
       for (const e of list) {
         const b = `${block(e)}\n\n`;
-        const leave = source === 'docs' && (README_LEAVE[d.name] ?? []).includes(e.heading);
-        if (!leave && fits(text + b)) {
+        if (source === 'docs' && (README_LEAVE[d.name] ?? []).includes(e.heading)) {
+          if (!decided.includes(`"${e.heading}"`)) decided.push(`"${e.heading}"`);
+          continue;
+        }
+        if (fits(text + b)) {
           text += b;
           kept++;
           if (source === 'docs') {
@@ -573,7 +577,11 @@ ${stateSection}${cardExamples.map(e => `<section class="example"><span class="la
       // anywhere else, and with both kinds the line can't say which grid a cell came from.
       cellsLeft > 0 && `${cellsLeft} combination${cellsLeft === 1 ? '' : 's'}${cardGrids.length === pageGrids.length ? ' (the card\'s grid has them)' : ''}`,
     ].filter(Boolean);
-    readme = `${readme.trimEnd()}\n${left ? `\nLeft out to keep this file under its size cap: ${leftParts.join('; ')}.\n` : ''}`;
+    const closing = [
+      decided.length && `Left out by decision: docs example${decided.length === 1 ? '' : 's'} ${decided.join(', ')} (${docsUrl}).`,
+      left && `Left out to keep this file under its size cap: ${leftParts.join('; ')}.`,
+    ].filter(Boolean);
+    readme = `${readme.trimEnd()}\n${closing.length ? `\n${closing.join('\n\n')}\n` : ''}`;
     files[`components/${name}/README.md`] = readme;
     carded.add(d.name);
     if (base && /^d-[a-z-]+$/.test(base)) pageBases.add(base);

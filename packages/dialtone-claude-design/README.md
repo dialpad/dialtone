@@ -179,7 +179,8 @@ marker (which every output gets).
        use-dialtone deprecates them. They stay in `bundle.css`. Values are resolved, and `oklch(from …)` gets its alpha.
        A reference to another picker color stays an alias. Order (`colorRank`): the README's common picks
        (`COMMON_PICKS`), then every other role token with Dialtone's description (a `usage` note), then role tokens
-       without one (the rest of `CORE_COLORS` first), then components, brand and charts last; plain names before
+       without one (the rest of `CORE_COLORS` first), then the other families, charts last. The roles (`ROLES`) are
+       foreground, surface, border, link, action, inputs, checkbox and brand, in that order; plain names come before
        variants within each. The common picks are printed in the README with their descriptions from the token
        source; the build fails if one has none.
      - Text style names: each `--dt-text-*` style is named by the class DtText itself renders for it
@@ -378,7 +379,8 @@ uses). Nothing drives the Combinator's UI.
   values per axis, 5 columns, about 1.8 KB of cell markup per grid. A grid whose cells hold more than 4 KB stays off the
   card; its cells still feed the README's "Combinations" (up to 8 cells within about 1 KB).
 - **Order in a README:** classes, notes, Vue API, class map, states, docs examples, presets, combinations. The examples
-  fill what the 64 KB cap leaves; the closing line names what was left out.
+  fill what the 64 KB cap leaves; the closing line names what was left out. Examples `README_LEAVE` leaves out by
+  decision (Tabs' overflow examples) get a closing line of their own.
 
 ## Changing what's in it
 

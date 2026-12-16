@@ -423,9 +423,9 @@
   "exclusions": {
     "stack: Profile card": "Its demo is the docs site's own ExampleProfileCard component, which doesn't exist outside the docs. The markup the system showed before was the fence's code tab, which the docs page doesn't render.",
     "text: Profile card": "Its demo is the docs site's own ExampleProfileCard component, which doesn't exist outside the docs. The markup the system showed before was the fence's code tab, which the docs page doesn't render.",
-    "tabs: Long menu": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
-    "tabs: Icon-only More": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
-    "tabs: Vertical": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
-    "tabs: Vertical (2)": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link."
+    "tabs: Long menu": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "tabs: Icon-only More": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "tabs: Vertical": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "tabs: Vertical (2)": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link."
   }
 }
