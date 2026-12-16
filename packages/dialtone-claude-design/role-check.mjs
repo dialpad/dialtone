@@ -2,9 +2,9 @@
 // Role check: flags Dialtone tokens used outside their role in a design's HTML, plus base colors (tokens and
 // utilities), raw values, font shorthands, physical directions and deprecated or unknown tokens; in the markup,
 // hand-built controls, inline overrides on Dialtone components, deprecated or legacy classes, physical and unknown
-// classes, and a frame without a text style; and the accessibility basics a static check can see: controls without a
-// name, repeated ids and references to ids that aren't there, focus styles that hide the ring, and text below 4.5:1 on
-// a background the same rule or element sets. Rules: lib/roles.mjs.
+// classes, and a frame without a text style; inline layout and spacing a Stack or Box class sets (stack-fit,
+// fold-back); and the mounted components' x-imports and the markup one renders the same (mounted-props,
+// mounted-style, mount-fit). Rules: lib/roles.mjs.
 //
 //   node role-check.mjs <file or folder>… [--bundle <bundle.css>] [--role-data <role-data.json>] [--upstream] [--json]
 //
