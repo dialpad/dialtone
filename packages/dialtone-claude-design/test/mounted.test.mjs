@@ -425,6 +425,12 @@ describe('children in a named slot, text props and markup a component always dra
       return r.error ? { error: vue, warnings: [vue] } : r;
     });
     assert.deepEqual(warned.model.errors, ['mounted: DtEmptyState render with slots 000 failed', 'mounted: DtEmptyState render with slots 100 failed']);
+    // Nor is one whose render raised an unrelated warning beside the component's own: every warning must be its own.
+    const mixed = buildEmpty((t) => {
+      const r = emptyState(t);
+      return r.error ? { ...r, warnings: [...r.warnings, '[Vue warn]: Extraneous non-props attributes (x) were passed'] } : r;
+    });
+    assert.deepEqual(mixed.model.errors, ['mounted: DtEmptyState render with slots 000 failed', 'mounted: DtEmptyState render with slots 100 failed']);
   });
   // The docs write a text prop as HTML: the stored text is what it stands for, escaped once in the reference render.
   it('reads a docs text prop as the text it stands for', () => {
