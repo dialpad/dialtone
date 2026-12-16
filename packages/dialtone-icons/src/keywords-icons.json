@@ -495,7 +495,11 @@
       ],
       "message": [
         "chat",
-        "speech"
+        "speech",
+        "sms",
+        "text message",
+        "messaging",
+        "conversation"
       ],
       "music": [
         "quaver",
@@ -511,7 +515,10 @@
         "history"
       ],
       "phone-call": [
-        "ring"
+        "ring",
+        "ringing",
+        "calling",
+        "active call"
       ],
       "phone-forward": [
         "call"
@@ -534,7 +541,9 @@
         "call"
       ],
       "phone": [
-        "call"
+        "call",
+        "calling",
+        "telephone"
       ],
       "power-dialer-off": [
         "powerdialer",
@@ -588,7 +597,8 @@
       ],
       "voicemail": [
         "phone",
-        "cassette"
+        "cassette",
+        "voice message"
       ],
       "webchat": [
         "message",
@@ -845,7 +855,9 @@
         "disconnect",
         "end",
         "call",
-        "leave"
+        "leave",
+        "end call",
+        "hangup"
       ],
       "picture-in-picture": [
         "overlay",
@@ -910,10 +922,16 @@
         "maths"
       ],
       "record-filled": [
-        "circle"
+        "circle",
+        "recording",
+        "call recording",
+        "capture"
       ],
       "record": [
-        "circle"
+        "circle",
+        "recording",
+        "call recording",
+        "capture"
       ],
       "refresh": [
         "reload"
@@ -1146,7 +1164,12 @@
         "cast",
         "mirroring"
       ],
-      "ata-adapter": [],
+      "ata-adapter": [
+        "analog telephone adapter",
+        "analog phone",
+        "phone adapter",
+        "voip"
+      ],
       "battery-charging": [
         "power",
         "electricity"
@@ -1211,8 +1234,18 @@
         "connected",
         "connections"
       ],
-      "dect-base-station": [],
-      "dect-handset": [],
+      "dect-base-station": [
+        "cordless phone",
+        "wireless phone",
+        "telephone",
+        "hub"
+      ],
+      "dect-handset": [
+        "cordless phone",
+        "wireless phone",
+        "telephone",
+        "receiver"
+      ],
       "deskphone": [
         "telephone",
         "landline"
@@ -1271,7 +1304,8 @@
         "record",
         "sound",
         "mute",
-        "microphone"
+        "microphone",
+        "audio"
       ],
       "mic": [
         "record",
@@ -1280,7 +1314,8 @@
         "radio",
         "podcast",
         "microphone",
-        "unmute"
+        "unmute",
+        "audio"
       ],
       "monitor-off": [
         "share"
@@ -1315,10 +1350,18 @@
       ],
       "screen-share-off": [
         "desktop",
-        "disconnect"
+        "disconnect",
+        "screen sharing",
+        "screenshare",
+        "stop sharing",
+        "stop presenting"
       ],
       "share-screen": [
-        "screenshare"
+        "screenshare",
+        "screen sharing",
+        "present",
+        "presentation",
+        "desktop"
       ],
       "smartphone-charging": [
         "phone",
@@ -1333,7 +1376,9 @@
       ],
       "speaker": [
         "audio",
-        "music"
+        "music",
+        "speakerphone",
+        "sound"
       ],
       "switch-to-cellular": [
         "signal"
@@ -1352,33 +1397,41 @@
       "video-off": [
         "camera",
         "movie",
-        "film"
+        "film",
+        "video call",
+        "camera off"
       ],
       "video": [
         "camera",
         "movie",
         "film",
-        "recording"
+        "recording",
+        "video call",
+        "meeting"
       ],
       "volume-1": [
         "music",
         "sound",
-        "down"
+        "down",
+        "audio"
       ],
       "volume-2": [
         "music",
         "sound",
-        "up"
+        "up",
+        "audio"
       ],
       "volume-x": [
         "music",
         "sound",
-        "mute"
+        "mute",
+        "audio"
       ],
       "volume": [
         "music",
         "sound",
-        "mute"
+        "mute",
+        "audio"
       ],
       "webcam": [
         "camera",
@@ -1454,7 +1507,14 @@
         "data",
         "variables"
       ],
-      "branch": [],
+      "branch": [
+        "fork",
+        "split",
+        "diverge",
+        "git",
+        "routing",
+        "decision"
+      ],
       "call-merge": [
         "arrows",
         "converge",
@@ -1482,7 +1542,13 @@
         "delete",
         "clear"
       ],
-      "expert-node": [],
+      "expert-node": [
+        "workflow",
+        "flow",
+        "step",
+        "specialist",
+        "input"
+      ],
       "font-size": [
         "text",
         "typography"
@@ -1920,7 +1986,13 @@
       "party-popper": [
         "emoji",
         "congratulations",
-        "celebration"
+        "celebration",
+        "celebrate",
+        "joy",
+        "happy",
+        "confetti",
+        "congrats",
+        "festive"
       ],
       "power": [
         "on",
@@ -2159,7 +2231,9 @@
         "face",
         "great",
         "pleased",
-        "good"
+        "good",
+        "joy",
+        "delighted"
       ],
       "very-satisfied": [
         "happy",
@@ -2167,13 +2241,21 @@
         "face",
         "great",
         "pleased",
-        "good"
+        "good",
+        "joy",
+        "delighted"
       ],
       "video-settings": [
         "preferences",
         "configure"
       ],
-      "whatsapp-outlined": []
+      "whatsapp-outlined": [
+        "chat",
+        "message",
+        "messaging",
+        "social",
+        "logo"
+      ]
     },
     "os": {
       "clipboard-check": [
@@ -2661,7 +2743,13 @@
         "loop",
         "maths"
       ],
-      "loading": [],
+      "loading": [
+        "spinner",
+        "progress",
+        "busy",
+        "pending",
+        "processing"
+      ],
       "timer-off": [
         "time",
         "stopwatch"
