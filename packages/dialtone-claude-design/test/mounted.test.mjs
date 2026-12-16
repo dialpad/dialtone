@@ -564,7 +564,12 @@ describe('the mount-fit rule and the defaults the markup leaves out', () => {
     },
     Box: {
       base: 'd-box', tag: 'div', defaults: ['d-box--bc-default'],
-      classes: { 'd-box--bw-100': ['border-width', '100'], 'd-box--p-200': ['padding', '200'] },
+      classes: {
+        'd-box--bw-100': ['border-width', '100'],
+        'd-box--bwbs-100': ['border-width-block-start', '100'],
+        'd-box--bwi-100': ['border-width-inline', '100'],
+        'd-box--p-200': ['padding', '200'],
+      },
       tags: {}, numbers: {}, drops: {}, absent: {}, inert: [],
     },
   };
@@ -590,6 +595,13 @@ describe('the mount-fit rule and the defaults the markup leaves out', () => {
   it('suggests no x-import when a default the markup leaves out would show', () => {
     assert.deepEqual(found('<div class="d-stack d-stack--row-reverse">reversed</div><div class="d-box d-box--bw-100">bordered</div>'), [
       none('Stack', 'the mounted one adds d-stack--justify-start, which this markup leaves out'),
+      none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
+    ]);
+  });
+  // Box's default border color shows beside any of its border widths: all sides, one axis or one side.
+  it('suggests no x-import for a Box with a side or axis border width', () => {
+    assert.deepEqual(found('<div class="d-box d-box--bwbs-100">top</div><div class="d-box d-box--bwi-100">sides</div>'), [
+      none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
       none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
     ]);
   });

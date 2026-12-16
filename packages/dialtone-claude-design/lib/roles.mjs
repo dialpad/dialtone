@@ -668,8 +668,8 @@ function fitSlots (el, f, take, props) {
 }
 // Own keys only: a class, tag or attribute named like an inherited object key (constructor) maps to nothing.
 const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
-// A default Box shows only beside a border width: its border color.
-const SHOWS_BESIDE = { 'd-box--bc-default': /^d-box--bw-/ };
+// A default Box shows only beside a border width: its border color, beside any side's or axis's width.
+const SHOWS_BESIDE = { 'd-box--bc-default': /^d-box--bw(?:i|is|ie|bl|bs|be)?-/ };
 // Whether a default the markup leaves out would show on the mounted one. Not when bundle.css styles it only inside
 // another component (fit.inert), when it needs a class the markup doesn't have (SHOWS_BESIDE), or when it's a Stack
 // class that sets what .d-stack already sets (stack: the role data's Stack declarations; gap-0's token is 0px by the
