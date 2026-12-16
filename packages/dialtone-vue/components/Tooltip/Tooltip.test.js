@@ -1773,11 +1773,11 @@ describe('DtTooltip when its external anchor changes', () => {
   let first;
   let second;
 
-  const mountTooltip = async (props) => {
+  const mountTooltip = async (props, message = 'Mute') => {
     const wrapper = mount(DtTooltip, {
       // transition off: a fading tooltip waits for transitionend, which jsdom never fires
       props: { appendTo: document.body, delay: false, transition: false, ...props },
-      slots: { default: 'Mute' },
+      slots: { default: message },
       attachTo: document.body,
     });
     wrappers.push(wrapper);
@@ -1840,6 +1840,105 @@ describe('DtTooltip when its external anchor changes', () => {
     await flushPromises();
 
     expect(wrapper.emitted('update:open').at(-1)).toEqual([false]);
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should not open when its anchor is removed while waiting out the enter delay', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const wrapper = await mountTooltip({ externalAnchorElement: first, delay: true });
+    await hover(first);
+
+    first.remove();
+    await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS);
+    vi.useRealTimers();
+
+    expect(tippyRoots()).toBe(0);
+    expect(wrapper.emitted('shown')).toBeUndefined();
+  });
+
+  it('should close when its anchor is removed with a shadow host it sits in', async () => {
+    const outerHost = document.createElement('div');
+    document.body.appendChild(outerHost);
+    const innerHost = document.createElement('div');
+    outerHost.attachShadow({ mode: 'open' }).appendChild(innerHost);
+    const shadowButton = document.createElement('button');
+    innerHost.attachShadow({ mode: 'open' }).appendChild(shadowButton);
+    await mountTooltip({ externalAnchorElement: shadowButton });
+    await hover(shadowButton);
+
+    innerHost.remove();
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+    outerHost.remove();
+  });
+
+  it('should move to its anchor slot when its anchor prop becomes null', async () => {
+    const wrapper = mount(DtTooltip, {
+      props: { appendTo: document.body, delay: false, transition: false, externalAnchorElement: first },
+      slots: { default: 'Mute', anchor: '<button data-qa="slot-anchor">Slot</button>' },
+      attachTo: document.body,
+    });
+    wrappers.push(wrapper);
+    await flushPromises();
+
+    await wrapper.setProps({ externalAnchorElement: null });
+    await flushPromises();
+    await wrapper.find('[data-qa="dt-tooltip-anchor"]').trigger('mouseenter');
+    await flushPromises();
+
+    expect(describedText(wrapper.find('[data-qa="slot-anchor"]').element)).toBe('Mute');
+  });
+
+  it('should close a controlled tooltip when its anchor prop becomes null', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
+
+    await wrapper.setProps({ externalAnchorElement: null });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should open a controlled tooltip again on a new anchor after its anchor was removed', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
+    first.remove();
+    await flushPromises();
+
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(describedText(second)).toBe('Mute');
+  });
+
+  it('should keep a controlled tooltip open, without saying it closed, when its anchor moves', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
+
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(describedText(second)).toBe('Mute');
+    expect(wrapper.emitted('shown') ?? []).not.toContainEqual([false]);
+    expect(wrapper.emitted('update:open') ?? []).not.toContainEqual([false]);
+  });
+
+  it('should say a controlled tooltip closed when it closes and moves in one update', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true, transition: true });
+
+    await wrapper.setProps({ open: false, externalAnchorElement: second });
+    await flushPromises();
+
+    expect(wrapper.emitted('shown') ?? []).toContainEqual([false]);
+    expect(wrapper.emitted('update:open') ?? []).toContainEqual([false]);
+  });
+
+  it('should not show an empty controlled tooltip on its new anchor', async () => {
+    const wrapper = await mountTooltip({ externalAnchorElement: first, open: false }, '');
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
     expect(tippyRoots()).toBe(0);
   });
 
