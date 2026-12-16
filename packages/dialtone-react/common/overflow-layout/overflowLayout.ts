@@ -1,0 +1,137 @@
+// Internal to the overflow core (DtTabGroup's overflow="menu"): decides which items the row shows and which go to the
+// More menu. The selected item is pinned into the row when it doesn't fit in written order.
+// Pure arithmetic over cached sizes, on one axis (inline sizes in a row, block sizes in a column).
+
+// Sub-pixel tolerance, so a size that fits exactly isn't pushed out by rounding.
+const EPSILON = 0.01;
+
+export type OverflowSpread = 'none' | 'grow' | 'equal';
+
+/** What the layout remembers between runs, so the band can apply. */
+export interface OverflowMemo {
+  overflow: boolean;
+  count: number;
+  collapsed?: boolean;
+  context: string;
+}
+
+export interface LayoutOverflowInput {
+  /** The item ids, in written order. */
+  order: string[];
+  /** Each item's natural size on the axis. */
+  sizes: Map<string, number>;
+  /** The row's (or column's) size on the axis. */
+  available: number;
+  /** The gap between items. */
+  gap: number;
+  /** The More trigger's reserved size. */
+  reserve: number;
+  /** Room a hidden item needs to spare before it's shown again, so the row can't flap. */
+  band: number;
+  /** The least room worth giving the selected item; with less, only More shows. */
+  floor: number;
+  /** The selected item's id. */
+  selected?: string | null;
+  /** With 'equal', every visible item is as wide as the widest. */
+  spread?: OverflowSpread;
+  /** Whether the selected item may be shortened to fit beside More. */
+  canTruncate?: boolean;
+  /** The last result's memo. */
+  previous?: OverflowMemo | null;
+  /** Everything but the available size; the band only applies while it's unchanged. */
+  context?: string;
+}
+
+export interface LayoutOverflowResult {
+  visible: string[];
+  menu: string[];
+  overflow: boolean;
+  pinned: string | null;
+  collapsed: boolean;
+  truncate: number;
+  memo: OverflowMemo;
+}
+
+export function layoutOverflow ({
+  order, sizes, available, gap, reserve, band, floor,
+  selected = null, spread = 'none', canTruncate = true, previous = null, context = '',
+}: LayoutOverflowInput): LayoutOverflowResult {
+  const sizeOf = (id: string) => sizes.get(id) || 0;
+  const selectedId = selected && order.includes(selected) ? selected : null;
+  const memory = previous?.context === context ? previous : null;
+  const equal = spread === 'equal';
+
+  const total = equal
+    ? Math.max(0, ...order.map(sizeOf)) * order.length + gap * Math.max(0, order.length - 1)
+    : order.reduce((sum, id, i) => sum + sizeOf(id) + (i ? gap : 0), 0);
+  // Coming from overflow, everything has to fit with the band to spare.
+  const overflow = total > available - (memory?.overflow ? band : 0) + EPSILON;
+  if (!overflow) {
+    return {
+      visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
+      memo: { overflow: false, count: order.length, context },
+    };
+  }
+
+  const budget = available - reserve - gap;
+  const others = order.filter(id => id !== selectedId);
+  const selectedSize = selectedId ? sizeOf(selectedId) : 0;
+
+  // A lone item: More would have nothing in it, so the item takes the whole row, shortened if it can be.
+  if (!others.length) {
+    return {
+      visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false,
+      truncate: selectedId && canTruncate ? available : 0,
+      memo: { overflow: false, count: order.length, context },
+    };
+  }
+
+  // How many items, in written order, fit beside the selected one. Stops at the first that doesn't fit, so a long
+  // item is never skipped for a later short one.
+  const countFitting = (room: number) => {
+    let used = selectedSize;
+    let widest = selectedSize;
+    let count = 0;
+    for (const id of others) {
+      const items = count + 1 + (selectedId ? 1 : 0);
+      const nextWidest = Math.max(widest, sizeOf(id));
+      const need = equal ? nextWidest * items + gap * (items - 1) : used + sizeOf(id) + (selectedId || count ? gap : 0);
+      if (need > room + EPSILON) break;
+      used = need;
+      widest = nextWidest;
+      count++;
+    }
+    return count;
+  };
+
+  // Showing more items than last time needs the band to spare; showing fewer happens at once.
+  const fresh = countFitting(budget);
+  const count = memory?.overflow && fresh > memory.count ? Math.max(memory.count, countFitting(budget - band)) : fresh;
+
+  // Coming back from More alone, the selected item needs the band to spare too.
+  const room = memory?.collapsed ? budget - band : budget;
+  const selectedFits = selectedSize <= room + EPSILON;
+  const tooLittleRoom = selectedId
+    ? count === 0 && !selectedFits && (!canTruncate || room < floor)
+    : count === 0;
+  if (tooLittleRoom) {
+    return {
+      visible: [], menu: order.slice(), overflow: true, pinned: null, collapsed: true, truncate: 0,
+      memo: { overflow: true, count: 0, collapsed: true, context },
+    };
+  }
+
+  const shown = new Set(others.slice(0, count));
+  if (selectedId) shown.add(selectedId);
+  const visible = order.filter(id => shown.has(id));
+  const lastOther = count ? order.indexOf(others[count - 1]) : -1;
+  return {
+    visible,
+    menu: order.filter(id => !shown.has(id)),
+    overflow: true,
+    pinned: selectedId && order.indexOf(selectedId) > lastOther + 1 ? selectedId : null,
+    collapsed: false,
+    truncate: selectedId && count === 0 && selectedSize > budget + EPSILON ? budget : 0,
+    memo: { overflow: true, count, context },
+  };
+}

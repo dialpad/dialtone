@@ -1,4 +1,12 @@
-import { useContext, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  useContext,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type Ref,
+} from 'react';
 import type { Placement } from 'tippy.js';
 import { cx, type ClassValue } from '../../common/cx';
 import { HighlightIdContext, useKeyboardListNavigation } from '../../common/keyboard-list-navigation';
@@ -40,6 +48,25 @@ const nextTick = () => Promise.resolve();
  * the scope itself, as Vue's `<slot v-bind="attrs">` does.
  */
 export type DtDropdownAnchorScope = DtPopoverAnchorAttrs;
+
+/**
+ * The parts of Vue's DtDropdown instance that DtTabGroup's More menu reads through its template ref: the popover's
+ * content element and the list's highlight methods. Given through `apiRef`, since `ref` is the root element.
+ */
+export interface DtDropdownHandle {
+  /** Vue's `$refs.popover.popoverContentEl`: the `.d-popover__dialog` element the list is rendered in. */
+  readonly popoverContentEl: HTMLElement | null;
+  /** Highlights the row with this id. */
+  setHighlightId: (id: string) => void;
+  /** Highlights the last row, as the End key does. */
+  onEndKey: () => void;
+  /** The highlighted row's id. */
+  readonly highlightId: string | undefined;
+  /** The highlighted row's index, -1 for none. */
+  readonly highlightIndex: number;
+  /** The index of the row with this id, or undefined while there is no list. */
+  getItemIndex: (id: string) => number | undefined;
+}
 
 /** Popover props and attributes go to the DtPopover, as Vue's `$attrs` do. */
 type PopoverPassThrough = Omit<DtPopoverProps,
@@ -171,6 +198,9 @@ export interface DtDropdownProps extends PopoverPassThrough {
 
   /** Called after the current transition and initial focus work complete. */
   onOpened?: (opened: boolean) => void;
+
+  /** The dropdown's imperative handle: Vue's public instance members (see `DtDropdownHandle`). */
+  apiRef?: Ref<DtDropdownHandle>;
 }
 
 /**
@@ -207,6 +237,7 @@ export function DtDropdown ({
   onKeyDown,
   onHighlight,
   onOpened,
+  apiRef,
   ...rest
 }: DtDropdownProps) {
   // An app turns the scrollbar on for every dropdown by providing true.
@@ -261,6 +292,16 @@ export function DtDropdown ({
     endOfListMethod: () => (onEndOfList ?? nav.jumpToBeginning)(),
     focusOnKeyboardNavigation: true,
   });
+
+  // Re-created every render, so `highlightId` and `highlightIndex` are the latest.
+  useImperativeHandle(apiRef, () => ({
+    get popoverContentEl () { return getPopoverContentEl(); },
+    setHighlightId: (id: string) => nav.setHighlightId(id),
+    onEndKey: () => nav.onEndKey(),
+    highlightId: nav.highlightId,
+    highlightIndex: nav.highlightIndex,
+    getItemIndex: (id: string) => (getListElement() ? getListItemNodes().findIndex(item => item.id === id) : undefined),
+  }));
 
   const onVisibilityChange = (isOpen: boolean) => {
     isLogicallyOpenRef.current = isOpen;

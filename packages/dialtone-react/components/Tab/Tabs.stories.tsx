@@ -5,11 +5,28 @@ import { DtStack } from '../Stack';
 import { DtTab } from './Tab';
 import { DtTabGroup, type DtTabGroupChangeEvent, type DtTabGroupProps } from './TabGroup';
 import { DtTabPanel } from './TabPanel';
-import { TAB_LIST_SIZES, TAB_SPREADS } from './TabsConstants';
+import { TAB_LIST_SIZES, TAB_ORIENTATIONS, TAB_OVERFLOWS, TAB_SPREADS } from './TabsConstants';
+import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
+import {
+  menuVerticalPlay,
+  overflowMenuClippedPlay,
+  overflowMenuLongPlay,
+  overflowMenuPlay,
+  scrollPlay,
+} from './TabsOverflowPlays.story';
+import {
+  TabsMenu,
+  TabsMenuClipped,
+  TabsMenuLong,
+  TabsMenuVertical,
+  TabsOverflowPlayground,
+  TabsScroll,
+  type TabsOverflowStoryArgs,
+} from './TabsOverflowTemplates.story';
 
 // Slots are args named as in Vue: `default` (the panels' content) and `tabs` (the tabs' content). Vue's template
 // renders them through v-html, so they are HTML strings.
-type TabsStoryArgs = Omit<DtTabGroupProps, 'children' | 'tabs'> & {
+type TabsStoryArgs = Omit<DtTabGroupProps, 'children' | 'tabs' | 'overflow'> & TabsOverflowStoryArgs & {
   default?: string;
   tabs?: string;
 };
@@ -51,6 +68,15 @@ export const argTypesData = {
     options: TAB_SPREADS,
     control: {
       type: 'select',
+    },
+  },
+  overflow: {
+    options: TAB_OVERFLOWS,
+    control: {
+      type: 'select',
+    },
+    table: {
+      type: { summary: 'string' },
     },
   },
 
@@ -260,4 +286,98 @@ export const Variants: Story = {
   render: () => <TabsVariants />,
   args: {},
   parameters: { options: { showPanel: false }, controls: { disable: true } },
+};
+
+// overflow="scroll": a row, and a column beside a full-width panel, each arriving on a tab far down.
+export const OverflowScroll: Story = {
+  render: args => <TabsScroll {...args} />,
+  args: {},
+  parameters: { controls: { include: ['size', 'spread'] } },
+  play: scrollPlay,
+};
+
+// The same, right to left.
+export const OverflowScrollRightToLeft: Story = {
+  render: args => <TabsScroll {...args} />,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size', 'spread'] } },
+  play: scrollPlay,
+};
+
+export const OverflowMenu: Story = {
+  render: args => <TabsMenu {...args} />,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: overflowMenuPlay,
+};
+
+export const OverflowMenuClipped: Story = {
+  render: args => <TabsMenuClipped {...args} />,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: overflowMenuClippedPlay,
+};
+
+export const OverflowMenuLong: Story = {
+  render: args => <TabsMenuLong {...args} />,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: overflowMenuLongPlay,
+};
+
+export const OverflowMenuVertical: Story = {
+  render: args => <TabsMenuVertical {...args} />,
+  args: {},
+  parameters: { controls: { include: ['size'] } },
+  play: menuVerticalPlay,
+};
+
+export const OverflowMenuVerticalRightToLeft: Story = {
+  render: args => <TabsMenuVertical {...args} />,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size'] } },
+  play: menuVerticalPlay,
+};
+
+// A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.
+export const OverflowPlayground: Story = {
+  render: args => <TabsOverflowPlayground {...args} />,
+  args: {
+    overflow: 'scroll',
+    orientation: 'horizontal',
+    size: 300,
+    spread: 'none',
+    rtl: false,
+    tabCount: 12,
+    labelLength: 'short',
+    selectedPosition: 'far down',
+    disabledTabs: false,
+    linkTabs: false,
+    icons: false,
+    counts: false,
+    trigger: 'default',
+  },
+  argTypes: {
+    overflow: { options: ['unset', ...TAB_OVERFLOWS], control: { type: 'select' } },
+    orientation: { options: TAB_ORIENTATIONS, control: { type: 'select' } },
+    rtl: { control: 'boolean', description: 'Right-to-left (dir="rtl" on the container).' },
+    tabCount: { control: { type: 'range', min: 1, max: 20, step: 1 }, description: 'How many tabs.' },
+    labelLength: { options: TAB_LABEL_LENGTHS, control: { type: 'select' }, description: 'Tab label lengths.' },
+    selectedPosition: {
+      options: TAB_SELECTED_POSITIONS,
+      control: { type: 'select' },
+      description: 'Which tab starts selected.',
+    },
+    disabledTabs: { control: 'boolean', description: 'Every fourth tab disabled.' },
+    linkTabs: { control: 'boolean', description: 'Tabs are links (href).' },
+    icons: { control: 'boolean', description: 'A start icon in each tab.' },
+    counts: { control: 'boolean', description: 'A count badge in some tabs.' },
+    trigger: {
+      options: ['default', 'combined', 'kebab'],
+      control: { type: 'select' },
+      description: 'For overflow="menu": the default More, More with the hidden tabs\' unread total as a badge, or an '
+        + 'icon-only More.',
+    },
+  },
+  parameters: { options: { showPanel: true } },
 };

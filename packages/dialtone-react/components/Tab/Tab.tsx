@@ -1,8 +1,10 @@
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
+  type CSSProperties,
   type FocusEvent,
   type MouseEvent,
   type ReactNode,
@@ -12,7 +14,7 @@ import { cx, type ClassValue } from '../../common/cx';
 import type { SlotProp } from '../../common/slots';
 import { DtButton, type DtButtonIconSlotScope, type DtButtonProps } from '../Button/Button';
 import type { ButtonSize } from '../Button/ButtonConstants';
-import { useTabGroupContext } from './TabGroupContext';
+import { useTabGroupContext, type TabRecord } from './TabGroupContext';
 
 type TabElement = HTMLButtonElement | HTMLAnchorElement;
 
@@ -124,12 +126,30 @@ export function DtTab ({
   ref,
   ...attrs
 }: DtTabProps) {
-  const { groupContext, setFocus, setSelected } = useTabGroupContext();
+  const { groupContext, setFocus, setSelected, tabRegistry, overflowContext } = useTabGroupContext();
 
   const isDisabled = groupContext.disabled || disabled;
   const isSelected = groupContext.selected === panelId;
   const focusedId = groupContext.focusedTabId;
   const isFocusTarget = focusedId ? focusedId === id : isSelected;
+
+  // overflow="menu" only: the group decides which tabs are in the row; everything below is unset otherwise.
+  const inMenuMode = Boolean(overflowContext?.menu);
+  const isOverflowHidden = inMenuMode && Object.hasOwn(overflowContext?.hidden ?? {}, id);
+  const truncatedSize = inMenuMode && overflowContext?.truncate?.id === id ? overflowContext.truncate.size : 0;
+  const overflowPosition = inMenuMode && overflowContext && Object.hasOwn(overflowContext.positions, id)
+    ? overflowContext.positions[id]
+    : undefined;
+  // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it. Until the group has laid out
+  // the row, the usual rule names it (the selected or focused tab).
+  const tabIndex = inMenuMode && overflowContext?.tabStopId !== undefined
+    ? (overflowContext.tabStopId === id ? 0 : -1)
+    : (isFocusTarget ? 0 : -1);
+  // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling.
+  const forwardedAttrs = inMenuMode
+    ? Object.fromEntries(Object.entries(attrs).filter(([key]) => key.toLowerCase() !== 'tabindex'))
+    : attrs;
+  const { style: attrsStyle, ...otherAttrs } = forwardedAttrs as { style?: CSSProperties } & Record<string, unknown>;
   const buttonSize = groupContext.size === 'default' ? undefined : groupContext.size as ButtonSize;
 
   const buttonKind = () => {
@@ -142,14 +162,62 @@ export function DtTab ({
 
   const buttonActive = !groupContext.outlined && groupContext.kind === 'muted' && isSelected;
 
+  // The record the group reads (Vue's registered instance): one per tab, holding the latest props. Updated in a layout
+  // effect on every render, which runs before the group's own.
+  const recordRef = useRef<TabRecord>({
+    el: null, id, panelId, label, isDisabled, attrs: {}, slots: {},
+  });
+  const setElement = useCallback((el: TabElement | null) => {
+    recordRef.current.el = el;
+    if (typeof ref === 'function') ref(el);
+    else if (ref) ref.current = el;
+  }, [ref]);
+  useLayoutEffect(() => {
+    Object.assign(recordRef.current, {
+      id,
+      panelId,
+      label,
+      isDisabled,
+      attrs: forwardedAttrs,
+      onClick,
+      slots: { children, leading, trailing, startIcon, endIcon, blockStartIcon, blockEndIcon },
+    });
+  });
+
   // Vue's mounted(): a tab mounted `selected` selects its panel, once per instance. The ref keeps it to the mount, as
-  // in Vue: a later change of `selected` or `panelId` doesn't select the panel.
+  // in Vue: a later change of `selected` or `panelId` doesn't select the panel. Then it registers with the group, and
+  // unregisters after it's unmounted (Vue's `unmounted`; a tab leaving through a transition stays until it ends).
   const mounted = useRef(false);
   useLayoutEffect(() => {
     if (mounted.current) return;
     mounted.current = true;
     if (selected) setSelected(panelId);
   }, [selected, panelId, setSelected]);
+  useLayoutEffect(() => {
+    const record = recordRef.current;
+    tabRegistry?.register(record);
+    return () => tabRegistry?.unregister(record);
+  }, [tabRegistry]);
+
+  // The More menu's rows follow what a row shows of the tab: its name, state and link.
+  const signature = [
+    id, panelId, label, isDisabled, attrs['aria-controls'], attrs['aria-label'], attrs['aria-disabled'], attrs.href,
+    attrs.to,
+  ].map(String).join('|');
+  const lastSignature = useRef(signature);
+  useLayoutEffect(() => {
+    if (lastSignature.current === signature) return;
+    lastSignature.current = signature;
+    tabRegistry?.changed();
+  }, [signature, tabRegistry]);
+
+  // Keyboard navigation starts from the remembered tab, so it follows a renamed tab.
+  const previousId = useRef(id);
+  useLayoutEffect(() => {
+    const oldId = previousId.current;
+    previousId.current = id;
+    if (oldId !== id && groupContext.focusedTabId === oldId) setFocus(id);
+  }, [id, groupContext.focusedTabId, setFocus]);
 
   // Vue's beforeUnmount(): a removed tab hands back the roving focus.
   const onUnmount = useEffectEvent(() => {
@@ -171,8 +239,13 @@ export function DtTab ({
         { 'd-tablist__item--vertical': groupContext.orientation === 'vertical' },
         { 'd-btn--disabled': isDisabled },
         { 'd-tab--is-selected': !groupContext.outlined && groupContext.kind !== 'muted' && isSelected },
+        inMenuMode && {
+          'd-tablist__item--overflow-hidden': isOverflowHidden,
+          'd-tablist__item--overflow-truncated': Boolean(truncatedSize),
+        },
         className,
       )}
+      style={truncatedSize ? { maxInlineSize: `${truncatedSize}px`, ...attrsStyle } : attrsStyle}
       importance={buttonImportance}
       kind={buttonKind()}
       active={buttonActive}
@@ -182,23 +255,25 @@ export function DtTab ({
       aria-controls={`dt-panel-${panelId}`}
       aria-label={label}
       aria-disabled={isDisabled ? 'true' : undefined}
+      aria-posinset={overflowPosition?.posinset}
+      aria-setsize={overflowPosition?.setsize}
       labelClass={labelClass}
       blockStartIconClass={blockStartIconClass}
       blockEndIconClass={blockEndIconClass}
       leadingClass={leadingClass}
       trailingClass={trailingClass}
       data-qa="dt-tab"
-      tabIndex={isFocusTarget ? 0 : -1}
+      tabIndex={tabIndex}
       blockStartIcon={blockStartIcon}
       startIcon={startIcon}
       endIcon={endIcon}
       blockEndIcon={blockEndIcon}
       leading={leading}
       trailing={trailing}
-      {...attrs}
+      {...otherAttrs}
       onFocus={handleFocus}
       onClick={onClick}
-      ref={ref}
+      ref={setElement}
     >
       {children}
     </DtButton>
