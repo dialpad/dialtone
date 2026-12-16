@@ -951,14 +951,29 @@ export function mountFitData (model) {
     }
     const presence = {};
     for (const [bits, m] of Object.entries(c.masks)) if (m.delta.a) presence[runtimeBits(c, bits)] = m.delta.a;
+    // iconSizes: the icon sizes a prop value draws, by slot index, where it differs from the slot's own size (z).
+    const iconSizes = {};
+    for (const p of c.props) {
+      for (const [v, sizes] of Object.entries(p.i ?? {})) (iconSizes[p.label] ??= {})[p.kind === 'boolean' ? `{{ ${v} }}` : v] = sizes;
+    }
     Object.assign(out[c.name], {
-      attrs: c.root.attrs, attrValues, presence,
+      attrs: c.root.attrs, attrValues, presence, iconSizes,
       slots: c.slots.map(o => ({
-        k: o.k, ...(o.label ? { label: o.label } : {}), classes: o.w[0].c.filter(x => /^d-/.test(x)).sort(),
+        k: o.k, ...(o.label ? { label: o.label } : {}), ...(o.z ? { z: o.z } : {}),
+        classes: o.w[0].c.filter(x => /^d-/.test(x)).sort(),
       })),
     });
   }
   return out;
+}
+
+// The defaults bundle.css styles only inside another class (base-button__button, inside a toast's actions): rule
+// mount-fit doesn't look inside another component, so markup that leaves one out renders the same there.
+export function withInert (fit, css) {
+  const firsts = [...css.matchAll(/([^{}]+)\{/g)].flatMap(m => m[1].split(',')).map(s => s.trim().split(/\s*[\s>+~]\s*/)[0]);
+  const alone = (cls) => firsts.some(s => new RegExp(`\\.${cls}(?![\\w-])`).test(s));
+  return Object.fromEntries(Object.entries(fit)
+    .map(([name, f]) => [name, { ...f, inert: f.defaults.filter(d => !alone(d)) }]));
 }
 
 // index.d.ts parses (esbuild's TypeScript parser), each mounted component has its <Comp>Props and function, every

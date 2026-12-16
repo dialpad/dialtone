@@ -31,7 +31,7 @@ import { statePairs, layoutPx } from './lib/states.mjs';
 import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
 import { buildIcons } from './lib/icons.mjs';
 import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations, foldStops } from './lib/primitives.mjs';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData } from './lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData, withInert } from './lib/mounted.mjs';
 import { react18 } from './lib/react18.mjs';
 import { cssClassSet } from './render/clean.mjs';
 import { execFileSync } from 'node:child_process';
@@ -1047,7 +1047,8 @@ const roleData = {
       .map(c => [c.name, Object.fromEntries(c.props.filter(p => p.ctx).map(p => [p.label, Object.keys(p.ctx)]))])
       .filter(([, r]) => Object.keys(r).length)),
     icons: icons.names,
-    fit: mountFitData(mountModel),
+    // inert: the defaults bundle.css styles only inside another component (lib/mounted.mjs withInert).
+    fit: withInert(mountFitData(mountModel), bundleCss),
   },
 };
 const roleOptions = {

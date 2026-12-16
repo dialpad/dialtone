@@ -36,3 +36,42 @@ describe('foldBack', () => {
     assert.deepEqual(messages(['d-box'], { prop: 'padding', value: 'var(--dt-spacing-100) 1.5rem' }), []);
   });
 });
+
+// A rewrite only when following it renders the same; otherwise the warning names why there's no class to suggest.
+describe('foldBack, when a class would render differently', () => {
+  const found = (classes, style) => foldBack({ classes, style }, { fold, stack }).map(f => f.message);
+  const decl = (prop, value) => ({ prop, value });
+  it('suggests no class when a shorthand or a --stack-* property in the style also sets it', () => {
+    assert.deepEqual(found(['d-stack'], [decl('flex-flow', 'row wrap'), decl('flex-direction', 'column')]), [
+      'inline flex-direction: column on a Stack: no class to suggest, because the style\'s flex-flow also sets it',
+    ]);
+    assert.deepEqual(found(['d-stack', 'd-stack--row'], [decl('place-items', 'end'), decl('align-items', 'center')]), [
+      'inline align-items: center on a Stack: no class to suggest, because the style\'s place-items also sets it',
+    ]);
+    assert.deepEqual(found(['d-stack', 'd-stack--row'], [decl('place-content', 'end'), decl('justify-content', 'space-between')]), [
+      'inline justify-content: space-between on a Stack: no class to suggest, because the style\'s place-content also sets it',
+    ]);
+    assert.deepEqual(found(['d-stack'], [decl('--stack-direction', 'row-reverse'), decl('flex-direction', 'row')]), [
+      'inline flex-direction: row on a Stack: no class to suggest, because the style\'s --stack-direction also sets it',
+    ]);
+  });
+  // On a reversed Stack, start and flex-start pack at opposite ends; the classes read them as one.
+  it('suggests no class for an alignment on a reversed Stack', () => {
+    assert.deepEqual(found(['d-stack', 'd-stack--row-reverse'], [decl('justify-content', 'start')]), [
+      'inline justify-content: start on a Stack: no class to suggest, because the Stack is reversed, where start and flex-start differ',
+    ]);
+  });
+  // A Box's side and axis padding classes win over its padding class.
+  it('suggests no Box padding class when a narrower padding class or declaration sets part of it', () => {
+    assert.deepEqual(found(['d-box', 'd-box--p-200', 'd-box--pi-200'], [decl('padding', '4px')]), [
+      'inline padding: 4px on a Box: no class to suggest, because d-box--pi-200 on it sets part of the same padding',
+    ]);
+    assert.deepEqual(found(['d-box'], [decl('padding-left', '2px'), decl('padding', '4px')]), [
+      'inline padding: 4px on a Box: no class to suggest, because the style\'s padding-left sets part of the same padding',
+    ]);
+    // The axis classes a two-value padding replaces don't count against it.
+    assert.deepEqual(found(['d-box', 'd-box--pbl-200'], [decl('padding', '4px 8px')]), [
+      'inline padding: 4px 8px on a Box: use d-box--pbl-100 (4px) in place of d-box--pbl-200 and d-box--pi-200 (8px), and drop padding from the style',
+    ]);
+  });
+});

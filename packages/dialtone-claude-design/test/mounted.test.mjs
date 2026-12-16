@@ -7,7 +7,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, parseRoot, mountFitData } from '../lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, parseRoot, mountFitData, withInert } from '../lib/mounted.mjs';
 import { checkMountedImports, checkHtml } from '../lib/roles.mjs';
 import { react18 } from '../lib/react18.mjs';
 
@@ -261,13 +261,15 @@ describe('slot props', () => {
     req('node:vm').runInNewContext(js, { window });
     assert.equal(server.renderToStaticMarkup(React.createElement(window.DialtoneProduct.Badge, { startIcon: 'phone' })), '<span class="d-badge"><span class="d-badge__icon-left"><svg class="d-icon d-icon--phone d-icon--size-200" aria-hidden="true"></svg></span><span class="d-badge__label"></span></span>');
   });
+  // base-button__button is styled only inside another component (a toast's actions), where mount-fit doesn't look.
+  const css = '.d-btn{color:red}.d-btn--primary{color:blue}.d-toast .base-button__button{color:green}';
   it('flags markup a mounted Button renders the same, with its icon as start-icon', () => {
-    const classData = { mounted: { namespace: 'DialtoneProduct', fit: mountFitData(bm) }, componentBases: ['d-btn'] };
+    const classData = { mounted: { namespace: 'DialtoneProduct', fit: withInert(mountFitData(bm), css) }, componentBases: ['d-btn'] };
     const found = (body) => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, 'a.dc.html', { classData }).filter(f => f.rule === 'mount-fit').map(f => f.message);
     const icon = (n, s = 300) => `<svg class="d-icon d-icon--${n} d-icon--size-${s}" aria-hidden="true"><path d="M0 0"/></svg>`;
     assert.deepEqual(found([
       `<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone')}</span><span class="d-btn__label">Call</span></button>`,
-      `<button class="d-btn d-btn--icon-only" type="button" aria-label="Video"><span class="d-btn__icon d-btn__icon--top">${icon('video')}</span></button>`,
+      `<button class="d-btn d-btn--primary d-btn--icon-only" type="button" aria-label="Video"><span class="d-btn__icon d-btn__icon--top">${icon('video')}</span></button>`,
     ].join('')), [
       'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">Call</x-import>, in place of its markup',
       'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" top-icon="video"></x-import>, keeping its aria-label, in place of its markup',
@@ -279,6 +281,28 @@ describe('slot props', () => {
       '<button class="d-btn" type="button">Call</button>',
       '<button class="d-btn" type="submit"><span class="d-btn__label">Send</span></button>',
     ].join('')), []);
+  });
+  // A rewrite only when the x-import renders the same; otherwise the warning says why there's none.
+  it('suggests no x-import for a label with markup or a non-breaking space, an icon at another size, or no type', () => {
+    const classData = { mounted: { namespace: 'DialtoneProduct', fit: withInert(mountFitData(bm), css) }, componentBases: ['d-btn'] };
+    const found = (body) => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, 'a.dc.html', { classData }).filter(f => f.rule === 'mount-fit').map(f => f.message);
+    const icon = (n, s = 300) => `<svg class="d-icon d-icon--${n} d-icon--size-${s}" aria-hidden="true"><path d="M0 0"/></svg>`;
+    const none = (why) => `the mounted Button matches this markup, but there's no x-import to suggest, because ${why}`;
+    assert.deepEqual(found([
+      '<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__label"><strong>Save</strong> now</span></button>',
+      '<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__label">Call&nbsp;</span></button>',
+      `<button class="d-btn d-btn--outlined" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone', 200)}</span><span class="d-btn__label">Call</span></button>`,
+      '<button class="d-btn d-btn--outlined"><span class="d-btn__label">Send</span></button>',
+    ].join('')), [
+      none('its label holds markup'),
+      none('its label holds a non-breaking space'),
+      none('its start-icon is size 200, and the mounted one draws it at 300'),
+      none('the mounted one sets type="button", which this markup leaves out'),
+    ]);
+    // A small Button's icons are size 200: the mounted one draws them the same.
+    assert.deepEqual(found(`<button class="d-btn d-btn--outlined d-btn--sm" type="button"><span class="d-btn__icon d-btn__icon--left">${icon('phone', 200)}</span><span class="d-btn__label">Call</span></button>`), [
+      'the mounted Button renders this: <x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" size="200" start-icon="phone">Call</x-import>, in place of its markup',
+    ]);
   });
 });
 
@@ -385,5 +409,48 @@ describe('the mount-fit rule', () => {
       '<div class="d-stack d-stack--row" tabindex="0">an attribute it doesn\'t pass</div>',
       '<div class="d-stack constructor">a class named like an inherited object key</div>',
     ].join('')), []);
+  });
+});
+
+// A default the markup leaves out is fine when it renders nothing different: Stack's gap-0 and justify-start set what
+// .d-stack already sets (unless the Stack is reversed, where start and flex-start differ), and Box's default border
+// color shows only beside a border width.
+describe('the mount-fit rule and the defaults the markup leaves out', () => {
+  const fit = {
+    Stack: {
+      base: 'd-stack', tag: 'div', defaults: ['d-stack--gap-0', 'd-stack--justify-start'],
+      classes: { 'd-stack--row': ['direction', 'row'], 'd-stack--row-reverse': ['direction', 'row-reverse'] },
+      tags: {}, numbers: {}, drops: {}, absent: {}, inert: [],
+    },
+    Box: {
+      base: 'd-box', tag: 'div', defaults: ['d-box--bc-default'],
+      classes: { 'd-box--bw-100': ['border-width', '100'], 'd-box--p-200': ['padding', '200'] },
+      tags: {}, numbers: {}, drops: {}, absent: {}, inert: [],
+    },
+  };
+  const stack = {
+    base: { gap: '0', 'flex-direction': 'column', 'align-items': 'initial', 'justify-content': 'initial' },
+    classes: {
+      'd-stack--row': { 'flex-direction': 'row', 'align-items': 'center' },
+      'd-stack--row-reverse': { 'flex-direction': 'row-reverse', 'align-items': 'center' },
+      'd-stack--gap-0': { gap: 'var(--dt-spacing-0)' },
+      'd-stack--justify-start': { 'justify-content': 'start' },
+    },
+  };
+  const fold = { 'd-stack': { gap: [{ class: 'd-stack--gap-0', token: '--dt-spacing-0', px: 0 }] } };
+  const classData = { mounted: { namespace: 'NS', fit }, stack, fold };
+  const found = (body) => checkHtml(`<x-dc><main class="d-text-body--md">${body}</main></x-dc>`, 'a.dc.html', { classData }).filter(f => f.rule === 'mount-fit').map(f => f.message);
+  const none = (name, why) => `the mounted ${name} matches this markup, but there's no x-import to suggest, because ${why}`;
+  it('keeps the rewrite for a plain row and a Box without a border width', () => {
+    assert.deepEqual(found('<div class="d-stack d-stack--row">a row</div><div class="d-box d-box--p-200">padded</div>'), [
+      'the mounted Stack renders this: <x-import component-from-global-scope="NS.Stack" direction="row">, with its children inside',
+      'the mounted Box renders this: <x-import component-from-global-scope="NS.Box" padding="200">, with its children inside',
+    ]);
+  });
+  it('suggests no x-import when a default the markup leaves out would show', () => {
+    assert.deepEqual(found('<div class="d-stack d-stack--row-reverse">reversed</div><div class="d-box d-box--bw-100">bordered</div>'), [
+      none('Stack', 'the mounted one adds d-stack--justify-start, which this markup leaves out'),
+      none('Box', 'the mounted one adds d-box--bc-default, which this markup leaves out'),
+    ]);
   });
 });

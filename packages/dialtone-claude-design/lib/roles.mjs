@@ -27,8 +27,8 @@ export const RULES = [
   { id: 'stack-fit', severity: 'warning', readme: 'Rows and columns are Stacks, not inline flex: a `display: flex` element whose direction, gap, alignment and wrap Stack can set is a Stack with them, mounted where the system has it or written as `d-stack` with those classes (`d-stack d-stack--row d-stack--gap-200`; the map is in `compose.md`). Keep inline flex only for what they can\'t set.' },
   { id: 'mounted-props', severity: 'error', readme: 'A mounted component (`<x-import component-from-global-scope="DialtoneProduct.Stack">`) takes only its own props, at a value its README lists: `gap="200"`, not `gap="12px"`; booleans as `{{ true }}` or `{{ false }}`.' },
   { id: 'mounted-style', severity: 'warning', readme: 'No inline style on a mounted component: its spacing, surface and type are props, and what they can\'t set goes on a wrapping element.' },
-  { id: 'mount-fit', severity: 'warning', readme: 'Mount Stack, Box and Text where the system has them: in a canvas file, a `d-stack`, `d-box` or `d-text` element whose classes are all its props\' (`d-stack d-stack--row d-stack--gap-200`), on a tag its `as` lists and with no inline style, is the mounted one instead (`<x-import component-from-global-scope="DialtoneProduct.Stack" direction="row" gap="200">`), so the properties panel can edit it. The same goes for a mounted component with slots, such as Button: a `d-btn` whose children are its slots\' markup, an icon in its `d-btn__icon` span and a label, is `<x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">Call</x-import>`. Markup stays for what the props can\'t set, and inside a component\'s own markup.' },
-  { id: 'fold-back', severity: 'warning', readme: 'No inline spacing over a Stack or Box class: an inline `gap` on a `d-stack`, or `padding`, `padding-inline` or `padding-block` on a `d-box` (what the properties panel writes), is the class at the nearest spacing stop instead, in place of the class it overrode; the same goes for a Stack\'s inline direction, alignment or wrap.' },
+  { id: 'mount-fit', severity: 'warning', readme: 'Mount Stack, Box and Text where the system has them: in a canvas file, a `d-stack`, `d-box` or `d-text` element whose classes are all its props\' (`d-stack d-stack--row d-stack--gap-200`), on a tag its `as` lists and with no inline style, is the mounted one instead (`<x-import component-from-global-scope="DialtoneProduct.Stack" direction="row" gap="200">`), so the properties panel can edit it. The same goes for a mounted component with slots, such as Button: a `d-btn` whose children are its slots\' markup, an icon in its `d-btn__icon` span and a label, is `<x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone">Call</x-import>`. Markup stays for what the props can\'t set, and inside a component\'s own markup. When the warning gives no x-import, it says why the mounted one would render differently: keep the markup.' },
+  { id: 'fold-back', severity: 'warning', readme: 'No inline spacing over a Stack or Box class: an inline `gap` on a `d-stack`, or `padding`, `padding-inline` or `padding-block` on a `d-box` (what the properties panel writes), is the class at the nearest spacing stop instead, in place of the class it overrode; the same goes for a Stack\'s inline direction, alignment or wrap. When the warning names no class, it says why a class would render differently: fold it by hand, or keep the style.' },
 ];
 const RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
 
@@ -239,11 +239,16 @@ function walkHtml (htmlIn, file, { captured } = {}) {
   let frameSeen = false;
   let last = 0;
   for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
-    const text = body.slice(last, m.index).replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+    const raw = body.slice(last, m.index);
+    const text = raw.replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
     last = m.index + m[0].length;
     const top = stack[stack.length - 1];
-    // Text straight inside the open element (rule mount-fit reads a slot's text).
-    if (text.trim() && top) top.own += text;
+    // Text straight inside the open element (rule mount-fit reads a slot's text, and keeps it only without a nbsp,
+    // which the text above turns into a space).
+    if (text.trim() && top) {
+      top.own += text;
+      if (/&nbsp;|&#160;|\xa0/i.test(raw)) top.nbsp = true;
+    }
     const [, close, tagRaw, attrs, selfClose] = m;
     const tag = tagRaw.toLowerCase();
     if (close) {
@@ -397,25 +402,56 @@ const nearest = (px, stops) => stops
   .reduce((best, s) => (Math.abs(s.px - px) < Math.abs(best.px - px) ? s : best), stops[0]);
 const STACK_LAYOUT = ['flex-direction', 'align-items', 'justify-content', 'flex-wrap'];
 // A Stack's inline direction, alignment or wrap: the classes that set what its classes and that style set together
-// (d-stack--row also centers), in place of the ones that no longer fit; null when no set of classes does.
+// (d-stack--row also centers), in place of the ones that no longer fit; null when no set of classes does. On a
+// reversed Stack, start and flex-start pack at opposite ends, and the classes read them as one: no advice.
 const layoutFold = (el, stack) => {
   const state = stackBase(stack);
   for (const [c, ds] of Object.entries(stack.classes)) {
     if (el.classes.includes(c)) for (const [p, v] of Object.entries(ds)) state[p] = norm(p, v);
   }
   for (const p of STACK_LAYOUT) state[p] = norm(p, styleValue(el.style, p) ?? state[p]);
+  if (/-reverse$/.test(state['flex-direction'])) return { issue: 'the Stack is reversed, where start and flex-start differ' };
   const fit = stackClasses(state, stack, STACK_LAYOUT);
   if (!fit) return null;
   const add = fit.filter(c => c !== 'd-stack' && !el.classes.includes(c));
   const drop = el.classes.filter(c => STACK_LAYOUT.some(p => p in (stack.classes[c] ?? {})) && !fit.includes(c));
-  if (add.length) return `use ${add.join(' and ')}${drop.length ? ` in place of ${drop.join(' and ')}` : ''}`;
-  return drop.length ? `drop ${drop.join(' and ')}` : 'its classes set that already';
+  if (add.length) return { advice: `use ${add.join(' and ')}${drop.length ? ` in place of ${drop.join(' and ')}` : ''}` };
+  return { advice: drop.length ? `drop ${drop.join(' and ')}` : 'its classes set that already' };
+};
+// The sides each Box padding class family and padding declaration sets. A narrower family wins over a wider one
+// (box.less: a side's variable falls back to its axis's, then to the padding's).
+const BOX_PADDING_SIDES = { p: 'bs be is ie', pbl: 'bs be', pi: 'is ie', pbs: 'bs', pbe: 'be', pis: 'is', pie: 'ie' };
+const PADDING_SIDES = {
+  padding: 'bs be is ie', 'padding-block': 'bs be', 'padding-inline': 'is ie',
+  'padding-top': 'bs', 'padding-block-start': 'bs', 'padding-bottom': 'be', 'padding-block-end': 'be',
+  'padding-left': 'is', 'padding-inline-start': 'is', 'padding-right': 'ie', 'padding-inline-end': 'ie',
+};
+const sidesOf = (s) => (s ? s.split(' ') : []);
+// Why folding a Box padding (part) into its class would render differently: a narrower padding class on it, or another
+// padding declaration in the style that sets the same sides (their order decides which wins).
+const boxPaddingIssue = (el, part, declProp) => {
+  const mine = sidesOf(PADDING_SIDES[part]);
+  const meets = (sides) => sides.some(s => mine.includes(s));
+  const cls = el.classes.find((c) => {
+    const sides = sidesOf(BOX_PADDING_SIDES[/^d-box--(p|pbl|pi|pbs|pbe|pis|pie)-/.exec(c)?.[1]]);
+    return sides.length && sides.length < mine.length && meets(sides);
+  });
+  if (cls) return `${cls} on it sets part of the same padding`;
+  const other = el.style.find((d) => {
+    const q = d.prop.toLowerCase();
+    return q !== declProp && meets(sidesOf(PADDING_SIDES[q]));
+  });
+  return other ? `the style's ${other.prop} sets part of the same padding` : null;
 };
 export function foldBack (el, { fold, stack }) {
   const base = ['d-stack', 'd-box'].find(b => el.classes.includes(b));
   if (!base || !fold?.[base]) return [];
   const out = [];
   let layout;
+  // A shorthand (flex-flow, place-items, row-gap…) or the component's own custom property in the same style also sets
+  // what a class would: dropping the declaration leaves it in charge. stackFit gives up on the same.
+  const custom = base === 'd-stack' ? '--stack-' : '--box-';
+  const shared = el.style.find(d => d.prop.toLowerCase().startsWith(custom) || (base === 'd-stack' && FLEX_OTHER.test(d.prop.toLowerCase())));
   for (const d of el.style) {
     const prop = d.prop.toLowerCase();
     const value = d.value.trim().toLowerCase();
@@ -434,12 +470,17 @@ export function foldBack (el, { fold, stack }) {
     }
     // Every part at a stop, or none: half a padding as a class leaves the other half unset.
     let advice = picks.length === parts.length ? `use ${picks.join(' and ')}` : null;
+    let issue = null;
+    if (advice && base === 'd-box') issue = parts.map(([p]) => boxPaddingIssue(el, p, prop)).find(Boolean) ?? null;
     if (!advice && base === 'd-stack' && stack && STACK_LAYOUT.includes(prop)) {
       if (layout === undefined) layout = layoutFold(el, stack);
-      advice = layout;
+      ({ advice = null, issue = null } = layout ?? {});
     }
-    if (advice) {
-      const kind = base === 'd-stack' ? 'Stack' : 'Box';
+    if ((advice || issue) && shared) issue = `the style's ${shared.prop} also sets it`;
+    const kind = base === 'd-stack' ? 'Stack' : 'Box';
+    if (issue) {
+      out.push({ prop: d.prop, value: d.value, message: `inline ${d.prop}: ${d.value} on a ${kind}: no class to suggest, because ${issue}` });
+    } else if (advice) {
       out.push({ prop: d.prop, value: d.value, message: `inline ${d.prop}: ${d.value} on a ${kind}: ${advice}, and drop ${d.prop} from the style` });
     }
   }
@@ -581,12 +622,14 @@ const rawAttrs = (raw) => Object.fromEntries([...(raw ?? '').matchAll(/([^\s"'=<
   .map(a => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
 // A component with slots (fit.slots): its child elements, in order, must each be a slot's wrapper (its Dialtone
 // classes exactly), an icon slot's holding one icon (an svg with d-icon--<name>, or a mounted Icon) and a text slot's
-// only text, with no text straight inside the root. Returns the filled slots as bits and the children's text (the
-// label, what goes inside the x-import), or null.
-function fitSlots (el, f, take) {
+// only text, with no text straight inside the root. Returns the filled slots as bits, the children's text (the label,
+// what goes inside the x-import) and, when the x-import wouldn't render the same, why (issue); or null. An icon must be
+// at the size the mounted one draws it: its slot's (z), or the one a taken prop value sets (iconSizes).
+function fitSlots (el, f, take, props) {
   if ((el.node?.own ?? '').trim()) return null;
   const bits = f.slots.map(() => '0');
   let label = '';
+  let issue = null;
   let i = 0;
   for (const kid of el.node?.kids ?? []) {
     const kc = (kid.cls ?? '').split(/\s+/).filter(x => /^d-/.test(x)).sort().join(' ');
@@ -600,18 +643,43 @@ function fitSlots (el, f, take) {
       const name = icon.tag === 'svg' ? /(?:^|\s)d-icon--(?!size-)([a-z0-9-]+)/.exec(icon.cls)?.[1]
         : icon.tag === 'x-import' && /\.Icon$/.test(a['component-from-global-scope'] ?? '') ? a.name : null;
       if (!name || !take([s.label, name])) return null;
+      let want = s.z;
+      for (const [l, v] of props) want = own(own(own(f.iconSizes, l), v), String(i)) ?? want;
+      const size = icon.tag === 'svg' ? /(?:^|\s)d-icon--size-([\w-]+)/.exec(icon.cls)?.[1] : a.size;
+      if (want && size !== want) issue ??= `its ${s.label} is ${size ? `size ${size}` : 'unsized'}, and the mounted one draws it at ${want}`;
     } else if (s.k === 't') {
       if (kid.kids.length || !kid.own.trim() || !take([s.label, kid.own.trim()])) return null;
     } else if (s.k === 'c') {
+      // The x-import takes the label as text: markup inside it, or a nbsp (read as a space), wouldn't come through.
+      if (kid.kids.length) issue ??= 'its label holds markup';
+      else if (kid.nbsp) issue ??= 'its label holds a non-breaking space';
       label = kid.own.trim();
     }
     bits[i++] = '1';
   }
-  return { bits: bits.join(''), label };
+  return { bits: bits.join(''), label, issue };
 }
 // Own keys only: a class, tag or attribute named like an inherited object key (constructor) maps to nothing.
 const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
-export function mountFit (el, fit) {
+// A default Box shows only beside a border width: its border color.
+const SHOWS_BESIDE = { 'd-box--bc-default': /^d-box--bw-/ };
+// Whether a default the markup leaves out would show on the mounted one. Not when bundle.css styles it only inside
+// another component (fit.inert), when it needs a class the markup doesn't have (SHOWS_BESIDE), or when it's a Stack
+// class that sets what .d-stack already sets (stack: the role data's Stack declarations; gap-0's token is 0px by the
+// fold stops). On a reversed Stack, start and flex-start pack at opposite ends: justify-start shows there.
+function defaultShows (d, el, f, { stack, fold } = {}) {
+  if ((f.inert ?? []).includes(d)) return false;
+  const beside = own(SHOWS_BESIDE, d);
+  if (beside) return el.classes.some(c => beside.test(c));
+  const ds = f.base === 'd-stack' && stack ? own(stack.classes, d) : undefined;
+  if (!ds) return true;
+  const base = stackBase(stack);
+  const stops = fold?.['d-stack']?.gap ?? [];
+  const reversed = el.classes.some(c => /-reverse$/.test(own(stack.classes, c)?.['flex-direction'] ?? ''));
+  return Object.entries(ds).some(([p, v]) => (reversed && /^(justify|align)-content$/.test(p))
+    || !(norm(p, v) === base[p] || (p === 'gap' && toPx(v, stops) === 0 && toPx(base.gap ?? '0', stops) === 0)));
+}
+export function mountFit (el, fit, ctx = {}) {
   const hit = Object.entries(fit ?? {}).find(([, f]) => el.classes.includes(f.base));
   if (!hit) return null;
   const [name, f] = hit;
@@ -626,6 +694,13 @@ export function mountFit (el, fit) {
     if (own(f.attrs, a) === own(attrs, a)) continue;
     const p = own(f.attrValues, `${a}=${own(attrs, a)}`);
     if (!p || !take(p)) return null;
+  }
+  // Why the x-import wouldn't render the same, when it otherwise fits: the first reason found.
+  let issue = null;
+  // An attribute the mounted one always sets (DtButton's type="button") that the markup leaves out: a native button
+  // in a form submits, the mounted one doesn't.
+  for (const [k, v] of Object.entries(f.attrs ?? {})) {
+    if (f.slots && !Object.hasOwn(attrs, k)) issue ??= `the mounted one sets ${k}="${v}", which this markup leaves out`;
   }
   if (el.tag !== f.tag && !(own(f.tags, el.tag) && take(own(f.tags, el.tag)))) return null;
   const vars = new Map();
@@ -645,38 +720,49 @@ export function mountFit (el, fit) {
     vars.set(n[1], n[0]);
   }
   // Defaults: one a taken value drops isn't on what the mounted one renders; one that's missing and that no taken value
-  // drops is the value that only drops it (a clear Button has no d-btn--primary), or it's left out of the markup.
+  // drops is the value that only drops it (a clear Button has no d-btn--primary), or one the mounted one adds, which
+  // is fine only where it wouldn't show (defaultShows).
   for (const d of f.defaults) {
     const on = el.classes.includes(d);
     if (on && dropped.has(d)) return null;
-    if (!on && !dropped.has(d) && own(f.absent, d) && !take(own(f.absent, d))) return null;
+    if (on || dropped.has(d)) continue;
+    if (own(f.absent, d)) {
+      if (!take(own(f.absent, d))) return null;
+    } else if (defaultShows(d, el, f, ctx)) issue ??= `the mounted one adds ${d}, which this markup leaves out`;
   }
   let label = '';
   if (f.slots) {
-    const read = fitSlots(el, f, take);
+    const read = fitSlots(el, f, take, props);
     if (read === null) return null;
     // The classes its filled slots add (d-btn--icon-only) are on it, and no others of theirs.
     if (shown.sort().join(' ') !== [...(f.presence[read.bits] ?? [])].sort().join(' ')) return null;
     label = read.label;
+    issue ??= read.issue;
   }
   for (const d of el.style) {
     const l = vars.get(d.prop.trim());
     if (!l || !/^[1-9][0-9]*$/.test(d.value.trim()) || !take([l, d.value.trim()])) return null;
   }
   if ([...vars.values()].some(l => !props.has(l))) return null;
-  return { name, props: [...props], slotted: !!f.slots, label };
+  return { name, props: [...props], slotted: !!f.slots, label, issue };
 }
 // In a canvas file only (an export renders a mounted component as the same markup): not the artboard root, not in
 // prose, and not inside a component's markup (an ancestor with a component's class or a part class).
-export function checkMountFit (elements, { mounted, componentBases = [] } = {}) {
+// A fit whose x-import wouldn't render the same (m.issue) is still flagged, with the reason and no x-import.
+export function checkMountFit (elements, { mounted, componentBases = [], stack, fold } = {}) {
   if (!mounted?.fit) return [];
   const isComponent = (c) => /__/.test(c) || componentBases.some(b => c === b || c.startsWith(`${b}--`));
   const findings = [];
   for (const el of elements) {
     if (el.frame || el.prose || el.classes.some(c => c.startsWith('{{'))) continue;
     if ((el.ancestors ?? '').split(/\s+/).some(isComponent)) continue;
-    const m = mountFit(el, mounted.fit);
+    const m = mountFit(el, mounted.fit, { stack, fold });
     if (!m) continue;
+    if (m.issue) {
+      const message = `the mounted ${m.name} matches this markup, but there's no x-import to suggest, because ${m.issue}`;
+      findings.push({ rule: 'mount-fit', severity: RULE['mount-fit'].severity, where: el.where, prop: 'class', value: el.classes.join(' '), message });
+      continue;
+    }
     const kept = (el.attrNames ?? []).filter(a => a !== 'class' && a !== 'style' && MOUNT_ATTRS.test(a));
     const keptList = kept.length > 1 ? `${kept.slice(0, -1).join(', ')} and ${kept.at(-1)}` : kept[0];
     const xImport = `<x-import component-from-global-scope="${mounted.namespace}.${m.name}"${m.props.map(([k, v]) => ` ${k}="${v}"`).join('')}>`;
