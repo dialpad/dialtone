@@ -6,7 +6,7 @@ Filters deprecated items from general discovery, retains exact legacy-name match
 
 See [the retrieval contract](./RETRIEVAL.md) for readable searches, structured component/API and prose detail, compatible search inputs, provenance and continuation. Searches return Markdown text; only the two selected detail tools advertise structured output.
 
-Lookups use bundled data by default, and each bundled answer starts with a line naming the bundled package versions (for documentation, the server release that bundles it). To use the project's installed Dialtone, start the server with `--installed` (or set `DIALTONE_DATA=installed`): it uses the nearest `package.json` declaring Dialtone above its working directory, within the repository. Or set `DIALTONE_PROJECT_ROOT` to an absolute application dependency directory; explicit roots take precedence. See [installed project selection](./RETRIEVAL.md#installed-project-selection) for lookup boundaries, hoisting and restart behavior.
+Lookups use bundled data by default, and each answer from bundled data starts by naming the bundled package versions (for documentation, the server release that bundles it). To use the project's installed Dialtone, start the server with `--installed` (or set `DIALTONE_DATA=installed`): it uses the nearest `package.json` declaring Dialtone at or above its working directory, within the repository. Or set `DIALTONE_PROJECT_ROOT` to an absolute application dependency directory; explicit roots take precedence. See [installed project selection](./RETRIEVAL.md#installed-project-selection) for lookup boundaries, hoisting and restart behavior.
 
 ## Installation
 

@@ -59,7 +59,7 @@ async function checkVersion(signal: AbortSignal) {
  */
 function selectProjectData() {
   const { DIALTONE_PROJECT_ROOT: projectRoot, DIALTONE_LOOKUP_ROOT: lookupRoot, DIALTONE_DATA: dataSource } = process.env;
-  if (dataSource !== undefined && dataSource !== 'installed')
+  if (dataSource && dataSource !== 'installed')
     console.error(`[DATA] DIALTONE_DATA="${dataSource}" is not recognized; the only value is "installed".`);
   const explicit = projectRoot !== undefined || lookupRoot !== undefined;
   const optedIn = process.argv.includes('--installed') || dataSource === 'installed';

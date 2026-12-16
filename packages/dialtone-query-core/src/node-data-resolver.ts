@@ -411,7 +411,7 @@ export function discoverProjectData(cwd: string): ProjectData {
   const { projectDir, spec } = findProject(cwd, DIALTONE_PACKAGES);
   if (spec !== null) return resolveProjectData(projectDir, repositoryRoot(projectDir) ?? projectDir);
   return bundledContext('no-installed-dialtone-found', true,
-    'No package.json declaring Dialtone was found from the working directory up to the repository root. Using bundled references; installed compatibility is not checked.');
+    'No package.json declaring Dialtone was found from the working directory up to the repository root (or the filesystem root outside a repository). Using bundled references; installed compatibility is not checked.');
 }
 
 /** Explicit, bounded MCP selection. CLI callers retain resolveData's policy. */

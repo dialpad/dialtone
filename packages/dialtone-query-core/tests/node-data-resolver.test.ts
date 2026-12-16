@@ -136,6 +136,9 @@ test('opted-in discovery selects the nearest declaring app above the working dir
   await mkdir(nested, { recursive: true });
   expect(discoverProjectData(nested).provenance.domains.components).toMatchObject({ selection: 'installed', version: '9.185.0' });
   expect(discoverProjectData(relative(process.cwd(), nested)).provenance.domains.components.selection).toBe('installed');
+  // The app's own manifest counts when it sits at the repository root.
+  await mkdir(join(app.dependencyRoot, '.git'));
+  expect(discoverProjectData(nested).provenance.domains.components.selection).toBe('installed');
   // A repository boundary between the working directory and the app ends the search.
   await mkdir(join(app.dependencyRoot, 'src/.git'));
   const stopped = discoverProjectData(nested);
@@ -143,7 +146,7 @@ test('opted-in discovery selects the nearest declaring app above the working dir
   expect(stopped.data.warnings).toEqual([expect.stringContaining('No package.json declaring Dialtone')]);
 });
 
-test('opted-in discovery reads dependencies hoisted inside the same repository only', async () => {
+test('opted-in discovery reads parent-folder dependencies inside the repository, and only the app\'s own outside one', async () => {
   const app = await fixture('nested-umbrella');
   await rename(join(app.dependencyRoot, 'node_modules'), join(app.directory, 'node_modules'));
   expect(discoverProjectData(app.dependencyRoot).provenance.domains.components.selection).toBe('bundled');
