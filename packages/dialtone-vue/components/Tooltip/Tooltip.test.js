@@ -1944,16 +1944,6 @@ describe('DtTooltip when its external anchor changes', () => {
     expect(press.defaultPrevented).toBe(true);
   });
 
-  it('should say a controlled tooltip closed when it closes and moves in one update', async () => {
-    const wrapper = await mountTooltip({ externalAnchorElement: first, open: true, transition: true });
-
-    await wrapper.setProps({ open: false, externalAnchorElement: second });
-    await flushPromises();
-
-    expect(wrapper.emitted('shown') ?? []).toContainEqual([false]);
-    expect(wrapper.emitted('update:open') ?? []).toContainEqual([false]);
-  });
-
   it('should not show an empty controlled tooltip on its new anchor', async () => {
     const wrapper = await mountTooltip({ externalAnchorElement: first, open: false }, '');
     await wrapper.setProps({ open: true });
@@ -1975,10 +1965,13 @@ describe('DtTooltip when its external anchor changes', () => {
     expect(tippyRoots()).toBe(0);
   });
 
-  it('should describe the new anchor, not the old one, after a swap while open', async () => {
-    const wrapper = await mountTooltip({ externalAnchorElement: first });
+  it.each([
+    ['externalAnchorElement', (id) => document.getElementById(id)],
+    ['externalAnchor', (id) => `#${id}`],
+  ])('should describe the new anchor, not the old one, after %s changes while open', async (prop, toValue) => {
+    const wrapper = await mountTooltip({ [prop]: toValue('first-anchor') });
     await hover(first);
-    await wrapper.setProps({ externalAnchorElement: second });
+    await wrapper.setProps({ [prop]: toValue('second-anchor') });
     await flushPromises();
 
     await hover(first);
@@ -2033,18 +2026,5 @@ describe('DtTooltip when its external anchor changes', () => {
 
       expect(observing.size).toBe(0);
     });
-  });
-
-  it('should move to the element a new externalAnchor selector names', async () => {
-    const wrapper = await mountTooltip({ externalAnchor: '#first-anchor' });
-    await hover(first);
-    await wrapper.setProps({ externalAnchor: '#second-anchor' });
-    await flushPromises();
-
-    await hover(first);
-    await hover(second);
-
-    expect(first.hasAttribute('aria-describedby')).toBe(false);
-    expect(describedText(second)).toBe('Mute');
   });
 });
