@@ -154,6 +154,47 @@ test('use-dialtone Text bullet agrees with the typography rules of client-rules.
   assert.match(bullet, /\bAvoid\b.*font-size.*line-height/i, 'Text bullet must say to avoid separate font-size and line-height');
 });
 
+// The stop table is typed by hand, so check every pixel value against the token source: a token change fails here.
+const tokens = ['root.json', 'base/default.json'].map((file) => JSON.parse(read(join(packageRoot, '../dialtone-tokens/tokens', file))));
+const tokenPx = (path) => {
+  const token = tokens.map((source) => path.split('.').reduce((node, key) => node?.[key], source)).find(Boolean);
+  if (!token) return undefined;
+  const literal = token.value.match(/^(\d+(?:\.\d+)?)px$/);
+  if (literal) return Number(literal[1]);
+  const [, ref, factor = '1'] = token.value.match(/^\{([^}]+)\}(?: \* ([\d.]+))?$/);
+  return tokenPx(ref) * Number(factor);
+};
+const stopKeys = (family) => Object.keys(tokens[1][family]).filter((key) => /^\d+$/.test(key)).map(Number);
+
+test('use-dialtone stop table and stop pixels match the spacing and layout tokens', () => {
+  const { body } = parseSkill('use-dialtone');
+  const lines = body.split('\n');
+  const px = (family, stop) => (tokenPx(`${family}.${stop}`) === undefined ? 'none' : `${tokenPx(`${family}.${stop}`)}px`);
+  const header = lines.indexOf('| Stop | Spacing | Layout |');
+  assert.ok(header >= 0, 'expected a "| Stop | Spacing | Layout |" table');
+  assert.equal(lines[header + 1], '| --- | --- | --- |');
+  const end = lines.indexOf('', header);
+  // Cells are trimmed, so a row with odd spacing is read and checked, not skipped.
+  const rows = lines.slice(header + 2, end).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  for (const [stop, spacing, layout, ...extra] of rows) {
+    assert.equal(extra.length, 0, `row ${stop} should have three cells`);
+    assert.equal(spacing, px('spacing', stop), `spacing ${stop}`);
+    assert.equal(layout, px('layout', stop), `layout ${stop}`);
+  }
+  // Every spacing stop from 25 and every layout stop up to 800 has a row; the line after the table covers the rest.
+  const expected = [...new Set([...stopKeys('spacing').filter((s) => s >= 25), ...stopKeys('layout').filter((s) => s >= 25 && s <= 800)])];
+  assert.deepEqual(rows.map(([stop]) => stop), expected.sort((a, b) => a - b).map(String));
+  const top = Math.max(...stopKeys('layout'));
+  const stepsAbove800 = Array.from({ length: (top - 800) / 50 }, (_, i) => 850 + i * 50);
+  assert.deepEqual(stopKeys('layout').filter((s) => s > 800), stepsAbove800, 'layout stops above 800 should step by 50');
+  assert.ok(tokens[1].spacing['0'] && tokens[1].layout['0'], 'the line names spacing 0 and layout 0');
+  const fixed = Object.keys(tokens[1].layout).filter((key) => /^\d+px$/.test(key)).map((key) => `\`${key}\``);
+  assert.ok(tokens[1].layout['50-percent'], 'the line names --dt-layout-50-percent');
+  assert.equal(lines[end + 1], `Spacing also has \`0\` and \`1\` (${px('spacing', 1)}). Layout also has \`0\`, continues in steps of 50 (${px('layout', 50)}) up to \`${top}\` (${px('layout', top)}), has fixed stops ${fixed.slice(0, -1).join(', ')} and ${fixed.at(-1)}, and has percent stops such as \`--dt-layout-50-percent\` (DtBox \`50p\`).`);
+  // The bullet's worked example uses the same stop number in both families.
+  assert.ok(bulletByLabel(body, 'Layout stops are not spacing stops').includes(`\`--dt-spacing-550\` and DtBox \`padding="550"\` are ${px('spacing', 550)}; \`--dt-layout-550\` and DtBox \`inline-size="550"\` are ${px('layout', 550)}.`), 'the bullet should give the 550 stop in pixels for both families');
+});
+
 test('the package ships every skill file', () => {
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot, encoding: 'utf8' }));
   const shipped = new Set(files.map((f) => f.path));
