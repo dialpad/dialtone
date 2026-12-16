@@ -165,8 +165,8 @@ describe('DtTabPanel Tests', () => {
         expect(tabPanel.attributes('tabindex')).toBe('0');
       });
 
-      it('treats an unchecked first radio without a name as the first element (known difference)', async () => {
-        // The mixin looked up a checked sibling here too; the focustrap utils only do so for named radios.
+      it('tabindex should be "-1" when the first element is an unchecked radio without a name', async () => {
+        // An unnamed radio is its own group, so a later checked control doesn't take its place.
         await mountWithContent('<input type="radio" value="a"><input type="radio" value="b" checked>');
         expect(tabPanel.attributes('tabindex')).toBe('-1');
       });
