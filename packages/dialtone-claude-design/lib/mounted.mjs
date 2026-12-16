@@ -130,6 +130,87 @@ function rootDelta (root, from) {
   return d;
 }
 
+// Markup a component always draws, whatever is filled (DtEmptyState's content block), as data: elements { t, c, a, h },
+// text as strings, a text prop as { x: <its name> } where its stand-in lands, and an element that holds only an optional
+// text prop marked o: <its name>, drawn only when that prop is set. Each text prop must land once, as a whole text.
+function partTree (nodes, texts, errors, component) {
+  const seen = new Map();
+  const walk = (ns) => ns.map(n => {
+    if (n.tag === undefined) {
+      const t = texts.find(x => x.stand === n.text);
+      if (t) { seen.set(t.n, (seen.get(t.n) ?? 0) + 1); return { x: t.n }; }
+      for (const x of texts) if (n.text.includes(x.stand)) seen.set(x.n, 2);
+      return n.text;
+    }
+    const a = Object.fromEntries(Object.entries(n.attrs).filter(([k]) => k !== 'class'));
+    for (const x of texts) if (Object.values(a).some(v => v.includes(x.stand))) seen.set(x.n, 2);
+    const el = { t: n.tag, c: (n.attrs.class ?? '').split(/\s+/).filter(Boolean), a, h: walk(n.children) };
+    const only = el.h.length === 1 && el.h[0].x ? texts.find(x => x.n === el.h[0].x && !x.required) : null;
+    if (only) el.o = only.n;
+    return el;
+  });
+  const h = walk(nodes);
+  for (const t of texts) if (seen.get(t.n) !== 1) errors.push(`mounted: ${component} draws ${t.label} ${seen.get(t.n) ? 'somewhere other than as one text' : 'nowhere'} in the markup it always draws`);
+  if (h.some(n => n.o)) errors.push(`mounted: ${component} draws an optional text prop's element at the top of the markup it always draws`);
+  return h;
+}
+// That markup as nodes, with the optional text props in on set, each text prop as its stand-in.
+const partNodes = (h, on, texts) => h.filter(n => typeof n === 'string' || n.x || !n.o || on.has(n.o)).map(n => (typeof n === 'string' ? { text: n }
+  : n.x ? { text: texts.find(t => t.n === n.x).stand }
+    : { tag: n.t, attrs: { ...n.a, ...(n.c.length ? { class: n.c.join(' ') } : {}) }, children: partNodes(n.h, on, texts) }));
+// A render's elements in that markup, by their place in it ("0.1": the first node's second child), or null where the
+// render draws it differently (another shape or text).
+function partEls (h, on, nodes) {
+  const out = new Map();
+  const walk = (hs, ns, at) => {
+    const want = hs.filter(n => typeof n === 'string' || n.x || !n.o || on.has(n.o));
+    if (want.length !== ns.length) return false;
+    return want.every((x, i) => {
+      const n = ns[i];
+      if (typeof x === 'string') return n.text === x;
+      if (x.x) return n.text !== undefined;
+      if (n.tag === undefined) return false;
+      const p = `${at}${at ? '.' : ''}${hs.indexOf(x)}`;
+      out.set(p, n);
+      return walk(x.h, n.children, p);
+    });
+  };
+  return walk(h, nodes, '') ? out : null;
+}
+// The nodes a render adds to another's: the other's nodes, in order, around one run of new ones; else null.
+function added (nodes, from) {
+  const k = nodes.length - from.length;
+  if (k < 1) return null;
+  const a = nodes.map(n => normNodes([n]));
+  const b = from.map(n => normNodes([n]));
+  for (let i = 0; i <= b.length; i++) if (b.every((x, j) => x === a[j < i ? j : j + k])) return nodes.slice(i, i + k);
+  return null;
+}
+// Where each slot's markup sits in a render with these slots filled: its first node and how many.
+function runsOf (c, slots, bits) {
+  let at = 0;
+  return slots.map(o => {
+    const n = o.k === 'f' || bits[c.keys.indexOf(o.key)] === '1' ? o.count : o.always ? wrap(o.w, []).length : 0;
+    at += n;
+    return { o, at: at - n, n };
+  });
+}
+// What a render changes in the markup a component always draws against another with the same slots filled (bits): per
+// element, by its place, what rootDelta reads, empty where nothing changes. Null if anything else differs (sizeless:
+// icons' sizes aside), or that markup differs in shape or text.
+function fixedDelta (c, sm, from, to, bits, sizeless = false) {
+  const { at, n, o } = runsOf(c, sm.slots, bits).find(r => r.o.k === 'f');
+  const a = parseNodes(from.inner);
+  const b = parseNodes(to.inner);
+  const outside = (ns) => [...ns.slice(0, at), ...ns.slice(at + n)];
+  if (a.length !== b.length || normNodes(outside(a), { sizeless }) !== normNodes(outside(b), { sizeless })) return null;
+  const on = new Set((c.texts ?? []).filter(t => t.required || bits[c.keys.indexOf(t.key)] === '1').map(t => t.n));
+  const ea = partEls(o.h, on, a.slice(at, at + n));
+  const eb = partEls(o.h, on, b.slice(at, at + n));
+  if (!ea || !eb) return null;
+  return Object.fromEntries([...eb].map(([p, el]) => [p, rootDelta(el, ea.get(p))]));
+}
+
 // The named slots a component's docs examples fill: each fill, with the <template> tag that opens it.
 const openTag = (tag) => new RegExp(`<${tag}(?=[\\s/>])((?:\\s+[^\\s=>/]+(?:="[^"]*")?)*)\\s*(/?)>`, 'g');
 // What's inside an element whose open tag ends at `from`, up to its matching close tag (nested ones counted).
@@ -201,12 +282,14 @@ function docInstances (c, examples, props) {
         let v = v0;
         // A prop written camelCase (linkKind="warning") is the same prop.
         const prop = (x) => props.find(q => q.label === x || q.name === x);
+        const text = (x) => (c.texts ?? []).find(q => q.label === x || q.n === x);
         if (k.startsWith(':')) {
           k = k.slice(1);
           v = boundLiteral(v0);
-          if (v === null || !prop(k)) { why = `bound ${k0}`; break; }
+          if (v === null || (!prop(k) && !text(k))) { why = `bound ${k0}`; break; }
         } else if (/^[@#]|^v-/.test(k)) { why = `bound ${k}`; break; }
         if (k === 'class') { set.class = v ?? ''; continue; }
+        if (text(k)) { set[text(k).label] = v ?? ''; continue; }
         const p = prop(k);
         if (p) {
           const val = p.kind === 'boolean' ? (v === undefined || v === '' || v === 'true' ? 'true' : v) : v;
@@ -219,6 +302,8 @@ function docInstances (c, examples, props) {
       if (!why && inner === null) why = 'no closing tag';
       if (!why) {
         for (const s of inner.matchAll(SLOT_TEMPLATE)) {
+          // Children in a named slot (DtEmptyState's body): the stand-in, as for a default slot.
+          if (s[2] === c.childSlot && s[2] !== 'default') { set.children = '1'; continue; }
           const slot = c.slots.find(x => x.name === s[2]);
           const body = s[3].trim().replace(/\s+/g, ' ');
           if (!slot) { why = s[2] === 'default' ? 'a #default template' : `fills the ${s[2]} slot, which isn't a prop`; break; }
@@ -235,7 +320,7 @@ function docInstances (c, examples, props) {
       if (!why) {
         const rest = inner.replace(SLOT_TEMPLATE, '').trim();
         if (rest) {
-          if (!c.hasDefault) why = 'content with no default slot';
+          if (!(c.defaultSlot ?? c.hasDefault)) why = 'content with no default slot';
           else set.children = '1';
         }
       }
@@ -271,7 +356,18 @@ export function mountedItems (config, apis, docs) {
     for (const k of Object.keys(c.leave ?? {})) if (!api.props.some(p => p.label === k)) errors.push(`mounted: ${c.component} has no prop ${k} to leave out`);
     for (const k of Object.keys(c.with ?? {})) if (!api.props.some(p => p.label === k)) errors.push(`mounted: ${c.component} has no prop ${k} to render with others`);
     for (const k of Object.keys(c.samples ?? {})) if (!api.props.some(p => p.label === k && !p.values?.length)) errors.push(`mounted: ${c.component} has no prop ${k} without values to sample`);
+    // Text props (text: [labels]): a string prop that lists no values and that the component draws as text
+    // (DtEmptyState's header-text), drawn where its stand-in lands in the renders. A required one is set in every
+    // render; an optional one is filled or not, as a slot is.
+    const texts = [];
+    for (const label of c.text ?? []) {
+      const p = api.props.find(x => x.label === label);
+      if (!p || p.values?.length || !(p.types ?? []).includes('string')) { errors.push(`mounted: ${c.component} has no string prop ${label} that lists no values, to draw as text`); continue; }
+      const n = p.name ?? camel(label);
+      texts.push({ key: `text:${n}`, label, n, required: !!p.required, stand: `«${label}»` });
+    }
     for (const p of api.props) {
+      if (texts.some(t => t.label === p.label)) continue;
       if (c.leave?.[p.label]) { leftOut.push({ prop: p.label, reason: c.leave[p.label] }); continue; }
       const types = p.types ?? [];
       const samples = c.samples?.[p.label];
@@ -305,12 +401,16 @@ export function mountedItems (config, apis, docs) {
         v.withId = `${MOUNTED_PREFIX}${c.name}/with/${alt[0].label}=${alt[1]}`;
       }
     }
-    // Slots: the named ones as props (icon or text), and the default one as children.
+    // Slots: the named ones as props (icon or text), and the default one as children; or, for a component with no
+    // default slot, the named one the config gives (children: 'body', DtEmptyState's).
     const fills = slotFills(c.tag, page?.examples ?? []);
     const slots = [];
     const slotsLeftOut = [];
+    const defaultSlot = (api.slots ?? []).includes('default');
+    if (c.children && (defaultSlot || c.children === 'default' || !(api.slots ?? []).includes(c.children))) errors.push(`mounted: ${c.component} can't take children in a ${c.children} slot: ${defaultSlot ? 'it has a default slot' : 'it has no such slot'}`);
+    const childSlot = c.children ?? (defaultSlot ? 'default' : null);
     for (const s of api.slots ?? []) {
-      if (s === 'default') continue;
+      if (s === 'default' || s === c.children) continue;
       const k = classifySlot(s, fills);
       if (!k.kind) { slotsLeftOut.push({ slot: s, reason: k.reason }); continue; }
       const label = kebab(s);
@@ -318,13 +418,21 @@ export function mountedItems (config, apis, docs) {
       slots.push({ name: s, label, prop: camel(label), ...k });
     }
     if (slots.length > MAX_SLOTS) errors.push(`mounted: ${c.component} has ${slots.length} slots as props, over ${MAX_SLOTS}`);
-    const hasDefault = (api.slots ?? []).includes('default');
-    const keys = [...slots.map(s => s.name), ...(hasDefault ? ['default'] : [])];
-    const fillTemplates = (fill, given = {}) => `${slots.filter(s => fill.has(s.name)).map(s => `${given[s.name]?.open ?? s.open}${given[s.name]?.body ?? s.body}</template>`).join('')}${hasDefault && fill.has('default') ? CONTENT : ''}`;
-    const tpl = (attrs, fill = new Set(['default']), given) => `<${c.tag}${attrs.length ? ` ${attrs.join(' ')}` : ''}>${fillTemplates(fill, given)}</${c.tag}>`;
+    // hasDefault: it takes children (in its default slot or in childSlot).
+    const hasDefault = !!childSlot;
+    const keys = [...slots.map(s => s.name), ...texts.filter(t => !t.required).map(t => t.key), ...(hasDefault ? ['default'] : [])];
+    const fillTemplates = (fill, given = {}) => `${slots.filter(s => fill.has(s.name)).map(s => `${given[s.name]?.open ?? s.open}${given[s.name]?.body ?? s.body}</template>`).join('')}${hasDefault && fill.has('default') ? (childSlot === 'default' ? CONTENT : `<template #${childSlot}>${CONTENT}</template>`) : ''}`;
+    // Text props as attributes: the required ones always, the others when filled; each its stand-in, or the text given.
+    const textAttrs = (fill, given = {}) => texts.filter(t => t.required || fill.has(t.key)).map(t => `${t.label}="${(given[t.key]?.text ?? t.stand).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`);
+    const tpl = (attrs, fill = new Set(['default']), given) => {
+      const all = [...attrs, ...textAttrs(fill, given)];
+      return `<${c.tag}${all.length ? ` ${all.join(' ')}` : ''}>${fillTemplates(fill, given)}</${c.tag}>`;
+    };
     const fillOf = (bits) => new Set(keys.filter((k, i) => bits[i] === '1'));
     const baseBits = keys.map(k => (k === 'default' ? '1' : '0')).join('');
-    const entry = { ...c, baseId: `${MOUNTED_PREFIX}${c.name}/base`, props, leftOut, slots, slotsLeftOut, hasDefault, keys, baseBits, masks: [] };
+    // childFills: what the docs put in a named children slot (DtEmptyState's body: a dt-stack of dt-buttons).
+    const childFills = c.children ? fills.filter(f => f.slot === c.children).map(f => f.body) : [];
+    const entry = { ...c, baseId: `${MOUNTED_PREFIX}${c.name}/base`, props, leftOut, slots, slotsLeftOut, hasDefault, defaultSlot, childSlot, texts, childFills, keys, baseBits, masks: [] };
     items.push({ id: entry.baseId, template: tpl([], fillOf(baseBits)) });
     for (let m = 0; m < 2 ** keys.length; m++) {
       const bits = m.toString(2).padStart(keys.length, '0');
@@ -352,12 +460,14 @@ export function mountedItems (config, apis, docs) {
     entry.docs = out.map((d, i) => ({ heading: d.heading, set: d.set, id: `${MOUNTED_PREFIX}${c.name}/doc/${i}` }));
     entry.docsSkipped = skipped;
     out.forEach((d, i) => {
-      const attrs = Object.entries(d.set).filter(([k]) => k !== 'children' && !slots.some(s => s.label === k)).map(([k, v]) => {
+      const attrs = Object.entries(d.set).filter(([k]) => k !== 'children' && !slots.some(s => s.label === k) && !texts.some(t => t.label === k)).map(([k, v]) => {
         const p = props.find(x => x.label === k);
         return p ? (p.kind === 'number' ? `:${k}="${v}"` : setting(k, v)) : `${k}="${v}"`;
       });
-      const fill = new Set([...Object.keys(d.fills), ...(d.set.children ? ['default'] : [])]);
-      items.push({ id: entry.docs[i].id, template: tpl(attrs, fill, d.fills) });
+      const set = texts.filter(t => d.set[t.label] !== undefined);
+      const fill = new Set([...Object.keys(d.fills), ...set.map(t => t.key), ...(d.set.children ? ['default'] : [])]);
+      const given = { ...d.fills, ...Object.fromEntries(set.map(t => [t.key, { text: d.set[t.label] }])) };
+      items.push({ id: entry.docs[i].id, template: tpl(attrs, fill, given) });
     });
     entry.tpl = tpl;
     entry.fillOf = fillOf;
@@ -392,37 +502,51 @@ function slotModel (c, byId) {
       cur = cur[0].children;
     }
   };
-  const out = { slots: [], masks: {}, states: 1, reps: [c.baseBits], errors };
+  const out = { slots: [], masks: {}, states: 1, reps: [c.baseBits], refused: [], errors };
+  const texts = c.texts ?? [];
   const baseNodes = parseNodes(base.inner);
   let children = null;
   const bitsWith = (names) => c.keys.map(k => (names.includes(k) ? '1' : '0')).join('');
   const maskId = (bits) => (bits === c.baseBits ? c.baseId : c.masks.find(m => m.bits === bits)?.id);
+  // What it draws whatever is filled (DtEmptyState's content block): the bare render's nodes besides its children, one
+  // run before or after them.
+  let fixed = baseNodes;
   if (c.hasDefault) {
-    const ch = chainOf(baseNodes, isChildren);
+    // The children: the whole of it, else (beside that markup) one node wrapping them or a run of them.
+    let ch = chainOf(baseNodes, isChildren);
+    let at = 0;
+    let count = baseNodes.length;
+    for (let i = 0; !ch && i < baseNodes.length; i++) {
+      const one = chainOf([baseNodes[i]], isChildren);
+      if (one?.w.length) [ch, at, count] = [one, i, 1];
+      else if (normNodes(baseNodes.slice(i, i + content.length)) === contentNorm) {
+        [ch, at, count] = [{ w: [], content }, i, content.length];
+      }
+    }
     if (!ch) { errors.push(`mounted: ${c.component} doesn't render its children as given`); return out; }
+    if (at && at + count < baseNodes.length) { errors.push(`mounted: ${c.component} draws markup on both sides of its children`); return out; }
+    fixed = [...baseNodes.slice(0, at), ...baseNodes.slice(at + count)];
     children = { key: 'default', k: 'c', w: ch.w, content };
-    // With nothing filled, Dialtone draws nothing, or the children's wrapper empty (DtBadge's label): always drawn.
+    // With nothing filled, Dialtone draws that markup alone, or with the children's wrapper empty (DtBadge's label):
+    // always drawn. A fill Dialtone refuses (its render fails) tells nothing here.
     const zero = get(maskId(bitsWith([])));
-    const zn = zero ? parseNodes(zero.inner) : null;
+    let zn = zero ? parseNodes(zero.inner) : null;
+    if (zn && fixed.length) {
+      const side = at ? zn.slice(0, fixed.length) : zn.slice(zn.length - fixed.length);
+      if (normNodes(side) !== normNodes(fixed)) { errors.push(`mounted: ${c.component} with nothing filled draws its markup differently`); return out; }
+      zn = at ? zn.slice(fixed.length) : zn.slice(0, zn.length - fixed.length);
+    }
     if (zn?.length && ch.w.length && normNodes(zn) === normNodes(wrap(ch.w, []))) children.always = true;
     else if (zn?.length) { errors.push(`mounted: ${c.component} renders markup with no slot filled`); return out; }
-  } else if (baseNodes.length) { errors.push(`mounted: ${c.component} renders markup with no slot filled`); return out; }
+  }
   const named = [];
   for (const s of c.slots) {
     const id = maskId(bitsWith([s.name, ...(c.hasDefault ? ['default'] : [])]));
     const r = get(id);
     if (!r) { errors.push(`mounted: ${c.component} render with ${s.name} failed: ${byId.get(id)?.error ?? 'unreadable markup'}`); continue; }
-    const nodes = parseNodes(r.inner);
-    const is = s.kind === 'icon' ? isIcon(s) : isText(s);
-    let found = null;
-    if (children) {
-      // The children's markup is a run at the start or the end; the rest is the slot's.
-      const cn = wrap(children.w, content);
-      const cnorm = normNodes(cn);
-      const rest = normNodes(nodes.slice(0, cn.length)) === cnorm ? nodes.slice(cn.length)
-        : normNodes(nodes.slice(-cn.length)) === cnorm ? nodes.slice(0, -cn.length) : null;
-      if (rest?.length === 1) found = chainOf(rest, is);
-    } else if (nodes.length === 1) found = chainOf(nodes, is);
+    // The slot's markup: what this render adds to the bare one's, in one node.
+    const rest = added(parseNodes(r.inner), baseNodes);
+    const found = rest?.length === 1 ? chainOf(rest, s.kind === 'icon' ? isIcon(s) : isText(s)) : null;
     if (!found) { errors.push(`mounted: ${c.component} doesn't draw its ${s.name} slot in markup the runtime can draw`); continue; }
     const z = s.kind === 'icon' ? iconSize(found.content) : undefined;
     if (s.kind === 'icon' && !z) { errors.push(`mounted: ${c.component}'s ${s.name} icon has no size class`); continue; }
@@ -431,38 +555,62 @@ function slotModel (c, byId) {
   if (errors.length) return out;
   const all = [...named, ...(children ? [children] : [])];
   const expected = (o) => wrap(o.w, o.content);
-  // The order: from the render with every slot filled, each top-level node matched to the one slot it draws.
+  // The order: from the render with every slot filled, each top-level node matched to the one slot it draws; the
+  // markup it always draws is as many nodes as in the bare render, where no slot matches.
   const full = get(maskId('1'.repeat(c.keys.length)));
   if (!full) { errors.push(`mounted: ${c.component} render with every slot filled failed`); return out; }
   const fullNodes = parseNodes(full.inner);
   const left = [...all];
+  let part = null;
   for (let pos = 0; pos < fullNodes.length;) {
     const hit = left.filter(o => {
       const e = expected(o);
       return normNodes(fullNodes.slice(pos, pos + e.length)) === normNodes(e);
     });
-    if (hit.length !== 1) break;
-    out.slots.push({ ...hit[0], count: expected(hit[0]).length });
-    left.splice(left.indexOf(hit[0]), 1);
-    pos += expected(hit[0]).length;
+    if (hit.length === 1) {
+      out.slots.push({ ...hit[0], count: expected(hit[0]).length });
+      left.splice(left.indexOf(hit[0]), 1);
+      pos += expected(hit[0]).length;
+      continue;
+    }
+    if (hit.length || part || !fixed.length) break;
+    part = { key: '#fixed', k: 'f', w: [], count: fixed.length, h: partTree(fullNodes.slice(pos, pos + fixed.length), texts, errors, c.component) };
+    out.slots.push(part);
+    pos += fixed.length;
   }
-  if (left.length || out.slots.reduce((n, o) => n + o.count, 0) !== fullNodes.length) {
+  if (left.length || (fixed.length && !part) || out.slots.reduce((n, o) => n + o.count, 0) !== fullNodes.length) {
     errors.push(`mounted: ${c.component} with every slot filled doesn't draw each slot once, as it does alone`);
     out.slots = [];
     return out;
   }
-  // Every combination: the filled slots in that order, and what it changes on the root.
+  if (texts.length && !part) errors.push(`mounted: ${c.component} draws its text props nowhere the runtime can draw`);
+  if (errors.length) { out.slots = []; return out; }
+  // Every combination: the filled slots in that order, the markup it always draws with the text props filled, and what
+  // it changes on the root. One Dialtone refuses (its render fails: DtEmptyState with neither body text nor a body) is
+  // left out, reported.
+  const on = (o, bits) => o.k === 'f' || bits[c.keys.indexOf(o.key)] === '1';
+  const textsOn = (bits) => texts.filter(t => !t.required && bits[c.keys.indexOf(t.key)] === '1');
   const stateOf = new Map([['{}', 0]]);
   for (const bits of [c.baseBits, ...c.masks.map(m => m.bits)]) {
     const r = get(maskId(bits));
+    const failed = byId.get(maskId(bits))?.error;
+    // The bare render and the one with everything filled must render (read above); any other may be refused.
+    if (!r && failed && bits !== c.baseBits && /0/.test(bits)) { out.refused.push({ bits, error: failed.split('\n')[0] }); continue; }
     if (!r) { errors.push(`mounted: ${c.component} render with slots ${bits} failed`); continue; }
-    const filled = out.slots.filter(o => bits[c.keys.indexOf(o.key)] === '1');
-    const drawn = out.slots.flatMap(o => (bits[c.keys.indexOf(o.key)] === '1' ? expected(o) : o.always ? wrap(o.w, []) : []));
-    if (normNodes(parseNodes(r.inner)) !== normNodes(drawn)) { errors.push(`mounted: ${c.component} with ${filled.map(o => o.key).join(', ') || 'nothing'} filled draws its slots differently than alone`); continue; }
+    const filled = out.slots.filter(o => o.k !== 'f' && on(o, bits));
+    const drawn = out.slots.flatMap(o => (o.k === 'f' ? partNodes(o.h, new Set(textsOn(bits).map(t => t.n)), texts) : on(o, bits) ? expected(o) : o.always ? wrap(o.w, []) : []));
+    if (normNodes(parseNodes(r.inner)) !== normNodes(drawn)) { errors.push(`mounted: ${c.component} with ${[...filled.map(o => o.key), ...textsOn(bits).map(t => t.n)].join(', ') || 'nothing'} filled draws its slots differently than alone`); continue; }
     const d = rootDelta(r, base);
     const key = JSON.stringify(d);
     if (!stateOf.has(key)) stateOf.set(key, stateOf.size);
     out.masks[bits] = { delta: d, state: stateOf.get(key) };
+  }
+  // The runtime tells combinations apart by their slots only: a text prop that changes the root isn't drawn.
+  const bySlots = new Map();
+  for (const [bits, m] of Object.entries(out.masks)) {
+    const k = out.slots.filter(o => o.k !== 'f').map(o => bits[c.keys.indexOf(o.key)]).join('');
+    if (bySlots.has(k) && bySlots.get(k) !== JSON.stringify(m.delta)) errors.push(`mounted: ${c.component}'s text props change its root, which the runtime doesn't draw`);
+    bySlots.set(k, JSON.stringify(m.delta));
   }
   out.states = stateOf.size;
   const ones = (b) => [...b].filter(x => x === '1').length;
@@ -473,8 +621,10 @@ function slotModel (c, byId) {
 }
 
 // What each prop value changes at the bare render (the first pass), leaving out a value whose render fails or that
-// changes what is inside the root.
-function baseValues (c, byId, base) {
+// changes what is inside the root, but for the classes and attributes of the markup it always draws (sm: the slot
+// model), kept by each element's place (e0).
+function baseValues (c, byId, base, sm = null) {
+  const part = sm?.slots.some(o => o.k === 'f');
   const leftOut = [];
   const props = [];
   const errors = [];
@@ -489,6 +639,7 @@ function baseValues (c, byId, base) {
       if (!from) { leftOut.push({ prop: p.label, reason: `render with ${JSON.stringify(p.ctx)} failed: ${cr?.error ?? 'unreadable markup'}` }); continue; }
     }
     const withs = {};
+    const e0 = {};
     for (const v of p.values) {
       const r = byId.get(v.id);
       const root = r && !r.error ? parseRoot(r.html) : null;
@@ -496,7 +647,11 @@ function baseValues (c, byId, base) {
       const wroot = w && !w.error ? parseRoot(w.html) : null;
       const at = v.with ? ` with ${Object.entries(v.with).map(([k, x]) => `${k}="${x}"`).join(' ')}` : '';
       if (!root || (v.withId && !wroot)) { leftOut.push({ prop: p.label, value: v.value, reason: `render failed${at}: ${(root ? w : r)?.error ?? 'unreadable markup'}` }); continue; }
-      if (root.inner !== base.inner) { leftOut.push({ prop: p.label, value: v.value, reason: `changes what is inside the root${at}` }); continue; }
+      if (root.inner !== base.inner) {
+        const fx = part ? fixedDelta(c, sm, wroot ?? from, root, c.baseBits) : null;
+        if (!fx) { leftOut.push({ prop: p.label, value: v.value, reason: `changes what is inside the root${at}` }); continue; }
+        e0[v.value] = fx;
+      }
       const d = rootDelta(root, wroot ?? from);
       values.push(v.value);
       ids[v.value] = v.id;
@@ -514,7 +669,7 @@ function baseValues (c, byId, base) {
     }
     props.push({
       name: p.name, label: p.label, kind: p.kind, sampled: p.sampled, default: p.default, ctx: p.ctx,
-      values, deltas, ids, template, withs,
+      values, deltas, ids, template, withs, ...(part ? { e0 } : {}),
     });
   }
   return { props, leftOut, errors };
@@ -535,7 +690,7 @@ export function mountedContexts (plan, byId) {
     if (!root) continue;
     const sm = slotModel(c, byId);
     if (sm.errors.length) continue;
-    const bv = baseValues(c, byId, root);
+    const bv = baseValues(c, byId, root, sm);
     const modes = modesOf(bv.props);
     const measured = bv.props.filter(p => p.kind !== 'number' && !p.ctx);
     const M = modes.length;
@@ -587,22 +742,31 @@ export function mountedModel (plan, byId) {
     const sm = legacy ? null : slotModel({ ...c, masks: c.masks ?? [] }, byId);
     if (legacy && base.inner !== CONTENT) errors.push(`mounted: ${c.component} doesn't render its children as given`);
     if (sm?.errors.length) { errors.push(...sm.errors); continue; }
-    const bv = baseValues(c, byId, base);
+    const bv = baseValues(c, byId, base, sm);
     errors.push(...bv.errors);
     const leftOut = [...c.leftOut, ...bv.leftOut];
     const modes = modesOf(bv.props);
     const order = sm?.slots ?? [];
     const slotIndex = (key) => order.findIndex(o => o.key === key);
+    const part = order.some(o => o.k === 'f');
     const drop = new Map();
     // A value whose render fails in one context only (one of Dialtone's rules refuses it there: a circle link) keeps
     // its change from the bare render there; each is reported.
     const notRead = [];
-    for (const p of bv.props) { p.x = {}; p.i = {}; }
+    // ef: per value, what it changes in the markup the component always draws, by element, as JSON: read at the bare
+    // render (e0) and in each context, and the same wherever the element is drawn.
+    const asJson = (fx) => Object.fromEntries(Object.entries(fx).map(([k, d]) => [k, JSON.stringify(d)]));
+    for (const p of bv.props) {
+      p.x = {};
+      p.i = {};
+      p.ef = Object.fromEntries(Object.entries(p.e0 ?? {}).map(([v, fx]) => [v, asJson(fx)]));
+    }
     for (const ctx of c.contexts ?? []) {
       const cr = byId.get(ctx.baseId);
       const croot = cr && !cr.error ? parseRoot(cr.html) : null;
       if (!croot) { errors.push(`mounted: ${c.component} render in context ${ctx.key} failed: ${cr?.error ?? 'unreadable markup'}`); continue; }
-      const filled = order.filter(o => ctx.mask[c.keys.indexOf(o.key)] === '1');
+      const filled = order.filter(o => o.k !== 'f' && ctx.mask[c.keys.indexOf(o.key)] === '1');
+      const textsOn = (c.texts ?? []).filter(t => !t.required && ctx.mask[c.keys.indexOf(t.key)] === '1').map(t => t.n);
       for (const p of bv.props) {
         for (const v of p.values) {
           const id = ctx.ids[`${p.name}=${v}`];
@@ -616,13 +780,19 @@ export function mountedModel (plan, byId) {
           if (!root || !wroot) { notRead.push(`${p.label}="${v}" ${where}: ${((root ? wb : r)?.error ?? 'unreadable markup').split('\n')[0].slice(0, 160)}`); continue; }
           const cnodes = parseNodes(wroot.inner);
           const nodes = parseNodes(root.inner);
-          if (normNodes(nodes, { sizeless: true }) !== normNodes(cnodes, { sizeless: true })) { drop.set(`${p.label}=${v}`, `changes what is inside the root ${where}`); continue; }
-          // Icon sizes, slot by slot (the top-level nodes are the filled slots' markup, and an always-drawn wrapper's
-          // when its slot is empty, in order).
+          const fx = part ? fixedDelta(c, sm, wroot, root, ctx.mask, true) : null;
+          if (part ? !fx : normNodes(nodes, { sizeless: true }) !== normNodes(cnodes, { sizeless: true })) { drop.set(`${p.label}=${v}`, `changes what is inside the root ${where}`); continue; }
+          for (const [k, d] of Object.entries(fx ?? {})) {
+            const seen = (p.ef[v] ??= {})[k];
+            if (seen !== undefined && seen !== JSON.stringify(d)) errors.push(`mounted: ${c.component} ${p.label}="${v}" changes its ${k} element differently with ${ctx.modes.length ? `${ctx.modes.join(', ')} on and ` : ''}${[...filled.map(o => o.key), ...textsOn].join(', ') || 'nothing'} filled`);
+            else p.ef[v][k] = JSON.stringify(d);
+          }
+          // Icon sizes, slot by slot (the top-level nodes are the filled slots' markup, the markup it always draws, and
+          // an always-drawn wrapper's when its slot is empty, in order).
           let pos = 0;
           for (const o of order) {
             const at = pos;
-            const on = filled.includes(o);
+            const on = o.k === 'f' || filled.includes(o);
             pos += on ? o.count : o.always ? wrap(o.w, []).length : 0;
             if (!on || o.k !== 'i') continue;
             const z = iconSize(nodes.slice(at, at + o.count));
@@ -648,13 +818,23 @@ export function mountedModel (plan, byId) {
         delete p.deltas[v];
         delete p.ids[v];
         delete p.i[v];
+        delete p.ef[v];
         for (const x of Object.values(p.x)) delete x[v];
       }
       for (const k of Object.keys(p.x)) if (!Object.keys(p.x[k]).length) delete p.x[k];
       if (!p.values.length) { leftOut.push({ prop: p.label, reason: 'no value renders in every context' }); continue; }
-      const changes = Object.keys(p.deltas).length || Object.keys(p.x).length || Object.keys(p.i).length || p.template;
+      // e: per value, the elements it changes in the markup the component always draws.
+      const e = {};
+      for (const v of p.values) {
+        const changed = Object.entries(p.ef[v] ?? {}).filter(([, d]) => d !== '{}');
+        if (changed.length) e[v] = Object.fromEntries(changed.map(([k, d]) => [k, JSON.parse(d)]));
+      }
+      const changes = Object.keys(p.deltas).length || Object.keys(p.x).length || Object.keys(p.i).length || p.template
+        || Object.keys(e).length;
       if (!changes) { leftOut.push({ prop: p.label, reason: 'changes nothing a canvas shows' }); continue; }
-      props.push(p);
+      const { e0, ef, ...rest } = p;
+      void e0; void ef;
+      props.push(Object.keys(e).length ? { ...rest, e } : rest);
     }
     // A docs instance that sets a value the component doesn't take is left out with that reason.
     const docs = [];
@@ -671,30 +851,35 @@ export function mountedModel (plan, byId) {
       name: c.name, component: c.component, tag: c.tag, baseId: c.baseId,
       root: { tag: base.tag, classes: classesOf(base), attrs: Object.fromEntries(Object.entries(base.attrs).filter(([k]) => k !== 'class')) },
       props, leftOut, notRead, modes: modes.filter(m => props.some(p => p.name === m)),
+      // The markup it always draws (k: 'f') as its tree (h); each other slot as before.
       slots: order.map((o) => {
+        if (o.k === 'f') return { key: o.key, k: o.k, w: [], h: o.h };
         const s = o.k !== 'c' ? c.slots.find(x => x.name === o.key) : null;
         return { key: o.key, k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.always ? { al: 1 } : {}), ...(o.k !== 'c' ? { label: s.label, sample: s.sample, other: s.other ?? [] } : {}) };
       }),
       keys: c.keys ?? ['default'], baseBits: c.baseBits ?? '1', masks: sm?.masks ?? {}, masksIds: Object.fromEntries((c.masks ?? []).map(m => [m.bits, m.id])),
       hasDefault: c.hasDefault ?? true, slotsLeftOut: c.slotsLeftOut ?? [], contexts: c.contexts ?? [],
+      texts: c.texts ?? [], children: c.children ?? null, childFills: c.childFills ?? [], refused: sm?.refused ?? [],
       docs, docsSkipped,
     });
   }
   return { comps, errors };
 }
 
-// A slot combination's key in the runtime: one bit per slot, in the order they're drawn.
-const runtimeBits = (c, bits) => c.slots.map(o => bits[c.keys.indexOf(o.key)]).join('');
+// A slot combination's key in the runtime: one bit per slot, in the order they're drawn (the markup it always draws: 1).
+const runtimeBits = (c, bits) => c.slots.map(o => (o.k === 'f' ? '1' : bits[c.keys.indexOf(o.key)])).join('');
 // The runtime data of one component: its root, its props, and when it has slots their markup, what filling them
 // changes, and its modes. A component whose only slot is its children, straight in the root, has no slot data.
 function specOf (c) {
   const plain = c.slots.length === 0 || (c.slots.length === 1 && c.slots[0].k === 'c' && !c.slots[0].w.length && !Object.values(c.masks).some(m => Object.keys(m.delta).length));
-  // w: the props a value takes effect beside (Text's size, beside a variant): unset, the runtime skips it.
+  // w: the props a value takes effect beside (Text's size, beside a variant): unset, the runtime skips it. e: what a
+  // value changes in the markup the component always draws (DtEmptyState's content block), by element.
   const nameOf = (label) => c.props.find(q => q.label === label)?.name ?? label;
   const p = Object.fromEntries(c.props.map(pr => [pr.name, pr.kind === 'number' ? { k: 'n', d: pr.template } : {
     k: pr.kind === 'boolean' ? 'b' : 'e', u: pr.values, d: pr.deltas,
     ...(Object.keys(pr.x ?? {}).length ? { x: pr.x } : {}),
     ...(Object.keys(pr.i ?? {}).length ? { i: pr.i } : {}),
+    ...(pr.e ? { e: pr.e } : {}),
     ...(pr.ctx ? { w: Object.keys(pr.ctx).map(nameOf) } : {}),
   }]));
   const spec = { t: c.root.tag, c: c.root.classes, a: c.root.attrs, p };
@@ -703,7 +888,7 @@ function specOf (c) {
   for (const [bits, m] of Object.entries(c.masks)) {
     if (Object.keys(m.delta).length || m.state) q[runtimeBits(c, bits)] = [m.delta, m.state];
   }
-  spec.s = c.slots.map(o => ({
+  spec.s = c.slots.map(o => (o.k === 'f' ? { k: 'f', h: o.h } : {
     k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.al ? { al: 1 } : {}),
   }));
   if (Object.keys(q).length) spec.q = q;
@@ -756,28 +941,48 @@ export function mountedBundle (model, namespace, iconNames = []) {
   }
   var warned = {};
   function warn (msg) { if (!warned[msg] && window.console) { warned[msg] = true; window.console.warn('[${namespace}] ' + msg); } }
+  // A change to an element ({ t, c, a }): its tag (t), classes added (a) and removed (r), attributes set (s) and unset (u).
+  function change (el, d) {
+    if (!d) return;
+    if (d.t) el.t = d.t;
+    if (d.r) el.c = el.c.filter(function (c) { return d.r.indexOf(c) < 0; });
+    if (d.a) d.a.forEach(function (c) { if (el.c.indexOf(c) < 0) el.c.push(c); });
+    if (d.s) for (var s in d.s) el.a[s] = d.s[s];
+    if (d.u) d.u.forEach(function (u) { delete el.a[u]; });
+  }
+  function text (v) { return v === undefined || v === null || v === false ? '' : String(v); }
   function make (name, spec) {
     function Component (props) {
       var React = window.React;
       var NS = window.${namespace} || {};
-      var tag = spec.t;
-      var cls = spec.c.slice();
-      var attrs = {};
+      var root = { t: spec.t, c: spec.c.slice(), a: {} };
       var sizes = {};
+      // What prop values change in the markup it always draws, by each element's place.
+      var inner = {};
       var k;
-      for (k in spec.a) attrs[k] = spec.a[k];
-      function apply (d) {
-        if (!d) return;
-        if (d.t) tag = d.t;
-        if (d.r) cls = cls.filter(function (c) { return d.r.indexOf(c) < 0; });
-        if (d.a) d.a.forEach(function (c) { if (cls.indexOf(c) < 0) cls.push(c); });
-        if (d.s) for (var s in d.s) attrs[s] = d.s[s];
-        if (d.u) d.u.forEach(function (u) { delete attrs[u]; });
+      for (k in spec.a) root.a[k] = spec.a[k];
+      function apply (d) { change(root, d); }
+      // The markup it always draws (DtEmptyState's content block): text props in their place, an element that holds
+      // only an optional one drawn when it is set, and each element as the props change it.
+      function part (nodes, at) {
+        var out = [];
+        nodes.forEach(function (n, i) {
+          var path = at ? at + '.' + i : String(i);
+          if (typeof n === 'string') { out.push(n); return; }
+          if (n.x) { out.push(text(props[n.x])); return; }
+          if (n.o && text(props[n.o]) === '') return;
+          var el = { t: n.t, c: n.c.slice(), a: {} };
+          for (var j in n.a) el.a[j] = n.a[j];
+          (inner[path] || []).forEach(function (d) { change(el, d); });
+          out.push(React.createElement.apply(React, [el.t, reactAttrs(el.c, el.a)].concat(part(n.h, path))));
+        });
+        return out;
       }
       // Slots: which are filled (a slot prop's icon name or text, or children), and what that changes on the root.
       var slots = spec.s, filled = null, state = 0;
       if (slots) {
         filled = slots.map(function (s) {
+          if (s.k === 'f') return true;
           if (s.k === 'c') return has(props.children);
           var v = props[s.n];
           if (v === undefined || v === null || String(v).trim() === '') return false;
@@ -805,18 +1010,20 @@ export function mountedBundle (model, namespace, iconNames = []) {
         }
         apply(p.x && p.x[ctx] && own.call(p.x[ctx], key) ? p.x[ctx][key] : p.d[key]);
         if (p.i && p.i[key]) for (var si in p.i[key]) sizes[si] = p.i[key][si];
+        if (p.e && p.e[key]) for (var pe in p.e[key]) (inner[pe] = inner[pe] || []).push(p.e[key][pe]);
         return key;
       }
       var modes = spec.m || [], off = '', on = '';
       modes.forEach(function () { off += '0'; });
       modes.forEach(function (mk) { on += pick(mk, state + '|' + off) === 'true' ? '1' : '0'; });
       for (k in spec.p) if (modes.indexOf(k) < 0) pick(k, state + '|' + on);
-      if (props.className) cls.push(props.className);
-      var out = reactAttrs(cls, attrs);
+      if (props.className) root.c.push(props.className);
+      var out = reactAttrs(root.c, root.a);
       for (k in props) if (PASS.test(k)) out[k] = props[k];
-      if (!slots) return React.createElement(tag, out, props.children);
-      var kids = [tag, out];
+      if (!slots) return React.createElement(root.t, out, props.children);
+      var kids = [root.t, out];
       slots.forEach(function (s, i) {
+        if (s.k === 'f') { kids.push.apply(kids, part(s.h, '')); return; }
         // A slot's wrapper Dialtone always draws (al) is drawn empty when the slot is.
         if (!filled[i] && !s.al) return;
         var el = !filled[i] ? null : s.k === 'c' ? props.children : s.k === 'i' ? React.createElement(NS.Icon, { name: filled[i], size: sizes[i] || s.z }) : filled[i];
@@ -844,7 +1051,8 @@ export function mountedBundle (model, namespace, iconNames = []) {
       const type = p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values.map(q).join(' | ');
       return `  /** ${c.component} \`${p.label}\`.${def}${pair}${note} */\n  ${p.name}?: ${type};`;
     });
-    for (const o of c.slots.filter(x => x.k !== 'c')) {
+    for (const t of c.texts ?? []) lines.push(`  /** ${c.component} \`${t.label}\`: its text${t.required ? `, which ${c.component} requires` : ''}. */\n  ${t.n}?: string;`);
+    for (const o of c.slots.filter(x => x.k === 'i' || x.k === 't')) {
       lines.push(o.k === 'i'
         ? `  /** ${c.component}'s \`${o.key}\` slot: an icon by name, drawn in the slot at the size ${c.component} gives it. */\n  ${o.n}?: IconName;`
         : `  /** ${c.component}'s \`${o.key}\` slot: its text. */\n  ${o.n}?: string;`);
@@ -855,7 +1063,7 @@ export function mountedBundle (model, namespace, iconNames = []) {
 ${lines.join('\n')}
   /** More classes on its root, such as a Dialtone utility class. */
   className?: string;${c.hasDefault ? `
-  /** What goes inside: markup, text or other components. */
+  /** ${c.children ? `What goes in its \`${c.children}\` slot` : 'What goes inside'}: markup, text or other components. */
   children?: any;` : ''}
 }
 /** ${c.component} as Dialtone renders it (${rootTag} and its modifier classes). On a canvas: ${ex} */
@@ -876,15 +1084,18 @@ export function exampleOf (c, namespace = 'DialtoneProduct') {
     return `<x-import component-from-global-scope="${namespace}.${c.name}"${pick.map(([k, v]) => ` ${k}="${v}"`).join('')}>${body}</x-import>`;
   }
   const iconLabels = (c.slots ?? []).filter(o => o.k === 'i').map(o => o.label);
+  const textLabels = (c.texts ?? []).map(t => t.label);
   const known = (k, v) => c.props.some(p => p.label === k && p.values.includes(v))
-    || (c.slots ?? []).some(o => o.label === k);
+    || (c.slots ?? []).some(o => o.label === k) || textLabels.includes(k);
   const propsOf = (d) => Object.entries(d.set).filter(([k, v]) => k !== 'children' && k !== 'class' && !PASS_ATTR.test(k) && known(k, v));
-  const fits = (c.docs ?? []).filter(d => propsOf(d).length <= 3 && Object.entries(d.set).every(([k, v]) => k === 'children' || k === 'class' || PASS_ATTR.test(k) || known(k, v)));
+  // Its text props are its content: they don't count toward the three.
+  const counted = (d) => propsOf(d).filter(([k]) => !textLabels.includes(k)).length;
+  const fits = (c.docs ?? []).filter(d => counted(d) <= 3 && Object.entries(d.set).every(([k, v]) => k === 'children' || k === 'class' || PASS_ATTR.test(k) || known(k, v)));
   const pool = fits.some(d => iconLabels.some(l => d.set[l])) ? fits.filter(d => iconLabels.some(l => d.set[l])) : fits;
-  const doc = [...pool].sort((a, b) => propsOf(a).length - propsOf(b).length)[0];
+  const doc = [...pool].sort((a, b) => counted(a) - counted(b))[0];
   const set = doc ? propsOf(doc) : [];
   const ordered = [...set.filter(([k]) => !iconLabels.includes(k)), ...set.filter(([k]) => iconLabels.includes(k))];
-  const body = doc?.set.children ? 'Label' : '';
+  const body = doc?.set.children ? (c.children ? '…' : 'Label') : '';
   return `<x-import component-from-global-scope="${namespace}.${c.name}"${ordered.map(([k, v]) => ` ${k}="${v}"`).join('')}>${body}</x-import>`;
 }
 
@@ -895,8 +1106,8 @@ export function exampleOf (c, namespace = 'DialtoneProduct') {
 // style variable. A boolean's value is written as the canvas takes it ({{ true }}).
 // A component with slot markup (DtButton) also gets its root's own attributes, the prop value each attribute value
 // stands for (type="submit", disabled), its slots in order with their wrapper's Dialtone classes, and the classes each
-// combination of filled slots adds (d-btn--icon-only); one whose slots aren't each in one wrapper, or whose root has
-// attributes and no slots, isn't read back.
+// combination of filled slots adds (d-btn--icon-only); one whose slots aren't each in one wrapper (markup it always
+// draws, DtEmptyState's, has none), or whose root has attributes and no slots, isn't read back.
 export function mountFitData (model) {
   const out = {};
   for (const c of model.comps) {
@@ -1017,14 +1228,20 @@ export function checkTypes ({ dts, model, esbuild, iconNames = null }) {
       const want = p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values;
       if (JSON.stringify(t) !== JSON.stringify(want)) errors.push(`index.d.ts: ${c.name}Props.${p.name} is ${JSON.stringify(t)}, the data has ${JSON.stringify(want)}`);
     }
-    const slotProps = (c.slots ?? []).filter(o => o.k !== 'c');
+    const slotProps = (c.slots ?? []).filter(o => o.k === 'i' || o.k === 't');
     for (const o of slotProps) {
       const m = members.get(o.n);
       const want = o.k === 'i' ? 'IconName' : 'string';
       if (!m) errors.push(`index.d.ts: ${c.name}Props has no ${o.n}`);
       else if (!m.optional || m.type !== want) errors.push(`index.d.ts: ${c.name}Props.${o.n} is ${m.type}${m.optional ? '' : ' (required)'}, its slot takes ${want}`);
     }
-    const extra = [...members.keys()].filter(k => !c.props.some(p => p.name === k) && !slotProps.some(o => o.n === k) && !['className', 'children'].includes(k));
+    const texts = c.texts ?? [];
+    for (const t of texts) {
+      const m = members.get(t.n);
+      if (!m) errors.push(`index.d.ts: ${c.name}Props has no ${t.n}`);
+      else if (!m.optional || m.type !== 'string') errors.push(`index.d.ts: ${c.name}Props.${t.n} is ${m.type}${m.optional ? '' : ' (required)'}, its text prop takes string`);
+    }
+    const extra = [...members.keys()].filter(k => !c.props.some(p => p.name === k) && !slotProps.some(o => o.n === k) && !texts.some(t => t.n === k) && !['className', 'children'].includes(k));
     if (extra.length) errors.push(`index.d.ts: ${c.name}Props has ${extra.join(', ')}, which the data doesn't`);
   }
   return errors;
@@ -1037,6 +1254,7 @@ export function checkUnions ({ model, apis }) {
   for (const c of model.comps) {
     const api = apis.find(a => a.name === c.component)?.api;
     for (const ap of api?.props ?? []) {
+      if ((c.texts ?? []).some(t => t.label === ap.label)) continue;
       const p = c.props.find(x => x.label === ap.label);
       const out = c.leftOut.filter(l => l.prop === ap.label);
       if (!p) { if (!out.some(l => !l.value)) errors.push(`mounted: ${c.name} ${ap.label} is neither mounted nor left out with a reason`); continue; }
@@ -1045,7 +1263,7 @@ export function checkUnions ({ model, apis }) {
       for (const v of listed) if (!p.values.includes(v) && !out.some(l => l.value === v)) errors.push(`mounted: ${c.name} ${ap.label}="${v}" is missing from its union`);
       for (const v of p.values) if (!listed.includes(v)) errors.push(`mounted: ${c.name} ${ap.label}="${v}" isn't a value the API lists`);
     }
-    for (const s of (api?.slots ?? []).filter(x => x !== 'default')) {
+    for (const s of (api?.slots ?? []).filter(x => x !== 'default' && x !== c.children)) {
       if (!(c.slots ?? []).some(o => o.key === s) && !(c.slotsLeftOut ?? []).some(l => l.slot === s)) errors.push(`mounted: ${c.name}'s ${s} slot is neither a prop nor left out with a reason`);
     }
   }
@@ -1074,9 +1292,11 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
       if (k === 'children') continue;
       const p = c.props.find(x => x.label === k);
       const o = (c.slots ?? []).find(x => x.label === k);
+      const t = (c.texts ?? []).find(x => x.label === k);
       if (k === 'class') props.className = v;
       else if (p) props[p.name] = p.kind === 'boolean' ? v === 'true' : p.kind === 'number' ? Number(v) : v;
       else if (o) props[o.n] = v;
+      else if (t) props[t.n] = v;
       else props[k] = v;
     }
     const element = React.createElement(ns[c.name], props, ...(set.children ? content() : []));
@@ -1106,12 +1326,16 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
     }
     if (diffs.length) errors.push(`mounted: ${c.name} ${what}: ${diffs.join('; ')}`);
   };
-  // The slot props and children a combination of filled slots sets.
+  // The text props every render sets (the required ones), at their stand-ins.
+  const required = (c) => Object.fromEntries((c.texts ?? []).filter(t => t.required).map(t => [t.label, t.stand]));
+  // The slot props, text props and children a combination of filled slots sets.
   const fillSet = (c, bits) => {
-    const set = {};
+    const set = required(c);
     for (const [i, k] of (c.keys ?? ['default']).entries()) {
       if (bits[i] !== '1') continue;
       if (k === 'default') { set.children = '1'; continue; }
+      const t = (c.texts ?? []).find(x => x.key === k);
+      if (t) { set[t.label] = t.stand; continue; }
       const o = c.slots.find(x => x.key === k);
       if (o) set[o.label] = o.sample;
     }
@@ -1119,7 +1343,7 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
   };
   for (const c of model.comps) {
     if (typeof ns[c.name] !== 'function') { errors.push(`mounted: ${namespace}.${c.name} isn't in the bundle`); continue; }
-    const baseSet = c.hasDefault === false ? {} : { children: '1' };
+    const baseSet = { ...required(c), ...(c.hasDefault === false ? {} : { children: '1' }) };
     compare(c, c.baseId, baseSet, 'with no props');
     for (const [bits, id] of Object.entries(c.masksIds ?? {})) compare(c, id, fillSet(c, bits), `with ${Object.keys(fillSet(c, bits)).join(', ') || 'nothing'} filled`);
     for (const p of c.props) for (const v of p.values) compare(c, p.ids[v], { ...baseSet, ...(p.ctx ?? {}), ...(p.withs?.[v] ?? {}), [p.label]: v }, `${p.label}="${v}"${p.ctx || p.withs?.[v] ? ` with ${JSON.stringify({ ...p.ctx, ...p.withs?.[v] })}` : ''}`);
@@ -1141,7 +1365,7 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
       const r = byId.get(d.id);
       // mountedModel keeps every docs instance it takes; one whose Dialtone render failed has nothing to compare against.
       if (!r || r.error) errors.push(`mounted: ${c.name} docs "${d.heading || '(untitled)'}": not checked, Dialtone's render failed (${r?.error ?? 'no render'})`);
-      else compare(c, d.id, d.set, `docs "${d.heading || '(untitled)'}" ${JSON.stringify(d.set)}`);
+      else compare(c, d.id, { ...required(c), ...d.set }, `docs "${d.heading || '(untitled)'}" ${JSON.stringify(d.set)}`);
     }
   }
   return { errors, checked };

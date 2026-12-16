@@ -146,9 +146,9 @@ marker (which every output gets).
        `counts.components.unfilledExamplesLeftOut` lists those.
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
-   - Mounted Box, Stack, Text and Button (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`): `DialtoneProduct.Box`,
-     `.Stack`, `.Text` and `.Button` in `bundle.js`, after Icon, with `BoxProps` and the rest in `index.d.ts`, so a
-     canvas's properties panel edits their props. Nothing is hand-written:
+   - Mounted Box, Stack, Text, Button and EmptyState (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`):
+     `DialtoneProduct.Box`, `.Stack`, `.Text`, `.Button` and `.EmptyState` in `bundle.js`, after Icon, with `BoxProps`
+     and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
      - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
        values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
        and, per value, what it changes on the root (tag, classes, attributes). One small runtime turns the data and a
@@ -163,6 +163,11 @@ marker (which every output gets).
        again in each slot state and with each mode (Button's `link`) on, so the data holds what a value does there. A
        value one of the Combinator's rules disables beside the defaults is rendered beside the first value no rule
        disables (`render/combos.mjs` passes the rules as `api.rules`).
+     - EmptyState: `children` names the slot a component with no default slot takes its children in (its `body`), and
+       `text` names string props it draws as text (`header-text`, required, and `body-text`). The markup it draws
+       whatever is filled (its content block) is read as a tree with each text prop in its place, and what each prop
+       value changes inside it is read element by element. A fill Dialtone refuses (neither body text nor a body) is
+       left out, and `report.json` (`counts.mounted.props.EmptyState.refusedFills`) lists it.
      - The build fails unless the runtime renders every value, slot combination, context and docs instance as Dialtone
        does (tag, the classes `bundle.css` styles, attributes and content), `index.d.ts` parses (esbuild) with each
        prop's values as its union, every value the API lists is in its union or left out with a reason, and the
@@ -172,7 +177,8 @@ marker (which every output gets).
      - The overview says to mount them when the system has them (the layout line, compose.md's primitives intro and
        the canvas paragraph, all from the bundle's list); compose.md's examples give Box and Text props first, and the
        build fails if no mounted component takes a span of props written there. Each one's README opens with a
-       "Mounted" line: an `x-import` example and what's left out.
+       "Mounted" line: an `x-import` example and what's left out. The overview's "Detach" paragraph says how to turn a
+       mounted one back into markup when asked, and the State Tweak's empty state is a mounted EmptyState.
    - `tokens.json`: what the editor's pickers can hold (Claude Design's grammar).
      - Colors: the semantic `--dt-color-*` families plus `--dt-action-color-*`, `--dt-inputs-color-*` and
        `--dt-checkbox-color-*` (the cap is 600). Base colors (`--dt-color-purple-600` and the rest) are left out:

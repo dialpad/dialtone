@@ -22,7 +22,7 @@ It doesn't build Dialtone. It takes what a release published, plus the repo at t
 | `tokens.json`, the editor's pickers | The published `@dialpad/dialtone`'s token CSS, Light and Dark, with descriptions and deprecations from `packages/dialtone-tokens/tokens/` |
 | `components/bundle.css` | Every token per theme, one class per text style, and the published no-layers dialtone.css |
 | A card and a README per component | The docs pages' `vue demo` examples and the Combinator's presets, rendered in a headless browser with the published `@dialpad/dialtone`; API tables, class maps and grids from the Combinator's own code |
-| `components/bundle.js` and `components/index.d.ts` | The icons of the published `@dialpad/dialtone-icons`, and Box, Stack, Text and Button as React components that draw Dialtone's markup from their props, read from Dialtone's own renders |
+| `components/bundle.js` and `components/index.d.ts` | The icons of the published `@dialpad/dialtone-icons`, and Box, Stack, Text, Button and EmptyState as React components that draw Dialtone's markup from their props, read from Dialtone's own renders |
 | `README.md` | The overview Claude reads every time: usage rules quoted from the use-dialtone skill and the color docs, at the same commit, and an index of the section files |
 | Section files (`charts.md`, `component-tokens.md`, `components.md`, `compose.md`, `frames.md`, `utilities.md`) | The reference parts, read when a design needs them: chart palettes, each component's tokens from its stylesheet, the component index, two hand-written guides from the package's `templates/`, and placing open layers in a screen |
 

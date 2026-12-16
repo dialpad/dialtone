@@ -7,7 +7,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, parseRoot, mountFitData, withInert } from '../lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, parseRoot, mountFitData, exampleOf, withInert } from '../lib/mounted.mjs';
 import { checkMountedImports, checkHtml } from '../lib/roles.mjs';
 import { react18 } from '../lib/react18.mjs';
 
@@ -306,6 +306,103 @@ describe('slot props', () => {
   });
 });
 
+// A small DtEmptyState, rendered as Dialtone renders one: no default slot, its children in the body slot's <div>, an
+// icon slot, and a content block it always draws, with header-text (required) and body-text (its <p> only when set) as
+// text; size changes the root and the block's classes. Dialtone refuses it with neither body-text nor a body.
+const emptyState = (tpl, x = () => '') => {
+  const m = /^<dt-empty-state((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-empty-state>$/.exec(tpl);
+  const a = Object.fromEntries([...m[1].matchAll(/([^\s=>/]+)(?:="([^"]*)")?/g)].map(v => [v[1].replace(/^:/, ''), v[2] ?? 'true']));
+  let icon = null;
+  let body = null;
+  m[2].replace(/<template #icon="\{ iconSize \}"><dt-icon-([a-z-]+) :size="iconSize" \/><\/template>/, (v, n) => { icon = n; return ''; })
+    .replace(/<template #body>([\s\S]*?)<\/template>/, (v, b) => { body = b; return ''; });
+  if (!a['body-text'] && !body) return { error: 'error: DtEmptyState: You should provide either bodyText or content on body slot.' };
+  const sm = a.size === '200';
+  const sz = sm ? 'sm' : 'lg';
+  return { html: `<div class="d-stack d-empty-state d-empty-state--size-${sz}">${icon ? `<span class="d-empty-state__icon"><svg class="d-icon d-icon--${icon} d-icon--size-800" aria-hidden="true"></svg></span>` : ''}<div class="d-stack d-empty-state__content d-empty-state__content--${sz}"><div class="d-text d-text-headline--${sm ? 'md' : '2xl'}${x(sm, icon)} d-empty-state__header-text">${a['header-text'] ?? ''}</div>${a['body-text'] ? `<p class="d-text d-text-body--${sz} d-empty-state__body-text">${a['body-text']}</p>` : ''}</div>${body ? `<div>${body}</div>` : ''}</div>` };
+};
+const emptyApi = { name: 'DtEmptyState', api: {
+  props: [
+    { name: 'size', label: 'size', types: ['string', 'number'], values: ['200', '400'], default: '400' },
+    { name: 'headerText', label: 'header-text', types: ['string'], required: true },
+    { name: 'bodyText', label: 'body-text', types: ['string'], default: 'null' },
+    { name: 'bodyClass', label: 'body-class', types: ['string', 'array', 'object'], default: '' },
+  ],
+  slots: ['illustration', 'icon', 'body'],
+} };
+const emptyDocs = [{ name: 'empty-state', examples: [
+  { heading: 'Small', template: '<dt-empty-state :size="200" header-text="Nothing here" body-text="No calls yet."><template #body><dt-stack direction="row"><dt-button>Call</dt-button></dt-stack></template><template #icon="{ iconSize }"><dt-icon-box :size="iconSize" /></template></dt-empty-state>' },
+  { heading: 'Illustration', template: '<dt-empty-state header-text="Nothing here"><template #illustration><dt-illustration-calls></dt-illustration-calls></template></dt-empty-state>' },
+] }];
+const EMPTY = { component: 'DtEmptyState', name: 'EmptyState', tag: 'dt-empty-state', page: 'empty-state', children: 'body', text: ['header-text', 'body-text'] };
+const EMPTY_ICONS = ICONS.replace('[\'phone\', \'video\']', '[\'phone\', \'video\', \'box\']');
+const buildEmpty = (render = emptyState) => {
+  const items = mountedItems([EMPTY], [emptyApi], emptyDocs);
+  const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...render(i.template) }]));
+  const ctx = mountedContexts(items.plan, ids);
+  for (const i of ctx.items) ids.set(i.id, { id: i.id, ...render(i.template) });
+  return { items, ctx, ids, model: mountedModel(items.plan, ids) };
+};
+
+describe('children in a named slot, text props and markup a component always draws', () => {
+  const { items, ctx, ids, model: em } = buildEmpty();
+  const e = em.comps[0];
+  const bundle = mountedBundle(em, 'DialtoneProduct', ['phone', 'video', 'box']);
+  it('reads the body slot as its children, its text props, and what size changes inside the markup it always draws', () => {
+    assert.deepEqual([items.errors, ctx.errors, em.errors], [[], [], []]);
+    assert.deepEqual(e.slots.map(o => [o.key, o.k, o.z ?? null]), [['icon', 'i', '800'], ['#fixed', 'f', null], ['default', 'c', null]]);
+    assert.deepEqual(e.slots[1].h, [{ t: 'div', c: ['d-stack', 'd-empty-state__content', 'd-empty-state__content--lg'], a: {}, h: [
+      { t: 'div', c: ['d-text', 'd-text-headline--2xl', 'd-empty-state__header-text'], a: {}, h: [{ x: 'headerText' }] },
+      { t: 'p', c: ['d-text', 'd-text-body--lg', 'd-empty-state__body-text'], a: {}, h: [{ x: 'bodyText' }], o: 'bodyText' },
+    ] }]);
+    assert.deepEqual(e.texts.map(t => [t.label, t.n, t.required]), [['header-text', 'headerText', true], ['body-text', 'bodyText', false]]);
+    assert.deepEqual([e.children, e.slotsLeftOut], ['body', [{ slot: 'illustration', reason: 'holds markup (<dt-illustration-calls…)' }]]);
+    assert.deepEqual(e.leftOut, [{ prop: 'body-class', reason: 'lists no values (string, array, object)' }]);
+    const size = e.props.find(p => p.name === 'size');
+    assert.deepEqual(size.deltas, { 200: { a: ['d-empty-state--size-sm'], r: ['d-empty-state--size-lg'] } });
+    // Read where the body text is drawn too (the fullest fill), by each element's place in the block.
+    assert.deepEqual(size.e, { 200: {
+      0: { a: ['d-empty-state__content--sm'], r: ['d-empty-state__content--lg'] },
+      '0.0': { a: ['d-text-headline--md'], r: ['d-text-headline--2xl'] },
+      '0.1': { a: ['d-text-body--sm'], r: ['d-text-body--lg'] },
+    } });
+    // Dialtone refuses neither body text nor a body: those fills are left out, reported.
+    assert.deepEqual(e.refused.map(r => r.bits), ['000', '100']);
+    assert.deepEqual([e.contexts.map(c => c.mask), e.docs.map(d => d.set), e.docsSkipped], [['111'],
+      [{ size: '200', 'header-text': 'Nothing here', 'body-text': 'No calls yet.', children: '1', icon: 'box' }], ['Illustration: fills the illustration slot, which isn\'t a prop']]);
+    assert.deepEqual(checkUnions({ model: em, apis: [emptyApi] }), []);
+    assert.equal(mountFitData(em).EmptyState, undefined);
+    assert.equal(exampleOf(e), '<x-import component-from-global-scope="DialtoneProduct.EmptyState" size="200" header-text="Nothing here" body-text="No calls yet." icon="box">…</x-import>');
+  });
+  it('renders every fill, value, context and docs instance as Dialtone does', () => {
+    const { errors, checked } = checkMounted({ js: EMPTY_ICONS + bundle.js, namespace: 'DialtoneProduct', model: em, byId: ids, React, server });
+    assert.deepEqual(errors, []);
+    // The bare one, 5 fills (2 refused), 2 values, 1 context with its 2 values, 1 docs instance.
+    assert.equal(checked, 1 + 5 + 2 + 3 + 1);
+  });
+  it('draws its text props, the body text only when set, and children in the body slot', () => {
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(EMPTY_ICONS + bundle.js, { window });
+    const { EmptyState } = window.DialtoneProduct;
+    const h = (props, ...kids) => server.renderToStaticMarkup(React.createElement(EmptyState, props, ...kids));
+    assert.equal(h({ headerText: 'No calls', size: '200', icon: 'phone' }, React.createElement('button', { className: 'd-btn' }, 'Call')),
+      '<div class="d-stack d-empty-state d-empty-state--size-sm"><span class="d-empty-state__icon"><svg class="d-icon d-icon--phone d-icon--size-800" aria-hidden="true"></svg></span><div class="d-stack d-empty-state__content d-empty-state__content--sm"><div class="d-text d-empty-state__header-text d-text-headline--md">No calls</div></div><div><button class="d-btn">Call</button></div></div>');
+    assert.equal(h({ headerText: 'No calls', bodyText: 'Try later' }),
+      '<div class="d-stack d-empty-state d-empty-state--size-lg"><div class="d-stack d-empty-state__content d-empty-state__content--lg"><div class="d-text d-text-headline--2xl d-empty-state__header-text">No calls</div><p class="d-text d-text-body--lg d-empty-state__body-text">Try later</p></div></div>');
+  });
+  it('types its text props as strings and documents children as the body slot', () => {
+    assert.deepEqual(checkTypes({ dts: bundle.dts, model: em, esbuild, iconNames: ['phone', 'video', 'box'] }), []);
+    assert.match(bundle.dts, /headerText\?: string;/);
+    assert.match(bundle.dts, /bodyText\?: string;/);
+    assert.match(bundle.dts, /What goes in its `body` slot/);
+    assert.deepEqual(checkTypes({ dts: bundle.dts.replace('headerText?: string;', 'headerText?: number;'), model: em, esbuild, iconNames: ['phone', 'video', 'box'] }), ['index.d.ts: EmptyStateProps.headerText is number, its text prop takes string']);
+  });
+  it('catches a value that changes the markup it always draws differently beside a slot', () => {
+    const odd = buildEmpty((t) => emptyState(t, (sm, icon) => (sm && icon ? ' d-x' : '')));
+    assert.deepEqual(odd.model.errors, ['mounted: DtEmptyState size="200" changes its 0.0 element differently with icon, default, bodyText filled']);
+  });
+});
+
 describe('the x-import rule', () => {
   const mounted = { namespace: 'DialtoneProduct', components: { Stack: { gap: ['0', '200'], wrap: 'boolean' } } };
   const rules = (h) => checkMountedImports(h, 'a.dc.html', mounted).map(f => `${f.rule} ${f.prop ?? ''}`.trim());
@@ -403,7 +500,7 @@ describe('the mount-fit rule', () => {
       '<section class="d-stack">a tag as doesn\'t list</section>',
       '<div class="d-card"><div class="d-stack d-stack--row">in a component</div></div>',
       '<div class="d-stack d-stack--justify-end d-stack--row d-text">two bases</div>',
-      '<div class="d-stack d-stack--justify-end d-stack--justify-start d-stack--row d-stack--justify-end">one prop twice</div>',
+      '<div class="d-stack d-stack--justify-end d-stack--row d-stack--justify-end">one prop twice</div>',
       '<span class="d-text d-text--line-clamp">a clamp with no count</span>',
       '<span class="d-text d-text--line-clamp" style="--dt-text-line-clamp: 0">a count under 1</span>',
       '<div class="d-stack d-stack--row" tabindex="0">an attribute it doesn\'t pass</div>',

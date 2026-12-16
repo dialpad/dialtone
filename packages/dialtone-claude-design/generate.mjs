@@ -568,12 +568,14 @@ for (const s of typeGroups.flatMap(g => g.styles)) {
 // A text style's name as the docs write it: DtText's class. Class names only: a token (--dt-text-body-md) keeps its name.
 const textName = (s) => s.replace(/(?<![\w-])dt-text-[a-z]+-[a-z0-9]+(?![\w-])/g, (m) => textTwins.get(m) ?? m);
 
-// Mounted components (lib/mounted.mjs): DtBox, DtStack, DtText and DtButton rendered bare, at every value of each prop
-// that lists values (and both values of each boolean), and at each static instance in their own docs page's examples,
-// in a pass of their own. The data for DialtoneProduct.Box, .Stack, .Text and .Button in components/bundle.js; checked
-// below. leave: a prop left out, with its reason. with: a prop Dialtone renders only beside another, and that other's
-// value. samples: values for a prop that lists none (lib/mounted.mjs mountedItems): Stack's as is held to these tags,
-// and Text's max-lines is checked at these numbers. Button's icon slots are icon name props, read from its docs.
+// Mounted components (lib/mounted.mjs): DtBox, DtStack, DtText, DtButton and DtEmptyState rendered bare, at every value
+// of each prop that lists values (and both values of each boolean), and at each static instance in their own docs
+// page's examples, in a pass of their own. The data for DialtoneProduct.Box, .Stack, .Text, .Button and .EmptyState in
+// components/bundle.js; checked below. leave: a prop left out, with its reason. with: a prop Dialtone renders only
+// beside another, and that other's value. samples: values for a prop that lists none (lib/mounted.mjs mountedItems):
+// Stack's as is held to these tags, and Text's max-lines is checked at these numbers. Button's icon slots are icon name
+// props, read from its docs. children: the named slot a component without a default slot takes its children in. text:
+// string props it draws as text in markup it always draws.
 const MOUNTED = [
   {
     component: 'DtBox', name: 'Box', tag: 'dt-box', page: 'box',
@@ -585,6 +587,12 @@ const MOUNTED = [
   },
   { component: 'DtText', name: 'Text', tag: 'dt-text', page: 'text', with: { size: { variant: 'body-md' } }, samples: { 'max-lines': ['1', '2', '3'] } },
   { component: 'DtButton', name: 'Button', tag: 'dt-button', page: 'button' },
+  // children: it has no default slot, so its children go in the body slot, where its docs put buttons. text: string
+  // props it draws as text in the content block it always draws, which size also changes.
+  {
+    component: 'DtEmptyState', name: 'EmptyState', tag: 'dt-empty-state', page: 'empty-state',
+    children: 'body', text: ['header-text', 'body-text'],
+  },
 ];
 // The runtime and its data in bundle.js: a budget the build holds it to (stored size).
 const MOUNTED_BYTES = 96 * 1024;
@@ -654,7 +662,12 @@ const mountLine = Object.fromEntries(mountModel.comps.map(c => {
   const ex = iconSlots.find(o => exampleOf(c, NAMESPACE).includes(` ${o.label}="`)) ?? iconSlots[0];
   const markupSlots = c.slotsLeftOut.filter(l => /^holds markup/.test(l.reason)).map(l => l.slot);
   const unfilled = c.slotsLeftOut.filter(l => !/^holds markup/.test(l.reason)).map(l => l.slot);
+  // Text props, and children in a named slot with the mounted components its docs put there.
+  const required = c.texts.filter(t => t.required).map(t => t.label);
+  const kidNames = MOUNTED.filter(m => c.childFills.some(f => new RegExp(`<${m.tag}[\\s/>]`).test(f))).map(m => m.name);
   const slotLine = [
+    c.texts.length ? ` ${names(c.texts.map(t => t.label))} ${are(c.texts, 'is its text', 'are its text')}, as written${required.length ? ` (${c.component} requires ${names(required)})` : ''}.` : '',
+    c.children ? ` Its children go in its \`${c.children}\` slot${kidNames.length ? `, where its docs put ${andList(kidNames)}: mount them there too` : ''}.` : '',
     iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${names(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
     textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${names(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
     markupSlots.length ? ` The ${names(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
@@ -737,6 +750,8 @@ const primExample = (c) => primMap.comps.find(x => x.component === c)?.example.r
 // The primitives the bundle mounts, and a short x-import for one; the layout lines say to mount them.
 const mountedPrims = ['Stack', 'Box', 'Text'].filter(n => mountedNames.includes(n));
 const mountedOthers = mountedNames.filter(n => !mountedPrims.includes(n));
+// The mounted components whose children go in a named slot (EmptyState's body), for the overview.
+const mountedSlotted = mountModel.comps.filter(c => c.children);
 const mountExample = (n) => { const c = mountModel.comps.find(x => x.name === n); return c ? exampleOf(c, NAMESPACE) : ''; };
 // The fold-back paragraph's examples, from the fold stops: a panel gap over the layout line's Stack, and a Box padding.
 const gapStops = foldData['d-stack']?.gap ?? [];
@@ -760,8 +775,10 @@ ${mountedPrims.length
 
 On a markup Stack or Box, the editor's properties panel can't set classes: a gap or padding changed there is written as an inline style over the class (\`style="gap: ${foldGap?.px}px"\` on \`${foldOver}\`). When you revise an artboard, fold each one back: the class at the nearest spacing stop, in place of the one it overrode, and the style dropped (\`gap: ${foldGap?.px}px\` → \`${foldGap?.class}\`, \`padding: ${foldPad?.px}px\` → \`${foldPad?.class}\`). Do the same for a Stack's inline direction, alignment or wrap, and name what you folded in your reply. Fold only where the class renders the same: keep the style when a shorthand (\`flex-flow\`, \`place-items\`) or a \`--stack-*\` or \`--box-*\` property in the same style also sets it, when the Stack is reversed, or when a narrower padding class (\`d-box--pi-*\` beside a padding) sets part of the same padding. Rule fold-back names no class in those cases.
 
-${mountedOthers.length ? `Mount ${andList(mountedOthers)} when the system has ${mountedOthers.length > 1 ? 'them' : 'it'} (\`${mountExample(mountedOthers[0])}\`; ${mountedOthers.length > 1 ? 'each one\'s' : 'its'} README lists its props): a slot that holds an icon or plain text is a prop too, an icon name or the text, drawn where Dialtone draws it, so the properties panel edits it. ` : ''}On a canvas ${mountedOthers.length ? 'every other' : 'a'} component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
-
+${mountedOthers.length ? `Mount ${andList(mountedOthers)} when the system has ${mountedOthers.length > 1 ? 'them' : 'it'} (\`${mountExample(mountedOthers[0])}\`; ${mountedOthers.length > 1 ? 'each one\'s' : 'its'} README lists its props): a slot that holds an icon or plain text is a prop too, an icon name or the text, drawn where Dialtone draws it, so the properties panel edits it. ${mountedSlotted.map(c => `${c.name}'s children go in its \`${c.children}\` slot${c.texts.length ? `, and its ${andList(c.texts.map(t => `\`${t.label}\``))} ${c.texts.length > 1 ? 'are props' : 'is a prop'}` : ''}. `).join('')}` : ''}On a canvas ${mountedOthers.length ? 'every other' : 'a'} component is its dialtone-css markup, in \`components/bundle.css\`. The ${componentNames.length} with a card: ${componentNames.join(', ')}. \`components.md\` gives each one's base class, main modifiers and a short sample, and its \`components/<Name>/README.md\` holds its classes, the markup of each docs example, and the Combinator presets that add something. All of it is rendered in a browser with Dialtone's Vue components, after they finish mounting, so selected tabs, checked controls and filled values are as Dialtone draws them. Copy that markup and change the content. Don't restyle a component with inline styles or your own CSS: use its modifier classes, or say what it can't do.
+${mountedNames.length ? `
+**Detach.** Asked to detach a mounted component (to edit it freely, as in Figma), replace its \`x-import\` with the markup it renders at those props: its README's markup with the classes each prop sets (the README's class map; for Stack, Box and Text, \`compose.md\`), each filled slot's wrapper with its content, and its children where they go. Keep components nested inside it mounted unless asked, and use no inline styles. Detached markup stays markup: don't mount it again over a mount-fit warning, and the properties panel no longer shows its props.
+` : ''}
 ### Layered components: closed and open frames
 
 Behavior isn't included: nothing here opens, closes or responds to keys. Instead, the layered components (${layeredNames.join(', ')}) come as state frames: the closed state and the open one, rendered by Dialtone and kept the same size, with the open layer where Dialtone's positioning puts it. Each card shows a pair, and the component's README holds every pair under "States (closed and open)".
@@ -776,7 +793,7 @@ To put an open frame in a screen (a dialog over a page, a menu next to a trigger
 
 A viewer switches a design's states in its Tweaks tab, so declare them as Tweaks (\`data-props\`) where they apply:
 
-- **State:** a screen that loads, can come up empty or can fail gets one \`state\` enum Tweak with the states it has, from \`populated\`, \`empty\` (${stateParts.empty}'s markup), \`loading\` (${stateParts.loading}'s) and \`error\` (${stateParts.error}'s), \`populated\` by default. \`renderVals()\` returns a flag per state (\`loading: state === 'loading'\`), and each state's markup sits in its own \`<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">\`.
+- **State:** a screen that loads, can come up empty or can fail gets one \`state\` enum Tweak with the states it has, from \`populated\`, \`empty\` (${mountedNames.includes(stateParts.empty) ? `a mounted ${stateParts.empty}` : `${stateParts.empty}'s markup`}), \`loading\` (${stateParts.loading}'s) and \`error\` (${stateParts.error}'s), \`populated\` by default. \`renderVals()\` returns a flag per state (\`loading: state === 'loading'\`), and each state's markup sits in its own \`<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">\`.
 - **Open layer:** a screen with a dialog, menu or popover gets a boolean Tweak for it (\`dialogOpen\`), off by default, that shows the layer's open frame in an \`<sc-if>\`.
 
 Add only these, and only where they apply: no size Tweak, and none for copy. Frames the request asks for are still drawn. In your reply, name each Tweak you added and what it switches.
@@ -1041,7 +1058,8 @@ const roleData = {
     namespace: NAMESPACE,
     components: Object.fromEntries(mountModel.comps.map(c => [c.name, Object.fromEntries([
       ...c.props.map(p => [p.label, p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values]),
-      ...c.slots.filter(o => o.k !== 'c').map(o => [o.label, o.k === 'i' ? 'icon' : 'string']),
+      ...c.slots.filter(o => o.k === 'i' || o.k === 't').map(o => [o.label, o.k === 'i' ? 'icon' : 'string']),
+      ...c.texts.map(t => [t.label, 'string']),
     ])])),
     requires: Object.fromEntries(mountModel.comps
       .map(c => [c.name, Object.fromEntries(c.props.filter(p => p.ctx).map(p => [p.label, Object.keys(p.ctx)]))])
@@ -1171,8 +1189,11 @@ report.counts = {
       docsInstances: c.docs.length,
       docsSkipped: c.docsSkipped,
       leftOut: c.leftOut.map(l => `${l.prop}${l.value ? `="${l.value}"` : ''}: ${l.reason}`),
+      ...(c.texts.length ? { texts: c.texts.map(t => `${t.label}${t.required ? ' (required)' : ''}`) } : {}),
+      ...(c.children ? { children: `${c.children} slot` } : {}),
+      ...(c.refused.length ? { refusedFills: c.refused.map(r => `${c.keys.filter((k, i) => r.bits[i] === '1').join(', ') || 'nothing'} filled: ${r.error}`) } : {}),
       ...(c.slots.some(o => o.k !== 'c') || c.slotsLeftOut.length ? {
-        slots: c.slots.filter(o => o.k !== 'c').map(o => `${o.label} (${o.k === 'i' ? 'icon' : 'text'}${o.other?.length ? `; the docs also fill it with ${o.other.join(', ')}, which the prop doesn't draw` : ''})`),
+        slots: c.slots.filter(o => o.k === 'i' || o.k === 't').map(o => `${o.label} (${o.k === 'i' ? 'icon' : 'text'}${o.other?.length ? `; the docs also fill it with ${o.other.join(', ')}, which the prop doesn't draw` : ''})`),
         slotsLeftOut: c.slotsLeftOut.map(l => `${l.slot}: ${l.reason}`),
         slotStates: new Set(Object.values(c.masks).map(m => m.state)).size,
         modes: c.modes,
