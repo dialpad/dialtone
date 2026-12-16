@@ -951,6 +951,8 @@ export default {
       if (anchor === this.boundAnchor) return;
       if (this.open === null) this.closeNow();
       this.destroyTip();
+      // The parent may have unmounted the tooltip while it heard update:open false.
+      if (this.removed) return;
       this.createTip(anchor, { showOnCreate: false });
       this.addExternalAnchorEventListeners();
       // Once the parent has had its say: a v-model:open parent has closed it, an open that stays

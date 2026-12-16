@@ -1943,6 +1943,20 @@ describe('DtTooltip when its external anchor changes', () => {
     expect(errors).toEqual([]);
   });
 
+  it('should not bind the new anchor when its parent unmounts it while hearing that a swap closed it', async () => {
+    const wrapper = await mountTooltip({
+      externalAnchorElement: first,
+      open: true,
+      'onUpdate:open': () => unmountNow(wrapper),
+    });
+
+    await wrapper.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    // tippy keeps its instance on the element it binds, as element._tippy
+    expect(second._tippy).toBeUndefined();
+  });
+
   it('should not show when mounted open on an anchor outside the document', async () => {
     await mountTooltip({ externalAnchorElement: document.createElement('button'), open: true });
 
