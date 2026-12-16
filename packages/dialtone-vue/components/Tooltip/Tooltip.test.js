@@ -1913,6 +1913,42 @@ describe('DtTooltip when its external anchor changes', () => {
     expect(tippyRoots()).toBe(0);
   });
 
+  it('should say it closed when its anchor is removed along with the box mid-fade', async () => {
+    const container = document.createElement('div');
+    container.appendChild(first);
+    document.body.appendChild(container);
+    const wrapper = await mountTooltip({ externalAnchorElement: first, appendTo: 'parent', transition: true });
+    await hover(first);
+
+    container.remove();
+    await flushPromises();
+
+    expect(wrapper.emitted('shown')).toContainEqual([false]);
+  });
+
+  it('should not fail when its parent unmounts it while hearing that its anchor was removed', async () => {
+    const errors = [];
+    const onError = (event) => errors.push(event.error);
+    window.addEventListener('error', onError);
+    const wrapper = await mountTooltip({
+      externalAnchorElement: first,
+      open: true,
+      'onUpdate:open': () => unmountNow(wrapper),
+    });
+
+    first.remove();
+    await flushPromises();
+    window.removeEventListener('error', onError);
+
+    expect(errors).toEqual([]);
+  });
+
+  it('should not show when mounted open on an anchor outside the document', async () => {
+    await mountTooltip({ externalAnchorElement: document.createElement('button'), open: true });
+
+    expect(tippyRoots()).toBe(0);
+  });
+
   it('should show a tooltip whose open stays true on its new anchor', async () => {
     const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
 

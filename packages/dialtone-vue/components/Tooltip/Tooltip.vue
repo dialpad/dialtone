@@ -543,7 +543,9 @@ export default {
     }
 
     this.initWatchReducedMotion();
-    this.createTip();
+    // An external anchor outside the document has nothing to show on; a connected one passed later does.
+    const anchorRemoved = this.hasExternalAnchor && !this.anchor?.isConnected;
+    this.createTip(this.anchor, { showOnCreate: this.internalShow && !anchorRemoved });
     // The open watcher can set internalShow before the internalShow watcher exists.
     this.watchWhileOpen(this.internalShow);
     if (this.hasExternalAnchor) {
@@ -973,11 +975,14 @@ export default {
     onAnchorRemoved () {
       if (this.open === null) this.closeNow();
       else this.tip.hide();
+      // A box removed with its anchor never fires transitionend, so finish hiding now. The parent
+      // may have unmounted the tooltip while it heard update:open false.
+      if (this.tip && !this.tip.popper.isConnected) this.tip.unmount();
     },
 
-    // A removed external anchor never gets mouseleave or focusout, so close when it leaves the
-    // document. Only while open. An anchor moved within one task, as in a re-sorted list, is back
-    // before the observer runs, so it stays open.
+    // A removed external anchor never gets mouseleave or focusout. Close when it leaves the
+    // document, only while open. An anchor moved within one synchronous run, as in a re-sorted list,
+    // is back before the observer runs and stays open; one removed and re-added across an await closes.
     toggleAnchorRemovalWatch (on) {
       this.anchorObserver?.disconnect();
       this.anchorObserver = null;
