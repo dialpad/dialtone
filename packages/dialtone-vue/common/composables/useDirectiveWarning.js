@@ -39,13 +39,16 @@ export function useDirectiveWarning (componentName, directive, isUsed = () => tr
   if (process.env.NODE_ENV === 'production') return;
 
   const { appContext } = getCurrentInstance();
+  const needsNote = () => !isRegistered(appContext.directives, directive) &&
+    !notedByAppContext.get(appContext)?.has(directive);
+  // The usual case, a registered directive, needs no watcher.
+  if (!needsNote()) return;
 
   watch(isUsed, (used) => {
-    if (!notedByAppContext.has(appContext)) notedByAppContext.set(appContext, new Set());
-    const noted = notedByAppContext.get(appContext);
-    if (!used || isRegistered(appContext.directives, directive) || noted.has(directive)) return;
+    if (!used || !needsNote()) return;
 
-    noted.add(directive);
+    if (!notedByAppContext.has(appContext)) notedByAppContext.set(appContext, new Set());
+    notedByAppContext.get(appContext).add(directive);
     const { lost, register } = DIRECTIVES[directive];
     console.info(`[Dialtone] ${componentName}: this app hasn't registered v-${directive}, so ${lost(componentName)}. ` +
       `Register it once with ${register}.`);
