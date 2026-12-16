@@ -133,4 +133,12 @@ export const getTokensStructure = () => ({
       _children: [],
     },
   },
+  motion: {
+    duration: {
+      _children: [],
+    },
+    easing: {
+      _children: [],
+    },
+  },
 });

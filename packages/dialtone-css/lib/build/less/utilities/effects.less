@@ -189,9 +189,12 @@
 .d-td300 { transition-duration: var(--td300) !important; }
 
 //  --  TRANSITION TIMING
+// @deprecated Use .d-ttf-out-quint, or .d-ttf-in-out for a symmetric move.
 .d-ttf { transition-timing-function: var(--ttf-ease) !important; }
+// @deprecated Use .d-ttf-in-out.
 .d-ttf-in { transition-timing-function: var(--ttf-in) !important; }
 .d-ttf-in-out { transition-timing-function: var(--ttf-in-out) !important; }
+// @deprecated Use .d-ttf-out-quint.
 .d-ttf-out { transition-timing-function: var(--ttf-out) !important; }
 .d-ttf-out-quint { transition-timing-function: var(--ttf-out-quint) !important; }
 
@@ -204,7 +207,7 @@
 .d-tp-colors { transition-property: background-color, border-color, color, fill, stroke !important; }
 
 //  --  TRANSITION DELAY
-// Deprecated: use .d-t-delay50. Removed in the next major release.
+// @deprecated Use .d-t-delay50
 .d-t-delay25 { transition-delay: var(--td25) !important; }
 .d-t-delay50 { transition-delay: var(--td50) !important; }
 .d-t-delay100 { transition-delay: var(--td100) !important; }
