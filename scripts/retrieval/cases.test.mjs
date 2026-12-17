@@ -58,13 +58,18 @@ test('every owned failure is an exercised precise assertion, and every case stay
       id,
     );
     // A miss whose real failure is an empty or wrong-top response cannot also reject a blank
-    // one, so it names a control with the shortened query that passes on the same surface.
-    if (failure.control)
-      assert.ok(
-        exercised.has(`${failure.control}/${id.split('/').pop()}`),
-        `${id} needs a passing control on the same surface`,
+    // one, so it names a control with the shortened query that passes on the same adapter.
+    if (failure.control) {
+      const split = id.lastIndexOf('/');
+      const controlId = `${failure.control}/${id.slice(split + 1)}`;
+      assert.ok(exercised.has(controlId), `${id} needs a control on the same adapter`);
+      assert.ok(!expectedFailures[controlId], `${id}: its control must pass, not be an expected failure`);
+      assert.equal(
+        cases.find((value) => value.id === failure.control).domain,
+        cases.find((value) => value.id === id.slice(0, split)).domain,
+        `${id}: its control must search the same domain`,
       );
-    else if (id !== 'documentation-negative/mcp')
+    } else if (id !== 'documentation-negative/mcp')
       for (const actual of [
         { names: [], text: '', bytes: 0 },
         { names: ['DtModal'], text: 'Unrelated modal result', bytes: 22 },

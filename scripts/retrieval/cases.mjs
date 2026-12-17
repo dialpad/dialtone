@@ -317,9 +317,9 @@ export const cases = [
   leads('control-confirmation-dialog', 'components', 'confirmation dialog', 'DtModal'),
   // Lookups mined from real sessions that returned nothing, or put a generic word's
   // page first. Each long query is an expected failure (see minedMisses below) with a
-  // shortened control that works today on the same surface.
-  // The CLI's mixed search leaves property words to `dialtone token`, so token cases
-  // check query-core and MCP.
+  // control on the same adapter that passes today. Token cases skip the CLI, as above.
+  // d-g-cols1 leads the template-columns family, which is the best partial match for the
+  // words that work; the d-gc* span classes are the rest of the query.
   topThree('mined-grid-columns-span', 'utilities', 'grid template columns column span', 'd-g-cols1'),
   leads('control-grid-template-columns', 'utilities', 'grid template columns', 'd-g-cols1'),
   leads('mined-width-class', 'utilities', 'width d-w464', 'd-w464'),
@@ -438,7 +438,8 @@ const minedOwner = 'lookup search owners';
 const extraWordFix =
   'a query with an unknown extra word returns the best partial match';
 const genericWordFix = 'a generic word does not outrank the topic page';
-// [case, control on the same surface, assertion that fails, removal condition]
+const docAssertion = { core: 'source-page', cli: 'source-page', mcp: 'subject-heading' };
+// [case, control on the same adapter, assertion that fails, removal condition]
 const minedMisses = [
   ['mined-grid-columns-span', 'control-grid-template-columns', 'top-results', extraWordFix],
   ['mined-width-class', 'control-width-class', 'top-results', extraWordFix],
@@ -447,7 +448,7 @@ const minedMisses = [
   ['mined-hand-raised-icon', 'control-hand-icon', 'top-results', extraWordFix],
   ['mined-foreground-status', 'control-foreground-positive', 'top-results', extraWordFix],
   ['mined-space-300-padding', 'control-spacing-300', 'top-results', extraWordFix],
-  ['mined-error-message-text', 'control-validation-messages', ({ adapter }) => (adapter === 'mcp' ? 'subject-heading' : 'source-page'), genericWordFix],
+  ['mined-error-message-text', 'control-validation-messages', docAssertion, genericWordFix],
 ];
 export const expectedFailures = Object.fromEntries(
   minedMisses.flatMap(([id, control, assertion, removeWhen]) =>
@@ -460,8 +461,7 @@ export const expectedFailures = Object.fromEntries(
           owner: minedOwner,
           removeWhen,
           control,
-          assertion:
-            typeof assertion === 'function' ? assertion({ adapter }) : assertion,
+          assertion: typeof assertion === 'string' ? assertion : assertion[adapter],
         },
       ]),
   ),
