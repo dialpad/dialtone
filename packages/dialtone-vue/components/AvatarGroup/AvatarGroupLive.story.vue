@@ -1,5 +1,8 @@
 <template>
-  <dt-stack gap="400">
+  <dt-stack
+    gap="400"
+    align="center"
+  >
     <dt-stack
       direction="row"
       gap="200"
