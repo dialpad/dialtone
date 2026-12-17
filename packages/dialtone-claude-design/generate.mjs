@@ -646,7 +646,8 @@ const MOUNTED = [
   // Components with no new mechanism. Illustration stays markup.
   // ProgressBar's steps: its value is a number Dialtone clamps to 0-100 and marks at 100 (--complete), so it's offered as these
   // values, each checked as Dialtone draws it.
-  { component: 'DtProgressBar', name: 'ProgressBar', tag: 'dt-progress-bar', page: 'progress-bar', steps: { value: ['0', '10', '25', '50', '75', '90', '100'] } },
+  // Its indeterminate is a mode: with it on, Dialtone draws no value (no aria-valuenow, value style or complete class).
+  { component: 'DtProgressBar', name: 'ProgressBar', tag: 'dt-progress-bar', page: 'progress-bar', steps: { value: ['0', '10', '25', '50', '75', '90', '100'] }, modes: ['indeterminate'] },
   { component: 'DtPresence', name: 'Presence', tag: 'dt-presence', page: 'presence' },
   { component: 'DtProse', name: 'Prose', tag: 'dt-prose', page: 'prose' },
   { component: 'DtItemLayout', name: 'ItemLayout', tag: 'dt-item-layout', page: 'item-layout',

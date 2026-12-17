@@ -9,7 +9,7 @@ import { react18 } from '../../lib/react18.mjs';
 const { React, server } = react18();
 const window = { React, console };
 vm.runInNewContext(fs.readFileSync('out/project/components/bundle.js', 'utf8'), { window });
-const { TabGroup, Tab, TabPanel, SegmentedControlItem } = window.DialtoneProduct;
+const { TabGroup, Tab, TabPanel, SegmentedControlItem, ProgressBar } = window.DialtoneProduct;
 const h = React.createElement;
 const render = (el) => JSDOM.fragment(server.renderToStaticMarkup(el)).firstElementChild;
 
@@ -63,4 +63,14 @@ describe('mounted Tabs', () => {
     assert.equal(tab().getAttribute('aria-label'), '');
     assert.equal(tab('Calls').getAttribute('aria-label'), 'Calls');
   });
+});
+
+describe('mounted ProgressBar', () => {
+  for (const value of ['50', '100']) {
+    it(`drops the value, style and completion class when indeterminate at ${value}`, () => {
+      assert.equal(render(h(ProgressBar, { value })).getAttribute('aria-valuenow'), value);
+      const bar = render(h(ProgressBar, { value, indeterminate: true }));
+      assert.doesNotMatch(bar.outerHTML, /aria-valuenow|--progress-bar-value|--complete/);
+    });
+  }
 });
