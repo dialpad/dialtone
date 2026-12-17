@@ -44,6 +44,7 @@ function generateExclusionRegex () {
     'recipe', 'btn', 'zoom', 'select', 'validation-message', 'split-btn', 'mention-suggestion', 'suggestion-list',
     'context-menu', 'textarea', 'list-group', 'scrollbar', 'tablist', 'toast-alternate', 'tab-neux',
     'skeleton-placeholder', 'rich-text-editor-bubble-menu', 'toggle-wrapper', 'toast-wrapper', 'tooltip-container',
+    'table', 'toggle-group', 'input-icon', 'list-item-separator',
   ];
   // Too generic to own a continuation: `d-description-list` is its own component.
   const exactCustomList = ['description'];
@@ -56,9 +57,9 @@ function generateExclusionRegex () {
     .toLowerCase();
   const componentNames = getValidFileList(dialtoneVue3ComponentsPath).map(kebab);
   const exact = [...new Set([...componentNames, ...exactCustomList])];
-  // The form label owns `d-label` and `d-label__*`. Of the typography names only the single-dash ones
-  // (`d-label-base`, `d-label-compact`) are the legacy spellings the Less source keeps for compatibility, so
-  // they stay hidden; the current names (`d-label--md`) are utilities and stay cataloged.
+  // The form label owns `d-label` and `d-label__*`. The single-dash typography names (`d-label-base`,
+  // `d-label-compact`) are legacy spellings the Less source keeps for compatibility, so they stay hidden. The
+  // `d-label--md` names stay cataloged, marked deprecated for DtText (see metadataRules).
   const label = 'label(?:__|-(?!-)|$)';
 
   return new RegExp(`^d-(?:(?:${exact.join('|')})(?:--|__|$)|(?:${customList.join('|')})(?:[-_]|$)|${label})`);
@@ -83,6 +84,18 @@ const TYPOGRAPHY_PROPERTIES = new Set(['font-weight', 'font-size', 'line-height'
  * Based on eslint-plugin-dialtone rules
  */
 const metadataRules = [
+  // The typography migration guide replaces d-label--* with DtText. They stay findable so a lookup says so
+  // instead of offering them as current utilities.
+  {
+    pattern: /^d-label--/,
+    metadata: {
+      deprecated: true,
+      category: 'typography',
+      reason: 'The d-label--* classes are deprecated. Use DtText with variant="label-md" or "label-xs"; the typography migration guide maps the plain and compact styles to its strength and density props.',
+      alternatives: ['DtText'],
+      docs: 'https://dialtone.dialpad.com/guides/migration/typography/',
+    },
+  },
   // Typography utilities are discouraged in favor of composed typography classes.
   // The prefixes are shared: d-ff-* is font-family and flex-flow, d-fw-* is font-weight and flex-wrap,
   // d-fs-* is font-size and font-style. Among the classes with these prefixes, flag only those that set

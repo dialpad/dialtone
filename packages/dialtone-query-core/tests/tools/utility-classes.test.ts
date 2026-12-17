@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { formatResults } from '../../src/tools/utility-classes.js';
-import type { Metadata, SearchResult } from '../../src/types.js';
+import { formatResults, searchUtilityClasses } from '../../src/tools/utility-classes.js';
+import type { Metadata, SearchResult, UtilityClassesData } from '../../src/types.js';
 
 const result = (name: string, metadata: Metadata | null): SearchResult => ({
   type: 'utility-class', name, metadata,
@@ -25,4 +25,51 @@ test.each([
 test('a discouraged class keeps its own Usage example', () => {
   const output = formatResults([result('d-fw-bold', { discouraged: true, reason: 'Prefer type classes.', alternatives: ['d-body-base'] })], 'd-fw-bold');
   expect(output).toContain('Usage: <div class="d-fw-bold">...</div>');
+});
+
+// Declarations copied from the built catalog: d-ba sets three properties, the side classes one shorthand each.
+const borders: UtilityClassesData = {
+  'd-ba': { values: [
+    { prop: 'border-color', value: 'var(--dt-color-border-default) !important' },
+    { prop: 'border-style', value: 'solid !important' },
+    { prop: 'border-width', value: 'var(--dt-size-border-100) !important' },
+  ] },
+  'd-bx': { values: [{ prop: 'border-inline', value: 'var(--dt-size-border-100) solid var(--dt-color-border-default) !important' }] },
+  'd-by': { values: [{ prop: 'border-block', value: 'var(--dt-size-border-100) solid var(--dt-color-border-default) !important' }] },
+};
+const names = (query: string, data: UtilityClassesData) => searchUtilityClasses(query, data).results.map(result => result.name);
+
+test.each(['border solid', 'border default'])('"%s" names a value, so source order decides and d-ba stays first', query => {
+  expect(names(query, borders)[0]).toBe('d-ba');
+});
+
+test('a property-only query still ranks the single-property class before the one that sets three', () => {
+  expect(names('border', borders).slice(0, 2)).toEqual(['d-bx', 'd-by']);
+  expect(names('border', borders).at(-1)).toBe('d-ba');
+});
+
+const withFontStack: UtilityClassesData = {
+  ...borders,
+  'd-ff-custom': { values: [{ prop: 'font-family', value: "-apple-system, BlinkMacSystemFont, 'Segoe UI'" }] },
+};
+
+test.each([
+  ['d-link', 'DtLink'],
+  ['d-card', 'DtCard'],
+  ['.d-input-group', 'DtInputGroup'],
+])('an exact component class name (%s) answers with a pointer to the component, not a substring match', (query, component) => {
+  const { results } = searchUtilityClasses(query, withFontStack);
+  expect(results.map(result => result.name)).toEqual([query.replace(/^\./, '')]);
+  expect(results[0].metadata?.alternatives).toEqual([component]);
+  const output = formatResults(results, query);
+  expect(output).toContain(component);
+  expect(output).not.toContain('<div class=');
+});
+
+test('a name that is not a component class, or a real utility, is looked up as before', () => {
+  expect(names('d-notacomponent', withFontStack)).toEqual([]);
+  expect(names('d-ba', withFontStack)[0]).toBe('d-ba');
+  // A catalog that holds the class as a utility keeps answering with the utility.
+  const real: UtilityClassesData = { ...withFontStack, 'd-link': { values: [{ prop: 'color', value: 'red' }] } };
+  expect(searchUtilityClasses('d-link', real).results[0].metadata ?? null).toBeNull();
 });

@@ -31,6 +31,7 @@ const BASE_COLOR_MAPS = {
   divide: BASE_COLOR_BORDER_MAP,
 };
 const BASE_COLOR_DOCS = 'https://dialtone.dialpad.com/utilities/backgrounds/color.html';
+const MODE_ISLAND_DOCS = 'https://dialtone.dialpad.com/components/mode-island.html#inverting';
 
 function baseColorMetadata (name, hasClass) {
   const match = /^d-(bgc|fc|bc|divide)-(\w+)-(\d{2,4})$/.exec(name);
@@ -38,20 +39,36 @@ function baseColorMetadata (name, hasClass) {
   const semantic = BASE_COLOR_MAPS[match[1]][`${match[2]}-${match[3]}`];
   const replacement = semantic && `d-${match[1]}-${semantic}`;
   const alternatives = replacement && hasClass(replacement) ? [replacement] : [];
+  // The maps pair a stop with its nearest semantic class and do not record whether the color is identical.
+  const guidance = alternatives.length
+    ? `${alternatives[0]} is the closest semantic class; check the color.`
+    : 'No automatic mapping; choose a semantic color class by hand.';
   return {
     deprecated: true,
     discouraged: true,
     category: 'color',
-    reason: `Base color utilities are deprecated and will be removed in the future.${alternatives.length ? '' : ' No exact semantic equivalent; choose a semantic color class by hand.'}`,
+    reason: `Base color utilities are deprecated and will be removed in the future. ${guidance}`,
     alternatives,
     docs: BASE_COLOR_DOCS,
   };
 }
 
-// d-{fc|bgc|bc}-success* are renamed d-{fc|bgc|bc}-positive*, the same rename the success-to-positive helper applies.
+// d-{fc|bgc|bc|divide}-success* are renamed d-{fc|bgc|bc|divide}-positive*, the same rename the success-to-positive
+// helper applies to the other properties. The color docs say to avoid -inverted classes, so an inverted class gets
+// no replacement class: the positive base class goes inside the v-dt-mode:invert directive.
 function successColorMetadata (name, hasClass) {
-  const match = /^d-(fc|bgc|bc)-success((?:-(?:subtle|strong|opaque|inverted|hover))*)$/.exec(name);
+  const match = /^d-(fc|bgc|bc|divide)-success((?:-(?:subtle|strong|opaque|inverted|hover))*)$/.exec(name);
   if (!match) return null;
+  if (match[2].includes('-inverted')) {
+    const base = `d-${match[1]}-positive${match[2].replace('-inverted', '')}`;
+    return {
+      deprecated: true,
+      category: 'color',
+      reason: `The success color utilities are deprecated, and the -inverted variants are discouraged. Use ${base} inside the v-dt-mode:invert directive.`,
+      alternatives: [],
+      docs: MODE_ISLAND_DOCS,
+    };
+  }
   const replacement = `d-${match[1]}-positive${match[2]}`;
   return {
     deprecated: true,

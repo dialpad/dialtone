@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { applySmartFilterKeepingExact, sortExactFirst } from '../utils/filters.js';
+import { components } from '../data.js';
 import type {
   UtilityClassesData,
   ClassData,
@@ -124,6 +125,30 @@ const LOGICAL_WORD = /\b(?:inline|block|start|end)\b/;
 
 // Declaration signature -> class names, built once per catalog.
 const classesBySignature = new WeakMap<UtilityClassesData, Map<string, string[]>>();
+// Words that appear in declaration values but in no property name, built once per catalog.
+const valueOnlyWordsByCatalog = new WeakMap<UtilityClassesData, Set<string>>();
+
+/**
+ * Whether a query word names a value (solid, default, a token name such as critical) and not a property. The
+ * catalog decides, so no keyword list drifts. auto, unset and negative are left out: declarationRank handles them.
+ */
+function isCatalogValueWord(word: string, data: UtilityClassesData): boolean {
+  if (KEYWORD_VALUE.test(word) || word === 'negative') return false;
+  let valueOnly = valueOnlyWordsByCatalog.get(data);
+  if (!valueOnly) {
+    const propertyWords = new Set<string>();
+    const valueWords = new Set<string>();
+    for (const { values } of Object.values(data)) {
+      for (const { prop, value } of values) {
+        for (const part of (prop ?? '').toLowerCase().match(/[a-z]+/g) ?? []) propertyWords.add(part);
+        for (const part of (value ?? '').toLowerCase().replace('!important', '').match(/[a-z]+/g) ?? []) valueWords.add(part);
+      }
+    }
+    valueOnly = new Set([...valueWords].filter(part => !propertyWords.has(part)));
+    valueOnlyWordsByCatalog.set(data, valueOnly);
+  }
+  return valueOnly.has(word);
+}
 
 /**
  * A physical side class (d-ml-100, d-l-0) shares its declarations with a logical twin (d-mis-100, d-iis-0), so the
@@ -147,10 +172,10 @@ function isPhysicalSideTwin(name: string, data: UtilityClassesData): boolean {
  * Order among classes that all declare the queried property, so a plain answer surfaces before a long run of
  * resets and twins. 0 is best: a class that sets only that property, with a token stop, under its logical name.
  * Literal values (50%, calc()), keywords and negatives rank after token stops unless the query asks for them.
- * Returns 0 when the query names a value, since then the value decides the order.
+ * Returns 0 when the query names a value (8px, solid, default), since then the value decides the order.
  */
 function declarationRank(name: string, classData: ClassData, normalized: string, words: string[], data: UtilityClassesData): number {
-  if (words.some(isValueKeyword)) return 0;
+  if (words.some(word => isValueKeyword(word) || isCatalogValueWord(word, data))) return 0;
   // A vendor-prefixed declaration repeats the standard one (-webkit-margin-start beside margin-inline-start).
   const standard = classData.values.filter(value => !VENDOR_PREFIX.test(value.prop || ''));
   const declared = standard.length ? standard : classData.values;
@@ -162,6 +187,32 @@ function declarationRank(name: string, classData: ClassData, normalized: string,
     : negative ? !words.includes('negative') : !declared.every(value => TOKEN_STOP.test(value.value || ''));
   const physical = LOGICAL_WORD.test(normalized) && isPhysicalSideTwin(name, data);
   return (properties.size > 1 ? 4 : 0) + (noStop ? 2 : 0) + (physical ? 1 : 0);
+}
+
+const COMPONENT_CLASS_NAME = /^d-[a-z\d]+(?:-[a-z\d]+)*$/;
+const kebab = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase();
+
+/**
+ * A component's own class (d-link, d-card) is not a utility, so the catalog leaves it out and an exact lookup used to
+ * fall through to a substring match (d-link found d-ff-custom through BlinkMacSystemFont). When the name is a bare
+ * component class and the catalog holds no such utility, answer with the component to use instead.
+ */
+function componentClassPointer(exactName: string, data: UtilityClassesData): SearchResult | null {
+  if (data[exactName] || !COMPONENT_CLASS_NAME.test(exactName)) return null;
+  const component = components.find(({ displayName }) =>
+    displayName.startsWith('Dt') && kebab(displayName.slice(2)) === exactName.slice(2));
+  if (!component) return null;
+  return {
+    type: 'utility-class',
+    name: exactName,
+    details: { properties: [] },
+    metadata: {
+      discouraged: true,
+      category: 'component-class',
+      reason: `${exactName} is a component class, not a utility. Use the component.`,
+      alternatives: [component.displayName],
+    },
+  };
 }
 
 /**
@@ -264,6 +315,9 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData): {
 
   console.error(`[CLASS SEARCH DEBUG] After filter: ${filtered.length} results\n`);
 
+  const pointer = componentClassPointer(exactName, data);
+  // Behind the pointer keep only real utilities that continue the name (d-box-border); a substring match is noise.
+  if (pointer) return { results: [pointer, ...filtered.filter(result => result.name.startsWith(`${exactName}-`))], notes };
   return { results: filtered, notes };
 }
 
@@ -272,6 +326,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData): {
  * several, a pattern or none, since its Use instead line already lists them: an example of the old class teaches it.
  */
 function usageClass(result: SearchResult): string | null {
+  if (result.metadata?.category === 'component-class') return null;
   if (!result.metadata?.deprecated) return result.name;
   const alternatives = result.metadata.alternatives ?? [];
   return alternatives.length === 1 && /^d-[\w-]+$/.test(alternatives[0]) ? alternatives[0] : null;

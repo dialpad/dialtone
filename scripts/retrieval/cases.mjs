@@ -180,6 +180,69 @@ export const cases = [
     'margin-inline-start',
     [order(['d-mis-0', 'd-mis-1', 'd-mis-25'])],
   ),
+  // The color docs say to avoid -inverted classes, so a success -inverted class gets no replacement class, only the directive.
+  baseline(
+    'utility-inverted-color-points-at-directive',
+    'utilities',
+    'd-bc-success-inverted',
+    [
+      order(['d-bc-success-inverted']),
+      contains('mode-directive', 'v-dt-mode:invert'),
+      { id: 'no-inverted-alternative', kind: 'absent', value: 'd-bc-positive-inverted' },
+    ],
+    { limit: 1 },
+  ),
+  // A mapped base color stop is the closest class; a stop with no map entry has no automatic mapping.
+  baseline(
+    'utility-base-color-mapped-is-closest',
+    'utilities',
+    'd-fc-green-800',
+    [
+      order(['d-fc-green-800']),
+      contains('closest-class', 'is the closest semantic class'),
+      { id: 'not-exact', kind: 'absent', value: 'No exact semantic equivalent' },
+    ],
+    { limit: 1 },
+  ),
+  baseline(
+    'utility-base-color-unmapped-has-no-mapping',
+    'utilities',
+    'd-fc-green-700',
+    [
+      order(['d-fc-green-700']),
+      contains('no-mapping', 'No automatic mapping'),
+      { id: 'not-exact', kind: 'absent', value: 'No exact semantic equivalent' },
+    ],
+    { limit: 1 },
+  ),
+  // solid and default are value words, so a border query that names one keeps the source order (d-ba first).
+  leads('utility-border-solid-keeps-source-order', 'utilities', 'border solid', 'd-ba', { limit: 1 }),
+  // The d-label--* classes are deprecated for DtText; they stay findable and say so.
+  baseline(
+    'utility-label-class-points-at-dttext',
+    'utilities',
+    'd-label--md',
+    [order(['d-label--md']), contains('component-pointer', 'DtText')],
+    { limit: 1 },
+  ),
+  // A component class is not a utility, so an exact lookup says which component to use instead of a substring match.
+  baseline(
+    'utility-component-class-points-at-component',
+    'utilities',
+    'd-link',
+    [
+      order(['d-link']),
+      contains('component-pointer', 'DtLink'),
+      { id: 'no-substring-match', kind: 'absent', value: 'd-ff-custom' },
+    ],
+    { limit: 1 },
+  ),
+  missing(
+    'utility-table-class-excluded',
+    'utilities',
+    'd-table',
+    'No results found for "d-table".',
+  ),
   missing(
     'utility-missing',
     'utilities',
