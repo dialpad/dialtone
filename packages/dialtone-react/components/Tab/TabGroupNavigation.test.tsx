@@ -148,6 +148,17 @@ describe('DtTabGroup navigation mode Tests', () => {
 
       expect(warnSpy.mock.calls.map(([text]) => text)).toEqual([expect.stringContaining(message)]);
     });
+
+    // React-only: Vue's slot is there or not; React's children can be given and still render nothing.
+    it.each([
+      ['null', null],
+      ['a false condition', false],
+    ])('doesn\'t warn about panels when the children are %s', async (_, children) => {
+      mockSlots = { children };
+      await updateWrapper();
+
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('Interactivity Tests', () => {

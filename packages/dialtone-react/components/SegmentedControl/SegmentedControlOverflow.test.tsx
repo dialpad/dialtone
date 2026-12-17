@@ -1068,6 +1068,9 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       await updateWrapper();
       await resize(1000);
       await openMenu();
+      // The menu's enter transition ends before the row takes focus (the popover moves focus into its content when it
+      // does), so nothing later moves focus back in after the user has moved it on. Vue's stubbed transition ends at once.
+      await finishTransitions();
       await focus(rows()[0]);
 
       values = [...ITEMS, 'new'];

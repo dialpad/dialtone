@@ -16,7 +16,7 @@ import {
 import { cx, type ClassValue } from '../../common/cx';
 import { devWarn } from '../../common/dev';
 import { createOverflowRegistry } from '../../common/overflow-registry';
-import type { SlotProp } from '../../common/slots';
+import { hasContent, type SlotProp } from '../../common/slots';
 import { useIndicatorAnimation, type IndicatorSnapshot } from '../../common/use-indicator-animation';
 import { DtIconChevronDown, DtIconChevronRight } from '../../icons';
 import { DtTabOverflow } from './TabOverflow';
@@ -970,7 +970,8 @@ export function DtTabGroup ({
     if (checkedNavigationMisuse.current) return;
     checkedNavigationMisuse.current = true;
     if (!navigation) return;
-    if (children !== undefined) {
+    // `{null}` or `{cond && <Panel />}` with nothing rendered is no panel slot, as in Vue.
+    if (hasContent(children)) {
       devWarn('DtTabGroup: a group with navigation renders no panels; render the page\'s content outside the group.');
     }
     if (registry.all().some(tab => !tab.hasDestination)) {
