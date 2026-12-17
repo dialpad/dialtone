@@ -72,7 +72,7 @@ const argTypesData = {
   ariaLabel: {
     control: { type: 'text' },
   },
-  ariaLabelledBy: {
+  ariaLabelledby: {
     control: { type: 'text' },
   },
   open: {
@@ -107,7 +107,7 @@ type Story = StoryObj<CollapsibleStoryArgs>;
 // CollapsibleDefault.story.vue
 function CollapsibleDefault ({
   id, anchorText, maxHeight, maxWidth, open, defaultOpen, elementType, contentElementType, anchorClass, contentClass,
-  ariaLabel, ariaLabelledBy, onOpened, anchor, content,
+  ariaLabel, ariaLabelledby, onOpened, anchor, content,
 }: CollapsibleStoryArgs) {
   // Vue's `isOpen` data, starting from the `open` arg and following it.
   const [isOpen, setIsOpen] = useState(open);
@@ -133,10 +133,7 @@ function CollapsibleDefault ({
       anchorClass={anchorClass}
       contentClass={contentClass}
       ariaLabel={ariaLabel}
-      // Vue's story declares no props, so every arg falls through to its single root `DtCollapsible` as well. That
-      // is how `ariaLabelledBy` reaches the prop there, alongside the `aria-labelledby` attribute its template binds.
-      ariaLabelledBy={ariaLabelledBy}
-      aria-labelledby={ariaLabelledBy ?? undefined}
+      ariaLabelledby={ariaLabelledby}
       onOpened={onOpened}
       anchor={anchor
         ? ({ attrs }) => <div {...attrs} dangerouslySetInnerHTML={{ __html: anchor }} />

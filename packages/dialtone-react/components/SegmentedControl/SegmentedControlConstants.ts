@@ -68,7 +68,7 @@ export interface SegmentedControlItemRecord {
   /** The item's root element (Vue's `$el`). */
   el: HTMLElement | null;
   value: string;
-  label: string | undefined;
+  ariaLabel: string | undefined;
   disabled: boolean;
   /** The item's slots (Vue's `$slots`), as props. */
   slots: OverflowRowItemSlots;
@@ -78,7 +78,7 @@ export interface SegmentedControlItemRecord {
 export interface SegmentedControlRegistry {
   register: (item: SegmentedControlItemRecord) => void;
   unregister: (item: SegmentedControlItemRecord) => void;
-  /** A registered item's label or disabled state changed: the More menu's rows follow it. */
+  /** A registered item's aria-label or disabled state changed: the More menu's rows follow it. */
   changed: () => void;
 }
 

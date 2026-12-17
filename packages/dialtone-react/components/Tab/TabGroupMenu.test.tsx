@@ -39,7 +39,7 @@ class ResizeObserverStub {
 const LABELS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations',
   'Members', 'Audit log'];
 
-const baseProps: DtTabGroupProps = { label: 'Views', overflow: 'menu', selected: 'p1' };
+const baseProps: DtTabGroupProps = { ariaLabel: 'Views', overflow: 'menu', selected: 'p1' };
 
 type BeforeChange = (event: DtTabGroupChangeEvent, payload: { selected: string }) => void;
 type Change = (payload: DtTabGroupChangePayload) => void;
@@ -55,8 +55,10 @@ let mockSlots: MockSlots = {};
 let mockTabProps: Record<number, Partial<DtTabProps>> = {};
 let mockHandlers: { onBeforeChange?: BeforeChange; onChange?: Change } = {};
 
-// A router link as the app's router renders it: an anchor that navigates unless a listener prevented the click.
+// A router link as the app's router renders it: an anchor that navigates unless a listener prevented the click, and
+// that marks itself aria-current="page" when its route is exactly the current one (Vue's RouterLink does).
 const push = vi.fn();
+let currentRoute = '';
 // A route's href is built from its path and its query, which can be a URLSearchParams.
 function routeHref (to: unknown) {
   if (typeof to !== 'object' || !to) return String(to);
@@ -67,6 +69,7 @@ function routeHref (to: unknown) {
 function PushLink({ to, replace: _replace, ref, onClick, ...rest }: DtRouterLinkProps) {
   return (
     <a
+      aria-current={routeHref(to) === currentRoute ? 'page' : undefined}
       {...rest}
       ref={ref}
       href={routeHref(to)}
@@ -246,6 +249,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     beforeChange = vi.fn();
     change = vi.fn();
     push.mockClear();
+    currentRoute = '';
   });
 
   afterEach(() => {
@@ -388,7 +392,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('names More alone without an empty field when the group has no label', async () => {
-      mockProps = { selected: 'p9', label: '' };
+      mockProps = { selected: 'p9', ariaLabel: '' };
       await updateWrapper();
 
       await resize(100);
@@ -397,7 +401,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     it('gives #overflow the hidden count, the open state and the hidden tabs', async () => {
-      const overflow = vi.fn((_scope: DtTabGroupOverflowScope) => <DtTabOverflow label="More tabs" />);
+      const overflow = vi.fn((_scope: DtTabGroupOverflowScope) => <DtTabOverflow ariaLabel="More tabs" />);
       mockSlots = { overflowTrigger: overflow };
       await updateWrapper();
 
@@ -446,10 +450,24 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(triggerName()).toBe('Members (4), Views, 10 tabs');
     });
 
+    describe('A named More', () => {
+      it('takes aria-label as its whole name, in place of the hidden count', async () => {
+        mockSlots = { overflowTrigger: () => <DtTabOverflow ariaLabel="More tabs, 6 hidden" /> };
+        await updateWrapper();
+        await resize(390);
+
+        expect([trigger().getAttribute('aria-label'), root.querySelector('[data-qa="dt-tab-overflow-name"]') !== null])
+          .toEqual(['More tabs, 6 hidden', false]);
+      });
+
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it.skip('still takes the deprecated label with a development warning, and aria-label wins over it', () => {});
+    });
+
     it('shows a labeled More\'s text when its default slot depends on the count', async () => {
       mockSlots = {
         overflowTrigger: (
-          <DtTabOverflow label="More tabs">
+          <DtTabOverflow ariaLabel="More tabs">
             {({ count }) => (count ? <span>{count} more</span> : null)}
           </DtTabOverflow>
         ),
@@ -506,6 +524,205 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resize(100);
 
       expect(triggerName()).toBe('Team members, Views, 10 tabs');
+    });
+  });
+
+  // Without overflow: the cap alone turns More on. 2000px is room for every tab.
+  describe('maxVisible', () => {
+    const capped = (maxVisible: number | undefined, props: Partial<DtTabGroupProps> = {}) => {
+      mockProps = { overflow: undefined, maxVisible, ...props };
+    };
+
+    it('turns More on by itself, and shows at most that many tabs', async () => {
+      capped(3);
+      await updateWrapper();
+
+      await resize(2000);
+
+      expect([visibleIds(), triggerName()]).toEqual([['1', '2', '3'], 'More, 7 hidden tabs']);
+    });
+
+    // A cleared overflow control, or a consumer's null, is no overflow.
+    it('turns More on by itself with overflow null', async () => {
+      capped(3, { overflow: null });
+      await updateWrapper();
+
+      await resize(2000);
+
+      expect(visibleIds()).toEqual(['1', '2', '3']);
+    });
+
+    it.each(['wrap', 'scroll'] as const)('ignores the cap with overflow="%s", with a warning', async overflow => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      capped(3, { overflow });
+      await updateWrapper();
+
+      expect([
+        root.querySelector('[data-qa="dt-tab-group-menu"]') !== null,
+        warnMessages(warn).filter(message => message.includes('maxVisible')).length,
+      ]).toEqual([false, 1]);
+    });
+
+    it('counts a selected tab beyond the cap inside it, in the last place, at its place in the whole set', async () => {
+      capped(3, { selected: 'p9' });
+      await updateWrapper();
+
+      await resize(2000);
+
+      expect([visibleIds(), tabEl('9').getAttribute('aria-posinset'), tabEl('9').getAttribute('aria-setsize')])
+        .toEqual([['1', '2', '9'], '9', '10']);
+    });
+
+    it('renders the tablist as before for a cap below 1, with a warning', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      capped(0);
+      await updateWrapper();
+
+      expect([
+        root.firstElementChild?.getAttribute('role'),
+        warnMessages(warn).some(message => message.includes('"maxVisible"')),
+      ]).toEqual(['tablist', true]);
+    });
+
+    it('lays out again for a new cap, and renders the tablist as before once the cap is unset', async () => {
+      capped(4);
+      await updateWrapper();
+      await resize(2000);
+
+      await setProps({ maxVisible: 2 });
+      const lowered = visibleIds();
+      await setProps({ maxVisible: undefined });
+
+      expect([lowered, root.firstElementChild?.getAttribute('role')]).toEqual([['1', '2'], 'tablist']);
+    });
+
+    it('moves focus to the next row when a wrapper removes the focused row\'s tab', async () => {
+      stubCssEscape();
+      const controller: TabsController = { set: () => {} };
+      const ids = LABELS.map((_, i) => `${i + 1}`);
+      capped(3);
+      // A wrapper re-renders on its own, so the group doesn't.
+      mockSlots = {
+        tabs: () => (
+          <StatefulTabs controller={controller} initial={ids}>
+            {current => current.map(id => tab(Number(id)))}
+          </StatefulTabs>
+        ),
+      };
+      await updateWrapper();
+      await resize(2000);
+      await openMenu();
+      await finishTransitions();
+      act(() => row('4').focus());
+
+      await act(async () => controller.set(ids.filter(id => id !== '4')));
+      await settle();
+
+      expect(document.activeElement).toBe(row('5'));
+    });
+
+    // A capped column shows the smaller of the cap and what fits its container's set height, or the cap when the
+    // container sets no height: at mount, after a cap change, after the container's height changes, and once the cap
+    // is unset.
+    describe('in a column', () => {
+      // Every tab and More are 36px tall. The column's height is a set height, or with 'auto' as tall as the tabs and
+      // More it shows; before its first layout, More takes its place in the column too, hidden. With a set height the
+      // tablist shrinks to what's left of it, as the column's CSS has it.
+      let height: number | 'auto' = 'auto';
+      const moreTakesPlace = () => headEl().classList.contains('d-tablist__head--pending') ||
+        !moreWrapper().classList.contains('d-tablist__head-more--hidden');
+      const tabsHeight = () => visibleIds().length * 36;
+      const columnHeight = () => (height === 'auto' ? tabsHeight() + (moreTakesPlace() ? 36 : 0) : height);
+      const resizeColumn = async (newHeight: number | 'auto' = height) => {
+        height = newHeight;
+        headEl().getBoundingClientRect = () => ({ height: columnHeight() }) as DOMRect;
+        tablist().getBoundingClientRect = () => ({
+          height: Math.min(tabsHeight(), columnHeight() - (moreTakesPlace() ? 36 : 0)),
+        }) as DOMRect;
+        moreWrapper().getBoundingClientRect = () => ({ height: 36 }) as DOMRect;
+        await report(observerOf(), target => (target.dataset?.qa === 'dt-tab-group-menu'
+          ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: columnHeight() }] }
+          : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] }
+        ) as unknown as ResizeObserverEntry);
+      };
+
+      // As the group's CSS has it: the hidden tabs and a hidden More are out of the flow.
+      let style: HTMLStyleElement;
+      beforeEach(() => {
+        style = document.head.appendChild(document.createElement('style'));
+        style.textContent = '.d-tablist__item--overflow-hidden, .d-tablist__head-more--hidden { position: absolute; }';
+      });
+
+      afterEach(() => {
+        height = 'auto';
+        style.remove();
+      });
+
+      // Capped at 3 the column is 144px tall (three tabs and More). Read as room, 144px would keep it at three.
+      it('follows the cap alone in a column with no set height, also once the cap is raised', async () => {
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await setProps({ maxVisible: 5 });
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
+      });
+
+      // A size change measures the column again with every tab in it: with a set height, the tablist shrinks to it.
+      it('shows the smaller of the cap and what fits in a column with a set height, also after a size change', async () => {
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(200);
+        await resizeColumn();
+        const atMount = visibleIds();
+
+        await setProps({ size: 200 });
+        await resizeColumn();
+        await resizeColumn();
+
+        expect([atMount, visibleIds()]).toEqual([['1', '2', '3', '4'], ['1', '2', '3', '4']]);
+      });
+
+      // 144px is three tabs and More exactly, as tall as a column with no set height that shows three. A set height
+      // doesn't change when the tabs do, so no new measurement comes.
+      // 200px fits four tabs beside More.
+      it('shows the smaller of the cap and what fits a set height as the cap is raised and lowered', async () => {
+        capped(2, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(200);
+        await resizeColumn();
+        const atTwo = visibleIds();
+
+        await setProps({ maxVisible: 6 });
+        const atSix = visibleIds();
+        await setProps({ maxVisible: 3 });
+
+        expect([atTwo, atSix, visibleIds()]).toEqual([['1', '2'], ['1', '2', '3', '4'], ['1', '2', '3']]);
+      });
+
+      it('keeps to a set height that the tabs it shows fill exactly', async () => {
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+
+        await resizeColumn(144);
+        await settle();
+
+        expect(visibleIds()).toEqual(['1', '2', '3']);
+      });
+
+      it('shows every tab again once the cap is unset with overflow="menu" in a column with no set height', async () => {
+        capped(3, { orientation: 'vertical', overflow: 'menu' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+
+        await setProps({ maxVisible: undefined });
+        await resizeColumn();
+
+        expect(visibleIds()).toEqual(LABELS.map((_, i) => `${i + 1}`));
+      });
     });
   });
 
@@ -1001,7 +1218,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
     // An empty aria-label clears the tab's name, which then comes from its text: the row's too.
     it('names a row by its text when an empty aria-label is passed through to its tab', async () => {
-      mockTabProps = { 6: { label: 'Invoices', 'aria-label': '' } };
+      mockTabProps = { 6: { ariaLabel: 'Invoices', 'aria-label': '' } };
       await updateWrapper();
       await resize(390);
 
@@ -2128,6 +2345,148 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect(menu?.querySelectorAll('[data-qa="dt-tab-overflow-item"]').length).toBe(6);
       unmount();
+    });
+  });
+
+  // In navigation mode, selected names a tab by its id, and every tab links to its own route.
+  describe('Navigation mode', () => {
+    beforeEach(() => {
+      mockProps = { navigation: true, selected: '9' };
+      mockTabProps = Object.fromEntries(LABELS.map((_, i) => [i + 1, { to: `/view-${i + 1}` }]));
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    });
+
+    it('pins the current tab in the row, with no set positions on the links', async () => {
+      await updateWrapper();
+
+      await resize(390);
+
+      expect([visibleIds(), tabEl('9').getAttribute('aria-posinset'), tabEl('9').getAttribute('aria-setsize')])
+        .toEqual([['1', '2', '3', '9'], null, null]);
+    });
+
+    it('lists the rows as links when only More shows, the current one marked as the page', async () => {
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect([new Set(rows().map(r => r.getAttribute('role'))), row('9').getAttribute('aria-checked'),
+        row('9').getAttribute('aria-current'), rows().filter(r => r.hasAttribute('aria-current')).length])
+        .toEqual([new Set(['menuitem']), null, 'page', 1]);
+    });
+
+    // A row whose link is the current route isn't the current page unless selected names its tab. The test's link
+    // marks its exact route aria-current="page", as Vue's RouterLink does, so this checks the group's own marking
+    // replaces it.
+    it('marks no other row as the page, though its link matches the route', async () => {
+      currentRoute = '/view-6';
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect([row('6').getAttribute('aria-current'), row('9').getAttribute('aria-current')]).toEqual([null, 'page']);
+    });
+
+    // As default tabs' More alone, the current row shows the check; it stays a menuitem, so nothing is checked for ARIA.
+    it('shows the check on the current row when only More shows', async () => {
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      const checked = rows().filter(r => r.querySelector('[data-qa="dt-item-layout-selected-wrapper"]'));
+      expect([checked.map(r => r.dataset.tabId), row('9').getAttribute('aria-checked')]).toEqual([['9'], null]);
+    });
+
+    // As in the row, a tab's own aria-current wins.
+    it('keeps a tab\'s own aria-current on its row', async () => {
+      mockTabProps[9] = { ...mockTabProps[9], 'aria-current': 'location' };
+      await updateWrapper();
+      await resize(100);
+      await openMenu();
+
+      expect(row('9').getAttribute('aria-current')).toBe('location');
+    });
+
+    // Vue's rows follow the tab's $attrs reactively.
+    it('updates an open row when only a hidden tab\'s aria-current changes', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const before = row('6').getAttribute('aria-current');
+
+      mockTabProps = { ...mockTabProps, 6: { ...mockTabProps[6], 'aria-current': 'location' } };
+      await rerenderGroup();
+
+      expect([before, row('6').getAttribute('aria-current')]).toEqual([null, 'location']);
+    });
+
+    it('follows a row\'s link without changing the selection or emitting, and focuses More', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await click(row('6'));
+
+      expect([push.mock.calls, visibleIds(), change.mock.calls.length, beforeChange.mock.calls.length,
+        document.activeElement]).toEqual([[['/view-6']], ['1', '2', '3', '9'], 0, 0, trigger()]);
+    });
+
+    // As a pick in default tabs: focus goes to the picked tab, here once the route has selected it and it's in the row.
+    it('focuses the picked tab when the route selects it', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      await click(row('6'));
+      await setProps({ selected: '6' });
+      await resize(390);
+
+      expect([visibleIds(), document.activeElement]).toEqual([['1', '2', '3', '6'], tabEl('6')]);
+    });
+
+    // The menu reopened while the route was on its way: focus in it stays put. In the group (appendTo: 'parent') the
+    // menu is inside the group, beside the row.
+    it('leaves focus in a reopened menu when the route selects the picked tab', async () => {
+      // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+      stubCssEscape();
+      mockProps = { ...mockProps, overflowMenuProps: { appendTo: 'parent' } };
+      const onFocus = vi.fn();
+      mockTabProps[6] = { ...mockTabProps[6], onFocus };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      await click(row('6'));
+      await finishTransitions();
+      await openMenu();
+      await finishTransitions();
+      act(() => row('7').focus());
+
+      await setProps({ selected: '6' });
+      await resize(390);
+
+      // The tab's focus event: focus never went there, even for a moment.
+      expect([onFocus.mock.calls.length, document.activeElement]).toEqual([0, row('7')]);
+    });
+
+    // The route changed to a tab in the menu: it joins the row, and the indicator slides there from the old one.
+    it('slides the indicator to a current tab that was in the menu', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const n = Number(this.id.replace('dt-tab-', '')) || 0;
+        return { left: n * 100, right: n * 100 + 90, top: 0, bottom: 30, width: 90, height: 30 } as DOMRect;
+      });
+      const animate = vi.fn((_frames: Keyframe[]) => ({ cancel: vi.fn() }));
+      Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, writable: true, value: animate });
+      await updateWrapper();
+      await resize(390);
+
+      await setProps({ selected: '6' });
+      await resize(390);
+
+      expect([visibleIds(), animate.mock.calls.some(([frames]) => frames[0].translate)])
+        .toEqual([['1', '2', '3', '6'], true]);
     });
   });
 });

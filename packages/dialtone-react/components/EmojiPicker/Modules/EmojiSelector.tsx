@@ -149,8 +149,12 @@ export function EmojiSelector ({
     tabLabels.pop();
   }
 
-  /** The label of the fixed tab, updated as the list scrolls. */
-  const [fixedLabel, setFixedLabel] = useState(tabLabels[0]);
+  /**
+   * The label of the fixed tab, updated as the list scrolls. Kept as an index, so the label follows a locale switch,
+   * and clamped to the last tab when tabs go away.
+   */
+  const [fixedLabelIndex, setFixedLabelIndex] = useState(0);
+  const fixedLabel = tabLabels[Math.min(fixedLabelIndex, tabLabels.length - 1)];
 
   /**
    * The list of tabs. The difference between this and the tab labels is that this one sets the structure of tabs
@@ -309,14 +313,14 @@ export function EmojiSelector ({
        * first tab if it has fewer emojis, because in some cases if you quickly scroll the observer does not detect it.
        */
       if (entry.isIntersecting && category && target.offsetTop <= category.offsetTop + 50) {
-        setFixedLabel(tabLabels[index - 1] ?? tabLabels[0]);
+        setFixedLabelIndex(tabLabels[index - 1] !== undefined ? index - 1 : 0);
         onScrollIntoTab?.(index - 1);
       } else if (category && entry.boundingClientRect.bottom <= category.getBoundingClientRect().bottom) {
         onScrollIntoTab?.(index);
-        setFixedLabel(tabLabels[index]);
+        setFixedLabelIndex(index);
       } else if (index === 1) {
         onScrollIntoTab?.(index);
-        setFixedLabel(tabLabels[0]);
+        setFixedLabelIndex(0);
       }
     });
   });

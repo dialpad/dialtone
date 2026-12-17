@@ -21,7 +21,7 @@ vi.mock('overlayscrollbars', () => {
   return { OverlayScrollbars: Object.assign(OverlayScrollbarsMock, { plugin: vi.fn() }), ClickScrollPlugin: vi.fn() };
 });
 
-const baseProps: DtTabGroupProps = { label: 'Views', selected: 'p2' };
+const baseProps: DtTabGroupProps = { ariaLabel: 'Views', selected: 'p2' };
 
 const tabs = (disabledId?: string) => ['1', '2', '3'].map(id => (
   <DtTab key={id} id={id} panelId={`p${id}`} disabled={id === disabledId}>{`Tab ${id}`}</DtTab>
@@ -415,6 +415,52 @@ describe('DtTabGroup overflow Tests', () => {
 
       // Tab 3 spans 220 to 320 unscrolled: whole in a 200px viewport with 48px of padding from an offset of 168.
       expect(layout.offset).toBe(168);
+    });
+
+    // In a navigation group the tabs are links, with no tab role: focus still wins.
+    it('keeps the focused link whole when the viewport narrows, in a navigation group', async () => {
+      const user = userEvent.setup();
+      const resize = stubObserver();
+      const linkTabs = ['1', '2', '3'].map(id => <DtTab key={id} id={id} href={`#${id}`}>{`Tab ${id}`}</DtTab>);
+      render(ui({ overflow: 'scroll', navigation: true, selected: '2', tabs: linkTabs }));
+      const viewport = viewportEl();
+      focus(document.getElementById('dt-tab-2') as HTMLElement);
+      await user.keyboard('{ArrowRight}');
+      scrolled(viewport);
+
+      layout.viewWidth = 200;
+      resize();
+
+      expect(layout.offset).toBe(168);
+    });
+
+    // As a click's slide: the row scrolls the new tab into view first, so the slide starts where the old tab is then.
+    // Tab 3 (220 to 320) scrolls 68px into view; tab 1 then spans -68 to 32, so the slide covers 220px.
+    it('slides the indicator from where the old tab is after the scroll, in a navigation group', () => {
+      const animate = vi.fn((_frames: Keyframe[]) => ({ cancel: vi.fn() }));
+      Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, writable: true, value: animate });
+      const { rerender } = render(ui({ overflow: 'scroll', navigation: true, selected: '1' }));
+
+      rerender(ui({ overflow: 'scroll', navigation: true, selected: '3' }));
+
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+      expect(animate.mock.calls.map(([frames]) => frames[0].translate).filter(Boolean)).toEqual(['-220px 0']);
+    });
+
+    // A tab given its own role isn't a tab to the row: focus on it doesn't hold the row, as on staging.
+    it('doesn\'t hold the row for a focused tab given another role', () => {
+      layout.viewWidth = 400;
+      const resize = stubObserver();
+      const ownRoleTabs = ['1', '2', '3'].map(id => (
+        <DtTab key={id} id={id} panelId={`p${id}`} {...(id === '3' && { role: 'link' })}>{`Tab ${id}`}</DtTab>
+      ));
+      render(ui({ overflow: 'scroll', selected: 'p2', tabs: ownRoleTabs }));
+
+      focus(document.getElementById('dt-tab-3') as HTMLElement);
+      layout.viewWidth = 280;
+      resize();
+
+      expect(layout.offset).toBe(0);
     });
 
     // The reader scrolled the focused tab away: that scroll is deliberate, and a resize leaves it.

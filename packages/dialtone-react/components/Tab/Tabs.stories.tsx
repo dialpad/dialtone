@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { action } from 'storybook/actions';
+import { MemoryRouterProvider, type createMemoryRouter } from '../../tests/helpers/router';
 import { DtBox } from '../Box';
 import { DtStack } from '../Stack';
 import { DtText } from '../Text';
@@ -8,7 +9,12 @@ import { DtTab } from './Tab';
 import { DtTabGroup, type DtTabGroupChangeEvent, type DtTabGroupProps } from './TabGroup';
 import { DtTabPanel } from './TabPanel';
 import { TAB_LIST_SIZES, TAB_ORIENTATIONS, TAB_OVERFLOWS, TAB_SPREADS } from './TabsConstants';
-import { TAB_LABEL_LENGTHS, TAB_SELECTED_POSITIONS } from './TabsOverflowStoryConstants';
+import {
+  TAB_LABEL_LENGTHS,
+  TAB_SELECTED_POSITIONS,
+  buildTabs,
+  selectedPanelId,
+} from './TabsOverflowStoryConstants';
 import {
   menuVerticalPlay,
   overflowMenuClippedPlay,
@@ -82,6 +88,12 @@ export const argTypesData = {
     table: {
       type: { summary: 'string' },
     },
+  },
+  maxVisible: {
+    control: { type: 'number', min: 1, step: 1 },
+  },
+  navigation: {
+    control: 'boolean',
   },
 
   // Action Event Handlers
@@ -161,7 +173,7 @@ function TabsDefault ({ default: defaultSlot, tabs, ...args }: TabsStoryArgs) {
             <DtTab
               id="5"
               panelId="6"
-              label="Third Label"
+              ariaLabel="Third Label"
             >
               {htmlParagraph(tabs, 'Third')}
             </DtTab>
@@ -275,7 +287,7 @@ function TabsVariants () {
                 <DtTab
                   id={`${i}5`}
                   panelId={`${i}6`}
-                  label="Third Label"
+                  ariaLabel="Third Label"
                 >
                   Third
                 </DtTab>
@@ -350,6 +362,114 @@ export const OverflowMenuVerticalRightToLeft: Story = {
   args: { rtl: true },
   parameters: { controls: { include: ['size'] } },
   play: menuVerticalPlay,
+};
+
+// TabsMaxVisible.story.vue: maxVisible alone, in a row with room for more and a column with no set height.
+const maxVisibleTabs = buildTabs({ count: 12 });
+const maxVisibleExamples = [
+  {
+    name: 'row',
+    orientation: 'horizontal',
+    label: 'Workspace views',
+    prefix: 'r-',
+    description: 'A row with room for more tabs: the cap decides. The selected tab, far down, takes the last place.',
+  },
+  {
+    name: 'column',
+    orientation: 'vertical',
+    label: 'Settings sections',
+    prefix: 'c-',
+    description: 'A column with no set height: the cap decides.',
+  },
+] as const;
+
+function TabsMaxVisible (args: TabsStoryArgs) {
+  const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const far = selectedPanelId(maxVisibleTabs, 'far down');
+    return Object.fromEntries(maxVisibleExamples.map(example => [example.name, `${example.prefix}${far}`]));
+  });
+  return (
+    <DtStack gap="500" dir={args.rtl ? 'rtl' : undefined}>
+      {maxVisibleExamples.map(example => (
+        <DtStack key={example.name} gap="100">
+          <DtText as="p" variant="body-sm" tone="tertiary">{example.description}</DtText>
+          <DtTabGroup
+            orientation={example.orientation}
+            ariaLabel={example.label}
+            data-qa={`tabs-max-visible-${example.name}`}
+            maxVisible={args.maxVisible}
+            size={args.size}
+            selected={selected[example.name]}
+            onChange={(event) => {
+              setSelected(previous => ({ ...previous, [example.name]: event.selected }));
+              args.onChange?.(event);
+            }}
+            tabs={maxVisibleTabs.map(tab => (
+              <DtTab key={tab.id} id={`${example.prefix}${tab.id}`} panelId={`${example.prefix}${tab.panelId}`}>
+                {tab.label}
+              </DtTab>
+            ))}
+          >
+            <TabsStoryPanels tabs={maxVisibleTabs} prefix={example.prefix} />
+          </DtTabGroup>
+        </DtStack>
+      ))}
+    </DtStack>
+  );
+}
+
+// maxVisible alone: a row with room for more, and a column with no set height.
+export const OverflowMaxVisible: Story = {
+  render: args => <TabsMaxVisible {...args} />,
+  args: { maxVisible: 4 },
+  parameters: { controls: { include: ['maxVisible', 'size'] } },
+};
+
+export const OverflowMaxVisibleRightToLeft: Story = {
+  render: args => <TabsMaxVisible {...args} />,
+  args: { maxVisible: 4, rtl: true },
+  parameters: { controls: { include: ['maxVisible', 'size'] } },
+};
+
+// TabsNavigation.story.vue: the route decides the current tab, /views/<tab id>.
+const navigationTabs = buildTabs({ count: 10 });
+
+function TabsNavigationPage ({ args, router }: {
+  args: TabsStoryArgs;
+  router: ReturnType<typeof createMemoryRouter>['router'];
+}) {
+  const path = useSyncExternalStore(router.subscribe, () => router.path);
+  const currentTabId = path.split('/')[2] ?? '';
+  const currentLabel = navigationTabs.find(tab => tab.id === currentTabId)?.label ?? 'No';
+  return (
+    <DtStack gap="400" dir={args.rtl ? 'rtl' : undefined}>
+      <DtTabGroup
+        navigation
+        ariaLabel="Workspace"
+        data-qa="tabs-navigation"
+        selected={currentTabId}
+        overflow={overflowMode(args.overflow)}
+        maxVisible={args.maxVisible}
+        size={args.size}
+        tabs={navigationTabs.map(tab => (
+          <DtTab key={tab.id} id={tab.id} to={`/views/${tab.id}`}>{tab.label}</DtTab>
+        ))}
+      />
+      {/* The routed page renders outside the group: a navigation group has no panels. */}
+      <DtText as="p" data-qa="tabs-navigation-page">{`${currentLabel} page`}</DtText>
+    </DtStack>
+  );
+}
+
+// Tabs that switch routes: the route sets selected, and a click follows the tab's link.
+export const Navigation: Story = {
+  render: args => (
+    <MemoryRouterProvider path="/views/tab-2" routes={{}}>
+      {router => <TabsNavigationPage args={args} router={router} />}
+    </MemoryRouterProvider>
+  ),
+  args: { overflow: 'menu', maxVisible: 5 },
+  parameters: { controls: { include: ['overflow', 'maxVisible', 'size'] } },
 };
 
 // A resizable box for trying every overflow setting by hand. The readout under it reports what the row shows.

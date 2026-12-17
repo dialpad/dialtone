@@ -27,10 +27,14 @@ export interface TabRecord extends OverflowRegistryItem {
   /** The tab's root element (Vue's `$el`). */
   el: HTMLElement | null;
   id: string;
-  panelId: string;
-  label: string;
+  /** Unset in a navigation group, which has no panels. */
+  panelId: string | undefined;
+  /** The tab's `ariaLabel` prop. */
+  ariaLabel: string;
   /** The tab's own disabled state, or the group's. */
   isDisabled: boolean;
+  /** DtButton's rule: a link, with `to` or `href`. */
+  hasDestination: boolean;
   /** The attributes passed through to the tab's DtButton (Vue's `$attrs`). */
   attrs: Record<string, unknown>;
   /** The tab's own click handler, which a pick from the More menu runs as Vue's `tab.$emit('click', event)`. */
@@ -51,8 +55,18 @@ export interface TabRecord extends OverflowRegistryItem {
 export interface TabRegistryApi {
   register: (tab: TabRecord) => void;
   unregister: (tab: TabRecord) => void;
-  /** A registered tab's label, disabled state or link changed: the More menu's rows follow it. */
+  /**
+   * A registered tab's label, id, disabled state or link changed: the More menu's rows follow it, and so does a
+   * navigation group's Tab stop.
+   */
   changed: () => void;
+}
+
+/** Read by DtTab: Vue's injected `tabNavigationContext`. */
+export interface TabNavigationState {
+  navigation: boolean;
+  /** With navigation and no current tab, the tab Tab reaches (the first enabled one). */
+  fallbackTabId: string | null;
 }
 
 /** Read by DtTab in overflow="menu" only: Vue's injected `tabOverflowContext`. */
@@ -85,6 +99,8 @@ export interface TabGroupContextValue {
   tabRegistry?: TabRegistryApi | null;
   /** Vue's `tabOverflowContext`; none (null) outside a group. */
   overflowContext?: TabOverflowState | null;
+  /** Vue's `tabNavigationContext`; none (null) outside a group. */
+  navigationContext?: TabNavigationState | null;
 }
 
 /** DtTabGroup's initial `provideObj`, for a tab or panel rendered outside a group. */
@@ -105,6 +121,7 @@ export const TabGroupContext = createContext<TabGroupContextValue>({
   setSelected: () => {},
   tabRegistry: null,
   overflowContext: null,
+  navigationContext: null,
 });
 
 export const useTabGroupContext = () => useContext(TabGroupContext);
