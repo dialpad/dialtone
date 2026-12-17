@@ -310,6 +310,28 @@ export const cases = [
   leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),
   leads('control-user-avatar', 'components', 'user avatar', 'DtAvatar'),
   leads('control-confirmation-dialog', 'components', 'confirmation dialog', 'DtModal'),
+  // Lookups mined from real sessions that returned nothing, or put a generic word's
+  // page first. Each long query is an expected failure (see minedMisses below) with a
+  // shortened control that works today on the same surface.
+  // The CLI's mixed search leaves property words to `dialtone token`, so token cases
+  // check query-core and MCP.
+  topThree('mined-grid-columns-span', 'utilities', 'grid template columns column span', 'd-g-cols1'),
+  leads('control-grid-template-columns', 'utilities', 'grid template columns', 'd-g-cols1'),
+  leads('mined-width-class', 'utilities', 'width d-w464', 'd-w464'),
+  leads('control-width-class', 'utilities', 'd-w464', 'd-w464'),
+  topThree('mined-flex-grow-value', 'utilities', 'flex grow 1 flex: 1', 'd-fl-grow1'),
+  leads('control-flex-grow', 'utilities', 'flex grow 1', 'd-fl-grow1'),
+  topThree('mined-margin-left-class', 'utilities', 'margin left 8px spacing d-ml8', 'd-ml8'),
+  leads('control-margin-left-class', 'utilities', 'd-ml8', 'd-ml8'),
+  // CLI search also returns every documentation match for "hand", which exceeds its output budget.
+  topThree('mined-hand-raised-icon', 'icons', 'hand raised', 'hand', { adapters: ['core', 'mcp'] }),
+  leads('control-hand-icon', 'icons', 'hand', 'hand', { adapters: ['core', 'mcp'] }),
+  topThree('mined-foreground-status', 'tokens', 'foreground positive warning critical', '--dt-color-foreground-positive', { adapters: ['core', 'mcp'] }),
+  leads('control-foreground-positive', 'tokens', 'foreground positive', '--dt-color-foreground-positive', { adapters: ['core', 'mcp'] }),
+  topThree('mined-space-300-padding', 'tokens', 'space 300 padding', '--dt-spacing-300', { adapters: ['core', 'mcp'] }),
+  leads('control-spacing-300', 'tokens', 'spacing 300', '--dt-spacing-300', { adapters: ['core', 'mcp'] }),
+  docPageInTopThree('mined-error-message-text', 'error message text', 'guides/content/error-messages/index', 'Error messages'),
+  docPageInTopThree('control-validation-messages', 'form validation error message', 'components/validation-messages', 'Validation messages'),
   baseline(
     'legacy-import-qualification',
     'components',
@@ -360,4 +382,37 @@ export const checksFor = (testCase, adapter) => [
     value: adapter === 'mcp' ? 16000 : 100000,
   },
 ];
-export const expectedFailures = {};
+// Owned failures for the mined lookup misses. The ticket id appears only here.
+const minedIssue = 'DLT-4182';
+const minedOwner = 'lookup search owners';
+const extraWordFix =
+  'a query with an unknown extra word returns the best partial match';
+const genericWordFix = 'a generic word does not outrank the topic page';
+// [case, control on the same surface, assertion that fails, removal condition]
+const minedMisses = [
+  ['mined-grid-columns-span', 'control-grid-template-columns', 'top-results', extraWordFix],
+  ['mined-width-class', 'control-width-class', 'top-results', extraWordFix],
+  ['mined-flex-grow-value', 'control-flex-grow', 'top-results', extraWordFix],
+  ['mined-margin-left-class', 'control-margin-left-class', 'top-results', extraWordFix],
+  ['mined-hand-raised-icon', 'control-hand-icon', 'top-results', extraWordFix],
+  ['mined-foreground-status', 'control-foreground-positive', 'top-results', extraWordFix],
+  ['mined-space-300-padding', 'control-spacing-300', 'top-results', extraWordFix],
+  ['mined-error-message-text', 'control-validation-messages', ({ adapter }) => (adapter === 'mcp' ? 'subject-heading' : 'source-page'), genericWordFix],
+];
+export const expectedFailures = Object.fromEntries(
+  minedMisses.flatMap(([id, control, assertion, removeWhen]) =>
+    cases
+      .find((value) => value.id === id)
+      .adapters.map((adapter) => [
+        `${id}/${adapter}`,
+        {
+          issue: minedIssue,
+          owner: minedOwner,
+          removeWhen,
+          control,
+          assertion:
+            typeof assertion === 'function' ? assertion({ adapter }) : assertion,
+        },
+      ]),
+  ),
+);
