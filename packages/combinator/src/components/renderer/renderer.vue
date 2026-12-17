@@ -11,23 +11,22 @@
     @event="(event, value) => emit('event', event, value)"
   >
     <template
-      v-for="(slot, name) in renderedSlots"
+      v-for="{ name, template, snapshot } in renderedSlots"
       :key="name"
       #[name]="slotBindings"
     >
       <dtc-node
-        :generation="slotGeneration"
-        :template="slot"
+        v-bind="snapshot ?? slotProps(name)"
+        :template="template"
         :library="library"
         :scope="slotBindings"
-        :scope-name="info.slots?.find(member => member.name === name)?.scopeName"
       />
     </template>
   </dtc-renderer-target>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { SETTINGS_UPDATE_EVENT } from '@/src/lib/constants';
 import DtcRendererTarget from '@/src/components/renderer/renderer_target.vue';
 import DtcNode from '@/src/components/tools/node.vue';
@@ -99,12 +98,32 @@ const emit = defineEmits([
 const sliderBoundsKey = computed(() => JSON.stringify(getSliderBoundProps(props.info.props ?? [])
   .map(prop => props.options.props?.[prop])));
 
-/**
- * Filtered slots that contain content.
- *
- * @type {ComputedRef<object>}
- */
-const renderedSlots = computed(() => nonEmptySlots(props.options.slots));
+function slotProps (name) {
+  return {
+    generation: props.slotGeneration,
+    scopeName: props.info.slots?.find(member => member.name === name)?.scopeName,
+  };
+}
+
+// A mode switch replaces the target and its DtcNodes. Keep each slot's last valid render
+// for that edit session only. Snapshot the generation here so the outgoing group doesn't
+// rebuild its cards just before unmounting.
+const histories = new Map();
+watch(() => props.info.metadata?.retainSlotsOnRemount && props.options.slots, (slots, previous) => {
+  if (slots !== previous) histories.clear();
+  for (const [name, value] of Object.entries(slots || {})) {
+    if (!value) histories.delete(name);
+    else if (!histories.has(name)) histories.set(name, {});
+  }
+}, { immediate: true, deep: true });
+
+const renderedSlots = computed(() => Object.entries(nonEmptySlots(props.options.slots)).map(([name, template]) => ({
+  name,
+  template,
+  snapshot: props.info.metadata?.retainSlotsOnRemount
+    ? { ...slotProps(name), history: histories.get(name) }
+    : undefined,
+})));
 
 </script>
 
