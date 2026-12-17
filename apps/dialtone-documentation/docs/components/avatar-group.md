@@ -57,12 +57,24 @@ By default, each item is rendered as a `DtAvatar` from these fields:
 If your items have another shape, tell the group how to read them with `item-key` and `item-name`. `item-key` returns a unique key for an item, and gets the item and its index. `item-name` returns the name screen readers hear. The group uses no other field as a name.
 
 ```vue code-only
-<dt-avatar-group
-  :items="contacts"
-  :item-key="contact => contact.userId"
-  :item-name="contact => contact.displayName"
-  label="Members"
-/>
+<script setup>
+import { DtAvatarGroup } from '@dialpad/dialtone/vue';
+
+const contacts = [
+  { userId: 'c1', displayName: 'Daniel Parker' },
+  { userId: 'c2', displayName: 'Grace Okafor' },
+  { userId: 'c3', displayName: 'Marcus Chen' },
+];
+</script>
+
+<template>
+  <dt-avatar-group
+    :items="contacts"
+    :item-key="contact => contact.userId"
+    :item-name="contact => contact.displayName"
+    label="Members"
+  />
+</template>
 ```
 
 In development, the group warns about two items with the same key, and about items without a name.
