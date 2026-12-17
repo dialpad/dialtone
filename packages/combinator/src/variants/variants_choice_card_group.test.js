@@ -1,23 +1,42 @@
-import { computeDisabledMembers, mergeVariantData } from '../lib/variant_state';
+import { flushPromises, mount } from '@vue/test-utils';
+import { markRaw } from 'vue';
+import { DtChoiceCardGroup } from '@dialpad/dialtone-vue';
+import docs from '@dialpad/dialtone-vue/component-documentation.json';
+import Combinator from '../components/combinator.vue';
 import bank from './variants_choice_card_group';
 
-// multiple changes the shape of modelValue, so the presets own it: the control is locked, never disabled.
-// A disabled member is left out of the preview's bindings and the copied code.
 describe('DtChoiceCardGroup variants', () => {
-  const infoFor = presetName => {
-    const info = { props: [{ name: 'multiple' }, { name: 'layout' }, { name: 'columns' }], slots: [] };
-    mergeVariantData(info, bank.defaults);
-    mergeVariantData(info, bank[presetName]);
-    info.exclusions = bank.exclusions;
-    return info;
-  };
-
-  const multiplePresets = ['multiple', 'custom slots', 'at most two'];
-
-  it.each(multiplePresets)('keeps multiple bound and locked in the %s preset', presetName => {
-    const info = infoFor(presetName);
-
-    expect(computeDisabledMembers(info, { multiple: true }, {}).has('multiple')).toBe(false);
-    expect(info.props.find(prop => prop.name === 'multiple').lockControl).toBe(true);
+  it('switches modes in place and keeps the first selected card when returning to radios', async () => {
+    const wrapper = mount(Combinator, {
+      attachTo: document.body,
+      props: {
+        component: markRaw(DtChoiceCardGroup),
+        documentation: docs.find(doc => doc.displayName === 'DtChoiceCardGroup'),
+        variants: bank,
+      },
+      global: {
+        directives: { 'dt-focustrap': {}, 'dt-scrollbar': {} },
+        stubs: { DtcCodePanel: true },
+      },
+    });
+    const toggleMode = async () => {
+      const multiple = wrapper.findAllComponents({ name: 'DtcOptionBarControl' })
+        .find(control => control.props('label') === 'multiple');
+      await multiple.get('[role="switch"]').trigger('click');
+      await flushPromises();
+    };
+    const selected = type => wrapper.findAll(`.dialtone-playground__component input[type="${type}"]:checked`)
+      .map(input => input.element.value);
+    try {
+      await flushPromises();
+      await toggleMode();
+      expect(selected('checkbox')).toEqual(['team']);
+      await wrapper.get('.dialtone-playground__component input[value="starter"]').setValue(true);
+      expect(selected('checkbox')).toEqual(['starter', 'team']);
+      await toggleMode();
+      expect(selected('radio')).toEqual(['starter']);
+    } finally {
+      wrapper.unmount();
+    }
   });
 });

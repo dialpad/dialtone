@@ -507,7 +507,10 @@ watch(() => settings.value.root.theme, clearTokenCache);
  */
 function onControlEdit(e) {
   const previous = componentValues;
-  options.value = e;
+  options.value = model => {
+    e(model);
+    info.value.metadata?.onControlEdit?.(model.props, previous.props);
+  };
   if (!areOptionValuesEqual(previous, componentValues)) _slotGeneration.value++;
 }
 
