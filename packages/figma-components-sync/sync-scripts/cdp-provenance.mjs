@@ -456,7 +456,14 @@ export function resolveDeclared (own, chain) {
     // Expand BEFORE splitting: `padding: var(--link-padding)` is one part until
     // the local resolves into two.
     const parts = splitTopLevel(expand(decl.value, own, chain).raw);
-    if (keys.length === 2) {
+    if (cssProp === 'padding' && parts.length >= 3) {
+      // Three or four values name the SIDES (top, right, bottom, left), which the two axis keys cannot hold:
+      // DtToast's alternate root is `padding: 6px 6px 12px 12px`, and reading it as vertical and horizontal gave
+      // the bottom and left the top and right tokens.
+      for (const [k, part] of distribute(parts, ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'])) {
+        if (part) record(k, expand(part, own, chain));
+      }
+    } else if (keys.length === 2) {
       if (parts[0]) record(keys[0], expand(parts[0], own, chain));
       const h = parts.length >= 2 ? parts[1] : parts[0];
       if (h) record(keys[1], expand(h, own, chain));
@@ -486,6 +493,13 @@ export function resolveDeclared (own, chain) {
   // shorthand: 400 on Banner, 200 on Notice, against a property that cannot exist
   // (B-106). The sides have already inherited from them, so nothing is lost.
   delete tokens.paddingV; delete tokens.paddingH;
+  // The same fan-out for a padding the CSS COMPUTES (`padding: var(--input-padding-y) var(--input-padding-x)`
+  // with `calc()` custom properties): it was recorded under the axis keys only, so the per-side padding the
+  // audit compares looked undeclared, and every snapped padding on a textarea read as bound-but-undeclared.
+  for (const [side, axis] of Object.entries(AXIS)) {
+    if (!computed[side] && computed[axis]) computed[side] = computed[axis];
+  }
+  delete computed.paddingV; delete computed.paddingH;
 
   return { tokens, computed, own, chain };
 }
@@ -563,6 +577,40 @@ export function shadowLayerColorTokens (compositeToken, own, chain) {
     const refs = [...part.matchAll(/var\(\s*(--dt-[a-z0-9-]+)\s*(?:,[^)]*)?\)/gi)].map(m => m[1]);
     return refs.find(r => /-color$/.test(r)) || null;
   });
+}
+
+/**
+ * One colour token per layer, read from the element's OWN `box-shadow` declaration.
+ *
+ * `shadowLayerColorTokens` starts from a composite token (`--dt-shadow-card`). A component that builds its shadow
+ * in a custom property (DtToast: `--toast-box-shadow: 0 0 0 1px var(--toast-color-shadow) inset, var(--dt-shadow-medium)`)
+ * has no such starting point: the declaration is a list whose parts are a ring written out in full and a nested
+ * composite. This expands the custom properties, then flattens each lone `var(--dt-shadow-*)` into its own layers,
+ * so the result lines up with the computed `box-shadow`'s layers one for one. A ring's colour is the `--dt-color-*`
+ * token it resolves to; a composite layer's is its `-color` field.
+ */
+export function shadowLayerTokensFromDeclaration (own, chain) {
+  const decl = own['box-shadow'];
+  if (!decl || !decl.value) return [];
+  const flat = (value, depth) => {
+    const raw = expand(value, own, chain).raw ?? value;
+    const out = [];
+    for (const part of splitCommas(raw)) {
+      const lone = part.match(/^var\(\s*(--dt-[a-z0-9-]+)\s*(?:,[^)]*)?\)$/i);
+      if (lone && depth < 4) {
+        const { value: inner } = followDtAlias(lone[1], own, chain);
+        // A composite is a list of layers spelled with var() fields; a lone colour is not one.
+        if (inner && /var\(/.test(inner) && !/^(oklch|oklab|rgba?|hsla?|#)/i.test(inner.trim())) {
+          out.push(...flat(inner, depth + 1));
+          continue;
+        }
+      }
+      const refs = [...part.matchAll(/var\(\s*(--dt-[a-z0-9-]+)\s*(?:,[^)]*)?\)/gi)].map(m => m[1]);
+      out.push(refs.find(r => /-color$/.test(r)) || refs.find(r => /^--dt-color-/.test(r)) || null);
+    }
+    return out;
+  };
+  return flat(decl.value, 0);
 }
 
 /**

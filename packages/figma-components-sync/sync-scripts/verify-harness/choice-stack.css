@@ -1,0 +1,14 @@
+/*
+ * A checkbox's or a radio's description and message, indented as PADDING.
+ *
+ * `.d-checkbox__messages` and `.d-radio__messages` are indented under the label with `margin-inline-start`, so the
+ * block that holds the description and the message starts 24px in from the control's own left edge. A stack with one
+ * left edge is what the builder turns into a vertical auto-layout, and a block that starts further in keeps coordinates
+ * (nothing relays out when the label grows). Padding puts the same text in the same place: the block starts at the left
+ * edge and carries the indent itself. An id outranks a class on its own, hence `#root.`.
+ */
+#root.dt-harness-choice-stack .d-checkbox__messages,
+#root.dt-harness-choice-stack .d-radio__messages {
+  margin-inline-start: 0;
+  padding-inline-start: var(--dt-spacing-300);
+}

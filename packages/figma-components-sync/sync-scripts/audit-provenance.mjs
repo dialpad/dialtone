@@ -25,11 +25,11 @@ import { createServer } from 'vite';
 import { COMPONENTS } from './component-axes.mjs';
 import { combosFor, containerClassOf } from './combos.mjs';
 import { fetchVariantsByName } from './figma-variants.mjs';
-import { flattenEdgeSlots } from './edge-slots.mjs';
+import { figmaTransformFor } from './edge-slots.mjs';
 import { converter, parse as parseColor } from 'culori';
 import { exemplarSlots } from './exemplar-slots.mjs';
 import { figmaChildParts } from './figma-mapping.mjs';
-import { tokensFor, tokensForPseudo, toFigmaName, shadowColorToken, shadowLayerColorTokens } from './cdp-provenance.mjs';
+import { tokensFor, tokensForPseudo, toFigmaName, shadowColorToken, shadowLayerColorTokens, shadowLayerTokensFromDeclaration } from './cdp-provenance.mjs';
 import { flagValue } from './cli-args.mjs';
 
 const API = 'https://api.figma.com';
@@ -142,7 +142,7 @@ function figmaBindings (node) {
 // Re-rooted, batched — see figma-variants.mjs. The set-rooted fetch this replaced
 // truncated five levels below each variant, without saying so.
 const figByName = await fetchVariantsByName(figmaGet, FILE_KEY, setId,
-  { transform: cfg.edgeSlots ? flattenEdgeSlots : null });
+  { transform: figmaTransformFor(cfg) });
 
 const server = await createServer({ root: HARNESS, configFile: HARNESS + 'vite.config.js', server: { port: 0 }, logLevel: 'error' });
 await server.listen();
@@ -285,6 +285,7 @@ function figmaKidsOf (dom) {
   return [
     ...(parts.glyphRect ? [{ name: 'glyph', synthetic: true }] : []),
     ...parts.before.map(asPseudo),
+    ...(parts.label ? [{ name: 'label', synthetic: true }] : []),
     ...parts.elements.map(c => ({ ...c, name: nameOf(c) })),
     ...parts.after.map(asPseudo),
   ];
@@ -310,7 +311,12 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
   // A native SLOT wraps the content it holds, a level the DOM does not have: the content is
   // what is compared. (A declared exemplar returned above, before this.)
   if (fig && fig.type === 'SLOT' && (fig.children || []).length === 1) fig = fig.children[0];
-  const { tokens, computed, own, chain } = await tokensFor(cdp, domNodeId);
+  const prov = await tokensFor(cdp, domNodeId);
+  // A synthetic node (a native control's value) shares its control's provenance but paints only its
+  // text, so it takes only the tokens it names (`tokenKeys`), as in the spec builder.
+  const only = (o) => (domInfo && domInfo.tokenKeys
+    ? Object.fromEntries(Object.entries(o || {}).filter(([k]) => domInfo.tokenKeys.includes(k))) : o);
+  const tokens = only(prov.tokens), computed = only(prov.computed), { own, chain } = prov;
   // Figma binds shadow FIELDS; the CSS names one composite. Compare like with like.
   const compositeEffect = tokens.effect;
   if (tokens.effect) {
@@ -335,6 +341,11 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
     for (const t of shadowLayerColorTokens(compositeEffect, own, chain)) {
       if (t) cssEffects.add(toFigmaName(t));
     }
+  }
+  // A shadow written in a component's own custom property (DtToast) has no composite token: the layers come from the
+  // declaration itself, the same read the builder binds from.
+  for (const t of shadowLayerTokensFromDeclaration(own, chain)) {
+    if (t) cssEffects.add(toFigmaName(t));
   }
   for (const t of (computed.effect && computed.effect.tokens) || []) {
     if (IS_COLOR_TOK(t)) cssEffects.add(toFigmaName(t));
@@ -367,7 +378,7 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
   const figHasKids = ((fig.children || []).filter(c => c.visible !== false)).length > 0;
   if (!figHasKids && (domInfo.children || []).length) {
     for (const desc of flattenDom(domInfo)) {
-      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: cdpDoc.nodeId, selector: desc.selector });
+      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: cdpDoc.nodeId, selector: desc.cdpSelector || desc.selector });
       if (!nodeId) continue;
       const sub = await tokensFor(cdp, nodeId);
       for (const [k, v] of Object.entries(sub.tokens)) if (!tokens[k]) tokens[k] = v;
@@ -390,7 +401,9 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
       // transparent — so the two can never both be satisfied: binding the border token
       // makes the stroke transparent and the ring jumps back to the edge (measured).
       // Visual fidelity wins and the misattribution is recorded, not hidden.
-      else if (key === 'borderColor' && bound === (tokens.background ? toFigmaName(tokens.background) : null)
+      // A background CSS computes (a mix of tokens) has no token, so the stroke is bound to the variable made for it, as the background is.
+      else if (key === 'borderColor'
+               && (bound === (tokens.background ? toFigmaName(tokens.background) : null) || (!tokens.background && isDerived(bound)))
                && (fig.effects || []).some(e => e.type === 'INNER_SHADOW')) {
         stats.agree++;
         allowances.push({ variant, path, key, declared, bound });
@@ -422,12 +435,26 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
       const inherited = tokens.textColor ? toFigmaName(tokens.textColor) : null;
       if (COLOR_KEYS.has(key) && inherited && inherited === bound) { stats.currentColor++; continue; }
       if (isDerived(bound)) { stats.derived++; continue; }
+      // A gap that comes from a CHILD'S margin: the builder folds `margin-inline-end` on the shape into the
+      // parent's `itemSpacing` and binds the margin's token. The audit reads no margins, so the config names
+      // the tokens it folds (`foldedMargins`) and the binding is recorded as an allowance, not hidden.
+      if (key === 'itemSpacing' && (cfg.foldedMargins || []).includes(bound)) {
+        stats.compared++;
+        stats.agree++;
+        allowances.push({ variant, path, key, declared: '(a child\'s margin)', bound });
+        continue;
+      }
       findings.push({ variant, path, key, declared: '(none declared)', bound, kind: 'bound-but-undeclared' });
     }
   }
 
   // children
-  const figKids = (fig.children || []).filter(c => c.visible !== false);
+  // `markSlots`: the component-rendered members sit in one slot-group frame (`Items (Slot)`) the DOM does not have; its
+  // members are what pair with the DOM's children.
+  const figKids = (fig.children || []).filter(c => c.visible !== false)
+    .flatMap(c => (cfg.markSlots && (c.type === 'FRAME' || c.type === 'SLOT') && /\(Slot\)$/.test(c.name || '')
+      && (c.children || []).length ? c.children.filter(m => m.visible !== false) : [c]))
+    .flatMap(c => (cfg.cornerAnchor && /\(anchor\)$/.test(c.name || '') && (c.children || []).length ? [c.children[0]] : [c]));
   const domKids = figmaKidsOf(domInfo);
   if (domInfo.text && !domKids.length && figKids.length === 1 && figKids[0].type === 'TEXT') {
     const t = figmaBindings(figKids[0]);
@@ -490,18 +517,30 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
         if (declared && bound) {
           stats.compared++;
           if (declared === bound) stats.agree++;
+          // The same circle allowance as on a real node (see above): `size/radius/circle` is a percentage with
+          // no Figma variable, so the pill token is bound and Figma clamps it to half the size (DtToggle's knob).
+          else if (cfg.snapTokens && /Radius$/.test(key) && declared === 'size/radius/circle' && bound === 'size/radius/pill') {
+            stats.agree++;
+            allowances.push({ variant, path: `${path}/${kid.name}`, key, declared, bound });
+          }
           else findings.push({ variant, path: `${path}/${kid.name}`, key, declared, bound, kind: 'wrong-token' });
         } else if (declared && !bound) {
           stats.figmaUnbound++; unbound.push({ variant, path: `${path}/${kid.name}`, key, declared });
         } else if (!declared && bound) {
           if (pt.computed && pt.computed[key]) stats.cssComputed++;
           else if (isDerived(bound)) stats.derived++;
+          // An in-flow pseudo's margin is folded into its padding (the `=` before a filter's value) and binds the margin's
+          // token; the config names the tokens it folds, as for a gap, and the binding is recorded, not hidden.
+          else if (/^padding/.test(key) && (cfg.foldedMargins || []).includes(bound)) {
+            stats.compared++; stats.agree++;
+            allowances.push({ variant, path: `${path}/${kid.name}`, key, declared: '(the pseudo\'s margin)', bound });
+          }
           else findings.push({ variant, path: `${path}/${kid.name}`, key, declared: '(none declared)', bound, kind: 'bound-but-undeclared' });
         }
       }
       continue;
     }
-    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: cdpDoc.nodeId, selector: kid.selector });
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: cdpDoc.nodeId, selector: kid.cdpSelector || kid.selector });
     if (!nodeId) continue;
     await compare(variant, nodeId, figKids[i], `${path}/${kid.name}`, kid);
   }
@@ -516,7 +555,7 @@ for (const combo of combos) {
   const fig = figByName.get(name);
   if (!fig) continue;
   await page.evaluate(([c, p, o]) => window.__setProps(c, p, o),
-    [cfg.component, cfg.props(combo), { label: cfg.label, slots: cfg.slots ? cfg.slots(combo) : [], slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo) }]);
+    [cfg.component, cfg.props(combo), { label: cfg.label, slots: cfg.slots ? cfg.slots(combo) : [], slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo), blurFocus: cfg.blurFocus, omitClasses: cfg.omitClasses, markSlots: cfg.markSlots, flattenZeroBoxes: cfg.flattenZeroBoxes, remount: cfg.remount, omitSelectors: cfg.omitSelectors, bakeSvgTransform: cfg.bakeSvgTransform, isolate: cfg.isolate, bakeSvgStrokes: cfg.bakeSvgStrokes, setAttributes: typeof cfg.setAttributes === 'function' ? cfg.setAttributes(combo) : cfg.setAttributes, focusSelector: typeof cfg.focusSelector === 'function' ? cfg.focusSelector(combo) : cfg.focusSelector }]);
   activeCombo = combo;
   // forceState returns the node it FORCED, which is the stateTarget when a component
   // declares one — Toggle forces on `.d-toggle`, not the wrapper. Using that as the
@@ -607,7 +646,9 @@ if (args.includes('--json')) {
  * A component with genuinely no token-backed property is conceivable, so this says what it
  * measured rather than guessing: it fails, and the message names the shape of the bug.
  */
-const emptyDenominator = checked > 0 && stats.compared === 0;
+// Unless every part that could be compared is a declared exemplar (breadcrumbs: the items are instances of another set,
+// not compared here), where nothing left to compare is the design, not a pairing bug.
+const emptyDenominator = checked > 0 && stats.compared === 0 && !exemplars.length;
 if (emptyDenominator) {
   console.log(`\n❌ compared 0 bindings across ${checked} variants — a check that compares `
     + `nothing cannot fail. Suspect the DOM/Figma pairing before believing this component `

@@ -22,11 +22,12 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { converter, parse as parseColor, clampChroma, displayable } from 'culori';
 import { tokensFor, tokensForPseudo, toFigmaName, shadowColorToken,
-  shadowLayerColorTokens } from './cdp-provenance.mjs';
+  shadowLayerColorTokens, shadowLayerTokensFromDeclaration } from './cdp-provenance.mjs';
+import { flatSlotContent } from './exemplar-slots.mjs';
 import { COMPONENTS } from './component-axes.mjs';
 import { combosFor, containerClassOf } from './combos.mjs';
 import { defaultCombo, wantedDefaults } from './default-variant.mjs';
-import { SIDE_CSS_WIDTHS, figmaTextDecoration, borderColorKey, marginFoldable, margins, hasMargin, outlineAsShadow, parentMarginFold, paintsNothing, transparentBorderFold, pseudoPaintsGlyph, resolvePercentRadius, figmaFamilyFor, buildPage, pseudoPaints } from './figma-mapping.mjs';
+import { SIDE_CSS_WIDTHS, figmaTextDecoration, borderColorKey, marginFoldable, margins, hasMargin, outlineAsShadow, parentMarginFold, paintsNothing, transparentBorderFold, pseudoPaintsGlyph, resolvePercentRadius, figmaFamilyFor, buildPage, buildFamilyPage, pseudoPaints } from './figma-mapping.mjs';
 
 const HARNESS = fileURLToPath(new URL('./verify-harness/', import.meta.url));
 const toRgb = converter('rgb');
@@ -169,8 +170,14 @@ const NUM_PROPS = {
  * paint no text and bind them to a token they never referenced.
  */
 async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
-  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: cdpDoc.nodeId, selector: node.selector });
-  const prov = nodeId ? await tokensFor(cdp, nodeId) : { tokens: {}, computed: {}, own: {}, chain: [] };
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: cdpDoc.nodeId, selector: node.cdpSelector || node.selector });
+  const prov0 = nodeId ? await tokensFor(cdp, nodeId) : { tokens: {}, computed: {}, own: {}, chain: [] };
+  // A synthetic node (a native control's value) shares its control's provenance but paints only its
+  // text, so it takes only the tokens it names (`tokenKeys`). Without this the control's radius token
+  // landed on a text node whose radius is 0, and the one token then held two values and was dropped.
+  const only = (o) => (node.tokenKeys
+    ? Object.fromEntries(Object.entries(o || {}).filter(([k]) => node.tokenKeys.includes(k))) : o);
+  const prov = node.tokenKeys ? { ...prov0, tokens: only(prov0.tokens), computed: only(prov0.computed) } : prov0;
   const declared = prov.tokens;
   const s = node.style;
   const props = {};
@@ -227,7 +234,11 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
    * `fit-content`/`max-content`/`min-content` are hug semantics spelled out in CSS, so
    * they are NOT a pin; `auto` is the absence of one.
    */
-  const HUGGISH = /^(auto|fit-content|max-content|min-content)/;
+  // `percentIsFill`: a percentage width is "as wide as the list", which a lone item has no list to be wide as
+  // (DtTab's vertical `inline-size: 100%`); the group's slot fills it, and alone it hugs its label.
+  // May be a function of the combo: a tab group hugs its tabs, except where it spreads them across a width.
+  const percentFill = typeof cfg.percentIsFill === 'function' ? cfg.percentIsFill(activeCombo) : cfg.percentIsFill;
+  const HUGGISH = percentFill ? /^(auto|fit-content|max-content|min-content|[\d.]+%)/ : /^(auto|fit-content|max-content|min-content)/;
   const pinnedAxis = (names) => names.some((p) => {
     const decl = prov.own[p];
     return !!decl && !HUGGISH.test(String(decl.value).trim());
@@ -490,14 +501,19 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
     // with its own `-color` token; taking one colour for the whole shadow left the
     // second ring baked and mode-blind. Indexed against the layers BEFORE the
     // transparency filter, because the composite's layer order is what these align to.
-    const layerTokens = declared.effect
+    let layerTokens = declared.effect
       ? shadowLayerColorTokens(declared.effect, prov.own, prov.chain) : [];
+    // A shadow written in a component's own custom property has no composite token to start from: read its layers
+    // from the declaration (DtToast's ring plus `--dt-shadow-medium`).
+    if (!layerTokens.some(Boolean)) layerTokens = shadowLayerTokensFromDeclaration(prov.own, prov.chain);
+    // `modeShadowLayers`: a layer transparent in light but visible in dark (the `card` and `medium` shadows add solid
+    // edge layers) is kept when it has its own colour variable, so the effect follows the mode.
     const layers = splitShadowLayers(s.boxShadow).map((raw, i) => {
       const rgba = toFigmaRGB(shadowColorOf(raw));
       const tok = layerTokens[i] || null;
       return { raw, inset: /inset/.test(raw), rgba, token: tok ? toFigmaName(tok) : null,
                ...shadowGeometry(raw) };
-    }).filter(l => l.rgba && l.rgba.a >= 0.005);
+    }).filter(l => l.rgba && (l.rgba.a >= 0.005 || (cfg.modeShadowLayers && l.token)));
     if (layers.length) {
       props.shadow = {
         inset: layers[0].inset,
@@ -517,6 +533,9 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
       rgba: props.background.rgba,
       token: props.background.token,
       fromTransparentBorder: tbf,
+      // The stroke is the background's colour, so it is as much a mode colour as the background: a computed one has a dark value.
+      ...(props.background.rgbaDark ? { rgbaDark: props.background.rgbaDark } : {}),
+      ...(props.background.derivedFrom ? { derivedFrom: props.background.derivedFrom } : {}),
     };
     for (const l of props.shadow.layers) if (l.inset) l.spread += tbf;
   }
@@ -540,6 +559,13 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
       // Any side, as above — a pseudo-element can carry a one-edge border too.
       if (key === 'borderColor' && !SIDE_CSS_WIDTHS.some(w => px(pe.style[w]))) continue;
       pProps[key] = { rgba, token: pTokens[key] ? toFigmaName(pTokens[key]) : null };
+      // A pseudo's colour that CSS computes (a tooltip's arrow, drawn in the bubble's colour) has no token to bind, and baked as a
+      // literal it stayed the light value in dark: its dark colour makes a mode variable, as for an element.
+      if (!pProps[key].token) {
+        const dps = darkPseudoStyles.get(node.selector + '::' + pe.pseudo);
+        const dRgba = dps ? toFigmaRGB(dps[css]) : null;
+        if (dRgba && !sameRGBA(rgba, dRgba)) pProps[key].rgbaDark = dRgba;
+      }
     }
     for (const [css, key] of Object.entries(NUM_PROPS)) {
       if (key === 'fontSize') continue;
@@ -621,7 +647,25 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
           lineHeightPct: plh && pfs ? Math.round((plh / pfs) * 1000) / 10 : null,
           family: figmaFamilyFor(pe.style.fontFamily),
         },
-        props: { textColor: { rgba: toFigmaRGB(pe.style.color), token: pTokens.textColor ? toFigmaName(pTokens.textColor) : null } },
+        // A pseudo that sets no colour of its own inherits its owner's, and with it the owner's token (the `=` takes the
+        // button's foreground): without it the colour was a literal, which cannot follow the mode.
+        props: { textColor: (() => {
+          const inherits = pe.style.color === s.color;
+          const t = pTokens.textColor || (inherits && prov.tokens ? prov.tokens.textColor : null);
+          const tc = { rgba: toFigmaRGB(pe.style.color), token: t ? toFigmaName(t) : null };
+          // Still a literal (the disabled colour is computed): an inheriting pseudo follows its owner into dark mode, so
+          // the owner's dark colour is the glyph's, and a mode variable is made for it as for any computed colour.
+          if (!tc.token && inherits) {
+            const ds = darkBySelector.get(node.selector);
+            const dark = ds ? toFigmaRGB(ds.color) : null;
+            if (dark && tc.rgba && !sameRGBA(tc.rgba, dark)) {
+              tc.rgbaDark = dark;
+              const sources = ((prov.computed.textColor || {}).tokens || []).map(toFigmaName);
+              if (sources.length) tc.derivedFrom = sources;
+            }
+          }
+          return tc;
+        })() },
         children: [],
       });
     }
@@ -639,15 +683,28 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
     // guessed at here.
     const pInsetL = parseFloat((pe.inset || {}).inlineStart);
     const pInsetT = parseFloat((pe.inset || {}).blockStart);
-    const pRel = (Number.isNaN(pInsetL) || Number.isNaN(pInsetT)) ? null : {
+    // A pseudo whose insets are `auto` is not positioned: it is an INLINE one, in the flow like any child (the `=` of
+    // DtFilterPill's `Filter = Option 1`), so it is not absolute and has no offset of its own. Its place is the start of the
+    // content box (the auto-layout parent orders it; a coordinate parent gets the border as its offset).
+    const inFlowPseudo = Number.isNaN(pInsetL) || Number.isNaN(pInsetT);
+    const pRel = inFlowPseudo ? { x: px(s.borderLeftWidth) || 0, y: px(s.borderTopWidth) || 0 } : {
       x: +((px(s.borderLeftWidth) || 0) + pInsetL + tx).toFixed(2),
       y: +((px(s.borderTopWidth) || 0) + pInsetT + ty).toFixed(2),
     };
 
+    // An in-flow pseudo's margin is folded into its padding, as an element's is (the `=` before a filter's value has a 4px
+    // end margin: without it the two touched, in a flex or a block parent alike). A positioned pseudo is placed by its inset, so it has none to fold.
+    if (inFlowPseudo) {
+      const pm = margins(pe.style);
+      for (const [side, key] of [['top', 'paddingTop'], ['right', 'paddingRight'], ['bottom', 'paddingBottom'], ['left', 'paddingLeft']]) {
+        if (pm[side]) pProps[key] = { value: (pProps[key] ? pProps[key].value : 0) + pm[side], token: null };
+      }
+    }
+
     (pe.pseudo === 'after' ? afterKids : beforeKids).push({
       name: pe.pseudo,
       isPseudo: true,
-      absolute: true,
+      absolute: !inFlowPseudo,
       box: pe.box,
       inset: pe.inset,
       rel: pRel,
@@ -663,13 +720,18 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
     if (paintsNothing(c)) continue;   // zero-area and empty: not a Figma node
     // A child is coordinate-placed when this node is not auto-layout, or when the
     // child takes itself out of flow. That decides whether its margin folds.
-    const childCoord = !selfIsFlex || c.style.position === 'absolute';
+    // `foldBlockMargins`: the children of a BLOCK parent that the builder stacks (`blockLayout`) are laid out by Figma, not placed
+    // by coordinates, so their margins fold into their own padding like a flex child's. Left as coordinates, the margin was
+    // dropped from the stack (DtToast's alternate content lost its 16px side margin).
+    const childCoord = (!selfIsFlex && !(cfg.foldBlockMargins && c.style.position !== 'absolute')) || c.style.position === 'absolute';
     kids.push(await specForNode(cdp, cdpDoc, c, depth + 1, childCoord));
   }
 
   // A node that carries text but has no element children becomes a frame with a
   // single TEXT child in Figma — a frame cannot hold both text and padding.
-  if (paintsText && !kids.length) {
+  // `::before` is already among `kids` and is not an element child: an element with its own text and a `::before` (the
+  // modal's banner, whose pseudo fills the gap under its edge) has its text drawn between the two, not dropped.
+  if (paintsText && kids.length === beforeKids.length) {
     const lh = px(s.lineHeight);
     const fs = px(s.fontSize);
     kids.push({
@@ -706,8 +768,14 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
   // an <svg> has no children, so a children-only test reported no vector on the very
   // node that IS one — and a `fill: currentColor` glyph would import black.
   const hasVector = (n) => n.tag === 'svg' || (n.children || []).some(c => c.tag === 'svg' || c.tag === 'path' || hasVector(c));
+  // An <svg> that sets its OWN `fill` to something other than its text colour (tippy's arrow, filled with the bubble's
+  // background) is painted with that fill, not with `color`; for every icon `fill` is `currentColor`, which computes to
+  // the same colour, so nothing else changes.
+  const paintOf = (st) => (node.tag === 'svg' && st && st.fill && st.fill !== 'none' && st.fill !== st.color
+    && toFigmaRGB(st.fill) ? st.fill : st.color);
   const currentColor = hasVector(node)
-    ? { rgba: toFigmaRGB(s.color), token: declared.textColor ? toFigmaName(declared.textColor) : null }
+    ? { rgba: toFigmaRGB(paintOf(s)), token: node.tag === 'svg' && paintOf(s) !== s.color ? null
+      : (declared.textColor ? toFigmaName(declared.textColor) : null) }
     : null;
   // A glyph's colour can be DERIVED too, and the synthesis missed it: the derived-variable
   // work covered background/textColor/borderColor but not the currentColor carried onto
@@ -716,7 +784,7 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
   // follow the mode — 9 dark findings, invisible until B-97 made the comparison reachable.
   if (currentColor && currentColor.rgba && !currentColor.token) {
     const ds = darkBySelector.get(node.selector);
-    const darkRgba = ds ? toFigmaRGB(ds.color) : null;
+    const darkRgba = ds ? toFigmaRGB(paintOf(ds)) : null;
     if (darkRgba && !sameRGBA(currentColor.rgba, darkRgba)) {
       currentColor.rgbaDark = darkRgba;
       const sources = ((prov.computed.textColor || {}).tokens || []).map(toFigmaName);
@@ -724,8 +792,19 @@ async function specForNode (cdp, cdpDoc, node, depth = 0, coordPlaced = true) {
     }
   }
 
+  // `bakeSvgStrokes`: the colour of each stroke the harness wrote, in both modes. They are computed (a mix of a token and the
+  // surface), so a literal would stay one colour: a mode variable is made for each, like any colour CSS computes.
+  const shapePaints = Array.isArray(node.svgPaints) ? node.svgPaints.map((css, i) => {
+    const rgba = css ? toFigmaRGB(css) : null;
+    if (!rgba) return null;
+    const darkCss = (darkPaintsBySelector.get(node.selector) || [])[i];
+    const dark = darkCss ? toFigmaRGB(darkCss) : null;
+    return { rgba, token: null, ...(dark && !sameRGBA(rgba, dark) ? { rgbaDark: dark } : {}) };
+  }) : null;
+
   return {
     name: node.classes[0] || node.tag,
+    ...(shapePaints ? { shapePaints } : {}),
     // An <img> is a resource, not a property. `objectFit` decides Figma's scaleMode:
     // `cover` crops to fill, which is what an avatar does.
     ...(node.imgSrc ? { image: { src: node.imgSrc, fit: node.objectFit || 'fill' } } : {}),
@@ -866,6 +945,10 @@ async function forceState (pseudoClasses) {
  * raw anatomy's, and a positional walk would silently pair the wrong nodes.
  */
 let darkBySelector = new Map();
+// The baked stroke colours of each <svg> in the dark render, by selector (`bakeSvgStrokes`).
+let darkPaintsBySelector = new Map();
+// The style of each pseudo-element in the dark render, by `<owner selector>::<before|after>`.
+let darkPseudoStyles = new Map();
 /** slot name -> declared swap target, for the combo currently being measured. */
 let slotSwapTargets = {};
 /**
@@ -882,8 +965,12 @@ let anatomySwap = null;
 const indexDark = (node, into) => {
   if (!node) return into;
   if (node.selector) into.set(node.selector, node.style || {});
+  if (node.selector && node.svgPaints) darkPaintsBySelector.set(node.selector, node.svgPaints);
   for (const c of node.children || []) indexDark(c, into);
-  for (const p of node.pseudos || []) if (p.selector) into.set(p.selector, p.style || {});
+  for (const p of node.pseudos || []) {
+    if (p.selector) into.set(p.selector, p.style || {});
+    if (node.selector) darkPseudoStyles.set(node.selector + '::' + p.pseudo, p.style || {});
+  }
   return into;
 };
 
@@ -1089,10 +1176,10 @@ const combos = combosFor(cfg);
 async function measure (combo, slots) {
   const sc = cfg.slotContent ? cfg.slotContent(combo) : {};
   slotSwapTargets = Object.fromEntries(
-    Object.entries(sc).filter(([, v]) => v && v.swapTo).map(([k, v]) => [k, v.swapTo]));
+    Object.entries(flatSlotContent(sc)).filter(([, v]) => v && v.swapTo).map(([k, v]) => [k, v.swapTo]));
   anatomySwap = cfg.anatomySwap ? cfg.anatomySwap(combo) : null;
   await page.evaluate(([c, p, o]) => window.__setProps(c, p, o),
-    [cfg.component, cfg.props(combo), { label: cfg.label, slots, slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo) }]);
+    [cfg.component, cfg.props(combo), { label: cfg.label, slots, slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo), blurFocus: cfg.blurFocus, omitClasses: cfg.omitClasses, markSlots: cfg.markSlots, flattenZeroBoxes: cfg.flattenZeroBoxes, remount: cfg.remount, omitSelectors: cfg.omitSelectors, bakeSvgTransform: cfg.bakeSvgTransform, isolate: cfg.isolate, bakeSvgStrokes: cfg.bakeSvgStrokes, setAttributes: typeof cfg.setAttributes === 'function' ? cfg.setAttributes(combo) : cfg.setAttributes, focusSelector: typeof cfg.focusSelector === 'function' ? cfg.focusSelector(combo) : cfg.focusSelector }]);
   activeCombo = combo;
   // Re-forced after every remount: changing the slots remounts the component, which
   // invalidates the CDP node id the previous force was applied to.
@@ -1106,8 +1193,13 @@ async function measure (combo, slots) {
   const domDark = await page.evaluate(() => window.__anatomy());
   await page.evaluate(() => window.__setMode('light'));
   await page.evaluate(() => { void document.querySelector('#root > *').offsetWidth; });
+  darkPaintsBySelector = new Map();
+  darkPseudoStyles = new Map();
   darkBySelector = indexDark(domDark, new Map());
-  const tree = await specForNode(cdp, cdpDoc, dom);
+  // `foldRootMargins`: the ROOT's own margin is folded into its padding like any child's, instead of being left out as the
+  // surface's business. A breadcrumb's slash sits in the 12px margin after it: a set whose instances sit side by side has
+  // to carry that space itself, or the crumbs touch and the slash overlaps the next one.
+  const tree = await specForNode(cdp, cdpDoc, dom, 0, !cfg.foldRootMargins);
   markSlotDefaults(tree, cfg.slotDefaults);
   return tree;
 }
@@ -1160,9 +1252,9 @@ if (defaultAdjusted) {
   console.log(`default    : the code's default ${JSON.stringify(exactDefault)} is not a valid variant here; `
     + `using the closest, ${JSON.stringify(defaultAdjusted.used)}`);
 }
-// Figma's default variant is the TOP-LEFT one on the canvas, and the builder lays variants out in
-// row order, so the default goes first. Everything else keeps its order.
-if (defaultVariant) { variants.splice(variants.indexOf(defaultVariant), 1); variants.unshift(defaultVariant); }
+// Variants stay in their natural order: that is the layer order, and so the order a property's
+// options have in Figma's dropdown (Size 100, 200, 300 … rather than the default first). The
+// default variant is Figma's TOP-LEFT one, which build-plugin arranges after every shard exists.
 
 await browser.close();
 await server.close();
@@ -1228,7 +1320,7 @@ const out = { component: which, vue: cfg.component,
   // A merged build goes to its OWN page while the mechanism is being proven. Writing it
   // straight onto `cfg.page` would clear and replace a set that is currently verified
   // clean, and a merged set that turns out wrong would have cost the good one.
-  page: buildPage(cfg, MERGED), axes: cfg.axes,
+  page: buildPage(cfg, MERGED), family: buildFamilyPage(cfg, MERGED), axes: cfg.axes,
   defaultVariant: defaultVariant ? defaultVariant.name : null,
   defaultAdjusted: defaultAdjusted || undefined,
   slotDrift: slotDrift.length ? slotDrift : undefined, variants };
@@ -1264,7 +1356,9 @@ const out = { component: which, vue: cfg.component,
     });
   }
   const conflicted = new Map();
-  for (const [tok, vals] of seen) if (vals.size > 1) conflicted.set(tok, [...vals].sort((a, b) => a - b));
+  // A percentage token (`layout/100-percent`) has no Figma variable at all, so it is dropped even when every variant
+  // happens to resolve it to the same number (DtToast's alternate dialog: `inline-size: 100%` of one container width).
+  for (const [tok, vals] of seen) if (vals.size > 1 || /(^|\/)\d+-percent$/.test(tok)) conflicted.set(tok, [...vals].sort((a, b) => a - b));
   if (conflicted.size) {
     let stripped = 0;
     for (const v of variants) {

@@ -449,6 +449,8 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
    * variant set exists — properties live on the SET, which does not exist yet.
    */
   const slotLayers = [];
+  /** The most a `wrapTextFill` text is wider in Figma than in the browser, in this variant (see the builder). */
+  let wrapSlack = 0;
   /** TEXT nodes that become a component TEXT property, so a consumer can retype the label. */
   const textLayers = [];
   /** Icon ids the payload named that this file does not have — reported, never silent. */
@@ -497,6 +499,8 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
         // native-slot block where each component is created).
         rootId: node.id,
         swapLayerId: inst ? inst.id : null,
+        // A declared exemplar (`swapTo`) is a member in its own right; a nested icon instance is not.
+        exemplar: !!d.ex,
         swapDefaultId: inst ? (instanceMain[inst.id] || null) : null,
       });
     }
@@ -525,7 +529,28 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
       if (main && main.type === 'COMPONENT') {
         const inst = main.createInstance();
         inst.name = d.n || 'instance';
-        if (d.box && d.box[0] && d.box[1]) inst.resize(d.box[0], d.box[1]);
+        /**
+         * A GLYPH IS NEVER STRETCHED TO A BOX THAT IS NOT SQUARE.
+         *
+         * An icon's <svg> can be given a box taller than it is wide (`min-block-size: 1lh` makes DtKeyboardShortcut's
+         * 12px glyphs 16.8px tall); the browser draws the glyph at its natural size, centred, and the rest of the box
+         * is empty. Resizing the instance to the box stretched the vectors. So the instance takes the SHORTER side
+         * and sits centred in a transparent frame of the measured box, which keeps the box the layout sees.
+         * Only a box that is not square gets the frame: every other icon is built as before.
+         */
+        const bw = d.box && d.box[0], bh = d.box && d.box[1];
+        // Icons only (`ig`): an exemplar component (a Tab, a message row) is meant to take its box as measured.
+        const notSquare = !!d.ig && !!bw && !!bh && Math.abs(bw - bh) > 0.5;
+        if (notSquare) inst.resize(Math.min(bw, bh), Math.min(bw, bh));
+        // `exemplarNaturalHeight`: an exemplar takes its measured WIDTH but keeps the height its own component has.
+        // The browser's box and the component's differ by a few pixels (snapped paddings), and pinning the instance to
+        // the smaller one cropped it, with whatever follows it drawn over the cut (an Input in a Combobox, under its list).
+        // `exemplarNaturalSize`: it keeps the size its own component has, both ways. A breadcrumb's list item is measured without
+        // the room its separator takes (the slash sits in its padding), so pinning the instance to that box put the slash over the
+        // end of the label.
+        else if (D.exemplarNaturalSize && !d.ig) { /* keep the component's own size */ }
+        else if (bw && bh && D.exemplarNaturalHeight && !d.ig) inst.resize(bw, inst.height);
+        else if (bw && bh) inst.resize(bw, bh);
         /**
          * An icon instance carries a size TOKEN too.
          *
@@ -536,8 +561,8 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
          * zero-denominator guard is the only reason that read as a failure rather than a
          * pass.
          */
-        if (d.width) bindNum(inst, 'width', d.width);
-        if (d.height) bindNum(inst, 'height', d.height);
+        if (d.width && !notSquare) bindNum(inst, 'width', d.width);
+        if (d.height && !notSquare) bindNum(inst, 'height', d.height);
         if (d.cc) {
           const p = paint(d.cc);
           const vecs = inst.findAll(n => n.type === 'VECTOR');
@@ -558,7 +583,28 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
           const p = paint(d.oc);
           for (const v of inst.findAll(n => n.type === 'TEXT' || n.type === 'VECTOR')) v.fills = [p];
         }
+        // The text on the instance's label, where the payload carries one (a named exemplar).
+        if (d.lt) {
+          // The set's own text property is `Label` where there is one; otherwise its only text property (a key's is `Key`).
+          const textKeys = Object.keys(inst.componentProperties || {}).filter(k => inst.componentProperties[k].type === 'TEXT');
+          const labelKey = textKeys.find(k => k.startsWith('Label#')) || (textKeys.length === 1 ? textKeys[0] : undefined);
+          if (labelKey) {
+            for (const t of inst.findAll(n => n.type === 'TEXT')) for (const sg of t.getStyledTextSegments(['fontName'])) await figma.loadFontAsync(sg.fontName);
+            inst.setProperties({ [labelKey]: d.lt });
+          }
+        }
         instanceMain[inst.id] = d.ic;
+        if (notSquare) {
+          const box = figma.createFrame();
+          box.name = inst.name;
+          box.fills = [];
+          box.clipsContent = false;
+          box.resize(bw, bh);
+          box.appendChild(inst);
+          inst.x = (bw - inst.width) / 2;
+          inst.y = (bh - inst.height) / 2;
+          return box;
+        }
         return inst;
       }
       iconInstanceFailed.push(d.ic);
@@ -594,7 +640,15 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
       if (d.opacity) node.opacity = d.opacity[0];
       // An inline SVG fills from the element's `color`; carry that onto every vector
       // inside so a currentColor glyph is not left black.
-      if (d.cc) {
+      // `sh`: the baked stroke colours, one per shape in the markup (`bakeSvgStrokes`): each shape is stroked, not filled.
+      if (d.sh) {
+        node.fills = [];
+        const shapes = node.findAll(n => n.type !== 'FRAME' && n.type !== 'GROUP' && 'strokes' in n);
+        shapes.forEach((v, i) => {
+          v.fills = [];
+          if (d.sh[i]) v.strokes = [paint(d.sh[i])];
+        });
+      } else if (d.cc) {
         // `paint(d.cc)`, not `paint([d.cc[0], d.cc[1]])`: rebuilding the array dropped the
         // THIRD slot, which is the synthesised variable for a glyph colour CSS computes.
         // The measurement, the encoder and paint() were all correct; this line quietly
@@ -779,19 +833,35 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
       const ks = layoutKids.map(i => D.nodes[i]);
       if (ks.some(k => !k.box || !k.box[1])) return false;
       const x0 = (ks[0].rel || [0, 0])[0];
+      let uniformGap = null;
       for (let i = 0; i < ks.length; i++) {
         const r = ks[i].rel || [0, 0];
         if (Math.abs(r[0] - x0) > 0.6) return false;
         if (i > 0) {
           const p = ks[i - 1], pr = p.rel || [0, 0];
-          if (Math.abs(r[1] - (pr[1] + p.box[1])) > 0.6) return false;
+          // `blockLayoutMargins`: a margin between two blocks is folded into the padding of the frame that has
+          // it (a fieldset's legend, 4px above its fields), so the gap measured between them is that margin, not
+          // spacing the stack lacks.
+          const mfold = (k, side) => (D.blockLayoutMargins && k[side] && k[side].length > 2 ? k[side][2] : 0);
+          const gap = mfold(p, 'paddingBottom') + mfold(ks[i], 'paddingTop');
+          const between = r[1] - (pr[1] + p.box[1] + gap);
+          if (D.blockStackGap) {
+            // `blockStackGap`: the blocks follow each other at ONE gap, whatever it is (a checkbox's description
+            // tucks 2px under its label: a negative margin). Held as the frame's item spacing, which Figma lets be
+            // negative, so the stack hugs and grows instead of keeping coordinates.
+            if (uniformGap === null) uniformGap = between;
+            else if (Math.abs(between - uniformGap) > 0.6) return false;
+          } else if (Math.abs(between) > 0.6) return false;
         }
       }
+      stackGap = uniformGap || 0;
       return true;
     };
+    let stackGap = 0;
     const blockColumn = stacksAsColumn();
     if (blockColumn) mode = 'V';
-    const hug = mode !== 'N' && defaultKids.length > 0 && !kidsOverlap;
+    // A stack held at a negative gap overlaps by design: the frames are meant to sit over each other.
+    const hug = mode !== 'N' && defaultKids.length > 0 && (!kidsOverlap || (blockColumn && stackGap < 0));
     // The stroke's contribution to each axis, per side. No longer folded into padding (see
     // `pad` below), but still needed: the stroke counts toward the layout size, so the size
     // prediction has to include it — and on an asymmetric border the two axes differ.
@@ -899,7 +969,12 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
       // harness happened to measure (CSS `inline-size: 100%`); a text-only block keeps its height.
       fixW = !!(d.box && d.box[0]) && (!!d.pw || (!hasTextKid && Math.abs((d.box[0] - padX) - contentW) > 1))
         && !(D.flexLayout && d.mw);
-      fixH = !!(d.box && d.box[1]) && (!!d.ph || textOnlyBlock || (!hasTextKid && Math.abs((d.box[1] - padY) - contentH) > 1));
+      // `hugTextHeight`: a text-only block keeps no measured height, it hugs its line (DtText: an inline <span>
+      // measures its content area, shorter than the line the text sits in, so a pinned height cut large text).
+      // `hugBlocks`: a block whose children are frames keeps no height from the measurement. Pinned there, a child
+      // that snaps taller (an input box, its padding moved up to a token) overflowed it and overlapped what follows.
+      fixH = !!(d.box && d.box[1]) && (!!d.ph || (textOnlyBlock && !D.hugTextHeight)
+        || (!hasTextKid && !(D.hugBlocks && D.hugBlocks.includes(d.n)) && Math.abs((d.box[1] - padY) - contentH) > 1));
 
       f.layoutMode = isRow ? 'HORIZONTAL' : 'VERTICAL';
       /**
@@ -926,6 +1001,15 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
       f.counterAxisSizingMode = (isRow ? fixH : fixW) ? 'FIXED' : 'AUTO';
       if (ALIGN[align]) f.counterAxisAlignItems = ALIGN[align];
       if (ALIGN[justify]) f.primaryAxisAlignItems = ALIGN[justify];
+      /**
+       * `stackFirstOnTop`: the FIRST child paints above the later ones, as `z-index` makes it in the browser.
+       *
+       * The modal's banner comes first in the flow and the dialog after it, but the dialog sits BELOW the banner in
+       * z-order (`z-index: var(--zi-hide)`), so its large shadow, which reaches up over the banner, is covered. Figma
+       * stacks later siblings on top, so the shadow was drawn across the banner. Auto-layout's own "first on top"
+       * setting reverses that without moving anything. Named frames only.
+       */
+      if (D.stackFirstOnTop && D.stackFirstOnTop.includes(d.n)) f.itemReverseZIndex = true;
       /**
        * THE STROKE COUNTS TOWARD THE SIZE, because a CSS border does.
        *
@@ -972,6 +1056,8 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
       const sp = snapSpec('itemSpacing', d.itemSpacing);
       f.itemSpacing = sp[0];
       bindNum(f, 'itemSpacing', sp);
+    } else if (blockColumn && hug && stackGap && D.blockStackGap) {
+      f.itemSpacing = stackGap;
     }
   
     /**
@@ -1235,8 +1321,79 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
   const centerConstraints = [];
   for (const kidIdx of d.kids || []) {
       const kid = await build(kidIdx);
-      f.appendChild(kid);
       const kd = D.nodes[kidIdx];
+      /**
+       * `cornerAnchor`: A BADGE PINNED TO A CORNER IS HELD BY AN AUTO-LAYOUT THAT SITS ON THAT CORNER.
+       *
+       * DtAvatar's group count is absolute at the end and bottom edges, and grows toward the start as its text gets longer. A
+       * child placed by coordinates stays where its top-left was put, so a longer count ran out past the avatar's edge. It is held
+       * instead by a frame as large as its parent (it follows the parent's size), an auto-layout whose content sits at the end and
+       * the bottom, with the gap the code leaves from those edges as padding: the badge hugs its text, and every digit it gains
+       * widens it toward the start.
+       */
+      if (D.cornerAnchor && D.cornerAnchor.includes(kd.n) && kd.abs && kd.box && d.box && d.box[0] && d.box[1]) {
+        const rel = kd.rel || [0, 0];
+        const anchor = figma.createFrame();
+        anchor.name = kd.n + ' (anchor)';
+        anchor.fills = [];
+        anchor.clipsContent = false;
+        anchor.layoutMode = 'HORIZONTAL';
+        anchor.primaryAxisSizingMode = 'FIXED';
+        anchor.counterAxisSizingMode = 'FIXED';
+        // A badge that hangs past the edge (`inset-inline-end: -1px`, at size 150) cannot be padding, which is never negative: the frame
+        // is as much larger than the parent as the badge overhangs.
+        const gapR = d.box[0] - (rel[0] + kd.box[0]), gapB = d.box[1] - (rel[1] + kd.box[1]);
+        anchor.resize(d.box[0] + Math.max(0, -gapR), d.box[1] + Math.max(0, -gapB));
+        anchor.primaryAxisAlignItems = 'MAX';
+        anchor.counterAxisAlignItems = 'MAX';
+        anchor.paddingRight = Math.max(0, gapR);
+        anchor.paddingBottom = Math.max(0, gapB);
+        anchor.appendChild(kid);
+        f.appendChild(anchor);
+        anchor.layoutPositioning = 'ABSOLUTE';
+        anchor.x = 0;
+        anchor.y = 0;
+        anchor.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' };
+        continue;
+      }
+      f.appendChild(kid);
+      /**
+       * `wrapTextBlocks`: the text in these frames WRAPS at the frame's width and the frame grows in height, as in the
+       * browser. DtDescriptionList's terms and descriptions are cells of a share of the row (40% and 50%): hugging their
+       * text put both pairs on one line, and pinning the height let longer text run out of the bottom.
+       */
+      // `wrapTextFill`: the same wrapping for a frame that is itself filled by its parent (a Notice's title and message),
+      // so it keeps no measured width: the text fills the frame and wraps at it, and the frame hugs the lines.
+      if (D.wrapTextFill && D.wrapTextFill.includes(d.n) && kid.type === 'TEXT' && f.layoutMode === 'VERTICAL') {
+        // Figma shapes the text a little wider than Chrome did (4px on "Notice title"), and a frame filled to the browser's
+        // exact width wrapped every default message onto a second line. The text as it is now is one line: that is the
+        // frame's floor (longer text wraps once it passes it), and the root is widened by the difference.
+        const natural = kid.width;
+        f.minWidth = natural;
+        const over = natural - ((d.box && d.box[0]) || natural);
+        // A pixel of headroom: a text exactly as wide as its box wraps on rounding alone.
+        if (over > 0) wrapSlack = Math.max(wrapSlack, Math.ceil(over) + 1);
+        kid.textAutoResize = 'HEIGHT';
+        try { kid.layoutSizingHorizontal = 'FILL'; } catch (e) { skippedBindings.push(`${d.n}: could not fill its text`); }
+      }
+      // `centerText`: the text of a block with `text-align: center` (an avatar's overlay text, as wide as the avatar) sits in the middle of
+      // it, and stays there when retyped: a frame with no layout put it at the start edge. It takes the frame's width, centred.
+      if (D.centerText && D.centerText.includes(d.n) && kid.type === 'TEXT' && f.layoutMode === 'NONE' && d.box && d.box[0]) {
+        kid.textAutoResize = 'HEIGHT';
+        kid.resize(d.box[0], kid.height);
+        kid.textAlignHorizontal = 'CENTER';
+        kid.x = 0;
+      }
+      if (D.wrapTextBlocks && D.wrapTextBlocks.includes(d.n) && kid.type === 'TEXT') {
+        // The cell keeps its measured WIDTH (a share of the row, which is what decides where the row wraps) and hugs its height.
+        if (d.box && d.box[0] && f.layoutMode === 'VERTICAL') {
+          f.counterAxisSizingMode = 'FIXED';
+          f.resize(d.box[0], f.height);
+          f.primaryAxisSizingMode = 'AUTO';
+        }
+        kid.textAutoResize = 'HEIGHT';
+        try { kid.layoutSizingHorizontal = 'FILL'; } catch (e) { skippedBindings.push(`${d.n}: could not fill its text`); }
+      }
       /**
        * `flexLayout`: HOW A FLEX CHILD TAKES ITS SIZE AND WHERE IT SITS ACROSS THE ROW.
        *
@@ -1249,10 +1406,50 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
         // collapses to its minimum (measured: Notice's content came out 34px beside 44px of text,
         // which then overlapped the action), and a hugging row already grows with its content.
         if (kd.gr && f.primaryAxisSizingMode === 'FIXED') kid.layoutGrow = 1;
+        /**
+         * `fillKeepsMin`: the same fill in a row that HUGS, held at its measured width. A hugging row has no width to
+         * fill, so the child came out at its minimum and the action overlapped the text; but with the measured width as
+         * a floor it cannot collapse, and when the row is resized (it becomes FIXED) the child takes the extra width
+         * and carries what follows it to the end edge: a Notice's close button, which stayed beside the text.
+         */
+        else if (kd.gr && D.fillKeepsMin && kd.box && kd.box[0]) {
+          kid.layoutGrow = 1;
+          // The floor is the FRAME's width: the measured box plus the margins folded into its padding (third slot), or a
+          // floor at the bare box lets the frame collapse under its own text.
+          const foldIn = (k) => (kd[k] && kd[k].length > 2 ? kd[k][2] : 0);
+          kid.minWidth = kd.box[0] + foldIn('paddingLeft') + foldIn('paddingRight');
+        }
+        /**
+         * `align-items: stretch` (SplitButton: `.d-split-btn`) makes every child as tall as the
+         * tallest, whatever it measured. The end half is measured at the browser's height, but the
+         * start half hugs its label and its padding snaps to a token, so the row ends up taller
+         * than the end half and the end half sits short at the top. FILL gives the end half the
+         * row's height, as the stretch does. Not a child with a height of its own (`ph`), its own
+         * `align-self` (`ns`, `sc`) or an absolutely positioned one.
+         */
+        // `alignNormalStretches`: as in CSS, the TALLEST child sets the row's height and the others stretch to it. A
+        // row of FILL children has no height of its own (they contribute nothing), so the tallest keeps its own: the
+        // widest of the tallest, which is the text field beside two icon columns.
+        let holdsHeight = false;
+        if (D.alignNormalStretches) {
+          const h = (i) => ((D.nodes[i].box || [0, 0])[1] || 0);
+          const w = (i) => ((D.nodes[i].box || [0, 0])[0] || 0);
+          const flow = (d.kids || []).filter(i => !D.nodes[i].abs);
+          const top = flow.reduce((a, i) => (a === null || h(i) > h(a) + 0.01 || (Math.abs(h(i) - h(a)) <= 0.01 && w(i) > w(a)) ? i : a), null);
+          holdsHeight = top === kidIdx;
+        }
+        if (d.st && !kd.sc && !kd.ns && !kd.ph && !holdsHeight) kid.layoutSizingVertical = 'FILL';
         if (kd.sc) {
           kid.layoutSizingVertical = 'FILL';
           if (kid.layoutMode === 'VERTICAL') kid.primaryAxisAlignItems = 'CENTER';
           else if (kid.layoutMode === 'HORIZONTAL') kid.counterAxisAlignItems = 'CENTER';
+        }
+        // `align-self: flex-end`: the same stretched frame with its content held at the bottom edge, as the row's
+        // cross axis puts it (a pagination's ellipsis, which sits on the bottom of the row, not its middle).
+        if (kd.se && !kd.ph) {
+          kid.layoutSizingVertical = 'FILL';
+          if (kid.layoutMode === 'VERTICAL') kid.primaryAxisAlignItems = 'MAX';
+          else if (kid.layoutMode === 'HORIZONTAL') kid.counterAxisAlignItems = 'MAX';
         }
       }
       /**
@@ -1265,6 +1462,36 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
           && kd.box[0] + (d.paddingLeft ? d.paddingLeft[0] : 0) + (d.paddingRight ? d.paddingRight[0] : 0) + bwX >= d.box[0] - 0.6) {
         kid.layoutSizingHorizontal = 'FILL';
       }
+      /**
+       * `fillColumnWidth`: a child that spans its column's width FILLS it, whether or not the column hugs.
+       *
+       * The rule above fills only under a parent with a width of its own, so in a hugging column (a card, an input)
+       * the header, the footer, the description and the control were pinned at the measured width and the frame did
+       * not grow when their text did, while a hugging content block did. A FILL child of a hugging column is as wide
+       * as its content, which is what lets the column follow the widest of them. `'min'` also holds the measured width
+       * as a floor, for a control with a width of its own before any text (an input's twenty characters), so the
+       * frame does not shrink to the text it holds.
+       */
+      /**
+       * `hugColumnKids`: the children of a column that HUG, by name, while their siblings fill.
+       *
+       * A FILL frame in a hugging column adds nothing to its width, and a FILL frame around a longer label added nothing
+       * either: an input's label and description ran out of the side of a frame that stayed the width it was measured at.
+       * Hugging, the text sets the column's width (measured: a longer label took an input from 199 to 338), and the box
+       * under it, still FILL, stretches to match. A validation message row is the same: an instance pinned at its measured
+       * width, hugging so that a longer message widens the frame.
+       */
+      if (D.hugColumnKids && D.hugColumnKids.includes(kd.n) && f.layoutMode === 'VERTICAL' && !kd.abs) {
+        try { kid.layoutSizingHorizontal = 'HUG'; } catch (e) { skippedBindings.push(`${kd.n}: could not hug its column`); }
+      } else if (D.fillColumnWidth && f.layoutMode === 'VERTICAL' && !kd.abs && kid.type === 'FRAME' && kd.box
+          && kd.box[0] + (d.paddingLeft ? d.paddingLeft[0] : 0) + (d.paddingRight ? d.paddingRight[0] : 0) + bwX >= d.box[0] - 0.6) {
+        kid.layoutSizingHorizontal = 'FILL';
+        if (D.fillColumnWidth === 'min' && kd.box[0]) {
+          // As for `fillKeepsMin`: the frame's width, with the margins folded into its padding.
+          const foldIn = (k) => (kd[k] && kd[k].length > 2 ? kd[k][2] : 0);
+          kid.minWidth = kd.box[0] + foldIn('paddingLeft') + foldIn('paddingRight');
+        }
+      }
       // A frame with layoutMode NONE places nothing for itself, so EVERY child needs
       // its measured offset — not just the absolutely-positioned ones. CSS block flow
       // stacks siblings; Figma's NONE layout does not, and they pile up at 0,0.
@@ -1276,8 +1503,89 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
         const rel = kd.rel || [0, 0];
         kid.x = rel[0];
         kid.y = rel[1];
+        /**
+         * A LINE TALLER THAN ITS INLINE BOX IS CENTRED ON IT (half-leading).
+         *
+         * An inline `<span>` measures its CONTENT area (17px for a 14px font), while the text sits in a 22.4px
+         * line box that extends half the difference above and below it. This frame has no auto-layout, so its
+         * text child was placed at the top and hung 2.7px low (DtKeyboardShortcut's keys). Only where the line
+         * is more than a pixel taller than the frame: a text that fills its frame is already where it belongs.
+         *
+         * OPT-IN (`inlineLineBox`): Banner and Notice have frames of this shape too and are already released, so
+         * a config asks for it rather than every set changing on its next update.
+         */
+        if (D.inlineLineBox && kid.type === 'TEXT' && !kd.rel && d.box && d.box[1] && kid.height - d.box[1] > 1) {
+          kid.y = (d.box[1] - kid.height) / 2;
+        }
         // anchored from the inline-end edge? keep it there when the parent resizes
-        if (kd.inset && kd.inset[1] && kd.inset[1] !== 'auto' && (!kd.inset[0] || kd.inset[0] === 'auto')) {
+        /**
+         * A DECORATION OUTSIDE THE BOX FOLLOWS THE EDGE IT IS PINNED TO.
+         *
+         * DtTab's selected underline hangs below the tab (or beside it, in a vertical list) and spans the
+         * tab's own width: `inset-inline: -1px` on both sides. It is measured at the empty label's width,
+         * so a Figma tab with a longer label would keep the short underline. Pinned to both edges it
+         * STRETCHES with the frame; pinned to the end edge only, it stays there. Only a child that lies
+         * outside the box is read this way: one inside (DtLoader's arc, a Button's spinner) is already
+         * where it belongs, and a new constraint would change sets that are published.
+         */
+        const pb = d.box || [0, 0];
+        const kb = kd.box || [0, 0];
+        const outside = !!pb[0] && !!pb[1] && (rel[0] < -0.5 || rel[1] < -0.5
+          || rel[0] + kb[0] > pb[0] + 0.5 || rel[1] + kb[1] > pb[1] + 0.5);
+        const num = (v) => (v !== undefined && v !== 'auto' && v !== null && !isNaN(parseFloat(v)) ? parseFloat(v) : null);
+        const ins = kd.inset || [];
+        // Only the START offsets are measured. Pinned on both edges, with the same overhang each side, the box
+        // is the parent's size plus twice that offset; and a box whose start offset is past the parent's size
+        // is pinned to the end edge.
+        // The offset is from the PADDING box, so the box is the parent's less its borders, plus the overhang:
+        // anywhere from the parent's size less the borders (2px at most here) to its size plus the overhang.
+        const spans = (start, size, whole) => start !== null && start <= 0
+          && size >= whole - 2.5 && size <= whole - 2 * start + 0.5;
+        /**
+         * `stretchInside` (opt-in): the same for a child INSIDE the box. DtTabGroup's tab list draws its border as
+         * an absolute child along the bottom edge (`inset-inline: 0`), or along the end edge of a vertical list
+         * (`inset-block: 1px`): measured at the width or height of three tabs, it stayed that long when a fourth
+         * was added. Read from the geometry: inset from the start edge and a size that spans the rest of the
+         * axis (stretch), or a thin box flush with the end edge (stays there).
+         */
+        const inside = !!D.stretchInside && !outside;
+        const spansIn = (start, size, whole) => start !== null && start >= 0 && Math.abs(size - (whole - 2 * start)) <= 1;
+        const stretchH = (outside && spans(num(ins[0]), kb[0], pb[0])) || (inside && spansIn(num(ins[0]), kb[0], pb[0]));
+        const stretchV = (outside && spans(num(ins[2]), kb[1], pb[1])) || (inside && spansIn(num(ins[2]), kb[1], pb[1]));
+        const startH = num(ins[0]);
+        // Pinned to an end edge: the box is nearer that edge than the start edge and within 4px of it (a chip's close
+        // button 2px in, an avatar's count badge 1px past the edge), and does not span the axis.
+        // The frame is wider than the measured box by the margin folded into its right padding (a breadcrumb item's 12px, where its
+        // slash hangs): the gap to the end edge is to THAT edge, or a child in the padding read as 12px past it, and was pinned there.
+        const foldRight = d.paddingRight && d.paddingRight.length > 2 ? d.paddingRight[2] : 0;
+        const gapEndH = pb[0] + foldRight - (rel[0] + kb[0]);
+        const gapEndV = pb[1] - (rel[1] + kb[1]);
+        const pinnedEnd = (outside && !stretchH && startH !== null && startH >= pb[0] - 0.5)
+          // ...also a child that hangs a little past the edge (an avatar's count badge, 1px out): no inset is recorded
+          // for it, only its geometry.
+          || (!!D.stretchInside && !stretchH && kb[0] < pb[0] && gapEndH <= 4 && gapEndH < rel[0])
+          // ...or an ABSOLUTE child in a padded corner, up to 12px in: a dialog's close button is 8px in from the
+          // padding edge, 9 from the border box (DtModal). The payload carries no inset for such a child (only its
+          // measured box), so the geometry is all there is: nearer the end edge than the start edge, and absolute.
+          || (!!D.stretchInside && !stretchH && !!kd.abs && kb[0] < pb[0] && gapEndH <= 12 && gapEndH < rel[0]);
+        const pinnedEndV = inside && !stretchV && kb[1] < pb[1] && gapEndV <= 4 && gapEndV < rel[1];
+        if (stretchH || stretchV || pinnedEnd || pinnedEndV) {
+          // After the frame's own resize (see centerConstraints): a STRETCH child follows its parent's resize,
+          // and createFrame's 100x100 would shrink or grow it to the measured size.
+          centerConstraints.push({ kid,
+            horizontal: stretchH ? 'STRETCH' : pinnedEnd ? 'MAX' : 'MIN',
+            vertical: stretchV ? 'STRETCH' : pinnedEndV ? 'MAX' : 'MIN' });
+          // The frame hugs and reflows after this (slots, snapped paddings), and a STRETCH child follows each
+          // of those, so its measured box is written once more at the end (see the final pass).
+          stretchSizes.set(kid, {
+            w: kb[0], h: kb[1], x: rel[0], y: rel[1],
+            // `stretchInside`: the box keeps its OFFSETS from the frame's edges, not its measured size, because the
+            // Figma frame is not the browser's size (snapped paddings, wider tabs): a border measured 199.5 long
+            // in a 212 list would stop short of its end.
+            inside, sh: stretchH, sv: stretchV, eh: pinnedEnd, ev: pinnedEndV,
+            dw: pb[0] - kb[0], dh: pb[1] - kb[1], ge: gapEndH, gev: gapEndV,
+          });
+        } else if (kd.inset && kd.inset[1] && kd.inset[1] !== 'auto' && (!kd.inset[0] || kd.inset[0] === 'auto')) {
           kid.constraints = { horizontal: 'MAX', vertical: 'MIN' };
         } else if (kd.abs) {
           /**
@@ -1374,31 +1682,52 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
   }
   
   // ─── assemble ───────────────────────────────────────────────────────────────
-  let page = figma.root.children.find(p => p.name === D.page);
-  if (!page) { page = figma.createPage(); page.name = D.page; }
+  // The page is the set's FAMILY (several related sets share one); a payload without one keeps the
+  // page of its own that it always had.
+  const PAGE_NAME = D.family || D.page;
+  let page = figma.root.children.find(p => p.name === PAGE_NAME);
+  if (!page) { page = figma.createPage(); page.name = PAGE_NAME; }
   await figma.setCurrentPageAsync(page);
   // CLEAR and SLICE_START are deliberately SEPARATE. Overloading SLICE_START to mean
   // "this is not the first shard" also skipped that shard's first row, silently losing
   // one variant per shard.
   if (CLEAR) {
     /**
-     * A BUILD REBUILDS ITS OWN PAGES AND NOTHING ELSE.
+     * A BUILD REPLACES ITS OWN SET AND NOTHING ELSE.
      *
      * Clearing is what makes a rebuild idempotent, and in a file that owns the tokens it is also the
      * way to destroy something somebody made by hand. So the page must be one this build owns, and
      * it must hold only what a build puts there (component sets); anything else is somebody's work,
      * and the build stops instead of deleting it.
+     *
+     * A page is shared by a family of sets now, so what goes is THIS set's previous build (the set
+     * named for it, and any loose components an earlier run left behind), not the page's contents.
+     * The same set on an older one-set page is removed too, and that page with it once it is empty,
+     * so moving to families leaves no duplicate and no stray page. A page that still holds anything
+     * else is left alone.
      */
-    if (D.ownedPages && !D.ownedPages.includes(D.page)) {
-      throw new Error(`page "${D.page}" is not one this build owns (${D.ownedPages.join(', ')})`);
+    if (D.ownedPages && !D.ownedPages.includes(PAGE_NAME)) {
+      throw new Error(`page "${PAGE_NAME}" is not one this build owns (${D.ownedPages.join(', ')})`);
     }
     const foreign = page.children.filter(c => c.type !== 'COMPONENT_SET' && c.type !== 'COMPONENT');
     if (foreign.length) {
-      throw new Error(`page "${D.page}" holds ${foreign.length} node(s) a build did not make `
+      throw new Error(`page "${PAGE_NAME}" holds ${foreign.length} node(s) a build did not make `
         + `(${[...new Set(foreign.map(c => c.type))].join(', ')}): "${foreign.slice(0, 3).map(c => c.name).join('", "')}". `
         + 'Move or remove them, or rename the component page, before building here.');
     }
-    for (const c of [...page.children]) c.remove();
+    const SET_NAME = 'Dt' + D.page;
+    // `keepSet`: the plugin is updating this set in place (see in-place.js), so the set stays and
+    // only loose components an earlier run left behind go.
+    for (const c of [...page.children]) {
+      if (c.type === 'COMPONENT' || (c.type === 'COMPONENT_SET' && c.name === SET_NAME && !D.keepSet)) c.remove();
+    }
+    const keep = new Set([PAGE_NAME, 'Icons', ...(D.familyPages || [])]);
+    for (const p of [...figma.root.children]) {
+      if (p === page || keep.has(p.name) || !(D.ownedPages || []).includes(p.name)) continue;
+      if (p.loadAsync) await p.loadAsync();
+      for (const c of [...p.children]) if (c.type === 'COMPONENT_SET' && c.name === SET_NAME) c.remove();
+      if (!p.children.length) p.remove();
+    }
   }
 
   // Where this shard's flow starts. Measured from what is ALREADY on the page, before
@@ -1415,7 +1744,37 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
     const [combo, rootIdx] = rows[i];
     currentRow = (D.rowNames && D.rowNames[SLICE_START + i]) || String(SLICE_START + i);
     const slotsBefore = slotLayers.length;
+    wrapSlack = 0;
     const root = await build(rootIdx);
+    /**
+     * `rootFixedWidth`: THE ROOT IS HELD AT ITS MEASURED WIDTH, AND ITS FRAME CHILDREN FILL IT.
+     *
+     * A hugging root has no width for a filling child to take, and Figma gave Notice's FILL content its minimum while the
+     * root hugged to 64px, so every variant came out clipped: the measured width as a floor on the child does not widen
+     * a hugging parent. Held at the measured width, the root is what the browser drew, and resizing it carries what sits
+     * at the end (the close button) with it. A block root whose only child is `inline-size: 100%` (DtBanner's dialog)
+     * was pinned at 1280 inside a root that hugged it, so resizing the banner left the dialog behind: the child fills.
+     * The height keeps hugging.
+     */
+    if (D.rootFixedWidth && root.layoutMode && root.layoutMode !== 'NONE') {
+      const w = (D.nodes[rootIdx].box || [0, 0])[0] + wrapSlack;
+      if (w) {
+        const hugsHeight = root.layoutSizingVertical === 'HUG';
+        // Said outright: on a vertical root the width is the counter axis, which resize() alone left hugging.
+        if (root.layoutMode === 'VERTICAL') root.counterAxisSizingMode = 'FIXED';
+        else root.primaryAxisSizingMode = 'FIXED';
+        root.resize(w, root.height);
+        root.layoutSizingHorizontal = 'FIXED';
+        if (hugsHeight) root.layoutSizingVertical = 'HUG';
+        if (root.layoutMode === 'VERTICAL') {
+          for (const k of root.children) {
+            if (k.type === 'FRAME' && k.layoutPositioning !== 'ABSOLUTE') {
+              try { k.layoutSizingHorizontal = 'FILL'; } catch (e) { skippedBindings.push(`${k.name}: could not fill the root`); }
+            }
+          }
+        }
+      }
+    }
 
     // Convert the built frame INTO a component rather than copying its properties onto
     // a fresh one. The hand-maintained copy that used to live here lost something new
@@ -1445,26 +1804,114 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
      * it as its default content. The wrapper is untouched, so its layout and token bindings
      * stay what the checks expect; the slot only adds a level.
      */
+    // `slotGroups`: exemplars that share ONE slot (a segmented control's items), so any number can be
+    // dropped in instead of one slot per default item. The slot made for a group, by group and parent.
+    const grouped = new Map();
     for (const L of slotLayers.slice(slotsBefore)) {
       if (!(D.nativeSlots || []).includes(L.slot)) continue;
       // An exemplar instance when there is one, otherwise the slot's own node (plain content,
       // like a collapsible's text).
-      const inst = await figma.getNodeByIdAsync(L.swapLayerId || L.rootId);
-      const host = inst && inst.parent;
+      const group = (D.slotGroups || {})[L.slot];
+      // The member is the declared EXEMPLAR when there is one, and the slot's own node when there is not (a native frame holding
+      // an icon: the icon inside it is not the member, and moving that out left an empty frame behind). An exemplar can sit
+      // inside a frame the build made around it (the marked element) that holds nothing else: that wrapper is not part of the
+      // member, and goes, so a key or an icon is one instance in the slot and not an instance inside a fixed frame.
+      const rootNode = L.rootId ? await figma.getNodeByIdAsync(L.rootId) : null;
+      const exNode = L.exemplar && L.swapLayerId ? await figma.getNodeByIdAsync(L.swapLayerId) : null;
+      let wrapper = null;
+      let inst;
+      if (exNode) {
+        inst = exNode;
+        if (group && rootNode && rootNode !== exNode && rootNode.type === 'FRAME' && exNode.parent === rootNode
+            && rootNode.children.length === 1) wrapper = rootNode;
+      } else {
+        inst = group && rootNode && rootNode.type !== 'INSTANCE'
+          ? rootNode : await figma.getNodeByIdAsync(L.swapLayerId || L.rootId);
+      }
+      const host = inst && (wrapper ? wrapper.parent : inst.parent);
       if (!inst || !host) continue;
+      const shared = group ? grouped.get(group + '|' + host.id) : null;
+      // Items in a grouped slot are measured at a fixed size, but a designer edits their text, so they
+      // hug it along the slot's direction and stretch across it, as the code's flex row or column does.
+      const centred = (D.centerSlotMembers || []).some(pfx => String(L.slot).startsWith(pfx));
+      const fitToSlot = (slotNode, child) => {
+        // Text grows an item's WIDTH, so a row hugs along it; a column stretches the width and keeps each
+        // item's measured height (hugging it would take the snapped token height, 32 for the browser's
+        // 30.19, and three of those make the group 5px taller than the code's).
+        if (slotNode.layoutMode !== 'VERTICAL') {
+          // An instance whose own root has no auto-layout (a Checkbox's) cannot HUG: Figma refuses, and that must not
+          // end the build: it keeps its measured width.
+          try { child.layoutSizingHorizontal = 'HUG'; } catch (e) { skippedBindings.push(`${child.name}: could not hug its slot`); }
+          // `centerSlotMembers`: a member (by slot name prefix) that HUGS its own height, and the row centres it, as the row's
+          // auto-layout is set to: pagination's ellipsis, which stayed as tall as the row, with its icon at the top.
+          if (centred) {
+            try { child.layoutSizingVertical = 'HUG'; } catch (e) { skippedBindings.push(`${child.name}: could not hug its height`); }
+            slotNode.counterAxisAlignItems = 'CENTER';
+          } else if (child.type === 'INSTANCE') child.layoutSizingVertical = 'FILL';
+          // A native member keeps its measured height and sits where the parent row put it.
+          else slotNode.counterAxisAlignItems = host.counterAxisAlignItems || 'MIN';
+        } else {
+          child.layoutSizingHorizontal = 'FILL';
+        }
+      };
+      if (shared) {
+        shared.appendChild(inst);
+        if (wrapper && wrapper.children.length === 0) wrapper.remove();
+        fitToSlot(shared, inst);
+        L.native = true;
+        L.swapLayerId = null;
+        L.swapDefaultId = null;
+        continue;
+      }
       // Read BEFORE moving: a FILL child keeps filling, so the slot around it must too.
       const sizeH = 'layoutSizingHorizontal' in inst ? inst.layoutSizingHorizontal : 'HUG';
+      const instW = inst.width;
       const sizeV = 'layoutSizingVertical' in inst ? inst.layoutSizingVertical : 'HUG';
+      // A host without auto-layout places its children by x and y: the slot takes the exemplar's place, or it lands
+      // wherever the frame put it (a chip's avatar slot came out 70px along).
+      const ix = (wrapper || inst).x, iy = (wrapper || inst).y;
       const slot = comp.createSlot();
-      slot.name = slotLabel(L.slot) + ' (Slot)';
-      host.insertChild(host.children.indexOf(inst), slot);
-      slot.layoutMode = 'HORIZONTAL';
+      slot.name = slotLabel(group || L.slot) + ' (Slot)';
+      // `unclipSlots`: what a slot holds may reach past its box (DtTab's selected line hangs beside or below the
+      // tab), and a slot clips by default, which hid it.
+      if (D.unclipSlots) { try { slot.clipsContent = false; } catch (e) { skippedBindings.push(`${slot.name}: could not turn clipping off`); } }
+      host.insertChild(host.children.indexOf(wrapper || inst), slot);
+      // A grouped slot lays its children out the way their parent did (a row or a column, with its gap).
+      slot.layoutMode = group && host.layoutMode === 'VERTICAL' ? 'VERTICAL' : 'HORIZONTAL';
+      if (group) {
+        slot.itemSpacing = host.itemSpacing;
+        // The gap is the parent's token, so the slot that now holds the children keeps it bound.
+        const gapBound = host.boundVariables && host.boundVariables.itemSpacing;
+        const gapVar = gapBound ? await figma.variables.getVariableByIdAsync(gapBound.id) : null;
+        if (gapVar) slot.setBoundVariable('itemSpacing', gapVar);
+        // `slotGap`: a gap the members carry as MARGINS in the code (a breadcrumb's `margin-inline-start`, 8px on every item but the
+        // first), which no frame holds once the members are exemplars: it belongs to the slot.
+        const sg = (D.slotGap || {})[group];
+        if (sg) {
+          slot.itemSpacing = sg.value;
+          const sgVar = varByName.get(sg.token);
+          if (sgVar) { try { slot.setBoundVariable('itemSpacing', sgVar); } catch (e) { skippedBindings.push(slot.name + ': could not bind its gap'); } }
+        }
+        grouped.set(group + '|' + host.id, slot);
+      }
       slot.primaryAxisSizingMode = 'AUTO';
       slot.counterAxisSizingMode = 'AUTO';
       slot.fills = [];
       slot.appendChild(inst);
-      if (sizeH === 'FILL') { slot.layoutSizingHorizontal = 'FILL'; inst.layoutSizingHorizontal = 'FILL'; }
-      if (sizeV === 'FILL') { slot.layoutSizingVertical = 'FILL'; inst.layoutSizingVertical = 'FILL'; }
+      if (wrapper && wrapper.children.length === 0) wrapper.remove();
+      if (host.layoutMode === 'NONE' || !host.layoutMode) { slot.x = ix; slot.y = iy; }
+      if (group) fitToSlot(slot, inst);
+      // `slotHugsMin`: the slot AND what it holds HUG, with the measured width as the slot's floor. A FILL slot in a
+      // hugging frame takes none of its content's width, so a wide frame dropped into a collapsible never widened it (only
+      // a longer anchor label did). Measured: even with the slot hugging, a FILL child inside it made the slot ignore a
+      // wider sibling (a 300px frame left it at 88px), while a hugging child lets the slot, and the frame, follow.
+      if (sizeH === 'FILL' && D.slotHugsMin) {
+        slot.layoutSizingHorizontal = 'HUG';
+        slot.minWidth = instW;
+        try { inst.layoutSizingHorizontal = 'HUG'; } catch (e) { skippedBindings.push(`${inst.name}: could not hug its slot`); }
+      } else if (sizeH === 'FILL') { slot.layoutSizingHorizontal = 'FILL'; inst.layoutSizingHorizontal = 'FILL'; }
+      // (Not for a member the slot centres: it hugs its own height.)
+      if (sizeV === 'FILL' && !centred) { slot.layoutSizingVertical = 'FILL'; inst.layoutSizingVertical = 'FILL'; }
       // The exemplar is slot content now, not a swap target: no INSTANCE_SWAP for it.
       L.native = true;
       L.swapLayerId = null;
@@ -1526,6 +1973,10 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
         comp[field] = 0;
       }
       comp.clipsContent = true;
+      // An absolute child that sits OUTSIDE the box (DtSegmentedControlItem's divider, in the gap before it)
+      // would be clipped away, so a component that has one does not clip.
+      if (comp.children.some(k => k.layoutPositioning === 'ABSOLUTE'
+        && (k.x < 0 || k.y < 0 || k.x + k.width > comp.width || k.y + k.height > comp.height))) comp.clipsContent = false;
       const mkSlot = (name, padW) => {
         const slot = comp.createSlot();
         slot.name = name;
@@ -1578,8 +2029,36 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
     for (const k of comp.findAll(n => n.layoutPositioning === 'ABSOLUTE' && n.constraints)) {
       const p = k.parent;
       if (!p || !('width' in p) || p.type === 'PAGE') continue;
+      // Not what an INSTANCE holds: a node inside one cannot be moved (its transform cannot be
+      // overridden), and it keeps the place its own component gave it. DtSegmentedControlItem's
+      // divider is an absolute child, and the group holds three items as instances.
+      let inside = false;
+      for (let a = p; a && a.type !== 'PAGE' && a !== comp; a = a.parent) if (a.type === 'INSTANCE') { inside = true; break; }
+      if (inside || p.type === 'INSTANCE') continue;
       if (k.constraints.horizontal === 'CENTER') k.x = (p.width - k.width) / 2;
       if (k.constraints.vertical === 'CENTER') k.y = (p.height - k.height) / 2;
+      // A child that stretches or sits at the end edge (DtTab's underline) has followed every reflow of the
+      // frame since it was placed. Put back at its measured box, with the constraint set again after.
+      const want = stretchSizes.get(k);
+      if (want) {
+        const keep = k.constraints;
+        let [w, h, x, y] = [want.w, want.h, want.x, want.y];
+        // The offsets from the frame's edges are what was measured (see where it is recorded), not the size:
+        // the Figma frame is wider than the browser's (snapped paddings), so a line measured 5px beyond a tab's
+        // right edge would otherwise end up 2px beyond it.
+        if (D.stretchInside) {
+          if (want.sh) w = p.width - want.dw;
+          if (want.sv) h = p.height - want.dh;
+        }
+        k.constraints = { horizontal: 'MIN', vertical: 'MIN' };
+        k.resize(Math.max(w, 0.01), Math.max(h, 0.01));
+        // An end-pinned child keeps the distance of its END edge from the frame's, whatever width it ends up with.
+        if (D.stretchInside && want.eh) x = p.width - want.ge - k.width;
+        if (D.stretchInside && want.ev) y = p.height - want.gev - k.height;
+        k.x = x;
+        k.y = y;
+        k.constraints = keep;
+      }
     }
 
     made.push(comp);
@@ -1635,6 +2114,9 @@ async function buildShard ({ D, CLEAR, INDEX_OFFSET = 0, SLICE_START = 0, SLICE_
            effectSpreadLostCount: effectSpreadLost.length };
 }
 
+// An absolute child that stretches or is pinned to the end edge, and the box it was measured at (see the
+// constraints in the frame builder and the final pass over absolute children).
+const stretchSizes = new Map();
 const results = [];
 for (const shard of SHARDS) results.push(await buildShard(shard));
 return results;

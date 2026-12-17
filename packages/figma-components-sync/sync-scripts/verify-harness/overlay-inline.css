@@ -1,0 +1,69 @@
+/*
+ * An overlay drawn in the flow, at the size of its content, for components whose own CSS pins them to the viewport.
+ *
+ * DtModal's root is `position: fixed; inset: 0` (it covers the window), so measured as it is the set would be a
+ * window-sized frame that changes with the harness viewport. On this surface it is a block of a stated width in the
+ * normal flow: the backdrop paints it and the dialog sits centred inside, as on the page. Its transitions are off, so
+ * the first measurement is of the settled state, not of the dialog fading in at 75% scale.
+ *
+ * An id outranks a class on its own, hence `#root.`.
+ */
+#root.dt-harness-overlay-inline .d-modal {
+  position: relative;
+  inset: auto;
+  inline-size: 720px;
+  block-size: auto;
+  min-block-size: 0;
+  transition: none !important;
+}
+
+#root.dt-harness-overlay-inline .d-modal__dialog {
+  /* The dialog is `inline-size: 100%` capped at `max-inline-size: var(--dt-layout-1000)`, which is what it measures on
+     a wide surface (640 inside the 720 block). Stated as that value so the built frame is pinned to it: a percentage
+     reads as "fit the content", and a dialog without a footer shrank to its text with its close button left outside. */
+  inline-size: var(--dt-layout-1000);
+  /* No cap of its own any more: a frame with a finite max width is built to hug up to it (flexLayout), which is the
+     opposite of a dialog that is exactly this wide. */
+  max-inline-size: none;
+  transition: none !important;
+}
+
+/*
+ * Room above the component, outside the measured tree, for something that opens upward (DtSlider's tooltip): at the top of
+ * the viewport there is no room, and the script that places it flips it BELOW the thumb, for the variants without a label.
+ */
+#root.dt-harness-room-above {
+  padding-block-start: 64px;
+}
+
+/*
+ * Room on every side, outside the measured tree, for a floating component that picks its side (DtTooltip): the script that
+ * places it flips it to the side that has room, and at the top left of the viewport that is always the same one, so top,
+ * left and right all came out as "right". With room, each placement is the one asked for.
+ */
+#root.dt-harness-room-all {
+  padding: 120px;
+}
+
+/*
+ * The anchor of a floating component (DtPopover, DtTooltip) is the consumer's own element, not part of the component. It
+ * stays in the DOM, because the component positions itself against it, but out of the flow, so the bubble or the dialog
+ * is the first thing in the frame; the build leaves it out of the tree (`omitSelectors`). Not hidden: a reference that is not
+ * visible makes the positioning engine hide the bubble too. Only the anchor's element: the bubble is mounted inside the
+ * anchor's wrapper, beside it.
+ */
+#root.dt-harness-hide-anchor [data-qa$="-anchor"] > .d-btn {
+  position: absolute;
+}
+
+/*
+ * A floating dialog (DtPopover, DtTooltip) is mounted by a positioning engine in a root that carries an inline
+ * `position: absolute` and a transform. Drawn here in the flow, directly under its anchor, so the set shows the anchor
+ * and the dialog as one block.
+ */
+#root.dt-harness-overlay-inline .tippy-box,
+#root.dt-harness-overlay-inline [data-tippy-root] {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+}

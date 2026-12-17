@@ -22,7 +22,7 @@ export default {
   label: 'Banner',
   // The title's text is a property, like the label: `headerText` is a prop in the code.
   textProps: { 'Optional title': 'Title' },
-  page: 'Banner',
+  page: 'Banner', family: 'Feedback',
   // Computed spacing and the minimum height at the nearest token (token-snap.mjs).
   snapTokens: true,
 
@@ -30,6 +30,20 @@ export default {
   flexLayout: true,
   // The outer `display: block` frame is a vertical auto-layout, not coordinates (see the builder).
   blockLayout: true,
+  // The dialog is `inline-size: 100%`: as wide as the banner, not a pin at the measured 1280, so resizing the banner
+  // resizes it (and carries the action and the close button to the new end edge).
+  percentIsFill: true,
+  // Held at the measured width, so resizing it carries the action and the close button to the end edge.
+  rootFixedWidth: true,
+
+  // How the set reads in Dev Mode (see code-connect.mjs).
+
+  codeConnect: {
+    source: 'packages/dialtone-vue/components/Banner/Banner.vue',
+    slots: [{ figma: 'Action (Slot)', vue: 'action', when: { 'Show Action': true } }],
+    // Show Action decides whether the action slot holds anything; the prop stays true.
+    skipProps: ['showAction'],
+  },
 
   axes: {
     // NOTICE_KINDS exactly. `base` maps to `.d-banner--base`, which has no rules of

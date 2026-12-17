@@ -244,6 +244,17 @@ export function buildPage (cfg, merged) {
 }
 
 /**
+ * The Figma page a set is placed on: its FAMILY ("Buttons", "Feedback"), a group of related sets.
+ * The Assets panel lists a library by page, so a page per set put an extra click between the panel
+ * and every component. A set's NAME still comes from `buildPage` (`DtButtonLink`); the family only
+ * says where it lives. A config without a `family` keeps a page of its own, named as before, and a
+ * trial `--merged` build gets its own `<family> Merged` page so it cannot touch a verified set.
+ */
+export function buildFamilyPage (cfg, merged) {
+  return (cfg.family || cfg.page) + (merged && !cfg.merged ? ' Merged' : '');
+}
+
+/**
  * Does a pseudo-element actually PAINT a glyph?
  *
  * `content` is read as a literal string, so `content: ' '` — the idiom for "this
@@ -336,7 +347,11 @@ export function flowChildren (dom) {
 export function figmaChildParts (dom, col) {
   const pseudos = (dom.pseudos || []).filter(pe => pseudoPaints(pe, col));
   const gr = dom.svgRect;
+  const elements = (dom.children || []).filter(c => c.style.display !== 'none' && !paintsNothing(c));
   return {
+    // Own text beside only pseudo-element children (a banner's `::before` marker) is a TEXT child in Figma, between the
+    // pseudos: the spec builder makes it when text is painted and no element child exists.
+    label: !!(dom.text && !elements.length && pseudos.length),
     // A glyph painted through background-image has no DOM node; Figma imports it as a
     // vector child, so it has to be counted as one.
     glyphRect: (dom.svg && dom.tag !== 'svg' && gr && !gr.unrepresentable) ? gr : null,
@@ -344,7 +359,7 @@ export function figmaChildParts (dom, col) {
     before: pseudos.filter(pe => pe.pseudo === 'before'),
     // `display: none` children still exist in the DOM but paint nothing — the
     // indeterminate toggle hides its glyph that way. Same for an empty message wrapper.
-    elements: (dom.children || []).filter(c => c.style.display !== 'none' && !paintsNothing(c)),
+    elements,
     after: pseudos.filter(pe => pe.pseudo === 'after'),
   };
 }
@@ -365,6 +380,7 @@ export const STACK_TO_FIGMA = {
   '-apple-system': 'SF Pro Text', blinkmacsystemfont: 'SF Pro Text', 'sf pro': 'SF Pro Text',
   'season sans': 'Season Sans', 'season mix': 'Season Mix',
   'sfmono-regular': 'SF Mono', 'sf mono': 'SF Mono',
+  arial: 'Arial',
 };
 
 /** The Figma family a CSS `font-family` value resolves to, or null if none is recognised. */

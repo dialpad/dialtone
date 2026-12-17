@@ -1,0 +1,18 @@
+/*
+ * The slash a breadcrumb draws after itself, for a crumb mounted ALONE.
+ *
+ * `.d-breadcrumbs__item:not(:last-of-type)` draws it and spaces it from the next crumb, so a lone crumb (always the last
+ * of its type) never shows one. DtBreadcrumbItem's set has a `separator` axis, and this is the same rule, copied from
+ * `breadcrumbs.less` and forced on by a container class. An id outranks a class on its own, hence `#root.`.
+ */
+#root.dt-harness-crumb-separator .d-breadcrumbs__item {
+  margin-inline-end: var(--dt-spacing-150);
+}
+
+#root.dt-harness-crumb-separator .d-breadcrumbs__item::before {
+  position: absolute;
+  color: var(--breadcrumbs-color-separator);
+  content: '/';
+  inset-inline-end: var(--dt-spacing-150-negative);
+  margin-block-start: var(--dt-spacing-1-negative);
+}

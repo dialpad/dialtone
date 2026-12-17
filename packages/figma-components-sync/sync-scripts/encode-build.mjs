@@ -17,7 +17,7 @@ import 'dotenv/config';
 import { readFileSync, writeFileSync, existsSync, statSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { COMPONENTS } from './component-axes.mjs';
-import { buildPage } from './figma-mapping.mjs';
+import { buildPage, buildFamilyPage } from './figma-mapping.mjs';
 import { snapPayload, SNAP_TOKEN_NAMES, PILL, TEXT_TOKEN_NAMES, textTokenPayload } from './token-snap.mjs';
 
 const which = process.argv[2];
@@ -342,7 +342,9 @@ function encodeNode (n) {
   // the property to whatever text happened to be there.
   else if (n.text && textPropsOf[n.text]) out.tp = textPropsOf[n.text];
   const icId = iconIdFor(n.iconName);
-  if (icId) out.ic = icId;
+  // `ig`: this instance is an ICON glyph (not an exemplar component), so a box that is not square is a glyph
+  // centred in a taller or wider box and is never stretched to it (see the builder).
+  if (icId) { out.ic = icId; out.ig = 1; }
   // A declared swap target wins: the node becomes an instance of that component rather than
   // a rebuilt copy of the anatomy that was measured.
   if (n.slotSwapTo) {
@@ -350,12 +352,18 @@ function encodeNode (n) {
     const hit = t && swapTargets.get(`${n.slotSwapTo.component}|${swapVariantName(t, n.slotSwapTo.variant)}`);
     if (hit) {
       out.ic = hit;
+      out.ex = 1;
+      // What the layer is called in the group, and the text on its label: a config's exemplars are
+      // distinct items ("Item 1"), not the DOM's class name and the component's default text.
+      if (n.slotSwapTo.name) out.n = n.slotSwapTo.name;
       // The host recolours the exemplar (`.d-notice__actions .d-btn { color: … }`), so its label
       // carries the HOST's text colour, not the Button variant's own. Measured on the first
       // text descendant; the builder repaints the instance's text and glyphs with it (`oc`).
-      const firstText = (m) => (m.isText ? m : (m.children || []).map(firstText).find(Boolean));
+      // Not the text of a pseudo-element: a breadcrumb's first text is the separator's slash, which set every crumb's label to "/".
+      const firstText = (m) => (m.isText ? m : (m.children || []).filter(c => !c.isPseudo).map(firstText).find(Boolean));
       const t0 = firstText(n);
       const c0 = t0 && t0.props && t0.props.textColor;
+      if (t0 && t0.text && n.slotSwapTo.name) out.lt = t0.text;
       if (c0 && c0.rgba) {
         out.oc = [ci(c0.rgba), ti(c0.token)];
         if (!c0.token && c0.rgbaDark) out.oc.push(dvarFor('textColor', c0));
@@ -374,7 +382,16 @@ function encodeNode (n) {
     // `g` = paint this glyph with the hand-tuned angular gradient instead of a flat fill.
     // See `anatomySwap.gradient` in build-spec.mjs and `gradientFill` in generic-builder.js.
     if (n.gradFill) out.g = 1;
-    if (n.currentColor && n.currentColor.rgba) {
+    // `bakeSvgStrokes`: one stroke colour per baked shape, painted by the builder instead of the single `currentColor`.
+    if (n.shapePaints) {
+      out.sh = n.shapePaints.map((c) => {
+        if (!c) return 0;
+        const t = [ci(c.rgba), ti(c.token)];
+        if (!c.token && c.rgbaDark) t.push(dvarFor('borderColor', c));
+        return t;
+      });
+    }
+    if (!n.shapePaints && n.currentColor && n.currentColor.rgba) {
     out.cc = [ci(n.currentColor.rgba), ti(n.currentColor.token)];
     // Third slot, exactly as for the colour props: a glyph colour CSS computes needs a
     // synthesised variable or it cannot follow the mode. `paint()` reads it already.
@@ -490,7 +507,14 @@ function encodeNode (n) {
   // browser does and a thing this payload cannot ask for, so it is not asked for. The
   // builder guards the same condition, which is defence in depth rather than duplication —
   // this one keeps the instruction out, that one survives a payload that has it anyway.
-  if (lay.wrap && out.lay[0] === 'H') out.lay.push('W');
+  // `unwrapSingleLine`: a wrapping row whose children all measured on ONE line does not wrap in the browser, but Figma's
+  // text is a pixel or two wider, so a pinned-width row wrapped its last child onto a second line and grew taller than
+  // the browser's (the chips of DtComboboxMultiSelect). Such a row is built without wrap.
+  const oneLine = !!cfg.unwrapSingleLine && (() => {
+    const ys = (n.children || []).filter(c => c.style?.display !== 'none' && c.rel).map(c => c.rel.y ?? c.rel[1]);
+    return ys.length > 0 && Math.max(...ys) - Math.min(...ys) < 1;
+  })();
+  if (lay.wrap && out.lay[0] === 'H' && !oneLine) out.lay.push('W');
   // `gr` fills the parent's main axis (flex-grow), `sc` centres on the cross axis
   // (align-self: center). Only for configs that opt in, so the payloads of every other
   // component stay byte-identical.
@@ -500,6 +524,14 @@ function encodeNode (n) {
   if (flexLayoutOn) {
     if (lay.grow) out.gr = 1;
     if (lay.self === 'center') out.sc = 1;
+    // `align-self: flex-end` (DtPagination's ellipsis sits on the row's bottom edge): kept at that edge (see the builder).
+    if (['flex-end', 'end', 'self-end'].includes(lay.self)) out.se = 1;
+    // `st`: a ROW that stretches its children on the cross axis (`align-items: stretch`, which
+    // the `lay` slot above drops as a no-op). `ns`: a child that opts out with its own
+    // `align-self` (centre is `sc`). The builder fills the row's height with the rest.
+    // `normal` is `stretch` for a flex item, so a config can ask for it to read as one (`alignNormalStretches`).
+    if ((lay.align === 'stretch' || (cfg.alignNormalStretches && lay.align === 'normal')) && lay.direction !== 'VERTICAL') out.st = 1;
+    if (['flex-start', 'start', 'flex-end', 'end', 'baseline', 'self-start', 'self-end'].includes(lay.self)) out.ns = 1;
     if (p.maxWidth) out.mw = [p.maxWidth.value, ti(p.maxWidth.token)];
   }
   out.box = [n.box ? n.box.w : 0, n.box ? n.box.h : 0];
@@ -581,16 +613,68 @@ const rowNames = spec.variants.map(v => v.name);
 const nativeSlots = cfg.nativeSlots || [];
 // `flexLayout` is opt-in (the Notice config): flex fill / stretch / align-self centring and a
 // maximum width. Off for every other component, so their built sets are unchanged.
-const payload = { component: spec.component, page: spec.page, axisNames, axisVals, defaultVariant: spec.defaultVariant || null, toks, nativeSlots, flexLayout: flexLayoutOn,
+const payload = { component: spec.component, page: spec.page, family: spec.family || spec.page, axisNames, axisVals, defaultVariant: spec.defaultVariant || null, toks, nativeSlots, slotGroups: cfg.slotGroups || {}, slotLabels: cfg.slotLabels || {}, flexLayout: flexLayoutOn,
   // The target's file owns the Dialtone collection: the synthesised colours are created in it, hidden.
   homeCollection: TARGET.homeCollection,
   // The pages this build may clear and rebuild: its own components' and the icons'. Nothing else.
   // A `<name>-merged` trial lands on its own `<page> Merged` page (see buildPage), which is owned too.
-  ownedPages: [...new Set([...Object.values(COMPONENTS).map(c => c.page), ...(cfg.page ? [buildPage(cfg, /-merged$/.test(which))] : []), 'Icons'])],
+  // Both a set's family page and its old one-set page: a rebuild moves a set from the second to the
+  // first, and may only remove it from a page it owns. `familyPages` are the ones that stay.
+  ownedPages: [...new Set([
+    ...Object.values(COMPONENTS).flatMap(c => [c.page, c.family || c.page]),
+    ...(cfg.page ? [buildPage(cfg, /-merged$/.test(which)), buildFamilyPage(cfg, /-merged$/.test(which))] : []), 'Icons'])],
+  familyPages: [...new Set([...Object.values(COMPONENTS).map(c => c.family || c.page),
+    ...(cfg.page ? [buildFamilyPage(cfg, /-merged$/.test(which))] : [])])],
   // `blockLayout`: a block that only stacks its children is a vertical auto-layout (see the builder).
-  blockLayout: !!cfg.blockLayout, snap: snapOn ? snapPayload() : null, textTokens: textTokenPayload(),
+  blockLayout: !!cfg.blockLayout, snap: snapOn ? snapPayload(cfg.noSnap || []) : null, textTokens: textTokenPayload(),
   // `textStyles: false` keeps a config's text raw (ButtonLink: see its config).
   useTextStyles: cfg.textStyles !== false,
+  // `inlineLineBox`: centre a text taller than its no-layout inline frame (see the builder).
+  inlineLineBox: !!cfg.inlineLineBox,
+  // `hugTextHeight`: a text-only block hugs its line instead of keeping the measured height (see the builder).
+  hugTextHeight: !!cfg.hugTextHeight,
+  // `stretchInside`: an absolute child inside the box that spans an axis stretches with it (see the builder).
+  stretchInside: !!cfg.stretchInside,
+  // `fillKeepsMin`: a flex-grow child of a hugging row fills, held at its measured width (see the builder).
+  fillKeepsMin: !!cfg.fillKeepsMin,
+  // `rootFixedWidth`: the root is held at its measured width and its frame children fill it (see the builder).
+  rootFixedWidth: !!cfg.rootFixedWidth,
+  // `cornerAnchor`: names of corner-pinned children held by an auto-layout on that corner (see the builder).
+  cornerAnchor: Array.isArray(cfg.cornerAnchor) ? cfg.cornerAnchor : [],
+  // `centerText`: names of no-layout blocks whose text is centred in them (see the builder).
+  centerText: Array.isArray(cfg.centerText) ? cfg.centerText : [],
+  // `centerSlotMembers`: slot name prefixes whose members hug their height and are centred in the row (see the builder).
+  centerSlotMembers: Array.isArray(cfg.centerSlotMembers) ? cfg.centerSlotMembers : [],
+  // `exemplarNaturalSize`: an exemplar instance keeps its own component's size; `slotGap`: a gap held by a slot group (see the builder).
+  exemplarNaturalSize: !!cfg.exemplarNaturalSize,
+  slotGap: cfg.slotGap || {},
+  // `hugColumnKids`: names of a column's children that hug while their siblings fill (see the builder).
+  hugColumnKids: Array.isArray(cfg.hugColumnKids) ? cfg.hugColumnKids : [],
+  // `slotHugsMin`: a native slot hugs its content with the measured width as a floor (see the builder).
+  slotHugsMin: !!cfg.slotHugsMin,
+  // `wrapTextBlocks`: names of frames whose text wraps at the frame's width (see the builder).
+  wrapTextBlocks: Array.isArray(cfg.wrapTextBlocks) ? cfg.wrapTextBlocks : [],
+  // `wrapTextFill`: names of filled frames whose text fills them and wraps (see the builder).
+  wrapTextFill: Array.isArray(cfg.wrapTextFill) ? cfg.wrapTextFill : [],
+  // `stackFirstOnTop`: names of auto-layout frames whose first child paints above the rest (see the builder).
+  stackFirstOnTop: Array.isArray(cfg.stackFirstOnTop) ? cfg.stackFirstOnTop : [],
+  // `exemplarNaturalHeight`: exemplar instances keep their component's height, not the measured one (see the builder).
+  exemplarNaturalHeight: !!cfg.exemplarNaturalHeight,
+  // `blockStackGap`: stacked blocks may follow each other at one gap, negative included (see the builder).
+  blockStackGap: !!cfg.blockStackGap,
+  // `fillColumnWidth`: a child spanning its column's width fills it, even in a hugging column (`'min'` keeps its
+  // measured width as a floor). See the builder.
+  fillColumnWidth: cfg.fillColumnWidth || false,
+  // `unclipSlots`: native slots do not clip what they hold (see the builder).
+  unclipSlots: !!cfg.unclipSlots,
+  // `blockLayoutMargins`: the margins folded into a child's padding count as the gap in a block's stack.
+  blockLayoutMargins: !!cfg.blockLayoutMargins,
+  // `hugBlocks`: the names of block frames that hug their children's height instead of keeping the measured one
+  // (see the builder). Named, not all: a frame whose height comes from CSS, not its content (a textarea's rows),
+  // needs the measured one.
+  hugBlocks: cfg.hugBlocks || null,
+  // `alignNormalStretches`: the tallest child of a stretching row keeps its height (see the builder).
+  alignNormalStretches: !!cfg.alignNormalStretches,
   // Leading / trailing slots flush with the border (DtButton): `{ gap }` is the slot's own margin.
   edgeSlots: cfg.edgeSlots || null, cols, svgs, imgs, nodes, rows, rowNames, dvars };
 const shardSuffix = shardArg ? `-${shardArg.slice(8).replace('/', 'of')}` : '';

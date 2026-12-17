@@ -16,11 +16,25 @@
  * inside it is a DtButton, which sweeps all five states in its own set.
  */
 export default {
-  component: 'DtCollapsible', label: 'Content', page: 'Collapsible',
+  component: 'DtCollapsible', label: 'Content', page: 'Collapsible', family: 'Layout',
   // Computed spacing at the nearest token (token-snap.mjs).
   snapTokens: true,
   // Its `display: block` wrappers are vertical auto-layouts, not coordinates (see the builder).
   blockLayout: true,
+  // The anchor and the content fill the width, so the frame grows with whichever is wider.
+  fillColumnWidth: true,
+  // The content slot hugs what it holds (floor: the measured width), so a wide frame dropped into it widens the collapsible
+  // and not only a longer anchor label. What it holds may reach past the slot's box, as in the browser.
+  slotHugsMin: true,
+  unclipSlots: true,
+
+  // How the set reads in Dev Mode (see code-connect.mjs).
+
+  codeConnect: {
+    source: 'packages/dialtone-vue/components/Collapsible/Collapsible.vue',
+    label: false,
+    slots: [{ figma: 'Content (Slot)', vue: 'content', when: 'always' }],
+  },
 
   axes: {
     open: [false, true],
