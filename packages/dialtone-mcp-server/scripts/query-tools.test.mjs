@@ -332,7 +332,7 @@ test('all five searches retain readable domain facts, notes and provenance witho
   fixture(async (client) => {
     const core = await import('@dialpad/dialtone-query-core');
     for (const [name, query, domain] of [
-      ['search_utility_classes', 'd-chip__close', 'utilityClasses'],
+      ['search_utility_classes', 'd-divide-y', 'utilityClasses'],
       ['search_tokens', '--dt-color-foreground-primary', 'tokens'],
       ['search_components', 'DtButton', 'components'],
       ['search_icons', 'voicemail', 'icons'],
@@ -360,7 +360,7 @@ test('all five searches retain readable domain facts, notes and provenance witho
           assert.ok(text.includes(`${record.prop}: ${record.value}`));
           if (record.description) assert.ok(text.includes(record.description));
         }
-        assert.ok(text.includes('class="d-chip__close"'));
+        assert.ok(text.includes('class="d-divide-y"'));
       } else if (domain === 'tokens') {
         const themes = Object.entries(core.tokens[query]).filter(
           ([theme]) => theme !== 'metadata',

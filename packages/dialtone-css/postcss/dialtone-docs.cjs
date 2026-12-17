@@ -31,21 +31,29 @@ function getValidFileList (folder) {
 }
 
 /**
- * @returns {RegExp} Regular expression to match excluding class names
+ * A component's own classes are `d-<kebab-name>` plus `--modifier` and `__element` suffixes (`d-box--pie-100`,
+ * `d-chip__label`). Match those whole names; a utility that merely starts with a component's name
+ * (`d-stack16`) is not one.
+ * @returns {RegExp} Regular expression to match component class names
  */
 function generateExclusionRegex () {
   const dialtoneVue3ComponentsPath = path.resolve(__dirname, '../../dialtone-vue/components');
-  const customList = ['recipe', 'btn', 'zoom', 'select', 'validation-message', 'label', 'description', 'split-btn', 'mention-suggestion', 'suggestion-list', 'context-menu', 'textarea', 'list-group', 'scrollbar']; // Includes special or wrong naming conventions
+  // Classes without a component file, or named against the convention. These also own hyphenated
+  // continuations (`d-btn-group`, `d-zoom-enter-active`).
+  const customList = ['recipe', 'btn', 'zoom', 'select', 'validation-message', 'split-btn', 'mention-suggestion', 'suggestion-list', 'context-menu', 'textarea', 'list-group', 'scrollbar'];
+  // Too generic to own a continuation: `d-label-*` are the composed typography utilities.
+  const exactCustomList = ['label', 'description'];
 
-  const componentList = getValidFileList(dialtoneVue3ComponentsPath);
+  const kebab = string => string
+    .split('/').pop()
+    .replace('.vue', '')
+    .replace(/([a-z\d])([A-Z])/g, '$1-$2')
+    .replaceAll('_', '-')
+    .toLowerCase();
+  const componentNames = getValidFileList(dialtoneVue3ComponentsPath).map(kebab);
+  const exact = [...new Set([...componentNames, ...exactCustomList])];
 
-  return new RegExp([...componentList, ...customList]
-    .map(string => {
-      const name = string.split('/').pop().replace('.vue', '').replaceAll('_', '-');
-      return `d-${name}.*`;
-    })
-    .join('|'),
-  );
+  return new RegExp(`^d-(?:(?:${exact.join('|')})(?:--|__|$)|(?:${customList.join('|')})(?:[-_]|$))`);
 }
 
 const documentation = {};
@@ -84,18 +92,6 @@ const metadataRules = [
         alternatives: ['d-headline-*', 'd-body-*', 'd-label-*', 'd-code-*', 'd-helper-*'],
         docs: 'https://dialtone.dialpad.com/design/typography/#api',
       };
-    },
-  },
-  // Base colors (deprecated per deprecated-base-color-classes.js eslint rule)
-  {
-    pattern: /^d-(bgc|fc|bc|divide)-\w+-\d{2,4}$/,
-    metadata: {
-      deprecated: true,
-      discouraged: true,
-      category: 'color',
-      reason: 'Base color utilities are deprecated and will be removed in the future',
-      alternatives: ['d-fc-primary', 'd-fc-secondary', 'd-fc-tertiary', 'd-bgc-critical', 'd-bgc-positive', 'd-bc-default'],
-      docs: 'https://dialtone.dialpad.com/utilities/backgrounds/color.html',
     },
   },
   // Child-scoped auto-spacing (`.d-stack16 > * + *`). Selector scope is dropped at generation, so
@@ -163,8 +159,10 @@ function utilityClassNames (rule) {
  * @param docs
  * @param {import('postcss').Rule} rule
  */
-function generateUtilityClassDocumentation (docs, rule) {
-  const classNames = utilityClassNames(rule);
+function generateUtilityClassDocumentation (docs, rule, exclusionRegex) {
+  // A component class with a `// @deprecated` note in the Less source stays: its note is how a lookup
+  // finds the replacement (`d-input--error` -> `d-input--critical`).
+  const classNames = utilityClassNames(rule).filter(name => lessDeprecated.has(name) || !exclusionRegex.test(name));
 
   if (classNames.length === 0) return;
 
@@ -371,8 +369,7 @@ module.exports = () => {
       });
     },
     async Rule (rule) {
-      if (exclusionRegex.test(rule.selector)) return;
-      generateUtilityClassDocumentation(tokensDocs, rule);
+      generateUtilityClassDocumentation(tokensDocs, rule, exclusionRegex);
     },
     async OnceExit () {
       // Iterate over tokens documentation to replace reference variables with primitive values
