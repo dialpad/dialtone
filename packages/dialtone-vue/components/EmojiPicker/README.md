@@ -1,3 +1,8 @@
+The picker builds its lists from emoji-toolkit's `emoji_strategy.json`, the data DtEmoji, DtEmojiTextWrapper and the rich text editor use.
+`Data/EmojiOrder.js` lists each category's emoji in display order; the picker finds skin-toned variants by codepoint (`Data/EmojiSkinTones.js`).
+`scripts/generate-emoji-order.mjs` generates `Data/EmojiOrder.js` by the rules below, which `@dialpad/dialtone-emojis`'s JSON files were built with.
+After upgrading emoji-toolkit, run `node packages/dialtone-vue/scripts/generate-emoji-order.mjs` from the repository root: `Data/EmojiOrder.test.js` fails until you do.
+
 Emoji's with multiple skin tone modifiers will only be shown in their default form, as we don't support all the emojis.
 We also don't support the regional / modifier and emojis-skin-tones set of emojis.
 Since our component doesn't handle all the emojis, we need to extract the emojis from the json file.

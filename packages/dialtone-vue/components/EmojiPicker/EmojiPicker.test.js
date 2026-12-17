@@ -406,6 +406,17 @@ describe('DtEmojiPicker Tests', () => {
       expect(wrapper.emitted('selected-emoji')).toBeTruthy();
     });
 
+    it('Should emit the emoji with the same fields as @dialpad/dialtone-emojis, in the skin tone', async () => {
+      const firstPeople = wrapper.findAll('[data-qa="dt-emoji-picker-group"]')[1].find('[data-qa="dt-emoji-picker-emoji"]');
+
+      await firstPeople.trigger('click');
+
+      expect(wrapper.emitted('selected-emoji').at(-1)[0]).toStrictEqual({
+        ...emojisGrouped.PeopleLight[0],
+        shift_key: false,
+      });
+    });
+
     describe('On search', () => {
       it('Fixed label should change on search input', async () => {
         const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
