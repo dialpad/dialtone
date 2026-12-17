@@ -1892,15 +1892,40 @@ describe('DtAvatarGroup Tests', () => {
       });
 
       it('ends a leave cleanly when the group unmounts mid-leave', async () => {
-        const fade = transition();
-        running = [fade];
-        await wrapper.setProps({ items: people(2) });
-        await frames();
+        const host = document.createElement('div');
+        document.body.appendChild(host);
         wrapper.unmount();
-        // Detached, the browser cancels the item's transitions.
-        fade.reject(new DOMException('Cancelled', 'AbortError'));
-        await frames();
-        expect(document.querySelector('[data-qa="dt-avatar-group-item"]')).toBeNull();
+        wrapper = mount(DtAvatarGroup, {
+          props: { ...baseProps, items: people(3), animate: true },
+          attachTo: host,
+          global: { stubs: { 'transition-group': false } },
+        });
+        const unhandled = [];
+        const onUnhandled = (reason) => unhandled.push(reason);
+        process.on('unhandledRejection', onUnhandled);
+        try {
+          const fade = transition();
+          running = [fade];
+          await wrapper.setProps({ items: people(2) });
+          await frames();
+          // Mid-leave: the leaver is in the document, still held by its running fade.
+          expect(leaving()).toHaveLength(1);
+          expect(host.querySelectorAll(`.${LEAVING}`)).toHaveLength(1);
+          const old = leaving()[0].element;
+          wrapper.unmount();
+          // Detached, the browser cancels the item's transitions.
+          fade.reject(new DOMException('Cancelled', 'AbortError'));
+          await frames();
+          expect(old.isConnected).toBe(false);
+          expect(document.querySelector(`.${LEAVING}`)).toBeNull();
+          expect(host.querySelector('[data-qa="dt-avatar-group-item"]')).toBeNull();
+          // Let a rejection that nothing handles surface.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          expect(unhandled).toEqual([]);
+        } finally {
+          process.off('unhandledRejection', onUnhandled);
+          host.remove();
+        }
       });
     });
 
