@@ -113,6 +113,8 @@ const whereOf = (c) => {
 export function hostSelector (sel, roots) {
   const { parts, combs } = split(sel);
   const orig = [...parts];
+  // The compounds as written: parts and orig are rewritten step by step.
+  const written = [...parts];
   let changed = false;
   for (let i = 0; i < parts.length; i++) {
     const c = parts[i];
@@ -121,12 +123,13 @@ export function hostSelector (sel, roots) {
     // after it): each through the wrapper on its own, at the same specificity.
     const wl = i ? whereOf(c) : null;
     if (wl && items(wl[0]).length > 1) {
-      const expanded = items(wl[0]).map(it => join({ parts: [...parts.slice(0, i), `:where(${it})${wl[1]}`, ...parts.slice(i + 1)], combs }));
+      // From the selector as written: each item's run takes every compound through the wrapper once.
+      const expanded = items(wl[0]).map(it => join({ parts: [...written.slice(0, i), `:where(${it})${wl[1]}`, ...written.slice(i + 1)], combs }));
       const each = expanded.map(s => hostSelector(s, roots));
       if (each.includes(null)) return null;
       if (!each.some(x => x.variant)) continue;
-      const orig = each.every((x, j) => x.orig === expanded[j]) ? sel : each.map(x => x.orig).join(',');
-      return { variant: each.map((x, j) => x.variant || expanded[j]).join(','), orig };
+      const origSel = each.every((x, j) => x.orig === expanded[j]) ? sel : each.map(x => x.orig).join(',');
+      return { variant: each.map((x, j) => x.variant || expanded[j]).join(','), orig: origSel };
     }
     // :where(A + B) (Dialtone's li + li; :is(.d-btn--active, :hover) + an item): both wrapped, the left one holding A.
     const w1 = whereOf(c);

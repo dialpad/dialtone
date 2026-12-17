@@ -57,10 +57,15 @@ export const REF_ATTRS = ['for', 'aria-labelledby', 'aria-describedby', 'aria-co
 // later: the ids inside these matches are named after the others (an icon's own ids, inside its svg). byClass: an id on
 // an element with a Dialtone class is named by that class, whatever comes before it: its block's element class
 // (banner-d-notice__message) before a class other elements share (d-text).
+// An id that holds a mounted text prop's stand-in (dt-panel-«id»: DtTabPanel's id from its id prop) is kept as it is,
+// so the text is read back from it; Dialtone never makes one. The exemption isn't scoped to mounted renders:
+// browser-render.mjs calls this too, so a docs example's own id holding « » would also stay as written.
+const STAND = /«[^»]*»/;
 export function normalizeIds (html, prefix, later = null, byClass = false) {
   const map = new Map();
   let n = 0;
   const name = (id) => {
+    if (STAND.test(id)) return id;
     if (!map.has(id)) map.set(id, `${prefix}-${++n}`);
     return map.get(id);
   };
@@ -69,7 +74,7 @@ export function normalizeIds (html, prefix, later = null, byClass = false) {
     const id = /\sid="([^"]+)"/.exec(tag)?.[1];
     const ds = (/\sclass="([^"]*)"/.exec(tag)?.[1] ?? '').split(/\s+/).filter(x => /^d-/.test(x));
     const cls = ds.find(x => x.includes('__')) ?? ds[0];
-    if (!id || !cls || map.has(id)) continue;
+    if (!id || !cls || map.has(id) || STAND.test(id)) continue;
     let key = `${prefix}-${cls}`;
     for (let k = 2; used.has(key); k++) key = `${prefix}-${cls}-${k}`;
     used.add(key);
