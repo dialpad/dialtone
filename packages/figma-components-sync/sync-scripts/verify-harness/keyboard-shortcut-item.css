@@ -1,0 +1,12 @@
+/*
+ * One item of a keyboard shortcut, without the cap around it.
+ *
+ * A DtKeyboardShortcut is a bordered, padded cap holding every item inline. The set for a single item (a key, a glyph,
+ * the plus between two of them) mounts a shortcut of just that item and takes the cap off: the group's cap is drawn once,
+ * around all of them. An id outranks a class on its own, hence `#root.`.
+ */
+#root.dt-harness-key-item .d-keyboard-shortcut {
+  min-inline-size: 0;
+  padding-inline: 0;
+  border-width: 0;
+}

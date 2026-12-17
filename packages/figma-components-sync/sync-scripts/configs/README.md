@@ -97,9 +97,112 @@ outside the measured tree, for variants that only make sense on one (links for d
 content (DtTab's vertical `inline-size: 100%`); its group's slot fills it.
 An absolutely positioned child outside the box (a tab's underline) stretches or stays at the end edge with
 the frame, from its measured offsets; the checks allow for the growth the filled state adds.
+`omitClasses: ['d-slider__thumb']` leaves nodes with those classes out of the measured tree, for the interaction
+layer of a custom control (DtSlider's native range input sits at opacity 0 over the painted thumb). The harness drops
+them, so the build and every check see the same tree.
+`blurFocus: true` drops DOM focus after the render, for a component that focuses itself on mount (DtDatepicker's
+month header): the first variant was otherwise measured with a focus ring. Forced `pseudo` states do not need it.
+`unwrapSingleLine: true` builds a wrapping row WITHOUT wrap when its children all measured on one line. Figma's text
+is a pixel or so wider, so a pinned-width wrapping row broke its last child onto a second line (DtComboboxMultiSelect's
+chips). The check skips that row's cross-axis gap and records it. Trade-off: a designer who adds a chip gets no wrap.
+`marginAsGap: true` is for a margin that collapses through a block parent and shows as the parent's gap, not as the
+child's padding (DtCombobox's loading list). The geometry matches the browser, so the check records it as an allowance
+instead of expecting a fold into the child.
+`modeShadowLayers: true` keeps the shadow layers that are transparent in light and solid in dark (the `card`, `medium`
+and `large` shadows add solid 0.5px edge layers), each bound to its own mode variable (`shadow/medium/2/color`), so the
+effect follows the mode. Without it a layer that is transparent in the measured render is dropped, and dark mode in Figma
+shows the light shadow. The check allows a built layer that is transparent in the mode it is looking at (DtCard, DtToast,
+DtModal, DtPopover, DtTooltip). `zeroShadowLayers: true` skips the colour of a layer with no offset, blur or spread, which
+paints nothing (DtToast's alternate `0 0 0 0 inset` ring); it is still counted.
+A shadow's layer colours are read from the element's own `box-shadow` declaration when there is no composite token to
+start from, so a shadow built in a component's custom property (`--toast-box-shadow`, a ring plus `var(--dt-shadow-medium)`)
+binds each layer to its variable. Percentage tokens (`layout/100-percent`) have no Figma variable and are never bound.
+A 3 or 4-value `padding` shorthand is read as sides (top, right, bottom, left) by the identity audit.
+With `stretchInside`, an absolute child nearer the end edge than the start edge and within 12px of it is pinned to the
+end (a dialog's close button, 8px in from the padding edge); the check measures its end offset from the DOM geometry, which
+includes the parent's border. An `<svg>` that sets its own `fill` to something other than its text colour (tippy's arrow)
+is painted with that fill, not with `color`.
+Overlays (DtModal, DtPopover, DtTooltip) are drawn in the flow on a surface with `containerClass: () =>
+'dt-harness-overlay-inline'` (see `verify-harness/overlay-inline.css`): the modal is a 720px block with the dialog pinned to
+its used width, and a floating dialog sits directly under its anchor. Pin `open: true`, and `modal: false` / `appendTo:
+'parent'` so no scrim or portal is created. Placement, offset and transitions are not axes.
+A prop typed `Date` is written as a `$date:<ISO>` string (`selectedDate: '$date:2026-03-15T12:00:00'`); the harness
+turns it into a Date. A `<select>` draws its selected option's label as a synthetic text node, like an input's value.
+A stroke-drawn SVG (every shape has `fill="none"`, DtProgressCircle) is not compared for glyph colour: the element's own
+`fill` is the CSS default, so there is nothing to compare. Its token bindings are still checked.
 The harness spec is not re-measured when only `verify-harness/` CSS changes: delete `build-data/<name>-spec.json`.
 
 See the built-in Button config at the top of `component-axes.mjs` and the configs in this
 directory for worked examples —
 in particular how axes come from the prop API, how `invalid` encodes reachability, and
 how `stateTarget` names the element a pseudo-state actually lands on.
+
+## Layout and sizing options
+
+All opt-in. A set that does not name one is built exactly as before. The names are the keys of the config.
+
+`flexLayout: true` builds flex items as the browser lays them out: `flex-grow` fills the row, `align-self: center` stretches the
+child and centres its content, and a `max-inline-size` makes the frame hug up to it. `blockLayout: true` builds a block that only
+stacks its children as a vertical auto-layout. `hugTextHeight: true` makes a block that holds only text hug its line instead of
+keeping the measured height. `alignNormalStretches: true` makes the tallest child of a row set its height and the others stretch to it.
+
+Sizing a frame that has to follow its content or its parent:
+
+- `fillColumnWidth: true | 'min'` makes a child that spans its column fill it, so a hugging column follows the widest child. With
+  `'min'` the measured width is also its floor (an input's twenty characters). `fillKeepsMin: true` is the same for a flex-grow child
+  of a hugging row (a Notice's content).
+- `hugColumnKids: ['d-text']` names the children of a column that hug while their siblings fill. A filling frame adds nothing to
+  its parent's width, so a longer label ran out of the side; hugging, the text widens the column and the box under it stretches.
+- `hugBlocks: ['name']` names blocks whose children are frames and that keep no measured height, so they hug it.
+- `rootFixedWidth: true` holds the root at its measured width and makes its frame children fill it, so resizing carries what is at
+  the end edge with it (Banner, Notice). A hugging root has no width for a filling child to take.
+- `slotHugsMin: true` makes a native slot AND what it holds hug, with the measured width as the slot's floor. A filling child inside a
+  hugging slot made the slot ignore a wider sibling (DtCollapsible).
+- `wrapTextFill: ['d-text']` makes the text of a filled frame fill it and wrap, with the frame hugging the lines. The text is kept
+  at one line by default (a floor of its natural width), and the root is widened by what Figma's wider shaping needs, plus a pixel.
+  `wrapTextBlocks: ['name']` is the same for a cell that keeps its measured width (DtDescriptionList).
+- `centerText: ['name']` centres the text of a no-layout block with `text-align: center` in it, at the block's width (an avatar's
+  overlay text).
+
+Margins and gaps:
+
+- `blockLayoutMargins: true` folds a margin between blocks into the padding of the frame that has it. `blockStackGap: true` builds a
+  stack with a uniform or negative gap as the stack's `itemSpacing` (a checkbox's description 2px under its label).
+- `foldRootMargins: true` and `foldBlockMargins: true` fold the margins of the root, or of the children of a stacked block, into
+  their own padding. An in-flow pseudo-element's margin is folded the same way.
+- `stackFirstOnTop: true` makes the first child paint above the later ones, as `z-index` does (the modal's banner over its dialog).
+
+Slots and exemplars:
+
+- `markSlots: [{ selector, prefix }]` marks the elements a component renders itself (DtPagination's pages, a breadcrumb's items) as
+  slot exemplars, named `<prefix><index>`, so they become instances in one slot. `slotGroups`, `nativeSlots` and `slotLabels` then
+  gather them. A member with no exemplar of its own is the slot's own node.
+- `exemplarNaturalHeight: true` makes an exemplar keep its own component's height and take the measured width. `exemplarNaturalSize: true`
+  keeps both. The label of an exemplar is set on its set's only text property when it has no `Label`.
+- `slotGap: { items: { value, token } }` is the gap of a slot group that the code holds as margins on its members.
+- `centerSlotMembers: ['gap.']` names slot prefixes whose members hug their height and are centred in the row (pagination's ellipsis).
+- `cornerAnchor: ['d-avatar__count']` holds a badge pinned to a corner in an auto-layout on that corner, so it hugs its text and grows
+  toward the start. A badge that overhangs the edge makes the frame larger than its parent by the overhang.
+
+Rendering the component for measuring:
+
+- `remount: true` mounts the component fresh for each variant, for one that copies a prop into its own data (DtFilterPill), or one that
+  keeps an attribute set after the render.
+- `setAttributes: c => [{ selector, name, value }]` sets attributes after the render, for a state the component derives from something
+  the variant must not change (pagination's disabled buttons on the first and last page).
+- `focusSelector` (a selector, or a function of the combo) focuses an element after the render, for something shown only while a part
+  has focus (DtSlider's readout).
+- `flattenZeroBoxes: true` gives the children of an element with no box to its parent, root included (a popover's wrappers).
+  `omitSelectors: [...]` leaves out the elements that match, such as a floating component's anchor. `isolate: 'selector'` keeps only that
+  part of the render (the pagination's ellipsis, which is a `div` the component draws, with no component of its own).
+- `bakeSvgTransform: true` hands over an `<svg>` turned by CSS turned (tippy's arrow). `bakeSvgStrokes: true` hands over an `<svg>` drawn
+  with strokes the stylesheet styles as what it draws: each visible stretch of a dashed circle is written as its own arc with its colour,
+  at the size it is drawn at (DtProgressCircle).
+
+Colours and checks:
+
+- A colour CSS computes, on an element or on a pseudo-element, has no token to bind. Its dark value is read from the dark render and a
+  mode variable is made for it. The same goes for the stroke a transparent border takes from the background, and for the text of a
+  pseudo-element that inherits its owner's colour.
+- The checks record what these options change as allowances instead of findings: a frame that fills, a root widened for text shaping, a
+  block that hugs, and an exemplar that is an instance a designer replaces.

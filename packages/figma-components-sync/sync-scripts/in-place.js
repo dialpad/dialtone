@@ -154,6 +154,9 @@ async function updateSetInPlace (set, loose) {
     const c = byName.get(order[i]);
     if (c && set.children[i] !== c) set.insertChild(i, c);
   }
+  // A hugging variant reaches its new size a moment after its contents arrive, and measuring at once read the OLD height, so a
+  // variant that had grown (a key cap, 22 to 24px) was cut off by a set frame still the size of the old one.
+  await new Promise(r => setTimeout(r, 300));
   let w = 1, h = 1;
   for (const c of set.children) { w = Math.max(w, c.x + c.width); h = Math.max(h, c.y + c.height); }
   set.resize(Math.ceil(w), Math.ceil(h));
@@ -180,6 +183,11 @@ function reusingProperties (set) {
       if (k) {
         if (defs[k].type !== type) throw new Error('property "' + name + '" is ' + defs[k].type + ', the build wants ' + type);
         used.add(k);
+        // The property stays (its id is what instances hang overrides on), but its DEFAULT follows the build: the group count went from
+        // 3 to 42 and the layer, bound to the property, kept showing the old default.
+        if (type === 'TEXT' && value !== undefined && defs[k].defaultValue !== value) {
+          try { set.editComponentProperty(k, { defaultValue: value }); } catch (e) { /* the old default stays */ }
+        }
         return k;
       }
       const made = set.addComponentProperty(name, type, value);

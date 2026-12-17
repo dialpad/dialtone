@@ -849,7 +849,7 @@ async function capture () {
           // As the verifier renders it: without the declared slot content a component like Notice
           // is captured without its action button, and the perturbations run against a tree the
           // verifier never sees.
-          slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo) }]);
+          slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo), blurFocus: cfg.blurFocus, omitClasses: cfg.omitClasses, markSlots: cfg.markSlots, flattenZeroBoxes: cfg.flattenZeroBoxes, remount: cfg.remount, omitSelectors: cfg.omitSelectors, bakeSvgTransform: cfg.bakeSvgTransform, isolate: cfg.isolate, bakeSvgStrokes: cfg.bakeSvgStrokes, setAttributes: typeof cfg.setAttributes === 'function' ? cfg.setAttributes(combo) : cfg.setAttributes, focusSelector: typeof cfg.focusSelector === 'function' ? cfg.focusSelector(combo) : cfg.focusSelector }]);
     activeCombo = combo;
     if (!await forceState(cfg.pseudo ? cfg.pseudo(combo) : [])) continue;
     await page.evaluate(() => { void document.querySelector('#root > *').offsetWidth; });

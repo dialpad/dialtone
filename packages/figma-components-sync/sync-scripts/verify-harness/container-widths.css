@@ -9,3 +9,8 @@
 #root.dt-harness-width-240 {
   inline-size: 240px;
 }
+
+/* Wide enough for a row of three buttons (DtButtonGroup), which wraps in 240. */
+#root.dt-harness-width-480 {
+  inline-size: 480px;
+}

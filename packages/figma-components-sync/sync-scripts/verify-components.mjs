@@ -493,6 +493,25 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
      * into the data URI, not taken from `currentColor`. Comparing them faulted all 48 of
      * Checkbox's correct white checkmarks against a black that nothing paints.
      */
+    // `bakeSvgStrokes`: a stroke-drawn glyph is compared shape by shape: each baked stroke against the stroke the browser drew, in order.
+    if (Array.isArray(dom.svgPaints)) {
+      const strokes = [];
+      const collectStrokes = (n) => {
+        if (!['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE'].includes(n.type) && (n.strokes || []).length) strokes.push(n);
+        for (const k of (n.children || [])) collectStrokes(k);
+      };
+      collectStrokes(fig);
+      if (strokes.length !== dom.svgPaints.length) {
+        rec(variant, path, 'svgShapes', dom.svgPaints.length, strokes.length);
+      } else {
+        dom.svgPaints.forEach((css, i) => {
+          if (!css) return;
+          const want = col(css), got = paintRGBA(firstVisible(strokes[i].strokes), MODE);
+          if (!nearC(want, got)) rec(variant, `${path}/shape${i}`, 'svgFill', fmt(want), fmt(got), got && !got.bound ? 'baked literal' : undefined);
+        });
+      }
+      return;
+    }
     const isBackgroundGlyph = (dom.classes || []).includes('glyph');
     const wantGlyph = isBackgroundGlyph ? null : (col(s.fill) || col(s.color));
     if (wantGlyph && (wantGlyph.a ?? 1) >= 0.005) {
@@ -569,7 +588,8 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
   const bgTransparent = !domBg || (domBg.a ?? 1) < 0.005;
   if (!bgTransparent && !nearC(domBg, figBg)) {
     rec(variant, path, 'background', fmt(domBg), fmt(figBg), figBg && !figBg.bound ? 'baked literal' : undefined);
-  } else if (bgTransparent && figBg && (figBg.a ?? 1) >= 0.01) {
+  } else if (bgTransparent && figBg && (figBg.a ?? 1) >= 0.01 && !(fig.type === 'TEXT' && dom.tag === 'text')) {
+    // (A synthesised label's TEXT node paints its type colour as a fill, not a background.)
     // One-directional until now: a transparent browser background was never compared, so a frame
     // carrying a spurious fill passed. (The 0.1% fill the builder gives a ring frame is below this.)
     rec(variant, path, 'background', 'transparent', fmt(figBg), 'Figma paints a fill the browser does not');
@@ -758,7 +778,15 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
     // coordinate already includes its margins — so no fold, or the space counts twice.
     const coordPlaced = !!dom.expectedRel;
     const m = margins(s);
-    const foldM = hasMargin(m) && marginFoldable(s) && !coordPlaced;
+    /**
+     * `cfg.marginAsGap`: a margin that collapses through a block parent (DtCombobox's loading list, 8px above it,
+     * inside a wrapper with no padding) is placed by the PARENT's gap in the built frame, not folded into the child's
+     * padding. The geometry is the browser's (the list starts at the same y, the root is the same height), so the
+     * fold this check expects is a modelling difference; it is recorded as an allowance rather than compared.
+     */
+    const marginAsGap = !!cfg.marginAsGap && hasMargin(m) && marginFoldable(s) && !coordPlaced;
+    if (marginAsGap) allowed.push({ variant, path, reason: 'margin placed by the parent\'s gap, not folded into this frame\'s padding (marginAsGap)' });
+    const foldM = hasMargin(m) && marginFoldable(s) && !coordPlaced && !marginAsGap;
     // A painted child's margin is NOT recorded here: parentMarginFold below is the
     // authority on it, and either absorbs it into the parent or reports precisely
     // why it cannot. Recording it in both places printed 44 allowances for spacing
@@ -819,7 +847,10 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
       // inert on both sides and comparing it is noise.
       // Horizontal only, matching what Figma can hold: `layoutWrap` exists on a HORIZONTAL
       // layout and nowhere else, so a wrapping CSS column has no cross gap to compare.
-      [((s.flexWrap === 'wrap' || fig.layoutWrap === 'WRAP') && fig.layoutMode === 'HORIZONTAL')
+      // `unwrapSingleLine`: a wrapping row built WITHOUT wrap (its children share one line) has no second line for the
+      // cross gap to sit on, so Figma holds none; recorded, not compared.
+      [((s.flexWrap === 'wrap' || fig.layoutWrap === 'WRAP') && fig.layoutMode === 'HORIZONTAL'
+        && !(cfg.unwrapSingleLine && fig.layoutWrap !== 'WRAP'))
         ? 'counterAxisSpacing' : null,
         px(s.flexDirection === 'column' ? s.columnGap : s.rowGap), fig.counterAxisSpacing ?? 0],
       // A zero minimum is the absence of a constraint — the same thing Figma's null
@@ -942,7 +973,13 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
     const anchor = dom.inset || {};
     const rightAnchored = dom.anchor === 'end' && anchor.inlineEnd && anchor.inlineEnd !== 'auto';
     if (rightAnchored) {
-      const want = parseFloat(anchor.inlineEnd);
+      // The CSS inset is from the PADDING edge; Figma's offset is from the frame's outer edge, so a parent with a border
+      // adds its width. The DOM geometry already includes it (rel is from the border box): parent width less the
+      // child's end edge. Falls back to the declared inset when the parent's box is not known.
+      const declaredEnd = parseFloat(anchor.inlineEnd);
+      const fromBox = domParentBox && typeof domParentBox.w === 'number' && dom.box && typeof dom.box.w === 'number'
+        ? domParentBox.w - (dom.expectedRel.x + dom.box.w) : NaN;
+      const want = Number.isFinite(fromBox) && Math.abs(fromBox - declaredEnd) <= 4 ? fromBox : declaredEnd;
       const got = (figParentBox.x + figParentBox.width) - (fb.x + fb.width);
       if (!Number.isNaN(want) && !near(want, got)) rec(variant, path, 'insetEnd', want, +got.toFixed(2));
     } else if (!(cfg.snapTokens ? Math.abs(dom.expectedRel.x - (fb.x - figParentBox.x)) <= SNAP_POS_EPS
@@ -1089,7 +1126,7 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
   if (!boxIsDefaultState && fig.absoluteBoundingBox && dom.box && fig.type !== 'TEXT') {
     // A folded margin is part of the Figma frame but not of the DOM border box, so
     // the expected size grows by exactly what was folded in.
-    const fm = (marginFoldable(s) && !dom.expectedRel) ? margins(s) : { top: 0, right: 0, bottom: 0, left: 0 };
+    const fm = (marginFoldable(s) && !dom.expectedRel && !cfg.marginAsGap) ? margins(s) : { top: 0, right: 0, bottom: 0, left: 0 };
     // The parent already includes an absorbed child margin in its rendered box, so
     // unlike the child's own fold this one adds nothing to the expected size.
     const wDiff = Math.abs((dom.box.w + fm.left + fm.right) - fig.absoluteBoundingBox.width);
@@ -1122,6 +1159,20 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
         allowed.push({ variant, path,
           reason: `align-self: center built as stretch + centred content (frame ${fb.height}px, content ${dom.box.h}px, centred within ${Math.abs(off).toFixed(1)}px)` });
       }
+    } else if (s.alignSelf === 'flex-end' && (fig.layoutAlign === 'STRETCH' || fig.layoutSizingVertical === 'FILL') && figParentBox) {
+      // `align-self: flex-end` is built the same way, with the content held at the bottom edge: the frame's bottom edge
+      // is the row's, and it is never shorter than the content.
+      const fb = fig.absoluteBoundingBox;
+      const off = (fb.y + fb.height) - (figParentBox.y + figParentBox.height);
+      if (Math.abs(off) > 1 || fb.height + SIZE_EPS + FLOAT_SLOP < dom.box.h) {
+        rec(variant, path, 'alignSelf:flex-end', `bottom-aligned, height >= ${dom.box.h}`, `offset ${off.toFixed(2)}, height ${fb.height}`);
+      } else {
+        allowed.push({ variant, path,
+          reason: `align-self: flex-end built as stretch + bottom-held content (frame ${fb.height}px, content ${dom.box.h}px)` });
+      }
+    } else if ((cfg.hugBlocks || []).some(n => (dom.classes || []).includes(n)) && fig.absoluteBoundingBox.height < dom.box.h) {
+      // `hugBlocks`: a block hugs its content instead of keeping the browser's height (here, the line the icon sits in).
+      allowed.push({ variant, path, reason: `height ${dom.box.h} in the browser, ${fig.absoluteBoundingBox.height} in Figma: the block hugs its content (hugBlocks)` });
     } else if (cfg.snapTokens && hDiff > SIZE_EPS + FLOAT_SLOP && hDiff <= SNAP_SIZE_EPS) {
       allowed.push({ variant, path, reason: `token-snapped spacing: height ${dom.box.h} in the browser, ${fig.absoluteBoundingBox.height} in Figma` });
     } else if (hDiff > (cfg.snapTokens ? SNAP_SIZE_EPS : SIZE_EPS) + FLOAT_SLOP && keepsEdgeOffsets('y', 'size')) {
@@ -1150,7 +1201,12 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
     const pinnedWidth = !fig.layoutMode || fig.layoutMode === 'NONE'
       || (fig.layoutMode === 'HORIZONTAL' && fig.primaryAxisSizingMode === 'FIXED')
       || (fig.layoutMode === 'VERTICAL' && fig.counterAxisSizingMode === 'FIXED');
-    if (pinnedWidth && s.display !== 'inline' && wDiff > (cfg.snapTokens ? SNAP_SIZE_EPS : SIZE_EPS) + FLOAT_SLOP) {
+    // A FILL child's width is its PARENT's decision (and the parent's width is compared): it owes nothing to a number the
+    // builder wrote, and comparing it checks two text engines against each other.
+    const fillsParent = fig.layoutSizingHorizontal === 'FILL' && !!(cfg.fillColumnWidth || cfg.fillKeepsMin);
+    if (pinnedWidth && fillsParent && wDiff > (cfg.snapTokens ? SNAP_SIZE_EPS : SIZE_EPS) + FLOAT_SLOP) {
+      allowed.push({ variant, path, reason: `width set by its parent (fill): ${dom.box.w} in the browser, ${fig.absoluteBoundingBox.width} in Figma` });
+    } else if (pinnedWidth && s.display !== 'inline' && wDiff > (cfg.snapTokens ? SNAP_SIZE_EPS : SIZE_EPS) + FLOAT_SLOP) {
       const growth = domParentBox && figParentBox && typeof domParentBox.w === 'number'
         ? domParentBox.w - figParentBox.width : 0;
       // The frame is wider in Figma than in the browser by the snapped paddings and text shaping, so the growth
@@ -1165,6 +1221,11 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
         // size, and Figma stretches it by the growth (STRETCH constraint).
         allowed.push({ variant, path,
           reason: `stretched child of a frame the filled state grows (parent +${growth.toFixed(1)}px): REST reports the default size, Figma stretches it (STRETCH constraint)` });
+      } else if ((cfg.wrapTextFill || []).length && path === 'root' && fig.absoluteBoundingBox.width > dom.box.w + fm.left + fm.right
+          && fig.absoluteBoundingBox.width - (dom.box.w + fm.left + fm.right) <= 8) {
+        // The root is widened by what Figma's wider text shaping needs (`wrapTextFill`), so a default message stays on one
+        // line: a few pixels, never narrower than the browser's.
+        allowed.push({ variant, path, reason: `width: ${dom.box.w + fm.left + fm.right} in the browser, ${fig.absoluteBoundingBox.width} in Figma (room for Figma's wider text shaping, wrapTextFill)` });
       } else {
         rec(variant, path, 'width', dom.box.w + fm.left + fm.right, fig.absoluteBoundingBox.width);
       }
@@ -1270,7 +1331,11 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
         claimed.add(e);
         const got = effectColor(e);
         const label = layers.length > 1 ? `${field}[${i}]` : field;
-        if (!nearC(layer.color, got)) rec(variant, path, label, fmt(layer.color), fmt(got));
+        // `zeroShadowLayers`: a layer with no offset, blur or spread (DtToast's alternate ring, `0 0 0 0 inset`) paints
+        // nothing, so its colour is not worth comparing; the layer is still counted. Recorded, not hidden.
+        const zeroLayer = !!cfg.zeroShadowLayers && !layer.g.x && !layer.g.y && !layer.g.blur && !layer.g.spread;
+        if (zeroLayer) allowed.push({ variant, path, reason: 'shadow layer with no offset, blur or spread paints nothing: colour not compared (zeroShadowLayers)' });
+        else if (!nearC(layer.color, got)) rec(variant, path, label, fmt(layer.color), fmt(got));
         // Geometry, which nothing checked: an inset ring with spread 0 is invisible.
         for (const [k, want, gotV] of [
           ['OffsetX', layer.g.x, e.offset?.x ?? 0],
@@ -1287,8 +1352,15 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
     }
     // The loop above only goes forward (every CSS layer must have an effect). An effect that no
     // CSS layer claims was never flagged while at least one layer matched.
-    const extra = (fig.effects || []).filter(x => ['INNER_SHADOW', 'DROP_SHADOW'].includes(x.type)
+    let extra = (fig.effects || []).filter(x => ['INNER_SHADOW', 'DROP_SHADOW'].includes(x.type)
       && x.visible !== false && !claimed.has(x));
+    // `modeShadowLayers`: a layer built for the OTHER mode (transparent here, solid in dark) has an effect and no CSS
+    // layer to pair with. It paints nothing in this mode, so it is not an extra.
+    if (cfg.modeShadowLayers) {
+      const idle = extra.filter(x => (effectColor(x)?.a ?? 1) < 0.005);
+      for (const x of idle) allowed.push({ variant, path, reason: 'shadow layer transparent in this mode, solid in the other: built, bound to its mode variable (modeShadowLayers)' });
+      extra = extra.filter(x => !idle.includes(x));
+    }
     if (layers.length && extra.length) {
       rec(variant, path, 'shadow', `${layers.length} layer(s)`, `${layers.length} + ${extra.length} extra (${extra.map(x => x.type).join('+')})`);
     }
@@ -1355,7 +1427,13 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
       }
     }
   }
-  const figKids = (fig.children || []).filter(c => SLOT_PASS || c.visible !== false);
+  // `markSlots`: the component-rendered members sit in one slot-group frame (`Items (Slot)`), which the DOM does not have:
+  // its members are the children to compare.
+  const figKids = (fig.children || []).filter(c => SLOT_PASS || c.visible !== false)
+    .flatMap(c => (cfg.markSlots && (c.type === 'FRAME' || c.type === 'SLOT') && /\(Slot\)$/.test(c.name || '') && (c.children || []).length
+      ? c.children.filter(m => SLOT_PASS || m.visible !== false) : [c]))
+    // `cornerAnchor`: the auto-layout that holds a corner badge is not in the DOM; its badge is what is compared.
+    .flatMap(c => (cfg.cornerAnchor && /\(anchor\)$/.test(c.name || '') && (c.children || []).length ? [c.children[0]] : [c]));
   // Pseudo-elements paint as children even though no DOM walk lists them: ::before
   // before the element children, ::after after. The toggle's KNOB is `::after`, so
   // without this the track reports one child where Figma correctly has two.
@@ -1412,9 +1490,19 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
          children: [], text: null, pseudos: [], svg: dom.svg,
          expectedRel: { x: gr.x, y: gr.y } }]
     : [];
+  // Own text beside only pseudo-element children (a banner's `::before` marker) is a TEXT label child in Figma, as the spec
+  // builder makes it, between the pseudos.
+  // Its own paint (background, shadow, box) belongs to the parent frame: the text child carries only the type.
+  const labelKid = parts.label
+    ? [{ classes: ['label'], tag: 'text', box: dom.box, children: [], text: dom.text, pseudos: [], svg: null,
+         style: { ...dom.style, backgroundColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none', borderTopWidth: '0px',
+           borderRightWidth: '0px', borderBottomWidth: '0px', borderLeftWidth: '0px', paddingTop: '0px',
+           paddingRight: '0px', paddingBottom: '0px', paddingLeft: '0px' } }]
+    : [];
   let domKids = [
     ...glyphKid,
     ...parts.before.map(asChild),
+    ...labelKid,
     ...visibleKids,
     ...parts.after.map(asChild),
   ];
@@ -1454,7 +1542,11 @@ function compareNodeInner (variant, dom, fig, path, MODE, figParentBox, domParen
     const ov = flowKids.some((a, i) => flowKids.some((b, j) => j > i
       && a.rel.x < b.rel.x + b.box.w - 0.01 && b.rel.x < a.rel.x + a.box.w - 0.01
       && a.rel.y < b.rel.y + b.box.h - 0.01 && b.rel.y < a.rel.y + a.box.h - 0.01));
-    if (ov && fig.layoutMode && fig.layoutMode !== 'NONE') {
+    // `blockStackGap`: a stack built with a NEGATIVE item spacing overlaps on purpose (a checkbox's description tucked 2px
+    // under its label), which is exactly what the browser measured: the overlap is reproduced, not separated.
+    if (ov && cfg.blockStackGap && fig.layoutMode === 'VERTICAL' && (fig.itemSpacing ?? 0) < 0) {
+      allowed.push({ variant, path, reason: 'children overlap by a negative item spacing, as measured (blockStackGap)' });
+    } else if (ov && fig.layoutMode && fig.layoutMode !== 'NONE') {
       rec(variant, path, 'layoutMode',
         'NONE (children overlap in CSS; auto-layout would separate them)', fig.layoutMode);
     }
@@ -1653,7 +1745,7 @@ if (IS_CLI) {
       const name = cfg.variantName(combo);
       const fig = figByName.get(name);
       if (!fig) { if (MODE === MODES[0]) rec(name, '', 'existence', 'variant present', 'MISSING'); continue; }
-      await page.evaluate(([c, p, o]) => window.__setProps(c, p, o), [cfg.component, cfg.props(combo), { label: cfg.label, slots: SLOT_PASS ? cfg.slotPass : (cfg.slots ? cfg.slots(combo) : []), slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo) }]);
+      await page.evaluate(([c, p, o]) => window.__setProps(c, p, o), [cfg.component, cfg.props(combo), { label: cfg.label, slots: SLOT_PASS ? cfg.slotPass : (cfg.slots ? cfg.slots(combo) : []), slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo), blurFocus: cfg.blurFocus, omitClasses: cfg.omitClasses, markSlots: cfg.markSlots, flattenZeroBoxes: cfg.flattenZeroBoxes, remount: cfg.remount, omitSelectors: cfg.omitSelectors, bakeSvgTransform: cfg.bakeSvgTransform, isolate: cfg.isolate, bakeSvgStrokes: cfg.bakeSvgStrokes, setAttributes: typeof cfg.setAttributes === 'function' ? cfg.setAttributes(combo) : cfg.setAttributes, focusSelector: typeof cfg.focusSelector === 'function' ? cfg.focusSelector(combo) : cfg.focusSelector }]);
         activeCombo = combo;
       const pseudo = cfg.pseudo ? cfg.pseudo(combo) : [];
       if (!await forceState(pseudo)) { rec(name, '', 'render', 'a rendered component', 'nothing'); continue; }

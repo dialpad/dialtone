@@ -29,7 +29,7 @@ import { figmaTransformFor } from './edge-slots.mjs';
 import { converter, parse as parseColor } from 'culori';
 import { exemplarSlots } from './exemplar-slots.mjs';
 import { figmaChildParts } from './figma-mapping.mjs';
-import { tokensFor, tokensForPseudo, toFigmaName, shadowColorToken, shadowLayerColorTokens } from './cdp-provenance.mjs';
+import { tokensFor, tokensForPseudo, toFigmaName, shadowColorToken, shadowLayerColorTokens, shadowLayerTokensFromDeclaration } from './cdp-provenance.mjs';
 import { flagValue } from './cli-args.mjs';
 
 const API = 'https://api.figma.com';
@@ -285,6 +285,7 @@ function figmaKidsOf (dom) {
   return [
     ...(parts.glyphRect ? [{ name: 'glyph', synthetic: true }] : []),
     ...parts.before.map(asPseudo),
+    ...(parts.label ? [{ name: 'label', synthetic: true }] : []),
     ...parts.elements.map(c => ({ ...c, name: nameOf(c) })),
     ...parts.after.map(asPseudo),
   ];
@@ -341,6 +342,11 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
       if (t) cssEffects.add(toFigmaName(t));
     }
   }
+  // A shadow written in a component's own custom property (DtToast) has no composite token: the layers come from the
+  // declaration itself, the same read the builder binds from.
+  for (const t of shadowLayerTokensFromDeclaration(own, chain)) {
+    if (t) cssEffects.add(toFigmaName(t));
+  }
   for (const t of (computed.effect && computed.effect.tokens) || []) {
     if (IS_COLOR_TOK(t)) cssEffects.add(toFigmaName(t));
   }
@@ -395,7 +401,9 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
       // transparent — so the two can never both be satisfied: binding the border token
       // makes the stroke transparent and the ring jumps back to the edge (measured).
       // Visual fidelity wins and the misattribution is recorded, not hidden.
-      else if (key === 'borderColor' && bound === (tokens.background ? toFigmaName(tokens.background) : null)
+      // A background CSS computes (a mix of tokens) has no token, so the stroke is bound to the variable made for it, as the background is.
+      else if (key === 'borderColor'
+               && (bound === (tokens.background ? toFigmaName(tokens.background) : null) || (!tokens.background && isDerived(bound)))
                && (fig.effects || []).some(e => e.type === 'INNER_SHADOW')) {
         stats.agree++;
         allowances.push({ variant, path, key, declared, bound });
@@ -441,7 +449,12 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
   }
 
   // children
-  const figKids = (fig.children || []).filter(c => c.visible !== false);
+  // `markSlots`: the component-rendered members sit in one slot-group frame (`Items (Slot)`) the DOM does not have; its
+  // members are what pair with the DOM's children.
+  const figKids = (fig.children || []).filter(c => c.visible !== false)
+    .flatMap(c => (cfg.markSlots && (c.type === 'FRAME' || c.type === 'SLOT') && /\(Slot\)$/.test(c.name || '')
+      && (c.children || []).length ? c.children.filter(m => m.visible !== false) : [c]))
+    .flatMap(c => (cfg.cornerAnchor && /\(anchor\)$/.test(c.name || '') && (c.children || []).length ? [c.children[0]] : [c]));
   const domKids = figmaKidsOf(domInfo);
   if (domInfo.text && !domKids.length && figKids.length === 1 && figKids[0].type === 'TEXT') {
     const t = figmaBindings(figKids[0]);
@@ -516,6 +529,12 @@ async function compare (variant, domNodeId, fig, path, domInfo) {
         } else if (!declared && bound) {
           if (pt.computed && pt.computed[key]) stats.cssComputed++;
           else if (isDerived(bound)) stats.derived++;
+          // An in-flow pseudo's margin is folded into its padding (the `=` before a filter's value) and binds the margin's
+          // token; the config names the tokens it folds, as for a gap, and the binding is recorded, not hidden.
+          else if (/^padding/.test(key) && (cfg.foldedMargins || []).includes(bound)) {
+            stats.compared++; stats.agree++;
+            allowances.push({ variant, path: `${path}/${kid.name}`, key, declared: '(the pseudo\'s margin)', bound });
+          }
           else findings.push({ variant, path: `${path}/${kid.name}`, key, declared: '(none declared)', bound, kind: 'bound-but-undeclared' });
         }
       }
@@ -536,7 +555,7 @@ for (const combo of combos) {
   const fig = figByName.get(name);
   if (!fig) continue;
   await page.evaluate(([c, p, o]) => window.__setProps(c, p, o),
-    [cfg.component, cfg.props(combo), { label: cfg.label, slots: cfg.slots ? cfg.slots(combo) : [], slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo) }]);
+    [cfg.component, cfg.props(combo), { label: cfg.label, slots: cfg.slots ? cfg.slots(combo) : [], slotContent: cfg.slotContent ? cfg.slotContent(combo) : undefined, rootClass: cfg.rootClass, containerClass: containerClassOf(cfg, combo), blurFocus: cfg.blurFocus, omitClasses: cfg.omitClasses, markSlots: cfg.markSlots, flattenZeroBoxes: cfg.flattenZeroBoxes, remount: cfg.remount, omitSelectors: cfg.omitSelectors, bakeSvgTransform: cfg.bakeSvgTransform, isolate: cfg.isolate, bakeSvgStrokes: cfg.bakeSvgStrokes, setAttributes: typeof cfg.setAttributes === 'function' ? cfg.setAttributes(combo) : cfg.setAttributes, focusSelector: typeof cfg.focusSelector === 'function' ? cfg.focusSelector(combo) : cfg.focusSelector }]);
   activeCombo = combo;
   // forceState returns the node it FORCED, which is the stateTarget when a component
   // declares one — Toggle forces on `.d-toggle`, not the wrapper. Using that as the
@@ -627,7 +646,9 @@ if (args.includes('--json')) {
  * A component with genuinely no token-backed property is conceivable, so this says what it
  * measured rather than guessing: it fails, and the message names the shape of the bug.
  */
-const emptyDenominator = checked > 0 && stats.compared === 0;
+// Unless every part that could be compared is a declared exemplar (breadcrumbs: the items are instances of another set,
+// not compared here), where nothing left to compare is the design, not a pairing bug.
+const emptyDenominator = checked > 0 && stats.compared === 0 && !exemplars.length;
 if (emptyDenominator) {
   console.log(`\n❌ compared 0 bindings across ${checked} variants — a check that compares `
     + `nothing cannot fail. Suspect the DOM/Figma pairing before believing this component `

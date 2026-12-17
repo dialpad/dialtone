@@ -162,8 +162,11 @@ function generate (key, cfg) {
   ] : [];
   const pickAttrs = pick ? [`chosen ? ${q(pick.attr + '="')} + chosen.${pick.from} + ${q('"')} : ''`] : [];
 
-  const attrsList = [...always, ...deriveAttrs, ...pickAttrs, ...used].join(',\n  ');
-  const attrsLine = `const attrs = [\n  ${attrsList},\n].filter(Boolean).join(' ')`;
+  const attrsAll = [...always, ...deriveAttrs, ...pickAttrs, ...used];
+  // A set with nothing to map (DtCard, DtBreadcrumbs: their content is all slots) would have written `[\n  ,\n]`.
+  const attrsLine = attrsAll.length
+    ? `const attrs = [\n  ${attrsAll.join(',\n  ')},\n].filter(Boolean).join(' ')`
+    : "const attrs = ''";
 
   // Icons: a swap (and, where the slot is additive, a visibility toggle).
   const icons = hints.icons || [];
