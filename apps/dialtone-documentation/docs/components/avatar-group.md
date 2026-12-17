@@ -291,14 +291,31 @@ Set `interactive` to make every avatar a button, for example to open each person
   <dt-text>Last opened: {{ lastOpened || 'nobody yet' }}</dt-text>
 </dt-stack>
 <!-- @code -->
-<dt-avatar-group
-  :items="participants"
-  label="Participants"
-  size="400"
-  :total="12"
-  interactive
-  @avatar-click="(person, index, event) => openProfile(person)"
-/>
+<script setup>
+import { DtAvatarGroup } from '@dialpad/dialtone/vue';
+
+const participants = [
+  { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+];
+
+function openProfile (person) {
+  // Open the person's profile here.
+  console.log(person.name);
+}
+</script>
+
+<template>
+  <dt-avatar-group
+    :items="participants"
+    label="Participants"
+    size="400"
+    :total="12"
+    interactive
+    @avatar-click="(person, index, event) => openProfile(person)"
+  />
+</template>
 ```
 
 ### Custom avatars
@@ -563,7 +580,41 @@ The group animates by default: avatars fade and scale in as people join, and the
   <dt-avatar-group :items="joined" label="Participants" size="400" :max="4" />
 </dt-stack>
 <!-- @code -->
-<dt-avatar-group :items="participants" label="Participants" size="400" :max="4" />
+<script setup>
+import { ref } from 'vue';
+import { DtAvatarGroup, DtButton, DtStack } from '@dialpad/dialtone/vue';
+
+const participants = [
+  { id: 'u1', name: 'Daniel Parker', seed: 'u1' },
+  { id: 'u2', name: 'Grace Okafor', seed: 'u2' },
+  { id: 'u3', name: 'Marcus Chen', seed: 'u3' },
+  { id: 'u4', name: 'Priya Raman', seed: 'u4' },
+  { id: 'u5', name: 'Lena Fischer', seed: 'u5' },
+  { id: 'u6', name: 'Sam Patel', seed: 'u6' },
+  { id: 'u7', name: 'Yuki Tanaka', seed: 'u7' },
+];
+
+const joined = ref(participants.slice(0, 3));
+
+function join () {
+  const next = participants.find(person => !joined.value.includes(person));
+  if (next) joined.value.splice(1, 0, next);
+}
+
+function leave () {
+  joined.value.splice(Math.floor(joined.value.length / 2), 1);
+}
+</script>
+
+<template>
+  <dt-stack gap="400">
+    <dt-stack direction="row" gap="200">
+      <dt-button size="300" :disabled="joined.length === participants.length" @click="join">Join</dt-button>
+      <dt-button size="300" importance="outlined" :disabled="!joined.length" @click="leave">Leave</dt-button>
+    </dt-stack>
+    <dt-avatar-group :items="joined" label="Participants" size="400" :max="4" />
+  </dt-stack>
+</template>
 ```
 
 ## Accessibility
