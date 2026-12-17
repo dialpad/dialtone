@@ -30,6 +30,7 @@ import { DropdownScrollbarDefaultContext, DtDropdown, type DtDropdownHandle } fr
 import { resolveMenuScrollbar } from '../Dropdown/dropdown_scrollbar_default';
 import { DtStack } from '../Stack';
 import { DtTooltip } from '../Tooltip';
+import { itemName } from './modules/SegmentedControlItemName';
 import { DtSegmentedControlMenuRow } from './modules/SegmentedControlMenuRow';
 import {
   SEGMENTED_CONTROL_ACTIVATION_MODE_DEFAULT,
@@ -125,11 +126,20 @@ interface DtSegmentedControlOwnProps {
   showIndicatorTransition?: boolean;
 
   /**
-   * What happens when the items don't fit. Unset, the control works as it always has. `menu` moves the items that
-   * don't fit into a More menu at the end of the row (or column); the selected item always stays in the row.
+   * What happens when the items don't fit. Unset, the control works as it always has, unless `maxVisible` is set,
+   * which turns on `menu`. `menu` moves the items that don't fit into a More menu at the end of the row (or column);
+   * the selected item always stays in the row.
    * @values menu
    */
   overflow?: SegmentedControlOverflow;
+
+  /**
+   * The most items the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
+   * itself. A whole number, at least 1; it counts items, not More, and the selected item counts inside it. The row
+   * still shows fewer when fewer fit; in a column with no set height, only the cap decides. Unset, there's no cap:
+   * with `overflow="menu"`, only the room decides.
+   */
+  maxVisible?: number;
 
   /**
    * The tooltip on More, with `overflow="menu"`. Unset, it's "More options", localized. More's accessible name stays
@@ -182,6 +192,10 @@ function mergeRefs<T> (...refs: (Ref<T> | undefined)[]) {
   };
 }
 
+// maxVisible's validator in Vue: a whole number, at least 1.
+const isValidMaxVisible = (value: number | undefined): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1;
+
 const isItemDisabled = (item: HTMLElement) => item.getAttribute('aria-disabled') === 'true';
 
 function findNextEnabled (items: HTMLElement[], fromIndex: number, direction: 1 | -1) {
@@ -230,6 +244,7 @@ export function DtSegmentedControl ({
   labelClass = '',
   showIndicatorTransition = true,
   overflow,
+  maxVisible: maxVisibleProp,
   overflowTooltip,
   children,
   className,
@@ -254,8 +269,22 @@ export function DtSegmentedControl ({
   const [selected, setSelected] = useControllableState({ value, defaultValue, onChange: onValueChange });
   // Not rendered: only keyboard navigation reads it, as Vue's `focusedValue` ref.
   const focusedValue = useRef<string | null>(null);
-  const isMenu = overflow === 'menu';
+  // A cap the validator rejects (0, 2.5) is no cap.
+  const maxVisible = isValidMaxVisible(maxVisibleProp) ? maxVisibleProp : undefined;
+  // maxVisible turns the menu on by itself. A new cap re-renders the control, which lays it out again.
+  const isMenu = overflow === 'menu' || maxVisible !== undefined;
   const isVertical = orientation === 'vertical';
+
+  // Vue's prop validator: it warns when maxVisible changes to a value it rejects. The ref keeps StrictMode's second
+  // mount from warning twice.
+  const validatedMaxVisible = useRef<{ value: number | undefined } | null>(null);
+  useEffect(() => {
+    if (validatedMaxVisible.current && Object.is(validatedMaxVisible.current.value, maxVisibleProp)) return;
+    validatedMaxVisible.current = { value: maxVisibleProp };
+    if (maxVisibleProp != null && !isValidMaxVisible(maxVisibleProp)) {
+      devWarn('Invalid prop: custom validator check failed for prop "maxVisible".');
+    }
+  }, [maxVisibleProp]);
 
   const indicator = useIndicatorAnimation(
     container, '--segmented-indicator-duration', '--segmented-indicator-easing',
@@ -280,8 +309,8 @@ export function DtSegmentedControl ({
   const menuId = `${controlId}-more-menu`;
 
   // The latest props, for the callbacks that observers, listeners and timers hold.
-  const latest = useRef({ selected, disabled, orientation, spread, activationMode, isMenu, controlId });
-  latest.current = { selected, disabled, orientation, spread, activationMode, isMenu, controlId };
+  const latest = useRef({ selected, disabled, orientation, spread, activationMode, isMenu, maxVisible, controlId });
+  latest.current = { selected, disabled, orientation, spread, activationMode, isMenu, maxVisible, controlId };
   const props = () => latest.current;
 
   // With overflow="menu", the items register with the control (DtSegmentedControlItem), read in written order. Not
@@ -320,14 +349,15 @@ export function DtSegmentedControl ({
   // Rows in their own namespace, apart from the menu's id whatever an item's value.
   const rowId = (itemValue: string) => `${props().controlId}-more-row-${itemValue}`;
 
-  // Every item needs a text name for its menu row: visible text, or a label for an icon-only item. (Development only.)
+  // Every item needs a text name for its menu row: visible text, or an aria-label for an icon-only item. (Development
+  // only.)
   const warnedUnnamed = useRef(new Set<string>());
   const warnUnnamedItems = (records: SegmentedItemRecord[]) => {
     for (const { id: itemValue, el, item } of records) {
-      if (warnedUnnamed.current.has(itemValue) || item.label || readVisibleText(el)) continue;
+      if (warnedUnnamed.current.has(itemValue) || itemName(item) || readVisibleText(el)) continue;
       warnedUnnamed.current.add(itemValue);
       devWarn('DtSegmentedControl: with overflow="menu", every item needs a text name for its More menu row. ' +
-        `Give the item "${itemValue}" visible text or a label.`);
+        `Give the item "${itemValue}" visible text or an aria-label.`);
     }
   };
 
@@ -343,6 +373,7 @@ export function DtSegmentedControl ({
     spread: () => (!vertical() && props().spread === 'evenly' ? 'equal' : 'none'),
     canTruncate: () => false,
     canCollapse: false,
+    maxVisible: () => props().maxVisible,
     holdsRow: true,
     keepsMenuWhileClosing: true,
     // A value can be '' (an "Any" option, say).
@@ -680,6 +711,21 @@ export function DtSegmentedControl ({
     });
     return () => observer.disconnect();
   }, [open]);
+
+  // The cap unset in a column with overflow="menu": the column is measured again with every item in it, as it was
+  // capped, and with no set height it may have shrunk to the cap's items.
+  const previousMaxVisible = useRef(maxVisible);
+  const onMaxVisibleChange = useEffectEvent(() => {
+    const previous = previousMaxVisible.current;
+    if (previous === maxVisible) return;
+    previousMaxVisible.current = maxVisible;
+    if (!isMenu || !started.current || !isVertical || maxVisible !== undefined || previous === undefined) return;
+    group.restart();
+    group.showEveryItem();
+  });
+  useLayoutEffect(() => {
+    onMaxVisibleChange();
+  }, [maxVisible]);
 
   // More's reserve holds within one size and orientation; a new one measures again.
   const previousShape = useRef({ size, orientation });

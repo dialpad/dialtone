@@ -151,7 +151,7 @@ export function EmojiTabset ({
             id={id}
             key={id}
             ref={(el) => { tabsetRef.current[index] = el; }}
-            label={label}
+            ariaLabel={label}
             panelId={panelId}
             tabIndex={index + 1}
             aria-controls="d-emoji-picker-list"

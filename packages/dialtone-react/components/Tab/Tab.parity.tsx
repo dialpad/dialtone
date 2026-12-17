@@ -14,8 +14,10 @@ function DtTabGroupWithScrollbar (props: ComponentProps<typeof DtTabGroup>) {
   );
 }
 
-// Vue's `#overflow` slot is React's `overflowTrigger` prop: `overflow` is the mode prop there.
+// Vue's `#overflow` slot is React's `overflowTrigger` prop: `overflow` is the mode prop there. Vue camelizes the
+// `aria-label` attribute into its `ariaLabel` prop.
 export default {
   component: DtTabGroupWithScrollbar,
+  props: { 'aria-label': 'ariaLabel' },
   slots: { overflow: 'overflowTrigger' },
 } satisfies ParityMap;

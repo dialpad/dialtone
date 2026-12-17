@@ -26,7 +26,7 @@ export interface DtCollapsibleAnchorSlotScope {
   };
 }
 
-type NativeAttributes = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children' | 'content' | 'aria-label'>;
+type NativeAttributes = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children' | 'content' | 'aria-label' | 'aria-labelledby'>;
 
 export interface DtCollapsibleProps extends NativeAttributes {
   /**
@@ -73,14 +73,14 @@ export interface DtCollapsibleProps extends NativeAttributes {
    */
   maxHeight?: string | null;
 
-  /** Label on the collapsible content. Should provide this or ariaLabelledBy but not both. */
+  /** Label on the collapsible content. Should provide this or ariaLabelledby but not both. */
   ariaLabel?: string | null;
 
   /**
-   * Id of the element that labels the collapsible content. Defaults to the anchor element.
+   * Id of the element that labels the collapsible content (aria-labelledby). Defaults to the anchor element.
    * Should provide this or ariaLabel but not both.
    */
-  ariaLabelledBy?: string | null;
+  ariaLabelledby?: string | null;
 
   /** Slot for the anchor element that toggles the collapsible content */
   anchor?: SlotProp<DtCollapsibleAnchorSlotScope>;
@@ -114,7 +114,7 @@ export function DtCollapsible ({
   maxWidth = null,
   maxHeight = null,
   ariaLabel = null,
-  ariaLabelledBy = null,
+  ariaLabelledby = null,
   anchor,
   content,
   onOpened,
@@ -136,9 +136,10 @@ export function DtCollapsible ({
   }
 
   // aria-labelledby should be set only if aria-labelledby is passed as a prop, or if there is no aria-label and the
-  // labelledby should point to the anchor. Vue renders a `false` here as the string "false".
-  const labelledBy = ariaLabelledBy || (!ariaLabel && anchorId);
-  const anchorWrapperId = String(!ariaLabelledBy && labelledBy);
+  // labelledby should point to the anchor.
+  const labelledBy = ariaLabelledby || (ariaLabel ? undefined : anchorId);
+  // The anchor wrapper's id only when the region is labelled by the anchor.
+  const anchorWrapperId = ariaLabelledby ? undefined : labelledBy;
 
   const scope: DtCollapsibleAnchorSlotScope = {
     attrs: {
@@ -198,7 +199,7 @@ export function DtCollapsible ({
       <DtCollapsibleLazyShow
         id={id}
         aria-hidden={`${!isOpen}`}
-        aria-labelledby={String(labelledBy)}
+        aria-labelledby={labelledBy}
         aria-label={ariaLabel ?? undefined}
         show={isOpen}
         elementType={contentElementType}

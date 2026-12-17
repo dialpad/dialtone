@@ -19,6 +19,7 @@ import {
   SEGMENTED_CONTROL_SELECT_KEY,
   type SegmentedControlItemRecord,
 } from './SegmentedControlConstants';
+import { itemName } from './modules/SegmentedControlItemName';
 
 type ItemElement = HTMLButtonElement | HTMLAnchorElement;
 
@@ -27,11 +28,10 @@ interface DtSegmentedControlItemOwnProps {
   value: string;
 
   /**
-   * Accessible label for the button (aria-label).
-   * Visible text comes from children, not this prop.
-   * Required for icon-only items.
+   * Accessible name for the button (aria-label). Visible text comes from children, not this prop.
+   * Required for icon-only items. With overflow="menu", an icon-only item's More menu row shows it as its text.
    */
-  label?: string;
+  ariaLabel?: string;
 
   /** Disables this individual item. */
   disabled?: boolean;
@@ -89,7 +89,7 @@ export type DtSegmentedControlItemProps = DtSegmentedControlItemOwnProps &
  */
 export function DtSegmentedControlItem ({
   value,
-  label,
+  ariaLabel: ariaLabelProp,
   disabled = false,
   labelClass,
   blockStartIconClass = '',
@@ -105,8 +105,11 @@ export function DtSegmentedControlItem ({
   onClick,
   onFocus,
   ref,
+  'aria-label': ariaLabelAttr,
   ...attrs
 }: DtSegmentedControlItemProps) {
+  // Vue resolves an `aria-label` attribute to the `ariaLabel` prop, and the prop wins when both are set.
+  const ariaLabel = itemName({ ariaLabel: ariaLabelProp ?? ariaLabelAttr });
   const groupContext = useContext(SEGMENTED_CONTROL_CONTEXT_KEY);
   const selectValue = useContext(SEGMENTED_CONTROL_SELECT_KEY);
   const setFocus = useContext(SEGMENTED_CONTROL_FOCUS_KEY);
@@ -118,7 +121,7 @@ export function DtSegmentedControlItem ({
 
   // The record the control reads with overflow="menu" (Vue's registered instance): one per item, holding the latest
   // props. Updated in a layout effect on every render, which runs before the control's own.
-  const recordRef = useRef<SegmentedControlItemRecord>({ el: null, value, label, disabled, slots: {} });
+  const recordRef = useRef<SegmentedControlItemRecord>({ el: null, value, ariaLabel, disabled, slots: {} });
   const setElement = useCallback((el: ItemElement | null) => {
     recordRef.current.el = el;
     // React 19 calls the cleanup a callback ref returns on detach instead of calling it with null, so this returns
@@ -135,7 +138,7 @@ export function DtSegmentedControlItem ({
   useLayoutEffect(() => {
     Object.assign(recordRef.current, {
       value,
-      label,
+      ariaLabel,
       disabled,
       slots: { children, leading, trailing, startIcon, endIcon, blockStartIcon, blockEndIcon },
     });
@@ -145,15 +148,28 @@ export function DtSegmentedControlItem ({
   // overflow on or off renders its items again). Unregistered after unmount, not before: an item leaving through a
   // transition is still in the row until it ends.
   const inMenuMode = Boolean(overflow?.menu);
+  const latestRegistration = useRef<{ registry: typeof registry } | null>(null);
   useLayoutEffect(() => {
     if (!inMenuMode) return;
     const record = recordRef.current;
+    const registration = { registry };
+    latestRegistration.current = registration;
     registry?.register(record);
-    return () => registry?.unregister(record);
+    return () => {
+      // Vue unregisters in `unmounted`, once the element has left the document, so the registry drops the item at once
+      // and the More menu loses its row. React runs this cleanup before it removes the element, which the registry
+      // would take for an item leaving through a transition: wait until it's removed. Skipped when the item registered
+      // again meanwhile (StrictMode's second mount).
+      queueMicrotask(() => {
+        const latest = latestRegistration.current;
+        if (latest !== registration && latest?.registry === registry) return;
+        registry?.unregister(record);
+      });
+    };
   }, [registry, inMenuMode]);
 
-  // The More menu's rows follow what a row shows of the item: its label and state.
-  const tracked = [label, disabled];
+  // The More menu's rows follow what a row shows of the item: its aria-label and state.
+  const tracked = [ariaLabel, disabled];
   const lastTracked = useRef(tracked);
   useLayoutEffect(() => {
     const last = lastTracked.current;
@@ -210,7 +226,7 @@ export function DtSegmentedControlItem ({
       active={isSelected}
       disabled={isDisabled}
       aria-disabled={isDisabled ? 'true' : undefined}
-      aria-label={label}
+      aria-label={ariaLabel}
       labelClass={['d-segmented-control__item-label', labelClass ?? groupContext.labelClass]}
       blockStartIconClass={blockStartIconClass}
       blockEndIconClass={blockEndIconClass}

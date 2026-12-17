@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { cx, type ClassValue } from '../../common/cx';
+import { devWarn } from '../../common/dev';
 import type { SlotProp } from '../../common/slots';
 import { DtButton, type DtButtonIconSlotScope, type DtButtonProps } from '../Button/Button';
 import type { ButtonSize } from '../Button/ButtonConstants';
@@ -22,11 +23,14 @@ interface DtTabOwnProps {
   /** Id of the tab */
   id: string;
 
-  /** Id of the associated content panel */
-  panelId: string;
+  /** Id of the associated content panel. Required, except in a group with `navigation`, which has no panels. */
+  panelId?: string | null;
 
-  /** Describes the tab */
-  label?: string;
+  /**
+   * Accessible name for the tab (aria-label). Visible text comes from the default slot, not this prop.
+   * Required for an icon-only tab. With overflow="menu", an icon-only tab's More menu row shows it as its text.
+   */
+  ariaLabel?: string;
 
   /**
    * Controls the state of the tab
@@ -99,12 +103,14 @@ export type DtTabProps = DtTabOwnProps &
 
 /**
  * Tabs allow users to navigation between grouped content in different views while within the same page context.
+ * In a DtTabGroup with `navigation`, a tab is a link: give it `href`, or `to` for the app's router.
  * @see https://dialtone.dialpad.com/components/tabs.html
  */
 export function DtTab ({
   id,
-  panelId,
-  label = '',
+  panelId: panelIdProp,
+  // Vue's resolved name falls back to the deprecated label's default, ''.
+  ariaLabel = '',
   selected = false,
   disabled = false,
   tabClass = '',
@@ -126,18 +132,39 @@ export function DtTab ({
   ref,
   ...attrs
 }: DtTabProps) {
-  const { groupContext, setFocus, setSelected, tabRegistry, overflowContext } = useTabGroupContext();
+  const {
+    groupContext, setFocus, setSelected, tabRegistry, overflowContext, navigationContext,
+  } = useTabGroupContext();
+  const panelId = panelIdProp ?? undefined;
 
   const isDisabled = groupContext.disabled || disabled;
-  const isSelected = groupContext.selected === panelId;
+  const isNavigation = Boolean(navigationContext?.navigation);
+  // What the group's `selected` names this tab by: its panel, or in a navigation group, its id.
+  const selectionKey = isNavigation ? id : panelId;
+  const isSelected = groupContext.selected === selectionKey;
+  // DtButton's rule: a link with `to` or `href`.
+  const hasDestination = Boolean(attrs.to || attrs.href);
+  // Disabled by its prop or its aria-disabled, as the group reads it in the row and the More menu (tabDisabled).
+  const isTabDisabled = isDisabled || String(attrs['aria-disabled']) === 'true';
+  // A disabled link in a navigation group takes DtButton's disabled link: no destination, so it can't be followed.
+  // It keeps its place in the arrow keys, as a disabled tab does.
+  const isDisabledLink = isNavigation && hasDestination && isTabDisabled;
+  // In a navigation group a tab is a link, with no role of its own. A role passed down replaces the one DtButton gives
+  // a disabled link (an anchor with no href), so that one is passed again.
+  const tabRole = !isNavigation ? 'tab' : (isDisabledLink ? 'link' : undefined);
   const focusedId = groupContext.focusedTabId;
-  const isFocusTarget = focusedId ? focusedId === id : isSelected;
+  // In a navigation group with no current tab (a route no tab stands for), the group names the tab Tab reaches.
+  const isFocusTarget = focusedId
+    ? focusedId === id
+    : isSelected || (isNavigation && navigationContext?.fallbackTabId === id);
 
   // overflow="menu" only: the group decides which tabs are in the row; everything below is unset otherwise.
   const inMenuMode = Boolean(overflowContext?.menu);
   const isOverflowHidden = inMenuMode && Object.hasOwn(overflowContext?.hidden ?? {}, id);
   const truncatedSize = inMenuMode && overflowContext?.truncate?.id === id ? overflowContext.truncate.size : 0;
-  const overflowPosition = inMenuMode && overflowContext && Object.hasOwn(overflowContext.positions, id)
+  // A link takes no set position (aria-posinset isn't allowed on links).
+  const overflowPosition = inMenuMode && !isNavigation && overflowContext &&
+    Object.hasOwn(overflowContext.positions, id)
     ? overflowContext.positions[id]
     : undefined;
   // In menu mode the group names the one tab Tab reaches, and a hidden tab is never it. Until the group has laid out
@@ -145,10 +172,15 @@ export function DtTab ({
   const tabIndex = inMenuMode && overflowContext?.tabStopId !== undefined
     ? (overflowContext.tabStopId === id ? 0 : -1)
     : (isFocusTarget ? 0 : -1);
-  // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling.
-  const forwardedAttrs = inMenuMode
+  // In menu mode the group's tab stop wins over a tabindex passed to the tab, in any spelling. In a navigation group
+  // the current tab is marked as the page, unless the tab is given its own aria-current. The key is set on every tab,
+  // so it replaces a router link's own aria-current (its exact match): the group decides the current page.
+  const ownAttrs = inMenuMode
     ? Object.fromEntries(Object.entries(attrs).filter(([key]) => key.toLowerCase() !== 'tabindex'))
     : attrs;
+  const forwardedAttrs = isNavigation
+    ? { 'aria-current': isSelected ? 'page' : undefined, ...ownAttrs }
+    : ownAttrs;
   const { style: attrsStyle, ...otherAttrs } = forwardedAttrs as { style?: CSSProperties } & Record<string, unknown>;
   const buttonSize = groupContext.size === 'default' ? undefined : groupContext.size as ButtonSize;
 
@@ -165,7 +197,7 @@ export function DtTab ({
   // The record the group reads (Vue's registered instance): one per tab, holding the latest props. Updated in a layout
   // effect on every render, which runs before the group's own.
   const recordRef = useRef<TabRecord>({
-    el: null, id, panelId, label, isDisabled, attrs: {}, slots: {},
+    el: null, id, panelId, ariaLabel, isDisabled, hasDestination, attrs: {}, slots: {},
   });
   const setElement = useCallback((el: TabElement | null) => {
     recordRef.current.el = el;
@@ -184,9 +216,10 @@ export function DtTab ({
     Object.assign(recordRef.current, {
       id,
       panelId,
-      label,
+      ariaLabel,
       isDisabled,
-      attrs: forwardedAttrs,
+      hasDestination,
+      attrs: ownAttrs,
       onClick,
       slots: { children, leading, trailing, startIcon, endIcon, blockStartIcon, blockEndIcon },
     });
@@ -199,8 +232,19 @@ export function DtTab ({
   useLayoutEffect(() => {
     if (mounted.current) return;
     mounted.current = true;
-    if (selected) setSelected(panelId);
-  }, [selected, panelId, setSelected]);
+    if (selected) setSelected(selectionKey ?? '');
+  }, [selected, selectionKey, setSelected]);
+
+  // As Vue's required-prop check did before navigation made panelId optional: unset or null, at creation or later.
+  // Once per value, so StrictMode's second effect run doesn't warn again.
+  const checkedPanelId = useRef<{ value: string | null | undefined } | null>(null);
+  useEffect(() => {
+    if (checkedPanelId.current && Object.is(checkedPanelId.current.value, panelIdProp)) return;
+    checkedPanelId.current = { value: panelIdProp };
+    if (panelIdProp == null && !isNavigation) {
+      devWarn('DtTab: panelId is required, except in a DtTabGroup with navigation.');
+    }
+  }, [panelIdProp, isNavigation]);
   useLayoutEffect(() => {
     const record = recordRef.current;
     tabRegistry?.register(record);
@@ -211,7 +255,7 @@ export function DtTab ({
   // Each field is compared on its own with Object.is, never joined into a string (values containing a separator would
   // collide), and `to` can be a route object (circular, or holding a bigint), so it's compared by identity too.
   const tracked = [
-    id, panelId, label, isDisabled, attrs['aria-controls'], attrs['aria-label'], attrs['aria-disabled'], attrs.href,
+    id, panelId, ariaLabel, isDisabled, attrs['aria-controls'], attrs['aria-label'], attrs['aria-disabled'], attrs.href,
     attrs.target, attrs.rel, attrs.replace, attrs.referrerPolicy ?? (attrs as Record<string, unknown>).referrerpolicy,
     attrs.to,
   ];
@@ -273,10 +317,11 @@ export function DtTab ({
       kind={buttonKind()}
       active={buttonActive}
       size={buttonSize}
-      role="tab"
-      aria-selected={`${isSelected}`}
-      aria-controls={`dt-panel-${panelId}`}
-      aria-label={label}
+      disabled={isDisabledLink}
+      role={tabRole}
+      aria-selected={isNavigation ? undefined : `${isSelected}`}
+      aria-controls={isNavigation ? undefined : `dt-panel-${panelId}`}
+      aria-label={ariaLabel}
       aria-disabled={isDisabled ? 'true' : undefined}
       aria-posinset={overflowPosition?.posinset}
       aria-setsize={overflowPosition?.setsize}

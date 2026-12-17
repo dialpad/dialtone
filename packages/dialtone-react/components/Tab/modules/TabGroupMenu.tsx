@@ -28,8 +28,8 @@ import {
   DtTabOverflowMenuRow,
   rowId,
   tabDisabled,
+  tabKey,
   tabName,
-  tabPanelId,
   tabRecord,
   type TabInfo,
 } from './TabOverflowMenuRow';
@@ -75,6 +75,8 @@ export interface TabGroupMenuHandle {
   refresh: () => void;
   focusTrigger: () => void;
   canFocusTrigger: () => boolean;
+  /** Whether More itself has focus (not a row of a menu kept beside it). */
+  triggerHasFocus: () => boolean;
   registryChanged: () => void;
 }
 
@@ -83,10 +85,14 @@ export interface DtTabGroupMenuProps {
   orientation?: TabOrientation;
   /** The registered DtTabs inside the tablist, in written order. */
   getTabs: () => TabRecord[];
-  /** The selected tab's panel id. */
-  selectedPanelId?: string;
+  /** The group's selection, as tabKey names a tab. */
+  selectedKey?: string;
+  /** DtTabGroup's navigation: the rows are links to pages, not choices. */
+  navigation?: boolean;
   spread?: TabSpread;
   size?: TabListSize;
+  /** DtTabGroup's maxVisible, validated. A new cap re-renders this component, which lays it out again. */
+  maxVisible?: number;
   disabled?: boolean;
   /** The group's label, for the collapsed trigger's name. */
   groupLabel?: string;
@@ -118,9 +124,11 @@ const hasModifier = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: bool
 export function DtTabGroupMenu ({
   orientation = 'horizontal',
   getTabs,
-  selectedPanelId = '',
+  selectedKey = '',
+  navigation = false,
   spread = 'none',
   size = 300,
+  maxVisible,
   disabled = false,
   groupLabel = '',
   menuProps = {},
@@ -151,10 +159,10 @@ export function DtTabGroupMenu ({
   const isVertical = orientation === 'vertical';
 
   // The latest props, for the callbacks that observers, listeners and timers hold.
-  const propsRef = useRef({ orientation, getTabs, selectedPanelId, spread, size, disabled, groupLabel, menuProps,
-    pick, focusTab, onLayout, onHome, onRove });
-  propsRef.current = { orientation, getTabs, selectedPanelId, spread, size, disabled, groupLabel, menuProps, pick,
-    focusTab, onLayout, onHome, onRove };
+  const propsRef = useRef({ orientation, getTabs, selectedKey, navigation, spread, size, maxVisible, disabled,
+    groupLabel, menuProps, pick, focusTab, onLayout, onHome, onRove });
+  propsRef.current = { orientation, getTabs, selectedKey, navigation, spread, size, maxVisible, disabled, groupLabel,
+    menuProps, pick, focusTab, onLayout, onHome, onRove };
   const props = () => propsRef.current;
 
   // By class, not data-qa: a consumer's data-qa on DtTabOverflow replaces its own, while a class merges.
@@ -164,8 +172,8 @@ export function DtTabGroupMenu ({
   // registration, and loop. A row acting (click, Enter, Space, the focus after a pick) reads its tab here, from the
   // tabs mounted now.
   const tabsById = () => new Map(props().getTabs().map(tab => [tab.id, tab]));
-  const selectedTabId = (tabs: TabRecord[] = props().getTabs()) =>
-    tabs.find(tab => tabPanelId(tab) === props().selectedPanelId)?.id ?? null;
+  const isSelectedTab = (tab: TabRecord) => tabKey(tab, props().navigation) === props().selectedKey;
+  const selectedTabId = (tabs: TabRecord[] = props().getTabs()) => tabs.find(isSelectedTab)?.id ?? null;
 
   const vertical = () => props().orientation === 'vertical';
   const group = useOverflowGroup<TabItemRecord>({
@@ -178,6 +186,7 @@ export function DtTabGroupMenu ({
     isVertical: vertical,
     spread: () => (vertical() ? 'none' : props().spread),
     canTruncate: () => !vertical(),
+    maxVisible: () => props().maxVisible,
     contextKeys: () => [props().spread, props().orientation],
     // With spread, a tab's content can change size while its grown box doesn't.
     observesContent: () => props().spread !== 'none' && !vertical(),
@@ -256,7 +265,10 @@ export function DtTabGroupMenu ({
 
   // The group's version, bumped by DtTabGroup when a tab joins or leaves (registryChanged; DtTabGroup refreshes on
   // its own). Read only by the rows and hiddenTabs.
-  const registryChanged = group.bumpVersion;
+  const registryChanged = () => {
+    group.rowsChanging();
+    group.bumpVersion();
+  };
   const menuTabs = group.menuRecords.map(record => record.tab);
   // While More is hidden it's measured for its reserve: like the count, the hidden tabs are then every tab, so a
   // trigger that shows something about them is measured at its widest.
@@ -339,6 +351,20 @@ export function DtTabGroupMenu ({
     onShapeChange();
   }, [size, orientation]);
 
+  // The cap unset in a column (overflow="menu" stays): the column is measured again with every tab in it, as it was
+  // capped, and with no set height it may have shrunk to the cap's tabs.
+  const previousMaxVisible = useRef(maxVisible);
+  const onMaxVisibleChange = useEffectEvent(() => {
+    const previous = previousMaxVisible.current;
+    previousMaxVisible.current = maxVisible;
+    if (!isVertical || maxVisible !== undefined || previous === undefined) return;
+    group.restart();
+    showEveryTab();
+  });
+  useLayoutEffect(() => {
+    onMaxVisibleChange();
+  }, [maxVisible]);
+
   // The tabs slot renders here, so a keyed reorder or a new tab set updates this component, not the group. Not on
   // mount: the mount effect below starts the measuring.
   const mounted = useRef(false);
@@ -353,10 +379,11 @@ export function DtTabGroupMenu ({
   // ------------------------------------------------------------------ picking a row
 
   const afterPick = (id: string, key: string | null) => {
-    // A change handler can remove the picked tab: focus then stays with the group, on More.
+    // A change handler can remove the picked tab: focus then stays with the group, on More. In a navigation group the
+    // pick doesn't select the tab (the route does, if the navigation goes ahead), so it's still in the menu: More too.
     menu.afterPick(key, () => {
       const tab = tabsById().get(id);
-      if (group.currentLayout().collapsed || !tab) menu.focusTrigger();
+      if (props().navigation || group.currentLayout().collapsed || !tab) menu.focusTrigger();
       else props().focusTab(tab);
     });
   };
@@ -455,6 +482,10 @@ export function DtTabGroupMenu ({
     refresh,
     focusTrigger: menu.focusTrigger,
     canFocusTrigger: menu.canFocusTrigger,
+    triggerHasFocus: () => {
+      const button = triggerButton();
+      return Boolean(button) && (button?.getRootNode() as Document | ShadowRoot).activeElement === button;
+    },
     registryChanged,
   }));
 
@@ -509,8 +540,9 @@ export function DtTabGroupMenu ({
               <DtTabOverflowMenuRow
                 key={tab.id}
                 tab={tab}
-                role={layout.collapsed ? 'menuitemradio' : 'menuitem'}
-                checked={tabPanelId(tab) === selectedPanelId}
+                role={layout.collapsed && !navigation ? 'menuitemradio' : 'menuitem'}
+                checked={isSelectedTab(tab) && (!navigation || layout.collapsed)}
+                current={navigation ? isSelectedTab(tab) : undefined}
                 itemSlot={item}
                 itemClass={itemClass}
                 onSelect={event => onRowClick(tab.id, event)}

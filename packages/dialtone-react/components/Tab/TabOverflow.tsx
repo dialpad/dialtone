@@ -32,10 +32,11 @@ export type DtTabOverflowProps = DtTabOverflowOwnProps &
 
 interface DtTabOverflowOwnProps {
   /**
-   * Replaces the whole accessible name. Required when the trigger has no visible text, as an icon-only
-   * (kebab) trigger does; include the hidden count, for example "More tabs, 6 hidden".
+   * Replaces the whole accessible name (aria-label). Required when the trigger has no visible text, as an icon-only
+   * (kebab) trigger does; include the hidden count, for example "More tabs, 6 hidden". Without a default slot, the
+   * trigger then shows only its icon.
    */
-  label?: string;
+  ariaLabel?: string;
 
   /** Additional class name for the label (default slot) container. */
   labelClass?: ClassValue;
@@ -89,7 +90,8 @@ interface DtTabOverflowOwnProps {
  * @see https://dialtone.dialpad.com/components/tabs.html
  */
 export function DtTabOverflow ({
-  label = '',
+  // Vue's resolved name falls back to the deprecated label's default, ''.
+  ariaLabel = '',
   labelClass = '',
   startIconClass = '',
   endIconClass = '',
@@ -140,11 +142,11 @@ export function DtTabOverflow ({
   // "More", or when only More shows, the selected tab's label.
   const defaultText = trigger?.collapsedText || i18n.$t('DIALTONE_TAB_OVERFLOW_TRIGGER_TEXT');
 
-  // Text shows unless the trigger is icon-only: a label and no default slot.
+  // Text shows unless the trigger is icon-only: an aria-label and no default slot.
   // Checked at each render, with the slot's own props: a default slot can depend on the count, or on the consumer's
   // state.
   const renderedDefault = renderSlot(children, slotProps);
-  const hasVisibleText = !label || hasContent(renderedDefault);
+  const hasVisibleText = !ariaLabel || hasContent(renderedDefault);
 
   // The visible text, read from what rendered, skipping anything marked aria-hidden inside it (a visible count).
   const visibleTextEl = useRef<HTMLSpanElement>(null);
@@ -171,7 +173,7 @@ export function DtTabOverflow ({
       size={buttonSize}
       active={open}
       disabled={trigger?.disabled}
-      aria-label={label || undefined}
+      aria-label={ariaLabel || undefined}
       aria-haspopup={trigger ? 'menu' : undefined}
       aria-expanded={trigger ? open : undefined}
       aria-controls={open ? trigger?.controls : undefined}
@@ -206,7 +208,7 @@ export function DtTabOverflow ({
         </span>
       )}
       {/* The whole name in one hidden run: split runs make Chrome compute "More , 6 hidden tabs". */}
-      {!label && (
+      {!ariaLabel && (
         <span className="d-tablist__more-name" data-qa="dt-tab-overflow-name">{hiddenName}</span>
       )}
     </DtButton>

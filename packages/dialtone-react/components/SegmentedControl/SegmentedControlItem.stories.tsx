@@ -11,7 +11,7 @@ import {
 
 export const argsData = {
   value: 'option1',
-  label: undefined,
+  ariaLabel: undefined,
   disabled: false,
 } satisfies Partial<DtSegmentedControlItemProps>;
 

@@ -26,7 +26,7 @@ const classProp: ArgType = {
 
 export const argTypesData = {
   // Props
-  label: {
+  ariaLabel: {
     control: 'text',
     table: { category: 'props', type: { summary: 'string' } },
   },

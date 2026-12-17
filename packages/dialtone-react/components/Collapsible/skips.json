@@ -1,0 +1,3 @@
+{
+  "DtCollapsible Tests › Accessibility Tests › Content region name › still takes the deprecated ariaLabelledBy with a development warning, and aria-labelledby wins over it": "Tests the deprecated `ariaLabelledBy` prop (use ariaLabelledby) and its warning, which aren't ported: no dialtone-vue component uses it."
+}

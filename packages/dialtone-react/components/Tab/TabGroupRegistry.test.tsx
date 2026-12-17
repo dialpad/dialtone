@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { DtLinkProvider } from '../../common/link';
 import { DtTransition } from '../../common/transition';
+import { finishTransitions } from '../../tests/helpers/transition';
 import { DtTab, type DtTabProps } from './Tab';
 import { DtTabGroup, type DtTabGroupProps } from './TabGroup';
 
-const baseProps: DtTabGroupProps = { label: 'Views', selected: 'p2' };
+const baseProps: DtTabGroupProps = { ariaLabel: 'Views', selected: 'p2' };
 
 const tab = (id: string, props: Partial<DtTabProps> = {}) => (
   <DtTab key={id} id={id} panelId={`p${id}`} {...props}>{`Tab ${id}`}</DtTab>
@@ -189,6 +190,64 @@ describe('DtTabGroup tab registry Tests', () => {
       const calls = animate.mock.calls as unknown as Array<[Array<{ translate?: string }>]>;
       const indicator = calls.find(([frames]) => frames[0].translate);
       expect(indicator?.[0][0].translate).toBe('-100px 0');
+    });
+
+    // Only a navigation group slides on a selected change from outside (TabGroupNavigation.test.tsx).
+    it('doesn\'t slide the indicator when selected changes from outside', () => {
+      stubTabRects();
+      const animate = stubAnimate();
+      const { rerender } = render(group());
+
+      rerender(group({ selected: 'p3' }));
+
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    // A navigation group with no current tab: the first tab is the Tab stop, and when it leaves, the next takes over.
+    // Vue moves it as the leave starts; a React DtTab can't tell it's leaving, so here it moves once the leave ends.
+    it('moves a navigation group\'s Tab stop off a tab that is leaving', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { component, update } = createOwnTabs(true, show => [
+        <DtTransition key="1" show={show} name="leave" unmountOnLeave>{tab('1')}</DtTransition>,
+        tab('2'),
+        tab('3'),
+      ]);
+      render(group({ tabs: component, navigation: true, selected: 'elsewhere' }));
+      const stops = () => screen.getAllByTestId('dt-tab')
+        .filter(t => t.getAttribute('tabindex') === '0').map(t => t.getAttribute('id'));
+      const before = stops();
+
+      update(false);
+      await finishTransitions();
+
+      expect([before, stops()]).toEqual([['dt-tab-1'], ['dt-tab-2']]);
+    });
+
+    it('removes a navigation tab whose root renders no element', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { component, update } = createOwnTabs(true, show => [show ? tab('1', { to: '/one' }) : null, tab('2')]);
+      render(
+        <DtLinkProvider component={NoElementLink}>
+          {group({ tabs: component, navigation: true, selected: 'elsewhere' })}
+        </DtLinkProvider>,
+      );
+
+      update(false);
+
+      expect(tabEl('2').getAttribute('tabindex')).toBe('0');
+    });
+
+    // Only a navigation tab drops its own Tab stop as it leaves; a default tab is left as it was.
+    it('leaves the tabindex of a default tab that is leaving', () => {
+      const { component, update } = createOwnTabs(true, show => [
+        <DtTransition key="1" show={show} name="leave" unmountOnLeave>{tab('1')}</DtTransition>,
+        tab('2'),
+      ]);
+      render(group({ tabs: component, selected: 'p1' }));
+
+      update(false);
+
+      expect(tabEl('1').getAttribute('tabindex')).toBe('0');
     });
 
     it('roves in DOM order after a reorder that doesn\'t re-render the group', async () => {

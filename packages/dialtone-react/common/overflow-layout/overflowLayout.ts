@@ -48,6 +48,11 @@ export interface LayoutOverflowInput {
   idsMayBeEmpty?: boolean;
   /** The last result's memo. */
   previous?: OverflowMemo | null;
+  /**
+   * The most items the row shows, not counting More; the selected item counts inside it. Default Infinity (no cap).
+   * With room for fewer, fewer show.
+   */
+  max?: number;
   /** Everything but the available size; the band only applies while it's unchanged. */
   context?: string;
 }
@@ -65,7 +70,7 @@ export interface LayoutOverflowResult {
 export function layoutOverflow ({
   order, sizes, available, gap, reserve, band, floor,
   selected = null, spread = 'none', canTruncate = true, canCollapse = true, idsMayBeEmpty = false, previous = null,
-  context = '',
+  max = Infinity, context = '',
 }: LayoutOverflowInput): LayoutOverflowResult {
   const sizeOf = (id: string) => sizes.get(id) || 0;
   // '' is a selection only with idsMayBeEmpty; otherwise, as nothing selected.
@@ -79,7 +84,7 @@ export function layoutOverflow ({
     ? Math.max(0, ...order.map(sizeOf)) * order.length + gap * Math.max(0, order.length - 1)
     : order.reduce((sum, id, i) => sum + sizeOf(id) + (i ? gap : 0), 0);
   // Coming from overflow, everything has to fit with the band to spare.
-  const overflow = total > available - (memory?.overflow ? band : 0) + EPSILON;
+  const overflow = order.length > max || total > available - (memory?.overflow ? band : 0) + EPSILON;
   if (!overflow) {
     return {
       visible: order.slice(), menu: [], overflow: false, pinned: null, collapsed: false, truncate: 0,
@@ -100,14 +105,15 @@ export function layoutOverflow ({
     };
   }
 
-  // How many items, in written order, fit beside the selected one. Stops at the first that doesn't fit, so a long
-  // item is never skipped for a later short one.
+  // How many items, in written order, fit beside the selected one, up to the cap. Stops at the first that doesn't fit,
+  // so a long item is never skipped for a later short one.
   const countFitting = (room: number) => {
     let used = selectedSize;
     let widest = selectedSize;
     let count = 0;
     for (const id of others) {
       const items = count + 1 + (hasSelected ? 1 : 0);
+      if (items > max) break;
       const nextWidest = Math.max(widest, sizeOf(id));
       const need = equal
         ? nextWidest * items + gap * (items - 1)
