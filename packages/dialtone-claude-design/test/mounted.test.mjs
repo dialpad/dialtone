@@ -1274,6 +1274,8 @@ describe('a text prop inside an id attribute', () => {
     assert.match(server.renderToStaticMarkup(React.createElement(window.NS.Tp, { id: 'a', tabId: 'b', label: 'Calls' })), / aria-label="Calls"/);
     // Other ids are renamed as before, and a kept one takes no class name from another (no -2 for the second).
     assert.equal(normalizeIds('<div id="x7" aria-labelledby="x7"></div>', 'p'), '<div id="p-1" aria-labelledby="p-1"></div>');
+    // Plain element first: if the stand-in id took a class name from `used`, it would already be -2 when it came second.
+    assert.equal(normalizeIds('<div class="d-tp" id="x9"></div><div class="d-tp" id="dt-panel-«id»"></div>', 'p', null, true), '<div class="d-tp" id="p-d-tp"></div><div class="d-tp" id="dt-panel-«id»"></div>');
     assert.equal(normalizeIds('<div class="d-tp" id="dt-panel-«id»"></div><div class="d-tp" id="x9"></div>', 'p', null, true), '<div class="d-tp" id="dt-panel-«id»"></div><div class="d-tp" id="p-d-tp"></div>');
   });
 });

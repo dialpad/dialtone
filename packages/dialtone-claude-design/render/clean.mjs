@@ -58,7 +58,8 @@ export const REF_ATTRS = ['for', 'aria-labelledby', 'aria-describedby', 'aria-co
 // an element with a Dialtone class is named by that class, whatever comes before it: its block's element class
 // (banner-d-notice__message) before a class other elements share (d-text).
 // An id that holds a mounted text prop's stand-in (dt-panel-«id»: DtTabPanel's id from its id prop) is kept as it is,
-// so the text is read back from it; Dialtone never makes one.
+// so the text is read back from it; Dialtone never makes one. The exemption isn't scoped to mounted renders:
+// browser-render.mjs calls this too, so a docs example's own id holding « » would also stay as written.
 const STAND = /«[^»]*»/;
 export function normalizeIds (html, prefix, later = null, byClass = false) {
   const map = new Map();

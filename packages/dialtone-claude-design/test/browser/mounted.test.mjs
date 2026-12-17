@@ -8,7 +8,8 @@ import { react18 } from '../../lib/react18.mjs';
 
 const { React, server } = react18();
 const window = { React, console };
-vm.runInNewContext(fs.readFileSync('out/project/components/bundle.js', 'utf8'), { window });
+const PKG = new URL('../../', import.meta.url);
+vm.runInNewContext(fs.readFileSync(new URL('out/project/components/bundle.js', PKG), 'utf8'), { window });
 const { TabGroup, Tab, TabPanel, SegmentedControlItem, ProgressBar } = window.DialtoneProduct;
 const h = React.createElement;
 const render = (el) => JSDOM.fragment(server.renderToStaticMarkup(el)).firstElementChild;
@@ -46,7 +47,7 @@ describe('mounted Tabs', () => {
   });
 
   it('includes the unread count example and names the four overflow examples left out', () => {
-    const readme = fs.readFileSync('out/project/components/Tabs/README.md', 'utf8');
+    const readme = fs.readFileSync(new URL('out/project/components/Tabs/README.md', PKG), 'utf8');
     assert.match(readme, /^### Unread total on More$/m);
     assert.match(readme,
       /^Left out by decision: docs examples "Long menu", "Icon-only More", "Vertical", "Vertical \(2\)"/m);
