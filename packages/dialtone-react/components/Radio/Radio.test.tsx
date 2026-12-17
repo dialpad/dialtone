@@ -312,6 +312,27 @@ describe('DtRadio Tests', () => {
 
           expect(values).toEqual([MOCK_VALUE]);
         });
+
+        it('should emit a numeric value as the input reports it, a string', async () => {
+          const values: unknown[] = [];
+          renderRadio({ value: 2, onChange: event => values.push(event.target.value) });
+
+          await userEvent.click(getInput());
+
+          expect(values).toEqual(['2']);
+        });
+      });
+
+      describe('When the input is focused', () => {
+        it('should emit focus with the focus event', async () => {
+          const events: unknown[] = [];
+          renderRadio({ onFocus: event => events.push(event.nativeEvent) });
+
+          await userEvent.tab();
+
+          expect(events).toHaveLength(1);
+          expect(events[0]).toBeInstanceOf(FocusEvent);
+        });
       });
     });
 
@@ -397,6 +418,36 @@ describe('DtRadio Tests', () => {
       });
     });
 
+    // The input reports its value as a string, so a group bound to numbers holds strings once someone picks.
+    describe('When the group holds the string form of a numeric value', () => {
+      beforeEach(() => {
+        render(inGroup(radioWith({ value: 2 }), groupContext('2')));
+      });
+
+      it('should be checked', () => {
+        expect(getInput()).toBeChecked();
+      });
+    });
+
+    // Only a numeric radio matches its string form; the reverse stays strict, as before.
+    describe('When the group holds a number and the radio its string form', () => {
+      it('should not be checked', () => {
+        render(inGroup(radioWith({ value: '2' }), groupContext(2)));
+
+        expect(getInput()).not.toBeChecked();
+      });
+
+      // The emit guard compares strictly on purpose: '2' isn't the group's 2, so picking the radio still emits.
+      it('should emit the radio\'s value when it is picked', async () => {
+        const setGroupValue = vi.fn();
+        render(inGroup(radioWith({ value: '2' }), groupContext(2), setGroupValue));
+
+        await userEvent.click(getInput());
+
+        expect(setGroupValue).toHaveBeenCalledWith('2');
+      });
+    });
+
     describe('When the value does not match the Radio', () => {
       beforeEach(() => {
         render(inGroup(radioWith({ description: 'Description' }), groupContext(`not${MOCK_VALUE}`)));
@@ -444,6 +495,104 @@ describe('DtRadio Tests', () => {
         it('should not set aria-describedby on the input', () => {
           expect(getInput()).not.toHaveAttribute('aria-describedby');
         });
+      });
+    });
+
+    describe('ARIA description wiring', () => {
+      describe('When a description and a validation message are provided', () => {
+        beforeEach(() => {
+          renderRadio({
+            description: 'Description',
+            messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          });
+        });
+
+        it('should point aria-describedby at the description, then the messages', () => {
+          const messagesContainer = byQa('dt-radio-validation-messages');
+
+          expect(getInput()).toHaveAttribute('aria-describedby', `${getDescription()?.id} ${messagesContainer?.id}`);
+        });
+      });
+
+      describe('When the description child props provide an id', () => {
+        beforeEach(() => {
+          renderRadio({ description: 'Description', descriptionChildProps: { id: 'my-description' } });
+        });
+
+        it('should render that id and point aria-describedby at it', () => {
+          expect(getDescription()).toHaveAttribute('id', 'my-description');
+          expect(getInput()).toHaveAttribute('aria-describedby', 'my-description');
+        });
+      });
+
+      // As v-bind does, the description reads descriptionChildProps on each render, including an object the
+      // consumer changed in place.
+      describe('When the description child props object changes in place', () => {
+        it('should pass its current contents to the description on the next render', () => {
+          const descriptionChildProps = { 'data-help': 'before' };
+          const { rerender } = renderRadio({ description: 'Description', descriptionChildProps });
+
+          descriptionChildProps['data-help'] = 'after';
+          rerender(radioWith({ description: 'Changed description', descriptionChildProps }));
+
+          expect(getDescription()).toHaveAttribute('data-help', 'after');
+        });
+      });
+
+      describe('When aria-describedby is provided as an attribute', () => {
+        beforeEach(() => {
+          renderRadio({ description: 'Description', 'aria-describedby': 'my-help' });
+        });
+
+        // Unchanged from before descriptions were linked: the consumer's value replaces the component's.
+        it('should use the provided value', () => {
+          expect(getInput()).toHaveAttribute('aria-describedby', 'my-help');
+        });
+      });
+
+      describe.each<[string, DtRadioProps]>([
+        ['a description is provided', { description: 'Description' }],
+        ['the description is slotted', { description: <>Slotted description</> }],
+        // @ts-expect-error null child props are accepted at runtime, as v-bind accepts them
+        ['the description child props are null', { description: 'Description', descriptionChildProps: null }],
+        ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }],
+        ['the description child props set an empty id', { description: 'Description', descriptionChildProps: { id: '' } }],
+        ['the description child props set the id 0', { description: 'Description', descriptionChildProps: { id: 0 } }],
+        ['the messages are hidden', {
+          description: 'Description',
+          messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          showMessages: false,
+        }],
+      ])('When %s', (_, props) => {
+        beforeEach(() => {
+          renderRadio(props);
+        });
+
+        it('should set aria-describedby on the input pointing to the description', () => {
+          expect(getDescription()?.id).toBeTruthy();
+          expect(getInput()).toHaveAttribute('aria-describedby', getDescription()?.id);
+        });
+      });
+    });
+
+    describe('When the description slot appears after mount', () => {
+      it('should render the description and point aria-describedby at it', () => {
+        const { rerender } = render(<DtRadio label="Label" value="value" description={null} />);
+
+        rerender(<DtRadio label="Label" value="value" description="Added later" />);
+
+        expect(getDescription()?.id).toBeTruthy();
+        expect(getInput()).toHaveAttribute('aria-describedby', getDescription()?.id);
+      });
+    });
+
+    describe('Generated ids', () => {
+      // Vue counts the ids a mount takes. React's useId has no counter to read, so this checks what the count
+      // protects: the description's id derives from the messages id, with no id of its own.
+      it('should take one id per mount, as before descriptions were linked', () => {
+        renderRadio({ description: 'Description' });
+
+        expect(getDescription()?.id).toBe(`${byQa('dt-radio-validation-messages')?.id}-description`);
       });
     });
   });

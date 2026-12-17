@@ -27,7 +27,7 @@ export interface DtLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement
    */
   inverted?: boolean;
 
-  /** URL for anchor link navigation. Renders as a native <a> element. */
+  /** URL for anchor link navigation. Renders as a native `<a>` element. */
   href?: string | null;
 
   /**

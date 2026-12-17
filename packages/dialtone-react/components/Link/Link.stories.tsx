@@ -57,7 +57,7 @@ export const argTypesData = {
     description: 'Deprecated.',
   },
   href: {
-    description: 'URL for anchor link navigation. Renders as a native <a> element.',
+    description: 'URL for anchor link navigation. Renders as a native `<a>` element.',
     control: 'text',
     type: 'string',
   },
@@ -171,14 +171,14 @@ function LinkVariants () {
   return (
     <div>
       <DtStack gap="100">
-        <DtStack direction="row" gap="100" align="baseline" className="d-fw-wrap">
+        <DtStack wrap direction="row" gap="100" align="baseline">
           {LINK_VARIANTS.map(tone => (
             <DtLink key={tone} href="#" tone={tone}>
               {tone || 'default'} link
             </DtLink>
           ))}
         </DtStack>
-        <DtStack direction="row" gap="400" align="baseline" className="d-fw-wrap">
+        <DtStack wrap direction="row" gap="400" align="baseline">
           <DtLink href="#" underline={false}>
             No underline link
           </DtLink>

@@ -60,9 +60,12 @@ interface DtRadioOwnProps
 export interface DtRadioProps extends DtRadioOwnProps,
   Omit<ComponentPropsWithRef<'input'>, keyof DtRadioOwnProps | 'type'> {}
 
-/** The group stores the input's string value, so compare as strings: `value={2}` matches the group's `'2'`. */
-const isSelected = (groupValue: unknown, value: string | number) =>
-  groupValue !== undefined && groupValue !== null && String(groupValue) === String(value);
+/**
+ * The input reports its value as a string, so a group bound to numbers holds `'2'` once someone picks the radio with
+ * `value={2}`. A numeric radio also matches its string form; everything else stays strict, as Vue's valuesMatch.
+ */
+const valuesMatch = (groupValue: unknown, value: string | number) =>
+  groupValue === value || (typeof value === 'number' && String(value) === groupValue);
 
 const INPUT_VALIDATION_CLASSES: Readonly<Partial<Record<string, string>>> = RADIO_INPUT_VALIDATION_CLASSES;
 
@@ -112,7 +115,7 @@ export function DtRadio ({
   // change, so a standalone radio is checked by the browser, and a sibling of the same name unchecks it natively.
   const isControlled = hasGroup || checked !== undefined;
   const checkedProps = isControlled
-    ? { checked: hasGroup ? isSelected(radioGroupValue, value) : checked }
+    ? { checked: hasGroup ? valuesMatch(radioGroupValue, value) : checked }
     : { defaultChecked };
 
   const resolvedLabelSize = labelSize ?? 300;
@@ -124,7 +127,16 @@ export function DtRadio ({
   // passed at all (`$slots.description`), even when it renders nothing. null is the absent prop.
   const hasDescription = typeof description === 'string' ? description !== '' : description != null;
   const ariaInvalid = getValidationState(formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
-  const ariaDescribedBy = showMessages && formattedMessages.length > 0 ? messagesId : undefined;
+  // A consumer's id wins when it's set and not empty. Otherwise it derives from messagesId, so no extra id is generated.
+  const consumerDescriptionId = descriptionChildProps?.id;
+  const descriptionId = consumerDescriptionId == null || consumerDescriptionId === ''
+    ? `${messagesId}-description`
+    : consumerDescriptionId;
+  const hasMessages = formattedMessages.length > 0 && showMessages;
+  // The description first, then the messages, as Vue's ariaDescribedBy().
+  const ariaDescribedBy = [hasDescription && String(descriptionId), hasMessages && messagesId]
+    .filter(Boolean)
+    .join(' ') || undefined;
 
   // Vue checks once, in mounted(). The ref keeps it to the first run: neither a later change of label nor StrictMode's
   // second mount reports again.
@@ -142,8 +154,9 @@ export function DtRadio ({
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { value: inputValue } = event.currentTarget;
-    // update provided value if injected, unless it already holds this one
-    if (!isSelected(radioGroupValue, inputValue)) setGroupValue(inputValue);
+    // update provided value if injected, unless it already holds this one. Strict on purpose, unlike valuesMatch:
+    // '2' isn't the group's 2, so picking the radio still reports.
+    if (inputValue !== radioGroupValue) setGroupValue(inputValue);
     onChange?.(event);
   };
 
@@ -192,7 +205,8 @@ export function DtRadio ({
             tone="tertiary"
             as="div"
             {...descriptionChildProps}
-            className={cx('d-description', descriptionClass, descriptionChildProps.className)}
+            className={cx('d-description', descriptionClass, descriptionChildProps?.className)}
+            id={String(descriptionId)}
             data-qa="radio-description"
           >
             {description}

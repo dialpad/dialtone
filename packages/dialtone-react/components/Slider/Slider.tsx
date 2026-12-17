@@ -59,7 +59,7 @@ export interface DtSliderHandle {
 interface DtSliderOwnProps {
   /**
    * The current value (Vue's modelValue). A number enables single-thumb mode; an array of two numbers enables range
-   * mode. When omitted (or null), resolves to the midpoint of [min, max] — matching native <input type="range">.
+   * mode. When omitted (or null), resolves to the midpoint of [min, max] — matching native `<input type="range">`.
    * As with Vue's v-model, the slider keeps its own value and follows this one whenever it changes.
    */
   value?: SliderValue | null;

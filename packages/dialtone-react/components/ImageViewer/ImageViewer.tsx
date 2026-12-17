@@ -26,8 +26,8 @@ export interface DtImageViewerProps extends ModeProps, NativeAttributes {
   ref?: Ref<HTMLDivElement>;
 
   /**
-   * By default the portal appends to the nearest ancestor <dialog> element when inside one (keeping the image viewer in
-   * the browser's top layer), or to the body otherwise. We can modify this behaviour by passing an appendTo prop that
+   * By default the portal appends to the nearest ancestor `<dialog>` element when inside one (keeping the image viewer
+   * in the browser's top layer), or to the body otherwise. We can modify this behaviour by passing an appendTo prop that
    * points to an id or an html tag from the root of the parent. The appendTo prop expects a CSS selector string or an
    * actual DOM node.
    * type: string | HTMLElement, default: 'body'
