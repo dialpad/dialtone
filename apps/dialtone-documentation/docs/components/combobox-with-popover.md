@@ -161,6 +161,8 @@ Combobox popover content renders outside the DOM tree. Use the `contentMode` pro
 
 A screen reader visible only close button is added by default.
 
+The list closes when focus moves outside the input and the list, by keyboard or by a click. When `showList` is set, you control when the list closes.
+
 <script setup>
 import { ref } from 'vue';
 

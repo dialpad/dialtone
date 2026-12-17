@@ -178,6 +178,7 @@ A screen reader visible only close button is added by default.
 - Pressing `BACKSPACE` key would focus the chip.
 - When a chip is focused, pressing `BACKSPACE` or `DELETE` key would remove the chip.
 - User can navigate the popover list pressing `UP` and `DOWN` key.
+- Pressing `TAB` moves focus out of the field and closes the list, unless you control it with `showList`.
 
 See full [Keyboard support](/components/popover.html#keyboard-support) for popover list.
 
