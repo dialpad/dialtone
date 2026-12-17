@@ -41,6 +41,7 @@ export const UTILITY_CLASS_MAPPING = {
   'spacing/margin': { prefixes: ['d-m'], cssProperty: 'margin' },
 
   // Effects
+  'effects/blur': { prefixes: ['d-blur-', 'd-filter-none', 'd-bd-blur-', 'd-bd-filter-none'] },
   'effects/opacity': { prefixes: ['d-o'], cssProperty: 'opacity' },
   'effects/box-shadow': { prefixes: ['d-bs-'] },
   'effects/transition': { prefixes: ['d-t'], cssProperty: 'transition' },

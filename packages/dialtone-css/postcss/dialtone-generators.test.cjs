@@ -56,6 +56,37 @@ describe('dialtone-generators', () => {
       expect(beforeLayer).not.toMatch(/\.(d-fc-|d-bgc-|d-mt|d-p\d)/);
     });
 
+    it.each([
+      ['d-blur', 'filter', 'd-filter-none'],
+      ['d-bd-blur', 'backdrop-filter', 'd-bd-filter-none'],
+    ])('composes %s utilities and scopes their resets', async (prefix, property, resetClass) => {
+      const result = await postcss([dialtoneGenerators()])
+        .process(':root { --dt-color-foreground-primary: #000; }', { from: undefined });
+      const stops = [1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600];
+      const effectVariable = `--d-${property}-blur`;
+      const filterValue = `var(${effectVariable},)`;
+      const root = postcss.parse(result.css);
+      const registrations = [];
+      root.walkAtRules('property', registration => {
+        if (registration.params === effectVariable) {
+          registrations.push(registration.nodes.map(({ prop, value }) => [prop, value]));
+        }
+      });
+      expect(registrations).toEqual([[['syntax', '"*"'], ['inherits', 'false']]]);
+
+      const rules = [];
+      root.walkRules(new RegExp(`^\\.(?:${prefix}-|${resetClass}$)`), rule => {
+        expect(rule.parent.params).toBe('dialtone.utilities');
+        rules.push([rule.selector, rule.nodes.map(({ prop, value, important }) => [prop, value, important])]);
+      });
+      const compose = [property, filterValue, true];
+      expect(rules).toEqual([
+        ...stops.map(stop => [`.${prefix}-${stop}`, [[effectVariable, `blur(var(--dt-blur-${stop}))`, true], compose]]),
+        [`.${prefix}-none`, [[effectVariable, 'initial', true], compose]],
+        [`.${resetClass}`, [[property, 'none', true]]],
+      ]);
+    });
+
     it('preserves !important in color utilities', async () => {
       const input = `
         :root {

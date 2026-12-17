@@ -9,6 +9,7 @@ const { Rule, AtRule } = require('postcss');
 // TODO: Move these constants to the _data directory
 const {
   RADIUS_STOPS,
+  BLUR_STOPS,
   FLEX_COLUMNS,
   OPACITIES,
   REGEX_OPTIONS,
@@ -43,6 +44,7 @@ const generatedRules = {
   borderOpacity: [],
   dividerOpacity: [],
   backgroundOpacity: [],
+  filter: [],
   backgroundGradientFromOpacity: [],
   backgroundGradientToOpacity: [],
   flexColumn: [],
@@ -1121,6 +1123,49 @@ function tokenPositionUtilities (clonedSource, declaration) {
   });
 }
 
+function filterUtilities (clonedSource, declaration) {
+  // The order here is the order in which filter functions are applied.
+  const effects = {
+    blur: [
+      ...BLUR_STOPS.map(stop => [`blur-${stop}`, `blur(var(--dt-blur-${stop}))`]),
+      ['blur-none', 'initial'],
+    ],
+  };
+
+  for (const [prefix, property] of [['d', 'filter'], ['d-bd', 'backdrop-filter']]) {
+    const filterValue = Object.keys(effects).map(effect => `var(--d-${property}-${effect},)`).join(' ');
+
+    for (const [effect, classes] of Object.entries(effects)) {
+      const variable = `--d-${property}-${effect}`;
+      generatedRules.filter.push(new AtRule({
+        name: 'property',
+        params: variable,
+        source: clonedSource,
+        nodes: [
+          declaration.clone({ prop: 'syntax', value: '"*"', important: false }),
+          declaration.clone({ prop: 'inherits', value: 'false', important: false }),
+        ],
+      }));
+      for (const [suffix, value] of classes) {
+        generatedRules.filter.push(new Rule({
+          source: clonedSource,
+          selector: `.${prefix}-${suffix}`,
+          nodes: [
+            declaration.clone({ prop: variable, value, important: true }),
+            declaration.clone({ prop: property, value: filterValue, important: true }),
+          ],
+        }));
+      }
+    }
+
+    generatedRules.filter.push(new Rule({
+      source: clonedSource,
+      selector: `.${prefix}-filter-none`,
+      nodes: [declaration.clone({ prop: property, value: 'none', important: true })],
+    }));
+  }
+}
+
 /**
  *
  * @param { Source } clonedSource
@@ -1130,6 +1175,7 @@ function tokenPositionUtilities (clonedSource, declaration) {
 function _generateUtilities (clonedSource, declaration) {
   colorUtilities(clonedSource, declaration);
   opacityUtilities(clonedSource, declaration);
+  filterUtilities(clonedSource, declaration);
   flexColumnsUtilities(clonedSource, declaration);
   borderUtilities(clonedSource, declaration);
   gridUtilities(clonedSource, declaration);
