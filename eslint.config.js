@@ -59,7 +59,7 @@ export default [
       '**/components/illustration/illustration_constants.js',
       'packages/language-server/sample/*',
       // The Claude Design generator's output and work folders.
-      'packages/dialtone-claude-design/{out,.work,render/.build}/**',
+      'packages/dialtone-claude-design/{out,out-b,.work,.work-b,release,render/.build}/**',
     ],
   },
   {

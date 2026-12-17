@@ -1,3 +1,6 @@
 .work/
+.work-b/
 out/
+out-b/
+release/
 render/.build/
