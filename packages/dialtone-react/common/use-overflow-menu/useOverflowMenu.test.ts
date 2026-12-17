@@ -62,6 +62,7 @@ describe('useOverflowMenu', () => {
     dropdown = {
       popoverContentEl: menu,
       setHighlightId: vi.fn(),
+      onHomeKey: vi.fn(),
       onEndKey: vi.fn(),
       highlightId: undefined,
       highlightIndex: -1,

@@ -58,6 +58,8 @@ export interface DtDropdownHandle {
   readonly popoverContentEl: HTMLElement | null;
   /** Highlights the row with this id. */
   setHighlightId: (id: string) => void;
+  /** Highlights the first row, as the Home key does. */
+  onHomeKey: () => void;
   /** Highlights the last row, as the End key does. */
   onEndKey: () => void;
   /** The highlighted row's id. */
@@ -297,6 +299,7 @@ export function DtDropdown ({
   useImperativeHandle(apiRef, () => ({
     get popoverContentEl () { return getPopoverContentEl(); },
     setHighlightId: (id: string) => nav.setHighlightId(id),
+    onHomeKey: () => nav.onHomeKey(),
     onEndKey: () => nav.onEndKey(),
     highlightId: nav.highlightId,
     highlightIndex: nav.highlightIndex,
