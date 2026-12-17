@@ -43,9 +43,45 @@ export function getTabbableElements (container, { includeNegativeTabIndex = fals
  */
 export function getFirstFocusCandidate (elements) {
   if (!elements.length) return undefined;
-  const first = elements[0];
-  if (first.matches('[type="radio"]:not(:checked)') && first.name) {
-    return elements.find(el => el.checked && el.name === first.name) || first;
+  return getGroupTabStop(elements, elements[0]);
+}
+
+/**
+ * Returns the last tabbable element, or the checked radio of its group when the
+ * last element is an unchecked radio and the group has a checked radio.
+ * Mirrors getFirstFocusCandidate for the end of the list.
+ *
+ * @param {HTMLElement[]} elements - List of focusable elements
+ * @returns {HTMLElement|undefined}
+ */
+export function getLastFocusCandidate (elements) {
+  if (!elements.length) return undefined;
+  return getGroupTabStop(elements, elements[elements.length - 1]);
+}
+
+/**
+ * Whether two elements are radios in the same group, following the browser's
+ * rule: both radios, same non-empty name, same form owner. An unnamed radio is
+ * its own group.
+ *
+ * @param {HTMLElement|null} a
+ * @param {HTMLElement|null} b
+ * @returns {boolean}
+ */
+export function isSameRadioGroup (a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (!isRadio(a) || !isRadio(b)) return false;
+  return Boolean(a.name) && a.name === b.name && a.form === b.form;
+}
+
+function isRadio (el) {
+  return el.matches('input[type="radio"]');
+}
+
+function getGroupTabStop (elements, boundary) {
+  if (boundary.matches('[type="radio"]:not(:checked)') && boundary.name) {
+    return elements.find(el => el.checked && isSameRadioGroup(el, boundary)) || boundary;
   }
-  return first;
+  return boundary;
 }

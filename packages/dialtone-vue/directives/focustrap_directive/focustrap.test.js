@@ -112,6 +112,147 @@ describe('DtFocustrapDirective', () => {
     });
   });
 
+  // ── Tab wrapping: radio group boundaries ───────────────
+
+  describe('Tab wrapping: radio group boundaries', () => {
+    const LEADING = `
+      <input type="radio" name="lead" value="a" data-qa="lead-a" />
+      <input type="radio" name="lead" value="b" data-qa="lead-b" checked />
+      <input type="radio" name="lead" value="c" data-qa="lead-c" />
+    `;
+    const TRAILING = `
+      <input type="radio" name="trail" value="a" data-qa="trail-a" />
+      <input type="radio" name="trail" value="b" data-qa="trail-b" checked />
+      <input type="radio" name="trail" value="c" data-qa="trail-c" />
+    `;
+
+    const mountTrap = async (inner) => {
+      wrapper = mountWithTemplate({ active: true }, `
+        <div role="dialog" v-dt-focustrap="config" data-qa="trap" aria-label="Radio dialog">${inner}</div>
+      `);
+      await flushPromises();
+    };
+    const el = (qa) => wrapper.find(`[data-qa="${qa}"]`).element;
+    const press = async (from, shiftKey = false) => {
+      el(from).focus();
+      const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+      el(from).dispatchEvent(event);
+      return event;
+    };
+
+    it('should wrap Shift+Tab from the checked radio of a leading group to the last element', async () => {
+      await mountTrap(`${LEADING}<button data-qa="end">End</button>`);
+
+      const event = await press('lead-b', true);
+
+      expect(document.activeElement).toBe(el('end'));
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('should wrap Tab from the last element to the leading group\'s checked radio', async () => {
+      await mountTrap(`${LEADING}<button data-qa="end">End</button>`);
+
+      await press('end');
+
+      expect(document.activeElement).toBe(el('lead-b'));
+    });
+
+    it('should wrap Tab from the checked radio of a trailing group to the first element', async () => {
+      await mountTrap(`<button data-qa="start">Start</button>${TRAILING}`);
+
+      const event = await press('trail-b');
+
+      expect(document.activeElement).toBe(el('start'));
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('should wrap Shift+Tab from the first element to the trailing group\'s checked radio', async () => {
+      await mountTrap(`<button data-qa="start">Start</button>${TRAILING}`);
+
+      await press('start', true);
+
+      expect(document.activeElement).toBe(el('trail-b'));
+    });
+
+    it('should treat each unnamed radio as its own group', async () => {
+      await mountTrap(`
+        <input type="radio" value="a" data-qa="r-a" />
+        <input type="radio" value="b" data-qa="r-b" checked />
+        <input type="radio" value="c" data-qa="r-c" />
+      `);
+
+      const middle = await press('r-b', true);
+      expect(middle.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(el('r-b'));
+
+      await press('r-a', true);
+      expect(document.activeElement).toBe(el('r-c'));
+
+      const tabMiddle = await press('r-b');
+      expect(tabMiddle.defaultPrevented).toBe(false);
+
+      await press('r-c');
+      expect(document.activeElement).toBe(el('r-a'));
+    });
+
+    it('should wrap to the first and last radio in DOM order when no radio is checked', async () => {
+      await mountTrap(`
+        <input type="radio" name="g" value="a" data-qa="r-a" />
+        <input type="radio" name="g" value="b" data-qa="r-b" />
+        <button data-qa="end">End</button>
+        <button data-qa="start2">Start 2</button>
+        <input type="radio" name="h" value="a" data-qa="h-a" />
+        <input type="radio" name="h" value="b" data-qa="h-b" />
+      `);
+
+      await press('h-b');
+      expect(document.activeElement).toBe(el('r-a'));
+
+      await press('r-a', true);
+      expect(document.activeElement).toBe(el('h-b'));
+    });
+
+    it('should not count a same-named radio in a different form as the same group', async () => {
+      await mountTrap(`
+        <form><input type="radio" name="lead" value="a" data-qa="f1-a" /></form>
+        <form>
+          <input type="radio" name="lead" value="a" data-qa="f2-a" />
+          <input type="radio" name="lead" value="b" data-qa="f2-b" checked />
+        </form>
+        <button data-qa="end">End</button>
+      `);
+
+      // f2-b is in another form than the first element: not on the boundary.
+      const event = await press('f2-b', true);
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(el('f2-b'));
+
+      // Wrapping into the first group must not pick the other form's checked radio.
+      await press('end');
+      expect(document.activeElement).toBe(el('f1-a'));
+    });
+
+    it('should not count a same-named radio outside the container', async () => {
+      const outside = document.createElement('input');
+      outside.type = 'radio';
+      outside.name = 'lead';
+      outside.checked = true;
+      document.body.appendChild(outside);
+
+      try {
+        await mountTrap(`
+          <input type="radio" name="lead" value="a" data-qa="r-a" />
+          <button data-qa="end">End</button>
+        `);
+
+        await press('end');
+        expect(document.activeElement).toBe(el('r-a'));
+      } finally {
+        outside.remove();
+      }
+    });
+  });
+
   // ── Initial focus: auto ────────────────────────────────
 
   describe('Initial focus: auto', () => {

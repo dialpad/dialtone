@@ -1,4 +1,9 @@
-import { getTabbableElements, getFirstFocusCandidate } from './focustrap_utils.js';
+import {
+  getTabbableElements,
+  getFirstFocusCandidate,
+  getLastFocusCandidate,
+  isSameRadioGroup,
+} from './focustrap_utils.js';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
 /**
@@ -183,20 +188,22 @@ function handleKeydown (event, el) {
     return;
   }
 
-  // Tab boundaries use DOM order (elements[0] / elements[last]),
-  // NOT getFirstFocusCandidate() — the radio-preference logic is for
-  // initial focus only, not for Tab wrapping.
+  // Boundaries are elements[0] / elements[last] in DOM order. Focus on any
+  // radio in the same group as a boundary counts as being on that boundary,
+  // because the checked radio is the group's tab stop. When wrapping into a
+  // radio group, land on the group's tab stop (its checked radio, if any).
   const first = elements[0];
   const last = elements[elements.length - 1];
+  const active = document.activeElement;
 
   if (event.shiftKey) {
-    if (document.activeElement === first) {
-      last.focus({ preventScroll: true });
+    if (active === first || isSameRadioGroup(active, first)) {
+      getLastFocusCandidate(elements).focus({ preventScroll: true });
       event.preventDefault();
     }
   } else {
-    if (document.activeElement === last) {
-      first.focus({ preventScroll: true });
+    if (active === last || isSameRadioGroup(active, last)) {
+      getFirstFocusCandidate(elements).focus({ preventScroll: true });
       event.preventDefault();
     }
   }
