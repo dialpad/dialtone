@@ -3,7 +3,7 @@
 @layer dialtone.base {
 // Vue transition classes for code samples.
 .fade-enter-active, .fade-leave-active {
-  transition: opacity 0.18s ease-in-out;
+  transition: opacity var(--dt-motion-duration-200, 200ms) ease-in-out;
 }
 
 .fade-enter-from, .fade-leave-to {
@@ -15,11 +15,11 @@
 }
 
 .slide-down-enter-active {
-  transition: transform 0.28s ease-out;
+  transition: transform var(--dt-motion-duration-300, 300ms) ease-out;
 }
 
 .slide-down-leave-active {
-  transition: transform 0.28s ease-in;
+  transition: transform var(--dt-motion-duration-300, 300ms) ease-in;
 }
 
 .slide-down-enter-from {
@@ -94,11 +94,11 @@
 }
 
 .fade-in {
-  animation: fade-in 0.18s ease-in-out;
+  animation: fade-in var(--dt-motion-duration-200, 200ms) ease-in-out;
 }
 
 .fade-out {
-  animation: fade-out 0.18s ease-in-out;
+  animation: fade-out var(--dt-motion-duration-200, 200ms) ease-in-out;
 }
 
 .d-zoom-enter-from, .d-zoom-leave-to {

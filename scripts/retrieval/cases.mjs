@@ -29,6 +29,11 @@ const missing = (id, domain, query, diagnostic) =>
       mcp: [contains('meaningful-negative', diagnostic)],
     },
   });
+const typographyNotice = 'Individual typography utilities are discouraged';
+const absentNotice = { id: 'typography-notice', kind: 'absent', value: typographyNotice };
+// One exact class at the top, its own property present, and a check on the typography notice.
+const utilityNotice = (id, name, property, checks) =>
+  baseline(id, 'utilities', name, [order([name]), contains('declaration', property), ...checks], { limit: 1 });
 export const cases = [
   baseline('button-exact', 'components', 'DtButton', [
     order(['DtButton']),
@@ -370,6 +375,51 @@ export const cases = [
       contains('old-size-values', '"values":["xs","sm","md","lg","xl"]'),
     ],
     { adapters: ['cli'], fixture: 'legacy-cli', limit: 1 },
+  ),
+  // Among classes with the d-fw, d-ff, d-fs and d-lh prefixes, only those that set font-weight,
+  // font-size or line-height carry the typography notice. Flex, font-family and font-style classes do not.
+  ...[
+    ['d-ff-mono', 'font-family'],
+    ['d-ff-sans', 'font-family'],
+    ['d-ff-custom', 'font-family'],
+    ['d-ff-unset', 'font-family'],
+    ['d-fw-wrap', 'flex-wrap'],
+    ['d-fw-wrap-reverse', 'flex-wrap'],
+    ['d-fw-nowrap', 'flex-wrap'],
+    ['d-ff-row-wrap', 'flex-flow'],
+    ['d-ff-column-reverse-nowrap', 'flex-flow'],
+    ['d-fs-italic', 'font-style'],
+    ['d-fs-normal', 'font-style'],
+  ].map(([name, property]) =>
+    utilityNotice(`typography-unflagged-${name}`, name, property, [absentNotice]),
+  ),
+  ...[
+    ['d-fw-bold', 'font-weight'],
+    ['d-fw-normal', 'font-weight'],
+    ['d-fw-medium', 'font-weight'],
+    ['d-fw-semibold', 'font-weight'],
+    ['d-fw-unset', 'font-weight'],
+    ['d-fs-100', 'font-size'],
+    ['d-fs-200', 'font-size'],
+    ['d-fs-200-mobile', 'font-size'],
+    ['d-lh-300', 'line-height'],
+    ['d-lh-100', 'line-height'],
+  ].map(([name, property]) =>
+    utilityNotice(`typography-flagged-${name}`, name, property, [
+      contains('typography-notice', typographyNotice),
+      contains('typography-alternative', 'd-headline-*'),
+    ]),
+  ),
+  ...[
+    ['d-fd-row', 'flex-direction'],
+    ['d-fl-grow1', 'flex-grow'],
+    ['d-ol-focusring', 'outline'],
+    ['d-bgc-critical', 'background-color'],
+    ['d-mis-100', 'margin-inline-start'],
+    ['d-headline-small', 'var(--dt-typography-headline-sm)'],
+    ['d-body-base', 'var(--dt-typography-body-md)'],
+  ].map(([name, property]) =>
+    utilityNotice(`typography-untouched-${name}`, name, property, [absentNotice]),
   ),
 ];
 // The checks one adapter must satisfy, including its transmitted-size budget.
