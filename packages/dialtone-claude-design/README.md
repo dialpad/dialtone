@@ -58,6 +58,8 @@ marker (which every output gets).
 - **Render harness** (`test/browser/render.test.mjs`): mounts a few templates in the render page and checks that a
   Dialtone warning passing its component doesn't stop the warnings after it from being caught. It runs here and not
   with the unit tests: it needs Playwright's Chromium and the published packages `generate.mjs` fetches.
+- **Mounted bundle** (`test/browser/mounted.test.mjs`): renders the generated React components with the canvas's
+  React version. It checks tab selection, panel visibility and focus order, item labels and indeterminate progress.
 - **Canvas wrapper** (`host-check.mjs`, after the cards): the Design canvas draws each mounted component inside a host
   wrapper (`<div class="sc-host-x" style="display: contents">`). Groups with their items, components with their parts,
   and mounted items in markup lists are drawn twice, as written and wrapped, and every element and its `::before`,
@@ -259,11 +261,11 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        stand-in RouterLink (`linksWithTo`).
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
-   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`), 35 of them: Box, Stack, Text, Button,
+   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`), 38 of them: Box, Stack, Text, Button,
      EmptyState, Badge, Link, Skeleton, ButtonGroup, Loader, Input, ListItem, ListItemGroup, Checkbox, Toggle, Chip,
      Notice, Banner, Card, Toast, Avatar, RadioGroup, Radio, CheckboxGroup, Breadcrumbs, BreadcrumbItem, TextList,
-     TextListItem, ProgressBar, Presence, Prose, ItemLayout, SplitButton, SegmentedControl and SegmentedControlItem,
-     as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
+     TextListItem, ProgressBar, Presence, Prose, ItemLayout, SplitButton, SegmentedControl, SegmentedControlItem,
+     TabGroup, Tab and TabPanel as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
      `BoxProps` and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
      - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
        values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
@@ -293,13 +295,22 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        SegmentedControlItem); `content` gives a list its children (TextList). SegmentedControlItem takes from its
        group what Dialtone hands on by inject (`provide`, `from`: size, disabled, and selected when its value is the
        group's `model-value`), and each item in a group is checked composed, inside the group's runtime.
+     - TabGroup puts its tabs in `TabGroup.List` (`from.slot` names the `tabs` slot). TabPanel children follow the
+       list, even when the list is empty. The group's `selected` matches a Tab's `panel-id` and a TabPanel's `id`.
+       The selected tab's classes depend on both `kind` and `outlined`, so each mode is measured with the other
+       modes on and off. Each panel keeps the `tabindex` Dialtone sets after mounting.
+     - Tab and SegmentedControlItem take `aria-label` as text. An unset Tab label stays empty. For ids and their
+       references, `normalizeIds` preserves stand-ins such as `dt-panel-«id»` so the runtime can add the prefix.
+       A docs instance with a literal id or reference goes in `docsSkipped` with its reason because the renderer
+       renames those ids. The example can still appear in the README.
      - Avatar: an image, else its icon, else the initials of `full-name` (`choice`). The initials are Dialtone's own
        function, copied as written (`INITIALS_SOURCE`); the build stops when Dialtone's changes. Unset, `family` and
        `variant` are picked from `full-name` by the system's own function (the same name, the same color), unless it
        shows a picture (`pickFrom`); `image-src` renders with a 1×1 PNG every render can load (`stands`).
-     - ProgressBar's `value` is offered at the steps Dialtone draws differently (`steps`: 0 to 100), SplitButton draws
-       its end icon in place of its chevron (`choice`), and a prop or value it can't follow is left out with its reason
-       (`leave`). Each component's render ids are named under one prefix (`stableIds`): its renders compare.
+     - ProgressBar's `value` is offered at the steps Dialtone draws differently (`steps`: 0 to 100).
+       The `indeterminate` mode removes `aria-valuenow`, the value style and the completion class at every step.
+       SplitButton draws its end icon in place of its chevron (`choice`). The generator records a reason for each
+       prop or value it omits (`leave`). Each component's render ids share a prefix (`stableIds`).
      - The canvas draws each mounted component inside a host wrapper (`<div class="sc-host-x" style="display:
        contents">`): an item is no longer its group's child. The served `bundle.css` repeats each dialtone-css rule
        that walks from a group to its items through the wrapper, at the same specificity (`lib/host.mjs`); a way in it
@@ -637,6 +648,8 @@ those hits against the source.
   mounted item through the canvas's wrapper (`lib/host.mjs`), or a part that draws twice or not at all (`lib/mounted.mjs`).
 - **theme-check fails:** read `out/check/theme.json`. The theme re-scoping in `lib/build-css.mjs` no longer reaches
   the checkbox, the switch or the tokens inside a nested `data-theme`.
+- **test/browser/mounted.test.mjs fails:** compare the generated component with its Vue render for the failing
+  combination. Check the component's `MOUNTED` entry, then the mode and slot handling in `lib/mounted.mjs`.
 - **test/browser/render.test.mjs fails:** the render page stopped catching a warning, or one of the two kept warnings
   changed its wording. Read the failing assertion; fix the capture in `render/browser-page.js`, or the pattern in
   `NOT_FAILURES` (`render/browser-render.mjs`) when Dialtone reworded the warning. Never loosen the test.
