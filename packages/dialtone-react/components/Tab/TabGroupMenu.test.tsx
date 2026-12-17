@@ -62,7 +62,7 @@ function PushLink ({ to, replace: _replace, ref, onClick, ...rest }: DtRouterLin
     <a
       {...rest}
       ref={ref}
-      href={String(to)}
+      href={typeof to === 'object' && to ? String((to as { path?: string }).path) : String(to)}
       onClick={event => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -1062,20 +1062,62 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual(['/billing', 'no-referrer']);
     });
 
-    it('updates an open link row when a hidden tab\'s object route and referrer policy change', async () => {
-      // The stub link renders String(to) as the href, so the route objects stringify to their path.
-      const route = (path: string) => ({ path, toString: () => path }) as never;
-      mockTabProps = { 6: { to: route('/billing'), referrerPolicy: 'no-referrer' } };
+    it('updates an open link row when a hidden tab\'s object route changes', async () => {
+      // A plain route object, no custom toString: the stub link reads its path.
+      const route = (path: string) => ({ path }) as never;
+      mockTabProps = { 6: { to: route('/billing') } };
       await updateWrapper();
       await resize(390);
       await openMenu();
-      const before = [row('6').getAttribute('href'), row('6').getAttribute('referrerpolicy')];
+      const before = row('6').getAttribute('href');
 
-      mockTabProps = { 6: { to: route('/invoices'), referrerPolicy: 'origin' } };
+      mockTabProps = { 6: { to: route('/invoices') } };
       await rerenderGroup();
 
-      expect([before, [row('6').getAttribute('href'), row('6').getAttribute('referrerpolicy')]])
-        .toEqual([['/billing', 'no-referrer'], ['/invoices', 'origin']]);
+      expect([before, row('6').getAttribute('href')]).toEqual(['/billing', '/invoices']);
+    });
+
+    it('updates an open link row when only a hidden tab\'s referrer policy changes', async () => {
+      mockTabProps = { 6: { to: '/billing', referrerPolicy: 'no-referrer' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const before = row('6').getAttribute('referrerpolicy');
+
+      mockTabProps = { 6: { to: '/billing', referrerPolicy: 'origin' } };
+      await rerenderGroup();
+
+      expect([before, row('6').getAttribute('referrerpolicy')]).toEqual(['no-referrer', 'origin']);
+    });
+
+    it('renders a tab whose route holds a bigint without throwing', async () => {
+      mockTabProps = { 6: { to: { path: '/billing', id: 1n } as never } };
+
+      await updateWrapper();
+      await resize(390);
+
+      expect(trigger()).toBeTruthy();
+    });
+
+    it('updates an open link row when only a route\'s query changes, without the group re-rendering', async () => {
+      const controller: TabsController = { set: () => {} };
+      const query = (q: string) => ({ path: `/billing?${new URLSearchParams({ q })}` }) as never;
+      const routes: Record<string, unknown> = { a: query('a'), b: query('b') };
+      // The route changes from state inside the slot, so nothing above it renders again.
+      const Slot = () => {
+        const [key, setKey] = useState('a');
+        useEffect(() => { controller.set = ids => setKey(ids[0]); }, []);
+        return <>{LABELS.map((label, i) => tab(i + 1, label, i === 5 ? { to: routes[key] as never } : {}))}</>;
+      };
+      mockSlots = { tabs: () => <Slot /> };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const before = row('6').getAttribute('href');
+
+      await act(async () => { controller.set(['b']); });
+
+      expect([before, row('6').getAttribute('href')]).toEqual(['/billing?q=a', '/billing?q=b']);
     });
 
     // Space follows no link in a Dialtone menu (DLT-3997); Enter and a click do.
@@ -2024,8 +2066,13 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       });
       await settle();
       root = must(container.querySelector<HTMLElement>('[data-qa="dt-tab-group"]'));
-      return { html, container, recoverable, unmount: () => { act(() => hydrated?.unmount()); container.remove(); } };
+      const unmount = () => { act(() => hydrated?.unmount()); hydrated = undefined; container.remove(); };
+      hydrations.push(unmount);
+      return { html, container, recoverable, unmount };
     };
+    // A failed assertion must not leave a root or its container behind.
+    const hydrations: Array<() => void> = [];
+    afterEach(() => { hydrations.splice(0).forEach(unmount => unmount()); });
 
     it('server-renders and hydrates without a mismatch, pending until the first measurement', async () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
