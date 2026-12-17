@@ -579,7 +579,7 @@ describe('DtCombobox Tests', () => {
 
     const LIST_SLOT = '<ol id="list"><li role="option">item1</li></ol>';
 
-    const mountInContainer = (showList) => {
+    const mountInContainer = (showList, list = LIST_SLOT) => {
       container = document.createElement('div');
       containerKeydown = vi.fn();
       container.addEventListener('keydown', containerKeydown);
@@ -587,7 +587,7 @@ describe('DtCombobox Tests', () => {
       wrapper = mount(DtCombobox, {
         props: { ...baseProps, showList },
         attrs: baseAttrs,
-        slots: { list: LIST_SLOT },
+        slots: { list },
         attachTo: container,
       });
     };
@@ -624,6 +624,17 @@ describe('DtCombobox Tests', () => {
         expect(containerKeydown).not.toHaveBeenCalled();
         expect(event.defaultPrevented).toBe(true);
         expect(wrapper.emitted().escape.length).toBe(1);
+      });
+    });
+
+    describe('When the list is open but not rendered yet', () => {
+      it('still consumes the key, so a surrounding modal stays open', () => {
+        mountInContainer(true, '<ol></ol>');
+
+        const event = pressEscape();
+
+        expect(containerKeydown).not.toHaveBeenCalled();
+        expect(event.defaultPrevented).toBe(true);
       });
     });
   });

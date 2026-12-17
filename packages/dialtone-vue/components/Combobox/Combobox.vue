@@ -1,7 +1,7 @@
 <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
 <template>
   <div
-    @keydown.esc="onKeyValidation($event, 'onEscapeKey')"
+    @keydown.esc="onEscapeKeydown"
     @keydown.enter.exact="onKeyValidation($event, 'onEnterKey')"
     @keydown.up.stop.prevent="onKeyValidation($event, 'onUpKey')"
     @keydown.down.stop.prevent="onKeyValidation($event, 'onDownKey')"
@@ -374,11 +374,17 @@ export default {
       }
     },
 
-    // Only an open list consumes Escape. Stopping it unconditionally kept a
-    // surrounding non-modal DtModal from ever closing on Escape.
-    onEscapeKey (e) {
+    // Only an open list consumes Escape, even while it is still rendering, so a
+    // surrounding non-modal DtModal stays open. Stopping it unconditionally kept
+    // that modal from ever closing on Escape.
+    onEscapeKeydown (e) {
+      if (!this.showList) return;
       e.preventDefault();
       e.stopPropagation();
+      this.onKeyValidation(e, 'onEscapeKey');
+    },
+
+    onEscapeKey () {
       this.$emit('escape');
     },
 
