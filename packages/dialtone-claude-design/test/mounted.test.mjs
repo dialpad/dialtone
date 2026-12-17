@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, scopedMarkup, checkTypes, checkUnions, parseRoot, parseNodes, normNodes, mountFitData, exampleOf, withInert, stableIds, checkInitialsSource, INITIALS_SOURCE, unwrapInside, insertedRun, replaced, textsLine, groupLine } from '../lib/mounted.mjs';
 import { checkMountedImports, checkHtml } from '../lib/roles.mjs';
 import { react18 } from '../lib/react18.mjs';
-import { clean } from '../render/clean.mjs';
+import { clean, normalizeIds, idPrefix } from '../render/clean.mjs';
 
 // React 18.3.1, as Claude Design frames cards with (lib/react18.mjs).
 const req = createRequire(import.meta.url);
@@ -1181,7 +1181,7 @@ describe('a group that selects its item', () => {
     const built = buildSg([GROUP, ITEM]);
     const crowded = new Map(built.ids);
     for (const g of built.model.comps.find(c => c.name === 'SgItem').groupChecks) crowded.set(g.id, { id: g.id, html: crowded.get(g.id).html.replace(/d-sg__item/g, 'd-sg__item d-sg__item--crowded') });
-    assert.match(checkMounted({ js: built.bundle.js, namespace: 'NS', model: built.model, byId: crowded, React, server }).errors.join('\n'), /mounted: SgItem in Sg \{"model-value":"b"\}: .*d-sg__item--crowded/);
+    assert.match(checkMounted({ js: built.bundle.js, namespace: 'NS', model: built.model, byId: crowded, React, server }).errors.join('\n'), /mounted: SgItem in Sg \{"model-value":"«b»"\}: .*d-sg__item--crowded/);
   });
   it('keeps what the group gives out of the item\'s own props', () => {
     const { model, bundle } = buildSg([GROUP, ITEM]);
@@ -1200,8 +1200,133 @@ describe('a group that selects its item', () => {
     assert.equal(textsLine(item), ' `value` and `label` set its `data-value` and `aria-label` (DtSgItem requires `value`).');
     assert.equal(groupLine(item, model.comps), ' Put it inside a Sg: it shows selected when its `value` is the group\'s `model-value`, and takes the group\'s `size` and `disabled`.');
     assert.equal(groupLine(group, model.comps), ' Its `model-value` picks the SgItem inside it whose `value` it is: that one shows selected, and every SgItem inside takes its `size` and `disabled`.');
+    // A shown item (DtTabPanel) reads "is shown", not "shows shown".
+    const panel = { name: 'Tp', fr: { g: 'Sg', m: [['shown', 'modelValue', 'e', 'id']] }, texts: [{ n: 'id', label: 'id' }] };
+    assert.equal(groupLine(panel, [group, panel]), ' Put it inside a Sg: it is shown when its `id` is the group\'s `model-value`.');
+    assert.equal(groupLine(group, [group, panel]), ' Its `model-value` picks the Tp inside it whose `id` it is: that one is shown.');
     // Every prop of the API is mounted, a key prop, or left out with a reason.
     assert.deepEqual(checkUnions({ model, apis: SG_API }), []);
+  });
+});
+
+// A small DtTabGroup: its tabs slot is a part inside the tablist it always draws; its panels are plain children after.
+const tg = (tpl) => {
+  const m = /^<dt-tg((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-tg>$/.exec(tpl);
+  const tabs = /<template #tabs>([\s\S]*?)<\/template>/.exec(m[2])?.[1] ?? '';
+  const rest = m[2].replace(/<template #tabs>[\s\S]*?<\/template>/, '');
+  return { html: `<div class="d-tg${/size="b"/.test(m[1]) ? ' d-tg--b' : ''}"><div class="d-tl" role="tablist">${tabs}</div>${rest}</div>` };
+};
+const tgApi = { name: 'DtTg', api: { props: [{ name: 'size', label: 'size', types: ['string'], values: ['a', 'b'], default: 'a' }], slots: ['tabs', 'default'] } };
+describe('a part beside plain children', () => {
+  // DtTabGroup: its tabs go in a part (the tablist), its panels straight after it as children.
+  it('draws the part in its block and the children after it, as Dialtone does', () => {
+    const items = mountedItems([{ component: 'DtTg', name: 'Tg', tag: 'dt-tg', page: 'tg', parts: { tabs: 'List' } }], [tgApi], [{ name: 'tg', examples: [] }]);
+    const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...tg(i.template) }]));
+    const ctx = mountedContexts(items.plan, ids);
+    for (const i of ctx.items) ids.set(i.id, { id: i.id, ...tg(i.template) });
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const { Tg } = window.NS;
+    const e = React.createElement;
+    assert.equal(server.renderToStaticMarkup(e(Tg, { size: 'b' }, e(Tg.List, null, 'T1'), e('p', null, 'Panel'))), '<div class="d-tg d-tg--b"><div class="d-tl" role="tablist">T1</div><p>Panel</p></div>');
+    // With no List placed, the tablist it always draws still comes first.
+    assert.equal(server.renderToStaticMarkup(e(Tg, null, e('p', null, 'Panel'))), '<div class="d-tg"><div class="d-tl" role="tablist"></div><p>Panel</p></div>');
+  });
+});
+
+const normalizedRender = (render, { id, template }) => ({
+  id, html: normalizeIds(render(template).html, idPrefix(id)),
+});
+
+// A small DtTabPanel: its id and tab-id texts are drawn inside its own id and aria-labelledby, with prefixes.
+const tp = (tpl) => {
+  const m = /^<dt-tp((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-tp>$/.exec(tpl);
+  const a = sgAttrs(m[1]);
+  return { html: `<div class="d-tp" id="dt-panel-${a.id}" role="tabpanel" aria-labelledby="dt-tab-${a['tab-id']}" aria-label="${a.label ?? ''}">${m[2]}</div>` };
+};
+const tpApi = { name: 'DtTp', api: { props: [{ name: 'id', label: 'id', types: ['string'], required: true }, { name: 'tabId', label: 'tab-id', types: ['string'], required: true }, { name: 'label', label: 'label', types: ['string'], default: '' }], slots: ['default'] } };
+describe('a text prop inside an id attribute', () => {
+  // Each render's ids are renamed (render/clean.mjs, then stableIds); an id that holds a text prop's stand-in keeps it,
+  // so the text is read back with its prefix (dt-panel-<id>) and the runtime draws it so.
+  it('keeps the stand-in through the renames and draws the prefix with the prop', () => {
+    // A docs example that sets the ids: its renders rename them, so it can't be compared (left out, saying so).
+    const examples = [{ heading: 'Ids', template: '<dt-tp id="one" tab-id="two">Body</dt-tp>' }, { heading: 'Label', template: '<dt-tp id="«id»" tab-id="«tab-id»" label="Calls">Body</dt-tp>' }];
+    const items = mountedItems([{ component: 'DtTp', name: 'Tp', tag: 'dt-tp', page: 'tp', text: ['id', 'tab-id', 'label'] }], [tpApi], [{ name: 'tp', examples }]);
+    const ids = new Map(items.items.map(i => [i.id, normalizedRender(tp, i)]));
+    stableIds(ids);
+    assert.match(ids.get('mounted/Tp/base').html, /id="dt-panel-«id»".*aria-labelledby="dt-tab-«tab-id»"/);
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    assert.ok(model.comps[0].docsSkipped.includes('Ids: sets id, drawn in an id or a reference to one, which the renders rename'));
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
+    const window = { React, console: { warn: () => {} } };
+    req('node:vm').runInNewContext(bundle.js, { window });
+    const h = server.renderToStaticMarkup(React.createElement(window.NS.Tp, { id: 'calls', tabId: 't1' }, 'Body'));
+    assert.match(h, / id="dt-panel-calls"/);
+    assert.match(h, / aria-labelledby="dt-tab-t1"/);
+    // A text Dialtone draws as an empty attribute when it's unset (DtTab's label: aria-label="") keeps it so.
+    assert.match(h, / aria-label=""/);
+    assert.match(server.renderToStaticMarkup(React.createElement(window.NS.Tp, { id: 'a', tabId: 'b', label: 'Calls' })), / aria-label="Calls"/);
+    // Other ids are renamed as before, and a kept one takes no class name from another (no -2 for the second).
+    assert.equal(normalizeIds('<div id="x7" aria-labelledby="x7"></div>', 'p'), '<div id="p-1" aria-labelledby="p-1"></div>');
+    // Plain element first: if the stand-in id took a class name from `used`, it would already be -2 when it came second.
+    assert.equal(normalizeIds('<div class="d-tp" id="x9"></div><div class="d-tp" id="dt-panel-«id»"></div>', 'p', null, true), '<div class="d-tp" id="p-d-tp"></div><div class="d-tp" id="dt-panel-«id»"></div>');
+    assert.equal(normalizeIds('<div class="d-tp" id="dt-panel-«id»"></div><div class="d-tp" id="x9"></div>', 'p', null, true), '<div class="d-tp" id="dt-panel-«id»"></div><div class="d-tp" id="p-d-tp"></div>');
+  });
+});
+
+// A small DtTabGroup with DtTabs: the tabs go in its tabs slot (a part); a tab is selected when its panel-id is the
+// group's selected, and draws its id and panel-id inside its id and aria-controls.
+const tb = (tpl) => {
+  const tab = (g) => (m, a, kids) => {
+    const x = sgAttrs(a);
+    const on = g.selected === x['panel-id'];
+    // A selected tab draws otherwise in an outlined group (DtTab: d-btn--outlined, no d-tab--is-selected).
+    const ol = g.outlined === 'true';
+    return `<button class="d-tbt${on && !ol ? ' d-tbt--on' : ''}${on && ol ? ' d-tbt--ol' : ''}${ol ? ' d-tbt--o' : ''}" id="dt-tab-${x.id}" aria-controls="dt-panel-${x['panel-id']}" aria-selected="${on}">${kids}</button>`;
+  };
+  const tabs = (s, g) => s.replace(/<dt-tbt((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*?)<\/dt-tbt>/g, tab(g));
+  const m = /^<dt-tb((?:\s+[^\s=>/]+(?:="[^"]*")?)*)\s*>([\s\S]*)<\/dt-tb>$/.exec(tpl);
+  if (!m) return { html: tabs(tpl, {}) };
+  // Its outlined is a Boolean: a string given for it fails, as Vue's prop check does.
+  if (/\soutlined="/.test(m[1])) return { error: 'error: Invalid prop: type check failed for prop "outlined". Expected Boolean, got String' };
+  const g = sgAttrs(m[1]);
+  const inTabs = /<template #tabs>([\s\S]*?)<\/template>/.exec(m[2])?.[1] ?? '';
+  const rest = m[2].replace(/<template #tabs>[\s\S]*?<\/template>/, '');
+  return { html: `<div class="d-tb"><div class="d-tbl" role="tablist">${tabs(inTabs, g)}</div>${rest}</div>` };
+};
+const TB_API = [
+  { name: 'DtTb', api: { props: [{ name: 'selected', label: 'selected', types: ['string'] }, { name: 'outlined', label: 'outlined', types: ['boolean'], default: 'false' }], slots: ['tabs', 'default'] } },
+  { name: 'DtTbt', api: { props: [{ name: 'id', label: 'id', types: ['string'], required: true }, { name: 'panelId', label: 'panel-id', types: ['string'], required: true }], slots: ['default'] } },
+];
+const TB = [
+  { component: 'DtTb', name: 'Tb', tag: 'dt-tb', page: 'tb', parts: { tabs: 'List' }, provide: ['selected', 'outlined'] },
+  { component: 'DtTbt', name: 'Tbt', tag: 'dt-tbt', page: 'tb', text: ['id', 'panel-id'], modes: ['selected', 'outlined'], inside: { tpl: '<dt-tb %g><template #tabs><dt-tbt id="z" panel-id="z">Z</dt-tbt>%</template></dt-tb>', at: [0, 1] }, from: { group: 'Tb', slot: 'tabs', unset: { selected: 'z' }, take: { selected: ['selected', 'panel-id'], outlined: 'outlined' } } },
+];
+describe('items in a group\'s part', () => {
+  // DtTabs sit in DtTabGroup's tablist (a part): the composed check puts them there, with values the renames keep.
+  it('checks the group composed with its items inside the part', () => {
+    const items = mountedItems(TB, TB_API, [{ name: 'tb', examples: [] }]);
+    const ids = new Map(items.items.map(i => [i.id, normalizedRender(tb, i)]));
+    unwrapInside(ids, items.plan);
+    const ctx = mountedContexts(items.plan, ids);
+    for (const i of ctx.items) ids.set(i.id, normalizedRender(tb, i));
+    unwrapInside(ids, items.plan);
+    stableIds(ids);
+    const model = mountedModel(items.plan, ids);
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    const tbt = model.comps.find(c => c.name === 'Tbt');
+    // A Boolean the group sets is written as one (outlined, :outlined="false"), and is a toggle of the item's.
+    assert.deepEqual(tbt.props.filter(p => p.g).map(p => [p.label, p.kind]).sort(), [['outlined', 'boolean'], ['selected', 'boolean']]);
+    assert.match(ids.get(tbt.groupChecks[0].id).html,
+      /<div class="d-tbl" role="tablist"><button[^>]*aria-controls="dt-panel-«a»"/);
+    const bundle = mountedBundle(model, 'NS');
+    assert.deepEqual(checkMounted({ js: bundle.js, namespace: 'NS', model, byId: ids, React, server }).errors, []);
   });
 });
 
