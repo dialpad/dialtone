@@ -1,6 +1,7 @@
 import { act, fireEvent, render, type RenderResult } from '@testing-library/react';
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Mock } from 'vitest';
+import { DtLinkProvider, useLinkComponent, type DtLinkComponent, type DtRouterLinkProps } from '../../common/link';
 import { createMemoryRouter } from '../../tests/helpers/router';
 import { DtTab, type DtTabProps } from './Tab';
 import { DtTabGroup, type DtTabGroupProps } from './TabGroup';
@@ -22,6 +23,21 @@ const stubTabRects = () => vi.spyOn(HTMLElement.prototype, 'getBoundingClientRec
   return { left: n * 100, right: n * 100 + 90, top: 0, bottom: 30, width: 90, height: 30 } as DOMRect;
 });
 
+// The memory router's link, marking an exact match of the current route aria-current="page" as Vue's RouterLink does.
+// The shared helper's link doesn't, so without this the group's own marking would never have anything to replace.
+function ExactMatchLinks ({ router, children }: {
+  router: ReturnType<typeof createMemoryRouter>['router'];
+  children?: ReactNode;
+}) {
+  const Base = useLinkComponent();
+  const [Link] = useState<DtLinkComponent>(() => function ExactMatchLink (props: DtRouterLinkProps) {
+    const current = useSyncExternalStore(router.subscribe, () => router.path);
+    const exact = router.resolve(props.to) === current;
+    return Base ? <Base aria-current={exact ? 'page' : undefined} {...props} /> : null;
+  });
+  return <DtLinkProvider component={Link}>{children}</DtLinkProvider>;
+}
+
 const settle = () => act(async () => { await new Promise<void>(resolve => setTimeout(resolve, 0)); });
 
 describe('DtTabGroup navigation mode Tests', () => {
@@ -33,7 +49,9 @@ describe('DtTabGroup navigation mode Tests', () => {
 
   const groupUi = () => (
     <Provider>
-      <DtTabGroup {...baseProps} {...mockProps} tabs={mockSlots.tabs ?? tabs()}>{mockSlots.children}</DtTabGroup>
+      <ExactMatchLinks router={router}>
+        <DtTabGroup {...baseProps} {...mockProps} tabs={mockSlots.tabs ?? tabs()}>{mockSlots.children}</DtTabGroup>
+      </ExactMatchLinks>
     </Provider>
   );
 

@@ -26,9 +26,12 @@ export interface DtTabOverflowSlotScope {
   open: boolean;
 }
 
-/** Other attributes go to the trigger's DtButton, as Vue's `$attrs` do (a consumer's `data-qa` replaces its own). */
+/**
+ * Other attributes go to the trigger's DtButton, as Vue's `$attrs` do (a consumer's `data-qa` replaces its own).
+ * aria-label and aria-labelledby stay out: the icon-only and hidden-name logic reads `ariaLabel`, so it's the only way in.
+ */
 export type DtTabOverflowProps = DtTabOverflowOwnProps &
-  Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof DtTabOverflowOwnProps>;
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof DtTabOverflowOwnProps | 'aria-label' | 'aria-labelledby'>;
 
 interface DtTabOverflowOwnProps {
   /**

@@ -55,8 +55,10 @@ let mockSlots: MockSlots = {};
 let mockTabProps: Record<number, Partial<DtTabProps>> = {};
 let mockHandlers: { onBeforeChange?: BeforeChange; onChange?: Change } = {};
 
-// A router link as the app's router renders it: an anchor that navigates unless a listener prevented the click.
+// A router link as the app's router renders it: an anchor that navigates unless a listener prevented the click, and
+// that marks itself aria-current="page" when its route is exactly the current one (Vue's RouterLink does).
 const push = vi.fn();
+let currentRoute = '';
 // A route's href is built from its path and its query, which can be a URLSearchParams.
 function routeHref (to: unknown) {
   if (typeof to !== 'object' || !to) return String(to);
@@ -67,6 +69,7 @@ function routeHref (to: unknown) {
 function PushLink({ to, replace: _replace, ref, onClick, ...rest }: DtRouterLinkProps) {
   return (
     <a
+      aria-current={routeHref(to) === currentRoute ? 'page' : undefined}
       {...rest}
       ref={ref}
       href={routeHref(to)}
@@ -246,6 +249,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     beforeChange = vi.fn();
     change = vi.fn();
     push.mockClear();
+    currentRoute = '';
   });
 
   afterEach(() => {
@@ -569,12 +573,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         .toEqual([['1', '2', '9'], '9', '10']);
     });
 
-    // Vue's prop validator warns too; the port has no runtime validator, so only the rendering is compared.
     it('renders the tablist as before for a cap below 1, with a warning', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       capped(0);
       await updateWrapper();
 
-      expect(root.firstElementChild?.getAttribute('role')).toBe('tablist');
+      expect([
+        root.firstElementChild?.getAttribute('role'),
+        warnMessages(warn).some(message => message.includes('"maxVisible"')),
+      ]).toEqual(['tablist', true]);
     });
 
     it('lays out again for a new cap, and renders the tablist as before once the cap is unset', async () => {
@@ -605,6 +612,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await updateWrapper();
       await resize(2000);
       await openMenu();
+      await finishTransitions();
       act(() => row('4').focus());
 
       await act(async () => controller.set(ids.filter(id => id !== '4')));
@@ -2371,8 +2379,10 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
 
     // A row whose link is the current route isn't the current page unless selected names its tab. The test's link
-    // component marks no route active itself, so this checks the group's own marking.
+    // marks its exact route aria-current="page", as Vue's RouterLink does, so this checks the group's own marking
+    // replaces it.
     it('marks no other row as the page, though its link matches the route', async () => {
+      currentRoute = '/view-6';
       await updateWrapper();
       await resize(100);
       await openMenu();
@@ -2398,6 +2408,19 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
 
       expect(row('9').getAttribute('aria-current')).toBe('location');
+    });
+
+    // Vue's rows follow the tab's $attrs reactively.
+    it('updates an open row when only a hidden tab\'s aria-current changes', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const before = row('6').getAttribute('aria-current');
+
+      mockTabProps = { ...mockTabProps, 6: { ...mockTabProps[6], 'aria-current': 'location' } };
+      await rerenderGroup();
+
+      expect([before, row('6').getAttribute('aria-current')]).toEqual([null, 'location']);
     });
 
     it('follows a row\'s link without changing the selection or emitting, and focuses More', async () => {
@@ -2436,7 +2459,9 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await resize(390);
       await openMenu();
       await click(row('6'));
+      await finishTransitions();
       await openMenu();
+      await finishTransitions();
       act(() => row('7').focus());
 
       await setProps({ selected: '6' });

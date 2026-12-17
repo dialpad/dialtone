@@ -240,7 +240,10 @@ interface DtTabGroupOwnProps {
   ref?: Ref<HTMLElement>;
 }
 
-export type DtTabGroupProps = DtTabGroupOwnProps & Omit<HTMLAttributes<HTMLElement>, keyof DtTabGroupOwnProps>;
+// aria-label and aria-labelledby stay out: `ariaLabel` is the only way to name the group, since the attribute would
+// land on the root rather than on the tab list.
+export type DtTabGroupProps = DtTabGroupOwnProps
+  & Omit<HTMLAttributes<HTMLElement>, keyof DtTabGroupOwnProps | 'aria-label' | 'aria-labelledby'>;
 
 interface TabItem {
   context: HTMLElement;
@@ -316,6 +319,16 @@ export function DtTabGroup ({
   const validMaxVisible = maxVisible !== undefined && Number.isInteger(maxVisible) && maxVisible >= 1
     ? maxVisible
     : undefined;
+  // Vue's prop validator: it warns when maxVisible changes to a value it rejects. The ref keeps StrictMode's second
+  // mount from warning twice.
+  const validatedMaxVisible = useRef<{ value: number | undefined } | null>(null);
+  useEffect(() => {
+    if (validatedMaxVisible.current && Object.is(validatedMaxVisible.current.value, maxVisible)) return;
+    validatedMaxVisible.current = { value: maxVisible };
+    if (maxVisible != null && validMaxVisible === undefined) {
+      devWarn('Invalid prop: custom validator check failed for prop "maxVisible".');
+    }
+  }, [maxVisible, validMaxVisible]);
   // maxVisible turns the menu on by itself; an explicit wrap or scroll wins. A null overflow is unset.
   const isMenu = overflow === 'menu' || (overflow == null && validMaxVisible !== undefined);
   const ignoresMaxVisible = validMaxVisible !== undefined && (overflow === 'wrap' || overflow === 'scroll');

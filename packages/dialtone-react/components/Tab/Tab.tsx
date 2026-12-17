@@ -257,7 +257,7 @@ export function DtTab ({
   const tracked = [
     id, panelId, ariaLabel, isDisabled, attrs['aria-controls'], attrs['aria-label'], attrs['aria-disabled'], attrs.href,
     attrs.target, attrs.rel, attrs.replace, attrs.referrerPolicy ?? (attrs as Record<string, unknown>).referrerpolicy,
-    attrs.to,
+    attrs.to, attrs['aria-current'], (attrs as Record<string, unknown>).ariaCurrent,
   ];
   const lastTracked = useRef(tracked);
   useLayoutEffect(() => {

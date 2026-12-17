@@ -2,6 +2,7 @@ import { act, fireEvent, render, type RenderResult } from '@testing-library/reac
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Mock } from 'vitest';
 import { ScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
+import { finishTransitions } from '../../tests/helpers/transition';
 import { DropdownScrollbarDefaultContext } from '../Dropdown/DropdownConstants';
 import { TOOLTIP_DELAY_MS } from '../Tooltip/TooltipConstants';
 import { DtSegmentedControl, type DtSegmentedControlProps } from './SegmentedControl';
@@ -1028,6 +1029,8 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       await updateWrapper();
       await resize(1000);
       await openMenu();
+      // The menu's enter transition ends before the row takes focus, so nothing later moves focus off it.
+      await finishTransitions();
       await focus(rows()[0]);
 
       await resize(0);
