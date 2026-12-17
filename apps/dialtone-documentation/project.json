@@ -48,9 +48,25 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "dependsOn": ["dialtone-css:build", "test-playground", "test-playground-utils"],
       "options": {
         "cwd": "{workspaceRoot}",
         "command": "vitest run apps/dialtone-documentation/scripts"
+      }
+    },
+    "test-playground-utils": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}/docs/.vuepress/theme/utils",
+        "command": "node --test componentCombinator*.test.mjs componentSourceUrl*.test.mjs pageToc*.test.mjs"
+      }
+    },
+    "test-playground": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["dialtone-vue:build"],
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "vitest run --config apps/dialtone-documentation/vitest.config.js"
       }
     },
     "lint-frontmatter": {
@@ -76,6 +92,7 @@
       ],
       "inputs": [
         "{projectRoot}/docs/**/*",
+        "{workspaceRoot}/packages/dialtone-vue/components/**/*",
         "!{projectRoot}/docs/.vuepress/.cache",
         "!{projectRoot}/docs/.vuepress/.temp",
         "!{projectRoot}/docs/.vuepress/dist"

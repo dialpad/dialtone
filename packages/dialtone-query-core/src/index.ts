@@ -69,7 +69,7 @@ export { getComponentDetail, COMPONENT_SECTIONS } from './component-detail.js';
 export type { ComponentDetailArgs, ComponentSection, MissingComponentReason } from './component-detail.js';
 
 export { bundledProvenance, componentDocumentation } from './data.js';
-export { paginate, createRetrievalEnvelope, formatRetrievalEnvelope, MATCH_STATES, RETRIEVAL_BUDGETS, COMPONENT_DETAIL_LIMIT } from './retrieval.js';
+export { paginate, createRetrievalEnvelope, formatRetrievalEnvelope, bundledDataLine, MATCH_STATES, RETRIEVAL_BUDGETS, COMPONENT_DETAIL_LIMIT } from './retrieval.js';
 export type { BundledProvenance, DomainStamp, MatchState, Continuation, RetrievalEnvelope } from './retrieval.js';
 export { getComponentDocumentation } from './component-documentation.js';
 export type { ComponentDocCatalog, ComponentDocPage } from './component-documentation.js';
@@ -79,6 +79,7 @@ export { getValueDetail, formatTokenThemes } from './value-retrieval.js';
 export type { TokenThemeRecord } from './value-retrieval.js';
 
 export { formatTokenDeprecation, formatDeprecatedValue } from './deprecation-entry.js';
+export { deprecationNote } from './deprecation-note.js';
 export type { DeprecationEntry, DeprecatedValueEntry } from './deprecation-entry.js';
 
 export { parseComponentExports } from './component-exports.js';

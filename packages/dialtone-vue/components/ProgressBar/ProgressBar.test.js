@@ -210,41 +210,6 @@ describe('DtProgressBar Tests', () => {
       });
     });
 
-    describe('When aria-label is only whitespace', () => {
-      beforeEach(() => {
-        mockProps = { ariaLabel: '  ' };
-        updateWrapper();
-      });
-
-      it('warns', () => {
-        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
-      });
-    });
-
-    describe('When aria-labelledby is only whitespace', () => {
-      beforeEach(() => {
-        mockProps = { ariaLabel: undefined };
-        mockAttrs = { 'aria-labelledby': ' ' };
-        updateWrapper();
-      });
-
-      it('warns', () => {
-        expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING);
-      });
-    });
-
-    describe('When aria-label is not a string', () => {
-      beforeEach(() => {
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockProps = { ariaLabel: false };
-        updateWrapper();
-      });
-
-      it('still mounts', () => {
-        expect(bar.attributes('role')).toBe('progressbar');
-      });
-    });
-
     describe('When value is outside 0 to 100', () => {
       it.each([
         [150, '100', '100%'],

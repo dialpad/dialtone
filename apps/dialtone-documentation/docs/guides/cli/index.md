@@ -16,7 +16,7 @@ keywords:
 
 The Dialtone CLI searches components, design tokens, CSS utility classes, icons, and documentation from your terminal. Run it from your project to use available installed package data. Missing data falls back to the CLI's bundled data; documentation always uses bundled content. Check the source line to see which data each lookup uses.
 
-Use the CLI for direct lookups, shell scripts, and compact context for coding agents. Use the [Dialtone MCP Server](/guides/mcp-server/) when you want an AI assistant to search Dialtone through Model Context Protocol (MCP) tools.
+Use the CLI for direct lookups, shell scripts, and compact context for coding agents. Use the [Dialtone MCP server](/guides/mcp-server/) when you want an AI assistant to search Dialtone through Model Context Protocol (MCP) tools.
 
 ## Installation
 
@@ -174,15 +174,24 @@ justify: deprecated value around → space-around
 
 With `--format json`, the same entries are in the prop's `deprecatedValues` field. Data installed from an older Dialtone has no `deprecatedValues`, so no lines print, though the prop description may still mention the deprecated value.
 
+When a slot is deprecated, the full component view and `--slots` print one line for it with its replacement, in minimal and Markdown formats, and `dialtone prompt` puts the same notice after the slot name:
+
+```text
+icon: Deprecated: Use startIcon, endIcon, blockStartIcon or blockEndIcon
+```
+
+Data installed from a Dialtone that does not mark the slot deprecated prints nothing for it.
+
 `--examples` currently returns an import hint when a public export route is verified, followed by a minimal component tag. It does not supply a complete working example with required props, slots, state, or application setup. Where selected source examples are available, readable output also lists their IDs and fetch commands. With `--format json`, it returns component metadata rather than example code.
 
 ### Find a design token
 
-Use `token` to search by a token name, category, semantic purpose, or value:
+Use `token` to search by a token name, category, semantic purpose, value, or a CSS property and value:
 
 ```bash
 dialtone token "color foreground primary"
 dialtone token "spacing 400"
+dialtone token "padding 16px"
 ```
 
 Use `--name` for a canonical CSS token identifier that begins with `--`. It takes precedence when both a name and a positional query are supplied:
@@ -238,7 +247,7 @@ dialtone utility "display flex"
 dialtone utility "margin auto"
 ```
 
-Search results include the class name and its CSS declaration. General searches filter deprecated utilities; exact legacy names retain their contract and migration metadata in JSON output.
+Search results include the class name and its CSS declaration. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; JSON output has the same metadata.
 
 ### Search documentation
 
@@ -310,6 +319,8 @@ Use JSON when the receiving tool needs structured data:
 dialtone prompt tooltip --format json
 ```
 
+In JSON, `slots` is a list of slot names, and `deprecatedSlots` maps each deprecated slot to its notice, for example `{ "icon": "Use startIcon, endIcon, blockStartIcon or blockEndIcon" }` for DtButton. It is `{}` when no slot is deprecated, and a slot deprecated with no notice maps to `""`.
+
 ## Output formats
 
 Every command accepts `--format`:
@@ -324,7 +335,7 @@ For programmatic use, prefer `--format json` instead of parsing the default term
 
 ## Data sources
 
-MCP uses [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its environment settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
+MCP uses bundled data unless it's started with `--installed` (or `DIALTONE_DATA=installed`) or given [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
 
 The CLI looks for installed packages the way Node does, in the `node_modules` folders in and above the directory you run it from:
 
@@ -348,7 +359,7 @@ Use `--bundled` when you want to ignore installed packages and query the CLI's b
 dialtone --bundled search "button"
 ```
 
-## CLI or MCP Server
+## CLI or MCP server
 
 The CLI and MCP server use the same Dialtone search engine. Choose the interface that fits the task.
 
@@ -404,7 +415,7 @@ DIALTONE_DEBUG=1 dialtone component stack --prop gap
 
 ## Resources
 
-- [Dialtone MCP Server](/guides/mcp-server/)
+- [Dialtone MCP server](/guides/mcp-server/)
 - [Components](/components/)
 - [Design tokens](/tokens/)
 - [CSS utilities](/utilities/)

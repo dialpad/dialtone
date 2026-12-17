@@ -6,7 +6,7 @@
       buttonClasses(),
     ]"
     data-qa="dt-button"
-    :style="{ width: width }"
+    :style="buttonStyle"
     :aria-live="computedAriaLive"
     :aria-label="loading ? i18n.$t('DIALTONE_LOADING') : $attrs['aria-label']"
     v-bind="computedAttrs"
@@ -143,7 +143,7 @@
 </template>
 
 <script>
-import { warn, resolveComponent } from 'vue';
+import { warn, resolveDynamicComponent } from 'vue';
 import { hasSlotContent } from '@/common/utils';
 import { ordinalSizeValidator } from '@/common/validators';
 import DtLoader from '@/components/Loader/Loader.vue';
@@ -160,6 +160,9 @@ import {
 
 import { LINK_KIND_MODIFIERS, getLinkKindModifier } from '@/components/Link';
 import { DialtoneLocalization } from '@/localization';
+
+// A disabled link stays focusable by script, so it keeps focus when it becomes disabled.
+const DISABLED_LINK_ATTRS = { 'aria-disabled': 'true', tabindex: '-1' };
 
 /**
  * A button is a UI element which allows users to take an action throughout the app.
@@ -257,6 +260,9 @@ export default {
     /**
      * HTML button disabled attribute
      * <a class="d-link" href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#disabled" target="_blank"> (Reference) </a>
+     *
+     * A disabled `href` or `to` button renders without its destination, so no click navigates,
+     * and its `click` and `auxclick` listeners don't run. It looks the same as a disabled `<button>`.
      * @values true, false
      */
     disabled: {
@@ -404,7 +410,8 @@ export default {
 
     /**
      * vue-router `to` prop. When provided, renders a `<router-link>`
-     * for client-side SPA navigation.
+     * for client-side SPA navigation. Without vue-router installed, renders
+     * an `<a>` without a destination and warns in development.
      * @see https://router.vuejs.org/api/interfaces/RouterLinkProps.html#to
      */
     to: {
@@ -481,8 +488,17 @@ export default {
       return this.underline ?? this.linkUnderline;
     },
 
+    // Resolved without Vue's missing-component warning, which reports the name as a string when
+    // vue-router isn't installed; null then. It has no reactive dependencies, so it's resolved once.
+    // The declared type keeps the build's type declarations from naming Vue's private types.
+    /** @returns {import('vue').Component | null} */
+    routerLinkComponent () {
+      const routerLink = resolveDynamicComponent('RouterLink');
+      return typeof routerLink === 'string' ? null : routerLink;
+    },
+
     computedTag () {
-      if (this.to) return this.resolveRouterLink();
+      if (this.to) return this.routerLinkComponent ?? 'a';
       if (this.href) return 'a';
       return 'button';
     },
@@ -491,20 +507,45 @@ export default {
       return !this.to && !this.href;
     },
 
+    // An anchor can't match :disabled, so a disabled link-rendered button takes the class that
+    // stands in for it in the CSS and looks like a native disabled button.
+    isDisabledLink () {
+      return this.disabled && !this.isNativeButton;
+    },
+
+    // The disabled class sets pointer-events: none, which lets a click through to whatever is
+    // underneath and stops hover tooltips. The anchor stays hit-testable, so its own guard
+    // contains the click.
+    buttonStyle () {
+      return { width: this.width, ...(this.isDisabledLink && { pointerEvents: 'auto' }) };
+    },
+
+    routerLinkAttrs () {
+      return {
+        to: this.to,
+        replace: this.replace,
+        // A disabled link has no destination. href isn't a RouterLink prop, so it falls
+        // through to RouterLink's anchor and replaces the href RouterLink renders. Without href
+        // the anchor's implicit role is generic, so it states the link role itself.
+        // When enabled, the disabled attributes stay as null rather than going away: Vue removes
+        // dropped attributes before setting the rest, and Chromium moves focus off an anchor left
+        // with neither href nor tabindex. As null they're patched after RouterLink's href.
+        ...(this.disabled
+          ? { href: null, role: 'link', ...DISABLED_LINK_ATTRS }
+          : { 'aria-disabled': null, tabindex: null }),
+      };
+    },
+
     computedAttrs () {
-      if (this.to) {
-        return {
-          to: this.to,
-          replace: this.replace,
-          ...(this.disabled && { 'aria-disabled': 'true', tabindex: '-1' }),
-        };
-      }
+      if (this.to && this.routerLinkComponent) return this.routerLinkAttrs;
+      // No router: an anchor without a destination, with the same disabled attributes as a router link.
+      if (this.to) return this.disabled ? { role: 'link', ...DISABLED_LINK_ATTRS } : {};
       if (this.href) {
         return {
           href: this.disabled ? null : this.href,
           target: this.target,
           rel: this.rel,
-          ...(this.disabled && { 'aria-disabled': 'true', tabindex: '-1' }),
+          ...(this.disabled && DISABLED_LINK_ATTRS),
         };
       }
       return {
@@ -529,11 +570,15 @@ export default {
       if (!this.isNativeButton) {
         // Prevent click when disabled for link elements.
         // stopImmediatePropagation prevents parent onClick attrs from firing.
+        // Capture runs first on the anchor, before RouterLink's own click handler navigates.
         if (this.disabled) {
-          listeners.click = (e) => {
+          const ignore = (e) => {
             e.preventDefault();
             e.stopImmediatePropagation();
           };
+          listeners.clickCapture = ignore;
+          // A middle click fires auxclick, not click; DtListItem's disabled link rows ignore it too.
+          listeners.auxclickCapture = ignore;
         }
 
         // Space key handler: <a> only responds to Enter natively,
@@ -572,6 +617,18 @@ export default {
     propCombination: { handler: 'validatePropCombination', immediate: true },
   },
 
+  created () {
+    // vue-router is installed before the app mounts, so only a button without it watches `to`.
+    if (process.env.NODE_ENV !== 'production' && !this.routerLinkComponent) {
+      let warned = false;
+      this.$watch('to', to => {
+        if (warned || !to) return;
+        warn('DtButton: "to" requires vue-router. The button renders without a destination.');
+        warned = true;
+      }, { immediate: true });
+    }
+  },
+
   methods: {
     validatePropCombination () {
       if (process.env.NODE_ENV === 'production') return;
@@ -583,22 +640,16 @@ export default {
       this.isInvalidPropCombination(this.circle, this.kind, this.importance);
     },
 
-    resolveRouterLink () {
-      try {
-        return resolveComponent('RouterLink');
-      } catch {
-        warn('DtButton: "to" prop requires vue-router. Falling back to <a>.');
-        return 'a';
-      }
-    },
-
     buttonClasses () {
       if (this.link) {
         return [
           'd-link',
           getLinkKindModifier(this.linkKind, this.linkInverted),
           BUTTON_SIZE_MODIFIERS[String(this.size)],
-          { 'd-link--no-underline': !this.resolvedUnderline },
+          {
+            'd-link--no-underline': !this.resolvedUnderline,
+            'd-link--disabled': this.isDisabledLink,
+          },
         ];
       }
       if (this.kind === 'unstyled') {
@@ -615,6 +666,7 @@ export default {
           'd-btn--icon-only': this.isIconOnly(),
           'd-btn--vertical': this.isVerticalIconLayout(),
           'd-btn--active': this.active,
+          'd-btn--disabled': this.isDisabledLink,
         },
       ];
     },

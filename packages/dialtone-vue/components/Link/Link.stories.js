@@ -53,14 +53,14 @@ export const argTypesData = {
     description: 'Deprecated.',
   },
   href: {
-    description: 'URL for anchor link navigation. Renders as a native <a> element.',
+    description: 'URL for anchor link navigation. Renders as a native `<a>` element.',
     type: {
       summary: 'string',
     },
     control: 'text',
   },
   to: {
-    description: 'Vue Router destination. Renders as a <router-link>. Takes precedence over href.',
+    description: 'Vue Router destination. Renders as a `<router-link>`. Takes precedence over href.',
     type: {
       summary: 'string | object',
     },

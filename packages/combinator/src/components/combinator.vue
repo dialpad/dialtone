@@ -169,6 +169,7 @@
           :library="library"
           :disabled-members="disabledMembers"
           :reset-generation="_forceReset"
+          :slot-generation="_slotGeneration"
           @event="onComponentEvent"
         />
         <dtc-renderer-spec-sheet
@@ -189,11 +190,12 @@
         />
         <dtc-option-bar
           v-if="!blueprint && viewMode === 'single'"
-          v-model:options="options"
           v-model:settings="settings"
+          :options="options"
           :component="component"
           :info="info"
           :style="optionBarWidth ? { 'inline-size': optionBarWidth } : {}"
+          @update:options="onControlEdit"
         />
       </div>
       <div
@@ -208,7 +210,7 @@
           :dev-mode="devMode"
           :has-changes="hasChanges"
           :full-screen="isFullScreen"
-          @update:options="(e) => e(options)"
+          @update:options="onControlEdit"
         />
       </div>
     </div>
@@ -232,6 +234,8 @@ import {
 import { cachedRef, computedModel } from '@/src/lib/utils_vue';
 import { clearTokenCache } from '@/src/lib/tokens';
 import {
+  areOptionValuesEqual,
+  captureComponentValues,
   buildVariantInfo,
   createVariantBindings,
   computeDisabledMembers,
@@ -292,6 +296,14 @@ const props = defineProps({
     default: () => ({}),
   },
   /**
+   * Selected preset name. An empty string preserves custom edits after initialization.
+   * Missing, unknown, or initially empty names use the bank's preferred initial preset.
+   */
+  preset: {
+    type: String,
+    default: undefined,
+  },
+  /**
    * Activate 'blueprint' mode, to use a simple version of the combinator.
    * Used to display the component but provided limited options for interaction.
    */
@@ -312,9 +324,12 @@ defineOptions({
   inheritAttrs: false,
 });
 
-const emit = defineEmits(['update:fullScreen']);
+const emit = defineEmits(['update:fullScreen', 'update:preset']);
 
-const initialPreset = computed(() => props.variants.defaults?.metadata?.initialPreset ?? 'default');
+const initialPreset = computed(() => {
+  const preferred = props.variants.defaults?.metadata?.initialPreset;
+  return preferred && listVariantNames(props.variants).includes(preferred) ? preferred : 'default';
+});
 const selectedVariant = ref(initialPreset.value);
 const activeVariant = ref(initialPreset.value);
 const internalFullScreen = ref(false);
@@ -322,7 +337,15 @@ const optionBarWidth = ref(null);
 const viewMode = ref('single');
 const viewToggleRef = ref(null);
 let _presetChanging = false;
+// Follow the prop while it still owns the selection; a different user selection or edit takes control.
+let followsPresetProp = false;
 const _forceReset = ref(0);
+// Counts option-bar edits that change a prop or attribute value, and preset selections (Reset
+// included). Each slot's DtcNode keys its slot content by it, so these rebuild the slots. Slot-template
+// edits don't count: DtcNode renders a new template itself and keeps the last valid render while a
+// draft doesn't compile. A re-render the demo causes itself, including an update:* write-back, only
+// patches the slots and keeps focus and state inside them.
+const _slotGeneration = ref(0);
 
 const isFullScreen = computed({
   get() {
@@ -366,6 +389,8 @@ const info = computed(() => {
   });
 });
 
+let componentValues;
+
 /**
  * The options data object is the main reactive object that allows interactivity with the target component.
  * Reactive.
@@ -375,10 +400,13 @@ const info = computed(() => {
 const options = computedModel(
   computed(() => {
     _forceReset.value; // force recompute on reset
-    return reactive({
+    const model = reactive({
       ...getInitialValues(info.value),
       bindings: optionBindings,
     });
+    // Record the baseline when this model is created/reset, before a child can mutate its values.
+    componentValues = captureComponentValues(model);
+    return model;
   }),
   /**
    * Catch errors when updating member values,
@@ -391,8 +419,11 @@ const options = computedModel(
   (e, model) => {
     try {
       e(model);
-      if (!_presetChanging) {
+      componentValues = captureComponentValues(model);
+      if (!_presetChanging && selectedVariant.value !== '') {
+        followsPresetProp = false;
         selectedVariant.value = '';
+        emit('update:preset', '');
       }
     } catch (exception) {
       console.warn('Update options warning: \n', exception);
@@ -468,9 +499,23 @@ const settings = computedModel(
 watch(() => settings.value.root.theme, clearTokenCache);
 
 /**
+ * Applies an edit from a Combinator control (option bar or code panel). Rebuilds the demo's slots
+ * only when a prop or attribute value changed: a slot draft that doesn't compile keeps its last
+ * valid render, and re-picking the current value changes nothing, as before.
+ *
+ * @param {Function} e - Writes the edit into the options model.
+ */
+function onControlEdit(e) {
+  const previous = componentValues;
+  options.value = e;
+  if (!areOptionValuesEqual(previous, componentValues)) _slotGeneration.value++;
+}
+
+/**
  * Handles events emitted by the rendered target component.
  * For v-model events (`update:<prop>`), writes the new value back into the
  * reactive options model so the preview and the generated code stay in sync.
+ * A write-back patches the demo's slots; it doesn't rebuild them.
  *
  * @param {string} name - The emitted event name (e.g. 'update:modelValue').
  * @param {*} value - The emitted value.
@@ -479,22 +524,52 @@ function onComponentEvent(name, value) {
   // Guard before assigning options.value: a non-update event must not run the
   // computedModel setter (which would clear selectedVariant / mark "custom").
   if (!name?.startsWith('update:')) return;
+  const prop = name.slice('update:'.length);
+  const group = ['props', 'attributes'].find(groupName => options.value[groupName] && prop in options.value[groupName]);
+  // Components may echo their initial value asynchronously (for example, an editor's create event).
+  if (!group || areOptionValuesEqual(componentValues[group]?.[prop], value)) return;
   options.value = (model) => writeUpdateEvent(model, name, value);
 }
 
-function updateVariant(e) {
+function updateVariant(e, notify = true) {
+  if (notify) followsPresetProp = Boolean(e && e === props.preset);
   _presetChanging = true;
   selectedVariant.value = e;
   if (e !== '') {
     activeVariant.value = e;
     _forceReset.value++;
+    _slotGeneration.value++;
   }
+  if (notify) emit('update:preset', e);
   nextTick(() => {
     _presetChanging = false;
   });
 }
 
-watch(() => props.component.name, resetOptions);
+watch(
+  [() => props.component.name, () => props.preset, () => listVariantNames(props.variants), initialPreset],
+  ([componentName, preset, names, preferred], [previousComponentName, previousPreset] = []) => {
+    const componentChanged = componentName !== previousComponentName;
+    if (preset === undefined || preset === null) {
+      // An unbound host keeps its selection when the bank changes.
+      followsPresetProp = false;
+      if (componentChanged) updateVariant(preferred, false);
+      return;
+    }
+
+    const requestChanged = componentChanged || preset !== previousPreset;
+    if (requestChanged) followsPresetProp = Boolean(preset);
+    const requestedName = requestChanged || followsPresetProp ? preset : selectedVariant.value;
+    const isCustom = requestedName === '' && !componentChanged;
+    const nextPreset = isCustom ? '' : names.includes(requestedName) ? requestedName : preferred;
+
+    if (componentChanged || nextPreset !== selectedVariant.value) {
+      updateVariant(nextPreset, false);
+      if (nextPreset && !componentChanged && requestChanged) viewMode.value = 'single';
+    }
+  },
+  { immediate: true },
+);
 
 function toggleViewMode() {
   viewMode.value = viewMode.value === 'grid' ? 'single' : 'grid';
@@ -555,7 +630,7 @@ const hasChanges = computed(() => {
       const value = options.value[group]?.[member.name];
       const differs = info.value.metadata?.previewIdentity
         ? JSON.stringify(value) !== JSON.stringify(member.initialValue)
-        : value !== member.initialValue;
+        : !areOptionValuesEqual(value, member.initialValue);
       if (differs)
         return true;
     }

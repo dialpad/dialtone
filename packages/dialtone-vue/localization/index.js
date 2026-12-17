@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { LocaleManager, RawBundleSource, MemoryStorageWrapper } from '@dialpad/i18n';
 
 import enUS from './en-US.ftl?raw';
@@ -33,6 +34,13 @@ const fallbackLocale = 'en-US';
  * Default key name used by the LocaleManager to store the user's preferred locale in localStorage
  */
 const localeManagerStorageKey = 'user-locale';
+
+/**
+ * Reactive copy of the current locale, so computeds and templates that read `currentLocale` rerun after a switch.
+ * It lives at module scope rather than on the instance: an instance kept in a component's `data()` is made reactive,
+ * and Vue would unwrap a ref stored on it, so `ref.value` would read `undefined`.
+ */
+const currentLocaleRef = ref(fallbackLocale);
 
 /**
  * Dialtone localization class, follows the singleton pattern to make sure only one instance of the class is created.
@@ -82,9 +90,13 @@ export class DialtoneLocalization {
       localeManager = new LocaleManager({ ...localeOptions, storageWrapper: new MemoryStorageWrapper() });
     }
 
+    /** @private */
+    this._localeManager = localeManager;
     DialtoneLocalization.instance = this;
     /** @private */
     this.i18n = localeManager.useI18N(dialtoneNamespace);
+
+    currentLocaleRef.value = this._locale;
 
     if (typeof window !== 'undefined') {
       /**
@@ -162,7 +174,7 @@ export class DialtoneLocalization {
   }
 
   get currentLocale () {
-    return this._locale;
+    return currentLocaleRef.value;
   }
 
   set currentLocale (newLocale) {
@@ -171,7 +183,12 @@ export class DialtoneLocalization {
       throw new Error(`Locale ${newLocale} is not allowed, please use one of the following: ${Object.values(allowedLocales).join(', ')}`);
     }
 
+    // Call the manager Dialtone owns directly: `i18n.setI18N` only finds managers provided to a Vue app or
+    // registered globally, and Dialtone's is neither, so it throws. Only `preferredLocale` is passed, so the
+    // manager keeps the allowed locales and namespaces Dialtone gave it.
+    // `_locale` and the reactive copy are assigned afterwards so they keep their old value if the switch throws.
+    this._localeManager.updateLocaleSettings({ preferredLocale: newLocale });
     this._locale = newLocale;
-    this.i18n.setI18N({ preferredLocale: newLocale }, dialtoneNamespace);
+    currentLocaleRef.value = newLocale;
   }
 }

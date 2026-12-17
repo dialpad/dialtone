@@ -36,8 +36,10 @@ export const argTypesData = {
   icon: {
     options: iconsList,
     table: {
+      category: 'Deprecated',
       type: { summary: 'VNode' },
     },
+    description: 'Use `startIcon`/`endIcon`/`blockStartIcon`/`blockEndIcon` slots instead.',
     control: {
       type: 'select',
       labels: {

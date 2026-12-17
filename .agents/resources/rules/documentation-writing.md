@@ -11,8 +11,19 @@ Apply to `packages/dialtone-docs/**` and user-facing documentation.
 ## Examples
 
 - Code examples should be complete enough to be useful.
+- Lay out examples with DtBox (sizing and surfaces), DtStack (direction and gap) and DtText (text), not layout, spacing or width utilities, where a primitive prop expresses it (see [stories](stories.md#layout)).
 - Avoid placeholders and invented APIs.
 - Keep public docs free of private Dialpad context.
+
+## Copy and headings
+
+The [content guides](../../../apps/dialtone-documentation/docs/guides/content/index.md) own writing policy for docs and product UI text. Before you write or change a heading, label, link, message or UI string, read the guide section for that kind of text and follow it. The points agents most often miss:
+
+- **Sentence case** for headings, buttons, links and menus: capitalize the first word and proper nouns only. Names in code, such as `DtButton`, stay as written. See [Sentence vs. title casing](../../../apps/dialtone-documentation/docs/guides/content/grammar-and-mechanics/index.md#sentence-vs-title-casing).
+- **Button labels** are a verb plus a noun with no article, such as "Create holiday"; common actions such as "Done", "Close" and "Cancel" stand alone, and a deletion confirmation uses the one-word "Delete" and "Cancel". See [Buttons](../../../apps/dialtone-documentation/docs/guides/content/action-language/index.md#buttons).
+- **Link text** names where the link goes, never "click here" or "here". See [Links](../../../apps/dialtone-documentation/docs/guides/content/action-language/index.md#links).
+- **"Learn more":** link the relevant words in the sentence instead. Add a "Learn more" sentence only when the sentence before it covers several topics that each have their own page. See ["Learn more" links](../../../apps/dialtone-documentation/docs/guides/content/action-language/index.md#learn-more-links).
+- **Empty states, errors and confirmations:** empty-state headings are conversational and can use articles (see [Articles](../../../apps/dialtone-documentation/docs/guides/content/action-language/index.md#articles) and the [Empty state writing guidelines](../../../apps/dialtone-documentation/docs/components/empty-state.md#writing-guidelines)). See [Error messages](../../../apps/dialtone-documentation/docs/guides/content/error-messages/index.md), [Forms and validation](../../../apps/dialtone-documentation/docs/guides/content/forms-and-validation/index.md) and [Confirmations](../../../apps/dialtone-documentation/docs/guides/content/action-language/index.md#confirmations).
 
 ## Component Page Descriptions
 

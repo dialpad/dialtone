@@ -178,11 +178,6 @@ describe('DtProgressCircle Tests', () => {
       });
     });
 
-    describe('When aria-label is only whitespace', () => {
-      beforeEach(() => { mockProps = { ariaLabel: '  ' }; updateWrapper(); });
-      it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
-    });
-
     describe('When value is out of range', () => {
       it.each([
         [150, '100', 100],

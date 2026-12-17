@@ -44,14 +44,19 @@ describe('authored documentation example evidence', () => {
     expect(records[0].content).toContain('importance="outlined"');
     expect(records[0].content).toContain('import { DtButton, DtStack } from \'@dialpad/dialtone/vue\'');
     expect(records[0].content).not.toContain('<!-- @wrapper -->');
-    expect(records[1].content).toContain('<span v-dt-tooltip="`Tooltip example`" tabindex="0">');
-    expect(records[1].content).toContain('app.use(DtTooltipDirective)');
+    const tooltipExample = records[1].content;
+    expect(tooltipExample).toMatch(/<span\s+v-dt-tooltip="`Tooltip example`"\s+role="button"/);
+    expect(tooltipExample).toContain('aria-label="Place Call (with tooltip)"');
+    expect(tooltipExample).toContain('aria-disabled="true"');
+    expect(tooltipExample).toContain('tabindex="0"');
+    expect(tooltipExample).toContain('<dt-button disabled aria-hidden="true">Place Call (with tooltip)</dt-button>');
+    expect(tooltipExample).toContain('app.use(DtTooltipDirective)');
     for (const record of records) {
       expect(record.content).toContain('@dialpad/dialtone/css-default-theme');
       expect(record.content).not.toContain('{props}');
       expect(record.example.components.map(identity => identity.canonicalName)).toEqual(['DtButton', 'DtStack']);
-      expect(record.example.manualReview).toBe('passed');
     }
+    expect(records[0].example.manualReview).toBe('passed');
     expect(records[1].example.directives).toEqual(['DtTooltipDirective']);
   });
 

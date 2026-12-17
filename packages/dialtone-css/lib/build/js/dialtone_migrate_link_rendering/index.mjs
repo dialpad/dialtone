@@ -22,16 +22,16 @@
  * Vue files only by default. `--include-markdown` opts into `.md` files.
  *
  * Usage:
- *   npx dialtone-migrate-link-rendering [options]
+ *   npx dialtone-migrate --only link-rendering [options]
  *
  * Options:
- *   --cwd <path>          Working directory (default: cwd)
- *   --dry-run             Show changes without applying them
- *   --yes                 Apply all changes without prompting
- *   --help                Show help
- *   --only=<list>         Run only the named transforms; CSV of:
- *                         button-nav, link-nav, underline (default: all)
- *   --include-markdown    Also walk .md files (off by default)
+ *   --cwd <path>              Working directory (default: cwd)
+ *   --dry-run                 Show changes without applying them
+ *   --yes                     Apply all changes without prompting
+ *   --help                    Show help
+ *   --link-transforms <list>  Run only the named transforms; CSV of:
+ *                             button-nav, link-nav, underline (default: all)
+ *   --include-markdown        Also walk .md files (off by default)
  */
 
 import fs from 'fs/promises';
@@ -50,7 +50,34 @@ const TRANSFORM = Object.freeze({
   UNDERLINE: 'underline',
 });
 
-const ALL_TRANSFORMS = Object.values(TRANSFORM);
+export const ALL_TRANSFORMS = Object.values(TRANSFORM);
+
+/**
+ * Reads `--link-transforms <list>` or `--link-transforms=<list>`. dialtone-migrate checks
+ * its args with this before any migration runs, and this script checks the args it's
+ * given, so both accept exactly the same lists.
+ *
+ * Returns `{ names: null }` when the option is absent, `{ names }` for a valid list, or
+ * `{ error }` for a missing value, a list with no names (which would otherwise mean every
+ * transform) or an unknown name.
+ */
+export function readLinkTransforms (args) {
+  const inline = args.find(arg => arg.startsWith('--link-transforms='));
+  const index = args.indexOf('--link-transforms');
+  if (inline === undefined && index === -1) return { names: null };
+  const value = inline !== undefined ? inline.slice('--link-transforms='.length) : args[index + 1];
+  const names = value && !value.startsWith('-')
+    ? value.split(',').map(s => s.trim()).filter(Boolean)
+    : [];
+  if (names.length === 0) {
+    return { error: '--link-transforms requires a transform list (e.g. --link-transforms button-nav,link-nav)' };
+  }
+  const unknown = names.filter(name => !ALL_TRANSFORMS.includes(name));
+  if (unknown.length) {
+    return { error: `Unknown --link-transforms value(s): ${unknown.join(', ')}. Valid: ${ALL_TRANSFORMS.join(', ')}` };
+  }
+  return { names };
+}
 
 // Cheap precheck pattern. Skip the masking + transform sweeps only when the file
 // contains none of the tokens any of the three transforms or the warn-only paths
@@ -835,7 +862,7 @@ async function findFiles (dir, extensions, ignore = []) {
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-link-rendering [options]
+Usage: npx dialtone-migrate --only link-rendering [options]
 
 Migrates legacy anchor / router-link patterns to <dt-button> and <dt-link>, plus
 DtLink \`d-td-*\` utility classes to the \`underline\` prop.
@@ -864,25 +891,28 @@ preserved on the resulting tag's class attribute, not warned.
 Vue files only by default. Use --include-markdown to also walk .md files.
 
 Options:
-  --cwd <path>          Working directory (default: cwd)
-  --dry-run             Show changes without applying them
-  --yes                 Apply all changes without prompting
-  --help                Show help
-  --only=<list>         Run only the named transforms; CSV of:
-                        button-nav, link-nav, underline
-  --include-markdown    Also walk .md files
+  --cwd <path>              Working directory (default: cwd)
+  --dry-run                 Show changes without applying them
+  --yes                     Apply all changes without prompting
+  --help                    Show help
+  --link-transforms <list>  Run only the named transforms; CSV of:
+                            ${ALL_TRANSFORMS.join(', ')}
+  --include-markdown        Also walk .md files
 
 Examples:
-  npx dialtone-migrate-link-rendering
-  npx dialtone-migrate-link-rendering --dry-run
-  npx dialtone-migrate-link-rendering --cwd ./src
-  npx dialtone-migrate-link-rendering --only=button-nav,link-nav
+  npx dialtone-migrate --only link-rendering
+  npx dialtone-migrate --only link-rendering --dry-run
+  npx dialtone-migrate --only link-rendering --cwd ./src
+  npx dialtone-migrate --only link-rendering --link-transforms button-nav,link-nav
 `);
 }
 
 function parseArgs (args) {
   const cwdIndex = args.indexOf('--cwd');
-  const onlyArg = args.find(a => a.startsWith('--only='));
+  const transforms = readLinkTransforms(args);
+  // --only=<list> was this script's old spelling. Refuse it rather than ignore it: an
+  // ignored list would run every transform.
+  const removedOnly = args.some(arg => arg.startsWith('--only='));
   return {
     help: args.includes('--help'),
     dryRun: args.includes('--dry-run'),
@@ -891,7 +921,8 @@ function parseArgs (args) {
     cwd: cwdIndex !== -1 && args[cwdIndex + 1]
       ? path.resolve(args[cwdIndex + 1])
       : process.cwd(),
-    only: onlyArg ? onlyArg.slice('--only='.length).split(',').map(s => s.trim()).filter(Boolean) : [],
+    error: removedOnly ? '--only=<list> was removed; use --link-transforms <list>.' : transforms.error,
+    only: transforms.names ?? [],
   };
 }
 
@@ -988,14 +1019,9 @@ async function main () {
     process.exit(0);
   }
 
-  // Validate --only list
-  if (opts.only.length) {
-    const invalid = opts.only.filter(t => !ALL_TRANSFORMS.includes(t));
-    if (invalid.length) {
-      console.error(`Unknown transform(s) in --only: ${invalid.join(', ')}`);
-      console.error(`Valid transforms: ${ALL_TRANSFORMS.join(', ')}`);
-      process.exit(2);
-    }
+  if (opts.error) {
+    console.error(opts.error);
+    process.exit(2);
   }
 
   console.log(`\nScanning ${opts.cwd} for legacy link/button patterns...`);

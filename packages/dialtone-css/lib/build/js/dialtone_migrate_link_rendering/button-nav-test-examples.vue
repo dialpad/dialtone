@@ -3,8 +3,9 @@
     TEST FILE FOR button-nav MIGRATION (DLT-3033)
 
     Each example shows a legacy pattern the codemod recognizes and the expected
-    rewritten form. The fixture doubles as a `npx dialtone-migrate-link-rendering
-    --dry-run --cwd <this-folder>` demo target.
+    rewritten form. The fixture doubles as a
+    `npx dialtone-migrate --only link-rendering --dry-run --cwd <this-folder>`
+    demo target.
   -->
 
   <!-- ============================================ -->

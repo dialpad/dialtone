@@ -1,5 +1,5 @@
 ---
-title: Progress Circle
+title: Progress circle
 description: Circular indicator for upload or processing progress.
 keywords: ["loader", "loading", "spinner", "upload", "processing", "circular progress", "progress ring", "indeterminate progress", "DtProgressCircle", "dt-progress-circle"]
 status: new
@@ -255,7 +255,7 @@ const uploadDone = computed(() => uploaded.value === 100);
     </dt-stack>
     <div role="status" class="d-vi-visible-sr">{{ uploadDone ? 'Upload complete' : '' }}</div>
   </dt-stack>
-  <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart Demo</dt-button>
+  <dt-button size="100" kind="muted" importance="outlined" @click="startUpload">Restart demo</dt-button>
 </dt-stack>
 <!-- @code -->
 <dt-stack gap="100">

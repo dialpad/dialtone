@@ -4,10 +4,10 @@ description: Utility classes to assign an element’s top, right, bottom, or lef
 keywords: ["top","right","bottom","left","inset","position offset","inset inline start","inset inline end","inset block start","inset block end"]
 ---
 
-> [!WARNING] Use DtBox over CSS Utilities
+> [!WARNING] Use DtBox over CSS utilities
 > Reach for [DtBox's](/components/box.html#positioning) logical inset props before considering coordinate utilities.
 
-## Positive Coordinates
+## Positive coordinates
 
 ### Examples
 
@@ -17,7 +17,7 @@ Use coordinate utilities when you need positioning on non-DtBox elements, respon
 
 ```vue demo
 <!-- @wrapper -->
-<div class="d-w100p d-hmn216 d-d-grid d-g-cols4 d-g-200 d-pi-center">
+<div class="d-w100p d-d-grid d-g-cols4 d-g-200 d-hmn-350">
   <div class="d-ps-relative d-h-200 d-bar-400 d-bgc-moderate"><dt-stack direction="row" align="center" justify="center" class="d-ps-absolute d-x-0 d-ibs-0 d-bgc-moderate-opaque d-bar-300 d-h50p">1</dt-stack></div>
   <div class="d-ps-relative d-h-200 d-bar-400 d-bgc-moderate"><dt-stack direction="row" align="center" justify="center" class="d-ps-absolute d-y-0 d-iie-0 d-bgc-moderate-opaque d-bar-300 d-w50p">2</dt-stack></div>
   <div class="d-ps-relative d-h-200 d-bar-400 d-bgc-moderate"><dt-stack direction="row" align="center" justify="center" class="d-ps-absolute d-x-0 d-ibe-0 d-bgc-moderate-opaque d-bar-300 d-h50p">3</dt-stack></div>
@@ -71,7 +71,7 @@ Use coordinate utilities when you need positioning on non-DtBox elements, respon
   </div>
 </div>
 
-## Negative Coordinates
+## Negative coordinates
 
 ### Examples
 
@@ -79,7 +79,7 @@ Use `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, `d-l-{stop}`, `d-x-{stop}`, `d-y-{
 
 ```vue demo
 <!-- @wrapper -->
-<div class="d-w100p d-hmn216 d-d-grid d-g-cols4 d-g-200 d-pi-center">
+<div class="d-w100p d-d-grid d-g-cols4 d-g-200 d-hmn-350">
   <div class="d-ps-relative d-h-200 d-bar-400 d-bgc-moderate"><dt-stack direction="row" align="center" justify="center" class="d-ps-absolute d-x-n25 d-ibs-n25 d-bgc-moderate-opaque d-bar-300 d-h50p">1</dt-stack></div>
   <div class="d-ps-relative d-h-200 d-bar-400 d-bgc-moderate"><dt-stack direction="row" align="center" justify="center" class="d-ps-absolute d-y-n25 d-iie-n25 d-bgc-moderate-opaque d-bar-300 d-w50p">2</dt-stack></div>
   <div class="d-ps-relative d-h-200 d-bar-400 d-bgc-moderate"><dt-stack direction="row" align="center" justify="center" class="d-ps-absolute d-x-n25 d-ibe-n25 d-bgc-moderate-opaque d-bar-300 d-h50p">3</dt-stack></div>

@@ -9,6 +9,9 @@ export default {
   defaults: {
     props: {
       kind: { tokenCategory: 'color:d-btn--:color' },
+      // Unset resolves to on. Seed the switch on, with on as its default, so it reads as the menu behaves and copied
+      // code prints only an opt-out.
+      dropdownScrollbar: { initialValue: true, defaultValue: true },
     },
   },
 
@@ -100,6 +103,20 @@ export default {
     {
       whenSlots: { omega: hasValue },
       ...disableAndClearProps(END_ALIAS_PROPS),
+    },
+    // The built-in menu renders only with a dropdownList slot and no end or omega slot. Disable without clearing:
+    // a cleared null would draw the switch off while the menu resolves on, and copied code skips disabled props.
+    {
+      whenSlots: { dropdownList: hasNoValue },
+      disable: { props: ['dropdownScrollbar'] },
+    },
+    {
+      whenSlots: { end: hasValue },
+      disable: { props: ['dropdownScrollbar'] },
+    },
+    {
+      whenSlots: { omega: hasValue },
+      disable: { props: ['dropdownScrollbar'] },
     },
     {
       when: { kind: 'muted' },

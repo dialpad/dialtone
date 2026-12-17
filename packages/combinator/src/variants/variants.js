@@ -9,6 +9,7 @@ import DtBreadcrumbs from './variants_breadcrumbs.js';
 import DtCard from './variants_card.js';
 import DtCheckbox from './variants_checkbox.js';
 import DtCheckboxGroup from './variants_checkbox_group.js';
+import DtChoiceCardGroup from './variants_choice_card_group.js';
 import DtChip from './variants_chip.js';
 import DtCollapsible from './variants_collapsible.js';
 import DtCombobox from './variants_combobox.js';
@@ -76,6 +77,7 @@ export default function variants () {
     DtCard,
     DtCheckbox,
     DtCheckboxGroup,
+    DtChoiceCardGroup,
     DtChip,
     DtCollapsible,
     DtCombobox,

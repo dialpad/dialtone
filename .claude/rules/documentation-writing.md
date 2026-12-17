@@ -12,6 +12,10 @@ paths:
 - Tool names: VuePress, pnpm, Nx, vue-docgen-api, Vitest — never "our build tool" or "the test framework"
 - File paths: `packages/dialtone-vue/components/` — never "the components folder"
 
+## Copy and headings
+
+Before you write or change a heading, label, link or message, read the [shared Copy and headings rule](../../.agents/resources/rules/documentation-writing.md#copy-and-headings) and the content guide section it links for that kind of text.
+
 ## Component Page Descriptions
 
 Follow the [component page description guideline](../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions) for a VuePress component page’s `description` frontmatter.
@@ -73,8 +77,8 @@ Prefer the info string for `demo-only`/`code-only`. Use the directive form when 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="400">
-  <dt-button> Place Call </dt-button>
-  <dt-button importance="outlined"> Place Call </dt-button>
+  <dt-button> Place call </dt-button>
+  <dt-button importance="outlined"> Place call </dt-button>
 </dt-stack>
 ```
 
@@ -134,9 +138,9 @@ Use `<!-- @custom -->` when the default demo wrapper styles (padding, width, bac
 ```vue demo
 <!-- @custom -->
 <!-- @class d-d-block -->
-<div v-dt-scrollbar:never class="d-bar-400 d-bgc-secondary d-hmx-500">
+<dt-box v-dt-scrollbar:never border-radius="400" surface="secondary" max-block-size="500">
   ...
-</div>
+</dt-box>
 ```
 ````
 
@@ -144,7 +148,7 @@ Use `<!-- @custom -->` when the default demo wrapper styles (padding, width, bac
 
 - Never use raw HTML with component CSS classes (e.g., `<div class="d-card">`) — always use the Vue component (`<dt-card>`)
 - Use `<dt-stack>` for spacing wrappers — never `<div class="d-stack*">` or `<div class="d-flow*">` (deprecated)
-- Layout utility classes like `d-w100p` and `d-d-grid` on wrapper `<div>` elements are fine
+- Lay out with DtBox (sizing and surfaces, such as `inline-size`), DtStack (direction and gap) and DtText (text); no layout, spacing or width utilities on wrappers where a primitive prop expresses it (see the Layout section of `stories.md`)
 - Blank lines are supported inside fenced demo blocks. Keep fence boundaries and the `<!-- @code -->` separator intact.
 - Use `<!-- @bg classname -->` for custom background
 
@@ -193,7 +197,7 @@ The plugin always adds `:show-close="false"` and `class="d-wmx100p d-my-200 dial
 ### Examples
 
 ```md
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 > [!INFO] Accessibility

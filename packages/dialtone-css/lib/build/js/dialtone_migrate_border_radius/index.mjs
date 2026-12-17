@@ -17,7 +17,7 @@
  *   brr → bier   (right  → inline-end pair)
  *
  * Usage:
- *   npx dialtone-migrate-border-radius [options]
+ *   npx dialtone-migrate --only border-radius [options]
  *
  * Options:
  *   --cwd <path>     Working directory (default: current directory)
@@ -26,10 +26,10 @@
  *   --help           Show help
  *
  * Examples:
- *   npx dialtone-migrate-border-radius
- *   npx dialtone-migrate-border-radius --dry-run
- *   npx dialtone-migrate-border-radius --cwd ./src
- *   npx dialtone-migrate-border-radius --yes
+ *   npx dialtone-migrate --only border-radius
+ *   npx dialtone-migrate --only border-radius --dry-run
+ *   npx dialtone-migrate --only border-radius --cwd ./src
+ *   npx dialtone-migrate --only border-radius --yes
  */
 
 import fs from 'fs/promises';
@@ -132,7 +132,7 @@ async function findFiles (dir, extensions, ignore = []) {
 
 function printHelp () {
   console.log(`
-Usage: npx dialtone-migrate-border-radius [options]
+Usage: npx dialtone-migrate --only border-radius [options]
 
 Replaces deprecated physical border-radius utility classes with logical equivalents (DLT-3329).
 

@@ -1,6 +1,7 @@
 import { h } from 'vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtPopover } from '@/components/Popover';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises, mount } from '@vue/test-utils';
 import DtSplitButton from './SplitButton.vue';
@@ -14,6 +15,8 @@ const MOCK_END_BUTTON_STUB = vi.fn();
 const MOCK_START_TOOLTIP_TEXT = 'Start tooltip text';
 const MOCK_END_TOOLTIP_TEXT = 'End tooltip text';
 const MOCK_ROOT_CLASS = 'custom-class';
+const LOGICAL_ICON_SELECTOR = ['start', 'end', 'block-start', 'block-end']
+  .map(slot => `[data-qa="dt-button-${slot}-icon"]`).join(', ');
 
 const baseProps = {
   endTooltipText: MOCK_END_TOOLTIP_TEXT,
@@ -54,9 +57,9 @@ describe('DtSplitButton Tests', function () {
     });
 
     startButton = wrapper.find('[data-qa="dt-split-button-start"]');
-    startIconSlot = startButton.find('[data-qa="dt-button-icon"]');
+    startIconSlot = startButton.find(LOGICAL_ICON_SELECTOR);
     endButton = wrapper.find('[data-qa="dt-split-button-end"]');
-    endIconSlot = endButton.find('[data-qa="dt-button-icon"]');
+    endIconSlot = endButton.find('[data-qa="dt-button-start-icon"]');
   };
 
   beforeAll(() => {
@@ -108,6 +111,22 @@ describe('DtSplitButton Tests', function () {
     popover.findComponent({ ref: 'content' }).vm.$emit('after-leave');
     await flushPromises();
     expect(trigger.classes()).not.toContain('d-btn--active');
+  });
+
+  it.each([
+    [undefined, undefined, true],
+    [false, undefined, false],
+    [undefined, false, false],
+    [true, false, true],
+  ])('sets the dropdown scrollbar for dropdownScrollbar %s and app default %s to %s', (dropdownScrollbar, appDefault, expected) => {
+    wrapper.unmount();
+    wrapper = mount(DtSplitButton, {
+      props: { dropdownScrollbar },
+      slots: { default: () => 'Send', dropdownList: () => 'Send later' },
+      global: { plugins: [DtTooltipDirective], provide: { [DROPDOWN_SCROLLBAR_DEFAULT_KEY]: appDefault } },
+    });
+
+    expect(wrapper.findComponent(DtDropdown).props('scrollbar')).toBe(expected);
   });
 
   describe('Presentation Tests', () => {
@@ -245,6 +264,32 @@ describe('DtSplitButton Tests', function () {
 
           expect(startIconSlot.classes().includes('d-btn__icon--right')).toBe(true);
         });
+      });
+    });
+
+    describe('When icons are set, the inner buttons use the logical icon slots', () => {
+      it.each([
+        ['start', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['left', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['end', 'dt-button-end-icon', 'd-btn__icon--right', false],
+        ['top', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['blockStart', 'dt-button-block-start-icon', 'd-btn__icon--top', true],
+        ['bottom', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
+        ['blockEnd', 'dt-button-block-end-icon', 'd-btn__icon--bottom', true],
+        ['center', 'dt-button-start-icon', 'd-btn__icon--left', false],
+        ['constructor', 'dt-button-start-icon', 'd-btn__icon--left', false],
+      ])('Should place the start icon at %s', (position, dataQa, positionClass, vertical) => {
+        mockSlots = { startIcon: '<dt-icon-send />', endIcon: '<dt-icon-send />' };
+        mockProps = { startIconPosition: position };
+
+        updateWrapper();
+
+        const icon = startButton.find(`[data-qa="${dataQa}"]`);
+        expect(icon.findComponent(DtIconSend).exists()).toBe(true);
+        expect(icon.classes()).toContain(positionClass);
+        expect(startButton.classes().includes('d-btn--vertical')).toBe(vertical);
+        expect(endIconSlot.findComponent(DtIconSend).exists()).toBe(true);
+        expect(wrapper.find('[data-qa="dt-button-icon"]').exists()).toBe(false);
       });
     });
 

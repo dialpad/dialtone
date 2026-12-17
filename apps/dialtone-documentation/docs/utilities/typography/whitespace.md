@@ -14,7 +14,7 @@ Use `d-ws-normal` to collapse an element's text whitespaces sequences and newlin
 </div>
 ```
 
-## No Wrap
+## No wrap
 
 Use `d-ws-nowrap` to collapse an element's text whitespaces sequences, but line breaks are not honored. This keeps text from wrapping.
 
@@ -34,7 +34,7 @@ Use `d-ws-pre` to preserve an element's whitespaces sequences. Lines are only br
 </div>
 ```
 
-## Pre Line
+## Pre line
 
 Use `d-ws-pre-line` to collapse an element's whitespaces sequences. Lines are broken at new line characters, `<br/>` elements, or as needed to fill boxes.
 
@@ -44,7 +44,7 @@ Use `d-ws-pre-line` to collapse an element's whitespaces sequences. Lines are br
 </div>
 ```
 
-## Pre Wrap
+## Pre wrap
 
 Use `d-ws-pre-wrap` to preserve an element's whitespaces sequences. Lines are broken at new line characters, `<br/>` elements, or as needed to fill boxes.
 
@@ -54,7 +54,7 @@ Use `d-ws-pre-wrap` to preserve an element's whitespaces sequences. Lines are br
 </div>
 ```
 
-## Break Spaces
+## Break spaces
 
 Use `d-ws-break-spaces` to have an element act like `pre-wrap` except that any sequence of preserved whitespace always takes up space, a line breaking opportunity exists after every preserved whitespace character, and preserved spaces take up space and do not hang which affects the element's intrinisic size (`min-content` and `max-content` sizes).
 

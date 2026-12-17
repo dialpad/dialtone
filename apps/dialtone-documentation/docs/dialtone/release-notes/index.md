@@ -1,5 +1,5 @@
 ---
-title: Release Notes
+title: Release notes
 description: Dialtone release history and version information.
 status: ready
 keywords: ["changelog", "version", "releases", "github releases", "updates"]

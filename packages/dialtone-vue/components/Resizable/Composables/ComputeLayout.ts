@@ -16,9 +16,9 @@
  * @see constraintResolver.ts
  */
 
-import { DEFAULT_PANEL_SIZE, buildHandleId } from '../ResizableConstants';
+import { buildHandleId } from '../ResizableConstants';
 import type { ResizablePanelConfig } from '../ResizableConstants';
-import { parseSizeToPixels } from '../ResizableUtils';
+import { parseInitialPanelSize } from '../ResizableSizeParse';
 import { calculateConstraintHierarchy, clampToTier, type ConstraintHierarchy } from './ConstraintResolver';
 
 // ============================================================================
@@ -147,12 +147,12 @@ function resolveRawSize(
     const saved = savedPanel.pixelSize;
     // Reject corrupted saved values
     if (!isFinite(saved) || saved < 0 || (containerSize > 0 && saved > containerSize * 2)) {
-      return parseSizeToPixels(config.initialSize ?? DEFAULT_PANEL_SIZE, containerSize);
+      return parseInitialPanelSize(config, containerSize);
     }
     return saved;
   }
 
-  return parseSizeToPixels(config.initialSize ?? DEFAULT_PANEL_SIZE, containerSize);
+  return parseInitialPanelSize(config, containerSize);
 }
 
 /**
@@ -203,20 +203,61 @@ function buildSavedIndex(
 // ============================================================================
 
 /**
+ * Saved shares are used only while the open panels fit the group with them.
+ *
+ * Each share is saved without knowing the others (resizePanel limits every
+ * panel on its own), and a panel that was never saved, such as a menu opened
+ * later by the app, still needs its minimum. So the space the open panels
+ * would reserve is added up: shared panels at their share (within their user
+ * limits), fixed panels at their size, every other open panel at its minimum.
+ * A saved panel that is not shown yet (a delayed one) reserves nothing until
+ * it mounts, and then restores at its share. If the total passes the group
+ * (within 1 px of rounding), the shares are dropped and the saved pixel sizes
+ * act as proportional weights, which always fit.
+ */
+function canUseSavedShares(
+  panels: ResizablePanelConfig[],
+  containerSize: number,
+  savedIndex: Map<string, SavedPanelData> | undefined
+): boolean {
+  if (!savedIndex || containerSize <= 0) return true;
+
+  let reserved = 0;
+  for (const config of panels) {
+    const saved = savedIndex.get(config.id);
+    if (resolveCollapsed(config, saved)) continue;
+
+    const constraints = calculateConstraintHierarchy(config, containerSize);
+    if (config.resizable === false) {
+      reserved += clampToConstraints(resolveRawSize(config, containerSize, saved), constraints).clamped;
+    } else if (saved?.manualTargetRatio !== undefined) {
+      reserved += clampToConstraints(saved.manualTargetRatio * containerSize, constraints, 'user').clamped;
+    } else {
+      reserved += clampToConstraints(0, constraints).clamped;
+    }
+  }
+  return reserved <= containerSize + 1;
+}
+
+/**
  * Step 1: Build working panels with constraints and raw sizes.
  */
 function buildWorkingPanels(
   panels: ResizablePanelConfig[],
   containerSize: number,
-  savedIndex: Map<string, SavedPanelData> | undefined
+  savedIndex: Map<string, SavedPanelData> | undefined,
+  keepOvershootingShares = false
 ): WorkingPanel[] {
+  const useSavedShares = keepOvershootingShares || canUseSavedShares(panels, containerSize, savedIndex);
+
   return panels.map(config => {
     const constraints = calculateConstraintHierarchy(config, containerSize);
     const savedPanel = savedIndex?.get(config.id);
     const collapsed = resolveCollapsed(config, savedPanel);
     const isFixed = config.resizable === false;
 
-    const savedRatio = savedPanel?.manualTargetRatio;
+    // A fixed panel is sized by its own size, even if it was saved as a share while it could be resized.
+    const savedRatio = useSavedShares && !isFixed ? savedPanel?.manualTargetRatio : undefined;
 
     let rawWidth: number;
     if (collapsed) {
@@ -321,6 +362,29 @@ function applyFillGuarantee(visiblePanels: WorkingPanel[], propPanels: WorkingPa
 }
 
 /**
+ * When every open, non-fixed panel holds a share, give the space they leave
+ * empty to those panels from the last backwards, each up to its max. Only when
+ * every one of them is at its max does the last panel take the rest (the fill
+ * guarantee wins, as in applyFillGuarantee).
+ */
+function fillWithSharedPanels(visiblePanels: WorkingPanel[], containerSize: number): void {
+  let gap = containerSize - visiblePanels.reduce((sum, p) => sum + p.width, 0);
+  if (gap <= 1) return;
+  const flexible = visiblePanels.filter(p => !p.isFixed).reverse();
+
+  for (const panel of flexible) {
+    const room = clampToTier(Infinity, panel.constraints, 'user') - panel.width;
+    if (room <= 0) continue;
+    const given = Math.min(gap, room);
+    panel.width += given;
+    gap -= given;
+    if (gap <= 0) return;
+  }
+
+  if (flexible[0]) flexible[0].width += gap;
+}
+
+/**
  * Step 2: Distribute container space among non-collapsed panels.
  *
  * Distribution order (priority, highest first):
@@ -354,7 +418,13 @@ function distributeSpace(working: WorkingPanel[], containerSize: number): void {
   const propPanels = visiblePanels.filter(p => !p.isFixed && p.manualTargetRatio === undefined);
   const remainingSpace = Math.max(0, containerSize - reservedTotal);
 
-  if (propPanels.length === 0) return;
+  if (propPanels.length === 0) {
+    // Every open panel holds a share, and the shares can add up to less than the
+    // group: a saved panel that is not shown, or a panel held at its max as the
+    // container grows. Nothing would take the rest, so fill it here.
+    fillWithSharedPanels(visiblePanels, containerSize);
+    return;
+  }
 
   // Use current raw widths as proportional weights
   const totalPropWeight = propPanels.reduce((sum, p) => sum + Math.max(0, p.width), 0);
@@ -492,6 +562,104 @@ function computeHandles(
   }
 
   return handles;
+}
+
+/**
+ * Room a hand-sized panel has above its minimum, or above a higher floor such
+ * as the size where a collapse rule would collapse it.
+ */
+function roomAboveFloor(p: WorkingPanel, floor = 0): number {
+  return Math.max(0, p.width - Math.max(p.constraints.userMinSizePixels ?? 0, floor));
+}
+
+/**
+ * Ratios that make room for panels that mounted after every other resizable
+ * panel was sized by hand, so they open at their initial size (or the size a
+ * hand resize gave them before they closed) instead of 0. The hand-sized
+ * panels give up space in proportion to their room above their minimums (or
+ * the floors given), and never go below them. When that is not enough, a late
+ * panel with a stored share gives up the rest of it, down to its minimum. When
+ * some other panel was never sized by hand, the late panels share the free
+ * space with it as usual and nothing changes. Returns only the ratios that
+ * change; empty when nothing has to move.
+ */
+export function ratiosForLatePanels(
+  input: LayoutInput,
+  latePanelIds: Set<string>,
+  floors: Map<string, number> = new Map()
+): Map<string, number> {
+  return makeRoomForLatePanels(input, latePanelIds, floors).changes;
+}
+
+/**
+ * The share of its room above its floor that each hand-sized panel keeps
+ * while the late panels are open: 1 when they give nothing, 0 when they give
+ * all of it. Every one of them keeps the same share, so a change of `d` to a
+ * hand-sized panel on screen is a change of `d / scale` to the share the user
+ * set, and running the late pass again on that share gives the screen back.
+ */
+export function lateRoomScale(
+  input: LayoutInput,
+  latePanelIds: Set<string>,
+  floors: Map<string, number> = new Map()
+): number {
+  return makeRoomForLatePanels(input, latePanelIds, floors).scale;
+}
+
+function makeRoomForLatePanels(
+  input: LayoutInput,
+  latePanelIds: Set<string>,
+  floors: Map<string, number>
+): { changes: Map<string, number>; scale: number } {
+  const { panels, containerSize, savedState } = input;
+  const changes = new Map<string, number>();
+  const unchanged = { changes, scale: 1 };
+  if (containerSize <= 0) return unchanged;
+
+  // A late panel's stored share on top of the hand-sized ones overshoots the
+  // group, which is the overshoot this function resolves, so the shares stay.
+  const working = buildWorkingPanels(panels, containerSize, buildSavedIndex(savedState), true);
+  const visible = working.filter(p => !p.collapsed);
+  const late = visible.filter(p => latePanelIds.has(p.config.id));
+  if (late.length === 0) return unchanged;
+
+  const others = visible.filter(p => !latePanelIds.has(p.config.id) && !p.isFixed);
+  if (others.length === 0 || others.some(p => p.manualTargetRatio === undefined)) return unchanged;
+
+  // Fixed late panels and late panels with a stored ratio are reserved here;
+  // the others need their initial sizes, within the limits the layout gives
+  // them (system limits first, as for any panel without a share).
+  const reserved = allocateReservedPanels(visible, containerSize);
+  const lateFlexible = late
+    .filter(p => !p.isFixed && p.manualTargetRatio === undefined)
+    .reduce((sum, p) => sum + clampToTier(p.width, p.constraints, 'system'), 0);
+  const shortfall = reserved + lateFlexible - containerSize;
+  if (shortfall <= 0) return unchanged;
+
+  const room = others.map(p => roomAboveFloor(p, floors.get(p.config.id)));
+  const totalRoom = room.reduce((sum, r) => sum + r, 0);
+
+  // Never more than the room there is, so no share goes below its minimum.
+  const take = Math.min(shortfall, totalRoom);
+  if (take > 0) {
+    others.forEach((p, i) => {
+      changes.set(p.config.id, (p.width - (take * room[i]) / totalRoom) / containerSize);
+    });
+  }
+
+  // What the others cannot give comes off the late panels' own stored shares.
+  // Left as is, the shares would overshoot the group and the layout would drop
+  // them all, which takes the others below the floors kept above.
+  const lateShared = late.filter(p => !p.isFixed && p.manualTargetRatio !== undefined);
+  const lateRoom = lateShared.map(p => roomAboveFloor(p));
+  const totalLateRoom = lateRoom.reduce((sum, r) => sum + r, 0);
+  const cut = Math.min(shortfall - take, totalLateRoom);
+  if (cut > 0) {
+    lateShared.forEach((p, i) => {
+      changes.set(p.config.id, (p.width - (cut * lateRoom[i]) / totalLateRoom) / containerSize);
+    });
+  }
+  return { changes, scale: totalRoom > 0 ? 1 - take / totalRoom : 0 };
 }
 
 // ============================================================================

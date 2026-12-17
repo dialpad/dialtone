@@ -18,7 +18,7 @@ Good error messages should:
 
 Good design can reduce the need for error messages by preventing them in the first place.
 
-## Voice and Tone
+## Voice and tone
 
 When writing error content, a common mistake is to lighten the mode or overwhelm users with technical reasons. Avoid these errors. Instead when writing content you should be straight-forward with the user:
 
@@ -43,23 +43,23 @@ When writing error content, a common mistake is to lighten the mode or overwhelm
 </template>
 </dialtone-usage>
 
-## Message Types
+## Message types
 
 Think about the error scope when selecting the correct message type. Is something wrong with the entire application, current screen, or a specific screen element?
 
 If the error cause is visible, show the error message as close to the problem source as possible. Error messages should be shown once the user has signaled they’ve finished with their work.
 
-### Validation Errors
+### Validation errors
 
 Occasionally it is helpful to provide error feedback to the user while the user is still typing. These type of error messages should not be used for “empty state” errors.
 
-<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx-700" />
 
 ### Warnings
 
 When an input is valid, but has potentially unexpected consequences, inform the user clearly and concisely about the impact(s) of this change.
 
-<img alt="Picture shows input warning error" src="/assets/images/content/validation-warning@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input warning error" src="/assets/images/content/validation-warning@2x.png" class="d-w100p d-wmx-700" />
 
 ### Placement
 
@@ -69,13 +69,13 @@ Good warning and error messages are placed close to the problem source, however 
 
 Placing a message within or next to a component can help users make better decisions with routine tasks.
 
-<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx-700" />
 
 ### Component
 
 Place a message on top of the component when the message relates to multiple areas within the component.
 
-<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx-700" />
 
 ### Page
 
@@ -86,7 +86,7 @@ The use of page-level banners should only be reserved for when:
 * Multiple problems exist and need to be summarized
 * The problem was delayed and you’re informing the user of the issue when they return or reload the page or area
 
-<img alt="Picture shows page level banner" src="/assets/images/content/page-level@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows page level banner" src="/assets/images/content/page-level@2x.png" class="d-w100p d-wmx-700" />
 
 ### App
 
@@ -95,9 +95,9 @@ Error notifications should be rarely shown on the Launchpad page. Always attempt
 * A high-priority task that must be completed to continue using Dialpad (e.g., expired billing payment information)
 * An active product doesn’t have necessary information to continue working (e.g., broken chatbot knowledge)
 
-<img alt="Picture shows app level banner" src="/assets/images/content/app-banner@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows app level banner" src="/assets/images/content/app-banner@2x.png" class="d-w100p d-wmx-700" />
 
-### Error Pages
+### Error pages
 
 Use an error page when a server error (e.g., 400 or 500-series errors) prevents a page from being displayed or account permissions are preventing a user from accessing a page.
 
@@ -108,7 +108,7 @@ We use two colors to communicate error message severity.
 * Use the color red when needing to communicate critical messages that need to be dealt with immediately to avoid receiving communication, using a feature, or accessing the Dialpad platform.
 * Use the color yellow when messages still demand attention, but aren’t blocking access to use Dialpad. This message color is more appropriate for items part of a user’s daily workflow.
 
-### Red (Critical)
+### Red (critical)
 
 Use critical messages to bring attention to tasks that, if not dealt with immediately, will noticeably impact or block access to feature(s) or the Dialpad platform entirely such as when a payment method has expired or an account is past-due.
 
@@ -130,7 +130,7 @@ Exceptions to the use of the color red for non-critical messaging are:
 * Standard form validation errors since this is the accepted convention for most users
 * Destructive actions which impact continued use of a feature or the Dialpad feature (e.g., deleting an office or user)
 
-### Yellow (Warning)
+### Yellow (warning)
 
 Use warning messages to help users potentially address non-blocking issues as they complete a workflow or continue to the next step. This can include upcoming expirations or pending requests that if not dealt with in a timely fashion will become critical issues.
 
@@ -147,25 +147,25 @@ Use warning messages to help users potentially address non-blocking issues as th
 </template>
 </dialtone-usage>
 
-## Anti-Patterns
+## Anti-patterns
 
-### Using Toasts for Error Messages
+### Using toasts for error messages
 
 Toast messages are short-lived notifications that don’t provide the time or space to accurately explain the problem and how to address the problem. It can be difficult to make toast messages to visually appear close to the problem source and their temporary nature can make them easy to miss by users.
 
 Reserve the use of error toasts for issues not initiated by users such as connection issues. In these instances, the toast time out should be suspended until the issue is resolved. For persistent errors, use a page level banner.
 
-### Using Modals for Error Messages
+### Using modals for error messages
 
 Modals are helpful for focusing a user's attention on completing short workflows or confirming destructive actions—not to tell them an error has occurred. Modals block the user's ability to visibly attach the message to the problem source. They also block access to the rest of the platform.
 
-### Using the App for Error Messages
+### Using the app for error messages
 
 The Dialpad application is where users go to accomplish tasks and communicate with others. Errors should only be shown within the app for high-priority tasks that must be completed immediately to continue using features or the platform.
 
 ## Validation
 
-### Input Fields
+### Input fields
 
 Validation messages should only be shown with input fields when there are specific formatting requirements (e.g., email addresses, phone numbers). Where possible, automatically correct issues or suggest corrections for the user such as proactively formatting credit card or phone numbers. Users should be able to undo automatic suggestions though.
 
@@ -180,7 +180,7 @@ When writing message copy:
 * Avoid using words such as “invalid” to define an error
 * Only need to explain why the error happened. Optionally, the message can clarify next steps or offer one-click fixes.
 
-<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx-700" />
 
 Perform validation checks once a user finishes typing in the field. Users can be considered to be finished typing only when keyboard focus moves away to another field and at least one character has been added to the field. This helps avoid marking a field as not valid before users have attempted to add information.
 
@@ -190,7 +190,7 @@ Once an error has been identified, complete the validation check after each keys
 
 If the validation process takes less than a second but not instant, show a spinner within the field to visually indicate a validation process is in progress.
 
-<img alt="Picture shows input submission progress" src="/assets/images/content/input-submission@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input submission progress" src="/assets/images/content/input-submission@2x.png" class="d-w100p d-wmx-700" />
 
 ### Forms
 
@@ -202,13 +202,13 @@ Don’t point out how many errors occurred, rather explain how to proceed. Be de
 
 Always indicate submission progress. If the fields aren’t valid, don’t clear or alter them on the user’s behalf during validation.
 
-<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows input validation error" src="/assets/images/content/validation-error@2x.png" class="d-w100p d-wmx-700" />
 
 If the form submission has a single error, move the scroll position to the field that isn’t valid, focus on the field, and show an error message below the field.
 
 If the form submission has multiple errors, move the scroll position to the top of the page, use a banner to display a summary of the errors, and show an error message below each invalid field so users can quickly scroll through the page and make corrections..
 
-<img alt="Picture shows error list above the form" src="/assets/images/content/form-error-list@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows error list above the form" src="/assets/images/content/form-error-list@2x.png" class="d-w100p d-wmx-700" />
 
 ## Warnings
 
@@ -239,7 +239,7 @@ These messages don’t need to start with actionable language. Instead they can 
 </template>
 </dialtone-usage>
 
-## Banners in Cards and Modals
+## Banners in cards and modals
 
 Use banners when users are engaged in a task flow and need to warn them about potential issues with the task at hand, or to inform them something has gone wrong.
 
@@ -262,7 +262,7 @@ Other considerations:
 * Try adding the next step, whether in a button or link
 * Use a banner when there is more than one call to action
 
-<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows warning banner on top of the modal" src="/assets/images/content/warning-top-modal@2x.png" class="d-w100p d-wmx-700" />
 
 ## Lists
 
@@ -281,9 +281,9 @@ Other considerations:
 * A title is optional
 * Links are optional, but are not common because the list item is already actionable
 
-<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx464" />
+<img alt="Picture shows error being placed within a list" src="/assets/images/content/list-errors@2x.png" class="d-w100p d-wmx-700" />
 
-## App Unavailable Errors
+## App unavailable errors
 
 Sometimes Dialpad can’t be displayed due to a network issue, browser limitation, connection problem, or server issue. 400 and 500 series errors fall in this category. In these cases, always explain what went wrong and provide users with a troubleshooting step, such as refreshing the page or verifying their internet connection.
 
@@ -295,7 +295,7 @@ Don’t use these page level errors when the error can be placed in context, nex
 * Body copy should outline next steps or how to troubleshoot the issue
 * Call to action should provide the most probable fix, such as reloading the app or going back to the previous page
 
-## Errors Without Solutions
+## Errors without solutions
 
 When an issue occurs in Dialpad or is caused by a third party, a resolution isn’t always available to offer users. In these cases, always explain what went wrong so they can attempt to troubleshoot. If available, provide users with a troubleshooting step, like refreshing the page or returning later.
 

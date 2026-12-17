@@ -1,5 +1,5 @@
 ---
-title: Dialpad UI Kits
+title: Dialpad UI kits
 description: Domain-specific components built with Dialtone.
 keywords: ["product patterns", "application patterns", "templates", "domain components"]
 status: new

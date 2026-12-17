@@ -177,6 +177,33 @@ describe('DtSegmentedControl Tests', () => {
       const items = wrapper.findAll('[data-qa="dt-segmented-control-item"]');
       expect(items[1].attributes('aria-disabled')).toBe('true');
     });
+
+    describe('Item name', () => {
+      let warnSpy;
+
+      const firstItemName = (itemProps) => {
+        _setWrapper({}, { default: defaultSlot([itemProps]) });
+        return wrapper.find('[data-qa="dt-segmented-control-item"]').attributes('aria-label');
+      };
+
+      beforeEach(() => {
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        warnSpy.mockRestore();
+      });
+
+      // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+      it('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
+        const oldNameOnly = firstItemName({ label: 'All contacts' });
+        wrapper.unmount();
+        const bothNames = firstItemName({ 'aria-label': 'All contacts', label: 'Everyone' });
+
+        expect([oldNameOnly, bothNames]).toEqual(['All contacts', 'All contacts']);
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtSegmentedControlItem] label is deprecated'));
+      });
+    });
   });
 
   describe('Change Event Tests', () => {

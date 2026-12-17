@@ -5,6 +5,7 @@ const path = require('node:path');
 // Use the token builder's declared PostCSS dependency; this is a build-pipeline test.
 const postcss = require('node:module').createRequire(path.resolve(__dirname, '../../dialtone-tokens/package.json'))('postcss');
 const plugin = require('./dialtone-docs.cjs');
+const { lessDeprecations } = require('./less-deprecations.cjs');
 
 async function generateDocumentation (source) {
   // Capture the generator's actual output boundary; leave fresh build data intact.
@@ -191,6 +192,28 @@ test('stack and flow reasons name the DtStack direction and flag sizes with no g
   assert.doesNotMatch(utilities['d-flow72'].metadata.reason, /equivalent gap prop/);
 });
 
+test('among d-fw, d-ff, d-fs and d-lh classes only those that set weight, size or line height get the typography notice', async () => {
+  const outputs = await generateDocumentation(`
+      .d-fw-bold { font-weight: var(--dt-font-weight-bold) !important; }
+      .d-fs-200 { font-size: var(--dt-font-size-200) !important; }
+      .d-lh-300 { line-height: var(--dt-font-line-height-300) !important; }
+      .d-ff-mono { font-family: var(--dt-font-family-mono) !important; }
+      .d-ff-row-wrap { flex-flow: row wrap !important; }
+      .d-fw-wrap { flex-wrap: wrap !important; }
+      .d-fs-italic { font-style: italic !important; }
+      .d-fs-mixed { font-size: 1rem !important; color: red !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  for (const name of ['d-fw-bold', 'd-fs-200', 'd-lh-300']) {
+    assert.equal(utilities[name].metadata.category, 'typography', name);
+    assert.equal(utilities[name].metadata.discouraged, true, name);
+    assert.ok(utilities[name].metadata.alternatives.includes('d-headline-*'), name);
+  }
+  // Font family, font style and flex classes share the prefixes but are not what the composed classes replace.
+  for (const name of ['d-ff-mono', 'd-ff-row-wrap', 'd-fw-wrap', 'd-fs-italic', 'd-fs-mixed'])
+    assert.equal(utilities[name].metadata, undefined, name);
+});
+
 test('legacy side spacing and inset replacements point at the logical twin when it exists', async () => {
   const outputs = await generateDocumentation(`
       .d-ml8, .d-ml-100, .d-mis-100 { margin-inline-start: var(--dt-spacing-100) !important; }
@@ -211,5 +234,53 @@ test('legacy side spacing and inset replacements point at the logical twin when 
   for (const name of ['d-ml8', 'd-mt8', 'd-pl8']) {
     assert.match(utilities[name].metadata.reason, /Use the corresponding token-stop class\./);
     assert.doesNotMatch(utilities[name].metadata.reason, /logical/);
+  }
+});
+
+test('a class marked // @deprecated in the Less source is deprecated in lookup with its replacement', async () => {
+  const { marked, unmatched } = lessDeprecations();
+  assert.deepEqual(unmatched, [], 'put each // @deprecated note unindented, directly above an unindented rule of plain class selectors');
+  assert.ok(marked.has('d-input--error') && marked.has('d-input--success'));
+  // Replacements count only if the stylesheet has them: give the build every note's replacement that the
+  // Less source defines, so a misspelled one is dropped and fails below.
+  const lessClasses = new Set();
+  (function read (folder) {
+    for (const item of fs.readdirSync(folder, { withFileTypes: true })) {
+      const file = path.join(folder, item.name);
+      if (item.isDirectory()) read(file);
+      else if (item.name.endsWith('.less')) {
+        const code = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        for (const match of code.matchAll(/\.(d-[\w-]+)/g)) lessClasses.add(match[1]);
+      }
+    }
+  })(path.resolve(__dirname, '../lib/build/less'));
+  const replacements = [...marked.values()]
+    .flatMap(metadata => metadata.alternatives)
+    .filter(name => lessClasses.has(name));
+  const names = new Set([...marked.keys(), ...replacements]);
+  const outputs = await generateDocumentation([...names].map(name => `.${name} { color: red; }`).join('\n'));
+  for (const name of marked.keys()) {
+    assert.ok(outputs['dialtone-docs.json'][name], `${name}: lookup does not catalog this class, so a // @deprecated note on it has no effect`);
+    const metadata = outputs['dialtone-docs.json'][name].metadata;
+    assert.equal(metadata?.deprecated, true, name);
+    assert.ok(metadata.alternatives.length > 0, `${name}: name an existing replacement class in its // @deprecated note`);
+  }
+  assert.deepEqual(outputs['dialtone-docs.json']['d-input--error'].metadata.alternatives, ['d-input--critical']);
+});
+
+test('a replacement a Less note names but the stylesheet lacks is dropped', async () => {
+  const outputs = await generateDocumentation('.d-input--error { color: red; }');
+  assert.deepEqual(outputs['dialtone-docs.json']['d-input--error'].metadata.alternatives, []);
+});
+
+test('a // @deprecated note inside another rule is reported, not read as its own rule', () => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'less-deprecated-'));
+  try {
+    fs.writeFileSync(path.join(folder, 'nested.less'), '.d-parent {\n  // @deprecated Use .d-new\n  .d-child { color: red; }\n}\n');
+    const { marked, unmatched } = lessDeprecations(folder);
+    assert.equal(marked.size, 0);
+    assert.deepEqual(unmatched, ['nested.less:2']);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 });

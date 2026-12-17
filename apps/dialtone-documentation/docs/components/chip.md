@@ -9,7 +9,7 @@ keywords: ["tag", "pill", "token", "badge", "d-chip", "DtChip", "dt-chip", "filt
 combinator: DtChip
 ---
 
-## Variants and Examples
+## Variants and examples
 
 ### Default
 
@@ -44,13 +44,13 @@ Use the `disabled` prop to disable both the Chip and its close button. This sets
 <dt-chip disabled>Chip</dt-chip>
 ```
 
-### Without Close Button
+### Without close button
 
 ```vue demo
 <dt-chip :show-close="false">Chip</dt-chip>
 ```
 
-### With Icon
+### With icon
 
 ```vue demo
 <dt-chip :show-close="false">
@@ -63,7 +63,7 @@ Use the `disabled` prop to disable both the Chip and its close button. This sets
 </dt-chip>
 ```
 
-### With Icon and Close Button
+### With icon and close button
 
 ```vue demo
 <dt-chip>
@@ -76,7 +76,7 @@ Use the `disabled` prop to disable both the Chip and its close button. This sets
 </dt-chip>
 ```
 
-### With Avatar
+### With avatar
 
 ```vue demo
 <!-- @wrapper -->

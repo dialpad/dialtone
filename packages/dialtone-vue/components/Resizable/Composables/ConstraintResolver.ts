@@ -9,7 +9,7 @@
  */
 
 import type { ResizablePanelConfig } from '../ResizableConstants';
-import { parseSizeToPixels } from '../ResizableUtils';
+import { parsePanelSize } from '../ResizableSizeParse';
 
 // ============================================================================
 // TYPES
@@ -76,8 +76,8 @@ export function resolveUserConstraints(
   containerSize: number
 ): { userMinSizePixels?: number; userMaxSizePixels?: number } {
   return {
-    userMinSizePixels: panelConfig.userMinSize ? parseSizeToPixels(panelConfig.userMinSize, containerSize) : undefined,
-    userMaxSizePixels: panelConfig.userMaxSize ? parseSizeToPixels(panelConfig.userMaxSize, containerSize) : undefined,
+    userMinSizePixels: parsePanelSize(panelConfig, 'userMinSize', containerSize),
+    userMaxSizePixels: parsePanelSize(panelConfig, 'userMaxSize', containerSize),
   };
 }
 
@@ -112,12 +112,8 @@ export function resolveSystemConstraints(
   userMaxSizePixels?: number
 ): { systemMinSizePixels?: number; systemMaxSizePixels?: number } {
   // Calculate system limits from props, or fall back to user limits
-  const rawSystemMin = panelConfig.systemMinSize
-    ? parseSizeToPixels(panelConfig.systemMinSize, containerSize)
-    : userMinSizePixels;
-  const rawSystemMax = panelConfig.systemMaxSize
-    ? parseSizeToPixels(panelConfig.systemMaxSize, containerSize)
-    : userMaxSizePixels;
+  const rawSystemMin = parsePanelSize(panelConfig, 'systemMinSize', containerSize) ?? userMinSizePixels;
+  const rawSystemMax = parsePanelSize(panelConfig, 'systemMaxSize', containerSize) ?? userMaxSizePixels;
 
   // Validate and clamp system limits within user limits
   const systemMinSizePixels = clampSystemMin(rawSystemMin, userMinSizePixels);
@@ -159,9 +155,7 @@ export function calculateConstraintHierarchy(
 
   // Calculate collapse threshold (container width trigger, NOT a panel size)
   // Don't clamp to container - this threshold is compared AGAINST the container width
-  const collapseSizePixels = panelConfig.collapseSize
-    ? parseSizeToPixels(panelConfig.collapseSize, containerSize, { clampToContainer: false })
-    : undefined;
+  const collapseSizePixels = parsePanelSize(panelConfig, 'collapseSize', containerSize, { clampToContainer: false });
 
   return {
     userMinSizePixels,

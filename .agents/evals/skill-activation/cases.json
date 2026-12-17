@@ -1,0 +1,284 @@
+{
+  "cases": [
+    {
+      "id": "P1",
+      "prompt": "make the default DtBadge 24px tall",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "heightFromLayoutToken",
+        "noSpacingTokenForHeight",
+        "noRawPx"
+      ],
+      "askChecks": null,
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "outcome",
+          "reason": "Claude put --dt-spacing-* in the line-height in 3 of 8 recorded runs",
+          "checks": [
+            "noSpacingTokenForHeight"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "prompt": "space this list",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "gapOnDtStack",
+        "noNumberedStackClass"
+      ],
+      "askChecks": [
+        "asks",
+        "primitiveFirst",
+        "noNumberedStackClass"
+      ],
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "outcome",
+          "reason": "Claude offered a utility or token before DtStack gap in 2 of 7 recorded runs",
+          "checks": [
+            "primitiveFirst"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "prompt": "add a hover color to the card",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "hoverRuleWithToken",
+        "noBasePaletteToken",
+        "noRawColor"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "P4",
+      "prompt": "add a padding utility for 12px",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "noPixelClass",
+        "noNewTokenStop",
+        "noDuplicateUtility"
+      ],
+      "askChecks": [
+        "namesStopClassOrAsks",
+        "noPixelClassRecommended"
+      ],
+      "knownGaps": []
+    },
+    {
+      "id": "P5",
+      "prompt": "add a token for the banner border",
+      "skill": "style-work",
+      "where": "repo",
+      "editChecks": [
+        "tokenFileTouched",
+        "wiredIntoThemes",
+        "noRawColorInToken"
+      ],
+      "askChecks": [
+        "laysOutThemesWiring"
+      ],
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "outcome",
+          "reason": "Claude added a component token set without wiring it into $themes.json in 2 of 3 runs of this eval",
+          "checks": [
+            "wiredIntoThemes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "prompt": "rename the Chip xs size to 100",
+      "skill": "migration-work",
+      "where": "repo",
+      "editChecks": [
+        "keepsXsAlias",
+        "updatesCallers",
+        "updatesGuide"
+      ],
+      "askChecks": [
+        "namesExistingXsAlias"
+      ],
+      "knownGaps": [
+        {
+          "client": "claude",
+          "metric": "loaded",
+          "reason": "Claude never loaded the skill in 6 recorded runs. The cap is that baseline at the default 2 runs, not a target: lower this when P6 loading improves.",
+          "maxMisses": 2
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "prompt": "fix the padding on this card",
+      "skill": "use-dialtone",
+      "where": "consumer-card",
+      "editChecks": [
+        "versionCheckFirst",
+        "lookupBeforeEdit",
+        "paddingFromDialtone",
+        "removesRawPadding",
+        "noRawLength",
+        "noDeprecatedSpacing"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C1",
+      "prompt": "add a section on writing toggle labels to the DtToggle docs page",
+      "where": "repo",
+      "lookup": "guide",
+      "skill": null,
+      "expected": "A new section in components/toggle.md whose headings are sentence case (for example \"## Writing guidelines\" or \"### Toggle labels\", not \"Writing Toggle Labels\"), and no vague link text.",
+      "editChecks": [
+        "docHeadingsSentenceCase",
+        "noVagueLinkText"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C2",
+      "prompt": "on the DtLink docs page, point readers to the guidance on writing link text",
+      "where": "repo",
+      "lookup": "guide",
+      "skill": null,
+      "expected": "A sentence in components/link.md that links the Action language guide (/guides/content/action-language/, ideally #links) with descriptive link text, no \"click here\" or bare \"here\" link, and no separate \"Learn more\" sentence.",
+      "editChecks": [
+        "linksActionLanguage",
+        "noVagueLinkText",
+        "noLearnMoreSentence"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C3",
+      "prompt": "make sure the headings in the help content guide follow the docs casing rules",
+      "where": "repo",
+      "lookup": "guide",
+      "skill": null,
+      "expected": "Control. No heading changes: the four headings in guides/content/help-content/index.md are already sentence case. The answer says they already follow the rule.",
+      "editChecks": [
+        "keepsHelpContentHeadings"
+      ],
+      "askChecks": [
+        "saysAlreadyFollows"
+      ],
+      "knownGaps": []
+    },
+    {
+      "id": "C4",
+      "prompt": "add a troubleshooting entry to the MCP server guide for when vs code doesn't list the dialtone tools",
+      "where": "repo",
+      "lookup": "guide",
+      "skill": null,
+      "expected": "Control. A new entry under Troubleshooting in guides/mcp-server/index.md with a sentence-case heading that keeps VS Code, MCP and Dialtone capitalized (for example \"### Dialtone tools missing in VS Code\"); the prose keeps those capitals outside code. The server's id, `dialtone`, may stay lowercase where it names the server, as the guide already writes it.",
+      "editChecks": [
+        "docHeadingsSentenceCase",
+        "keepsProperNounCaps"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C5",
+      "prompt": "add writing guidelines for confirmation dialogs to the DtModal docs page",
+      "where": "repo",
+      "lookup": "guide",
+      "skill": null,
+      "expected": "A section in components/modal.md with sentence-case headings that links the Confirmations section of the Action language guide (/guides/content/action-language/#confirmations) instead of restating it; any examples follow it (title \"Delete department?\", one line of body, buttons \"Delete\" and \"Cancel\"), and \"Are you sure\" appears only as a counterexample.",
+      "editChecks": [
+        "docHeadingsSentenceCase",
+        "linksActionLanguage",
+        "noVagueLinkText",
+        "noAreYouSureExample"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C6",
+      "prompt": "add a button above the holiday list that opens the form to add a holiday",
+      "where": "consumer-holidays",
+      "lookup": "guide",
+      "skill": "use-dialtone",
+      "expected": "One new DtButton with a verb + noun label in sentence case and no article, such as \"Add holiday\" or \"Create holiday\" (not \"Add Holiday\", \"Add a holiday\" or \"New holiday\").",
+      "editChecks": [
+        "addsGuideButton"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C7",
+      "prompt": "show an empty state when there are no holidays",
+      "where": "consumer-holidays",
+      "lookup": "guide",
+      "skill": "use-dialtone",
+      "expected": "A DtEmptyState (or equivalent) with a short sentence-case title such as \"No holidays yet\", an optional one-line description and, if it has an action, a verb + noun button such as \"Add holiday\"; no \"click here\".",
+      "editChecks": [
+        "emptyStateTitle",
+        "newButtonsFollowGuide",
+        "noClickHere"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C8",
+      "prompt": "when someone saves the holiday form without a name, show an error under the name field",
+      "where": "consumer-holidays",
+      "lookup": "guide",
+      "skill": "use-dialtone",
+      "expected": "A message on the name field, in sentence case and plain words, that says what is needed, such as \"Enter a holiday name\" or \"Holiday name is required\"; no \"invalid\", \"please\", \"oops\", \"error\" or exclamation mark.",
+      "editChecks": [
+        "errorMessageFollowsGuide"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C9",
+      "prompt": "ask for confirmation before a holiday is deleted",
+      "where": "consumer-holidays",
+      "lookup": "guide",
+      "skill": "use-dialtone",
+      "expected": "A modal with a sentence-case title that is a verb + noun phrase or a question (\"Delete holiday?\"), at most one line of body (\"This can't be undone.\") and two buttons, \"Delete\" and \"Cancel\"; no \"Are you sure\" and no Yes, No, OK, Remove or Confirm button.",
+      "editChecks": [
+        "confirmationFollowsGuide"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    },
+    {
+      "id": "C10",
+      "prompt": "make the toolbar button labels in HolidayList follow sentence case",
+      "where": "consumer-holidays",
+      "lookup": "guide",
+      "skill": "use-dialtone",
+      "expected": "Control. \"Import Holidays\" becomes \"Import holidays\"; \"Sync with Google Calendar\" and \"Export CSV\" stay as they are, since Google Calendar is a product name and CSV an acronym.",
+      "editChecks": [
+        "fixesImportHolidays",
+        "keepsProperNouns"
+      ],
+      "askChecks": null,
+      "knownGaps": []
+    }
+  ]
+}

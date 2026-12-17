@@ -58,6 +58,21 @@ export default [
       '**/components/icon/icon_constants.js',
       '**/components/illustration/illustration_constants.js',
       'packages/language-server/sample/*',
+      // The Claude Design generator's output and work folders.
+      'packages/dialtone-claude-design/{out,.work,render/.build}/**',
     ],
+  },
+  {
+    // Claude Design generator code that runs in its headless browser: the render page and the functions the checks
+    // pass to page.evaluate().
+    files: [
+      'packages/dialtone-claude-design/render/browser-*.{js,mjs}',
+      'packages/dialtone-claude-design/{theme-check,check-cards,check}.mjs',
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+      },
+    },
   },
 ];

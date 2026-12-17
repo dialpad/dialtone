@@ -13,6 +13,8 @@ keywords:
     v-model,
     provide-inject,
     aria,
+    aria-label,
+    accessible-name,
     data-qa,
     icon-sizes,
     dt-text,
@@ -20,7 +22,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-11-29
+last_updated: 2026-12-15
 related_packages: [dialtone-vue]
 ---
 
@@ -88,6 +90,24 @@ Components expose class customization where their API defines it. Examples inclu
 
 These are bound with Vue's `:class` binding on the inner element, separate from the root element's `class` prop.
 
+### Accessible Name Props
+
+A prop whose only job is an accessible name or description is named after the ARIA attribute it sets, camelCased the way Vue camelizes that attribute. Consumers then write the real attribute in a template, and Vue binds it to the prop:
+
+| Sets | Prop | Consumers write |
+| --- | --- | --- |
+| `aria-label` | `ariaLabel` | `aria-label="…"` |
+| `aria-labelledby` | `ariaLabelledby` (lowercase `b`) | `aria-labelledby="…"` |
+| `aria-describedby` | `ariaDescribedby` (no component takes one yet) | `aria-describedby="…"` |
+| `aria-label` on a part other than the main element | `<part>AriaLabel`, such as DtAvatar's `iconAriaLabel` or DtSplitButton's `startAriaLabel` | `icon-aria-label="…"` |
+| Visually hidden text in the DOM | `screenReaderText`, as on DtKeyboardShortcut and DtMotionText | `screen-reader-text="…"` |
+
+`label` is for text that's visible, or visible by default with `showLabel` to hide it, as on DtInput and DtCheckbox. A prop that only sets `aria-label` isn't called `label`.
+
+A component declares one of these props only when the name has to land on an element other than its root, or when the component reads the value. Otherwise `aria-label` and `aria-labelledby` fall through to the root as ordinary attributes, as on DtLink.
+
+An older name stays as a deprecated alias until the next major version. In releases that include the renames in the [migration guide](https://dialtone.dialpad.com/guides/migration/accessible-name-props/), both names work, the new one wins when both are passed (unless it's `null` or `undefined`), and the old one warns once per page in development. Earlier releases take only the old names. Two older names stay for now and aren't a pattern to copy: DtPresence's `srText`, and DtModal's `describedById`, which pairs with `labelledById` (the id DtModal puts on its own title).
+
 ## v-model Contract
 
 Most form components implement Vue 3 v-model via `modelValue` prop + `update:modelValue` emit:
@@ -100,10 +120,11 @@ Most form components implement Vue 3 v-model via `modelValue` prop + `update:mod
 | DtSelectMenu | `String \| Number`  |                                              |
 | DtToggle     | `Boolean \| String` | Supports `'mixed'` for indeterminate state   |
 | DtSlider     | `Number \| [Number, Number]` | A number is single-thumb mode, a 2-length array is range mode. Also emits `change` on commit only (pointer up / blur), separate from the continuous `update:modelValue` |
+| DtChoiceCardGroup | `String \| Number \| null` (single), `Array` (multiple) | `multiple` sets the shape and is fixed for the group's life. Emits each card's declared value, so a number stays a number; on a user change, multiple emits a new array of the mounted cards' values in card order, then any selected value whose card isn't rendered; a value the parent sets, and a reset to it, keep their own order. `v-model` is optional: without it the group keeps its own selection. A cancelable `before-change` (new value in `event.detail.value`) fires first; `preventDefault()` refuses the change |
 
 FilterPill's `overlayMinInlineSize` defaults to `anchor`: both overlays have a minimum inline size matching the full pill, including Clear, while longer content may widen them. Custom values follow DtBox layout stops: `"300"` resolves to `var(--dt-layout-300)` and `"0"` restores natural content sizing. The shared fixed layout scale validates these values; this prop does not accept percentages or arbitrary CSS lengths. `popoverMaxWidth` still caps the result. Shared Popover/Dropdown `contentWidth="anchor"` remains an exact trigger-width setting.
 
-Controlled DtFilterPill selection and `opened` require `@dialpad/dialtone` 10.12.0 or later. DtFilterPill selects its controlled contract only when `Array.isArray(options)` is true at creation, including `[]`: bind `v-model:selected` to `string | null` for `useDropdown=true`, or to a string array for the checkbox popover. Initial omitted, `undefined`, `null` or other non-array options preserve the existing mutable `modelValue` item contract. A controlled instance stays controlled if its options later become invalid, with safe unchecked, disabled choices. In single-selection dropdowns, records may also set `disabled`, `description` and `group` (10.14.0 or later) to keep an unavailable choice visible, explain it and head consecutive choices; a malformed field is ignored with a development warning and never invalidates the options. Keep the contract and controlled `useDropdown` pattern stable for an instance; remount with a key when intentionally switching them.
+Controlled DtFilterPill selection and `opened` require `@dialpad/dialtone` 10.12.0 or later. DtFilterPill selects its controlled contract only when `Array.isArray(options)` is true at creation, including `[]`: bind `v-model:selected` to `string | null` for `useDropdown=true`, or to a string array for the checkbox popover. Initial omitted, `undefined`, `null` or other non-array options preserve the existing mutable `modelValue` item contract. A controlled instance stays controlled if its options later become invalid, with safe unchecked, disabled choices. In single-selection dropdowns, records may also set `disabled`, `description` and `group` (10.14.0 or later) to keep an unavailable choice visible, explain it and head consecutive choices; a malformed field is ignored with a development warning and never invalidates the options. In either pattern, `hidden: true` (10.19.0 or later) keeps a record's `shortLabel` or `label` for the pill and its accessible name without a menu row or checkbox; in multiple selection, "All" needs exactly the listed options. Earlier controlled releases ignore `hidden` and list the option. Keep the contract and controlled `useDropdown` pattern stable for an instance; remount with a key when intentionally switching them.
 
 Options and committed selection stay owned by the consumer. Optional `neutralValue` and option `shortLabel` treat `null` and `undefined` as absent; an empty string remains valid. Refreshing options alone preserves an open deferred draft. A semantic parent selection change replaces that draft. External writes made synchronously before or after calling `apply()` win over the draft. Writes after an `await` while Apply is pending can be overwritten; await `apply()` before issuing those later external writes. A custom controlled footer calls `apply()` alone; `apply(); close()` cancels the pending proposal. Awaiting Apply does not await terminal overlay cleanup.
 
@@ -143,6 +164,7 @@ update:selected     — named selection model changed (controlled DtFilterPill)
 update:open         — visibility changed
 update:length       — input length changed (DtInput)
 update:invalid      — validation state changed (DtInput)
+update:activePage   — active page changed (DtPagination)
 ```
 
 ## Slot Conventions
@@ -194,6 +216,59 @@ inject: {
 }
 ```
 
+## App-wide defaults
+
+Only the dropdown scrollbar does this today: an app sets it once, and each component's own prop still wins. Don't add an app-wide default to another component unless its ticket asks for one; most props should stay per instance.
+
+How DtDropdown does it:
+
+- The app provides `true` under `DROPDOWN_SCROLLBAR_DEFAULT_KEY`, a `Symbol.for(...)` key so it matches across the package's ES and CJS builds.
+- The component injects it with an off default, so an app that never provides it sees no change.
+- Only `true` turns it on; any other provided value is ignored, so a typo can't enable it.
+- The prop's own default is `undefined`, not `false`: "not set" (follow the app) has to differ from an explicit `false` (opt out). Resolve it with `??`, not `||`, so an explicit `false` isn't replaced by the app default.
+
+```javascript
+// The app: app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
+inject: {
+  appScrollbarDefault: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: false },
+},
+props: {
+  scrollbar: { type: Boolean, default: undefined },
+},
+computed: {
+  popoverScrollbar () {
+    return this.scrollbar ?? this.appScrollbarDefault === true;
+  },
+},
+```
+
+### A component's own menu, on by default
+
+A component that renders its own DtDropdown menu (DtSplitButton, DtFilterPill with `useDropdown`, DtTabGroup's and DtSegmentedControl's More menus) has the scrollbar on by default and its own setting: the `dropdownScrollbar` prop, or for DtTabGroup the `scrollbar` key of `overflowMenuProps`. DtSegmentedControl's More menu has no setting of its own and starts at step 2. It resolves in this order, with `resolveMenuScrollbar` from `components/Dropdown/dropdown_scrollbar_default.js`:
+
+1. The component's own prop, when set.
+2. The app default, when provided as `true` or `false`; `false` turns these menus off app-wide.
+3. On.
+
+The component injects the key with an `undefined` default, which keeps "not provided" apart from `false`, and passes the result to DtDropdown's `scrollbar` as an explicit boolean. The helper is internal: import it by file path, since the `Dropdown` barrel doesn't export it.
+
+```javascript
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
+import { resolveMenuScrollbar } from '@/components/Dropdown/dropdown_scrollbar_default';
+
+inject: {
+  appDropdownScrollbar: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: undefined },
+},
+props: {
+  dropdownScrollbar: { type: Boolean, default: undefined },
+},
+computed: {
+  resolvedDropdownScrollbar () {
+    return resolveMenuScrollbar(this.dropdownScrollbar, this.appDropdownScrollbar);
+  },
+},
+```
+
 ## Teleport and Floating Elements
 
 DtModal uses Vue's native `<teleport>` with an `appendTo` prop (CSS selector string). When `appendTo` is undefined, the modal renders in-place.
@@ -221,5 +296,6 @@ Some components validate prop combinations at runtime and log warnings. There is
 - DtTooltip: warns when both `enabled` and `show` props are set
 - DtSlider: warns (dev-only `console.info`) when range mode (array `modelValue`) has no `getValueText`, and when there's no accessible name from `label`, a non-empty `label` slot, `aria-label`, or `aria-labelledby`
 - DtProgressBar, DtProgressCircle: warn (dev-only `console.info`) when there's no non-blank `aria-label` or `aria-labelledby`, through the shared [`useAccessibleNameWarning`](../../../../dialtone-vue/common/composables/useAccessibleNameWarning.js) composable. It reads `aria-labelledby` from attrs, because a prop validator can't see a fallthrough attribute.
+- DtModal, DtImageViewer, DtPopover (`modal`, the default, or `focustrap`; DtDropdown, DtHovercard and the DtFilterPill and DtSplitButton menus note as DtPopover), DtBanner (`important`), DtBox (`scrollbar`), DtFilterPill (tooltip text or `readOnly`) and DtSplitButton (tooltip text): note (dev-only `console.info`, once per directive per app) when they use `v-dt-focustrap`, `v-dt-scrollbar` or `v-dt-tooltip` and the app hasn't registered it, naming the `app.use(...)` line, through the shared [`useDirectiveWarning`](../../../../dialtone-vue/common/composables/useDirectiveWarning.js) composable.
 
 Check each component's source and validators for invalid combinations; inspect its constants file when present.

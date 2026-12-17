@@ -129,11 +129,24 @@ You can pass in a locale to the constructor. The default is your browser locale 
 
 #### Set the current locale
 
-`dialtonei18n.currentLocale = 'en-US';`
+`dialtonei18n.currentLocale = 'fr-FR';`
 
-another todo - interacting with the current locale this way is only a workaround
-for dialtone users that aren't already using @dialpad/i18n; those who are should
-use set it there
+The locale must be one of `DialtoneLocalization.getAllowedLocales()`. Any other value throws, and the current locale doesn't change.
+
+#### If the host app also uses @dialpad/i18n
+
+Dialtone has its own locale manager, so switching the host app's locale doesn't switch Dialtone's. Set `dialtonei18n.currentLocale` as well, where you switch the host app's.
+
+#### Cross-tab behavior
+
+Changing the Dialtone locale in a tab is reflected in other open tabs. This is because Dialtone writes the locale into the `user-locale` `localStorage` key, and other open tabs get a `storage` event (which Dialtone listens to).
+
+If your host app also uses `@dialpad/i18n`, then setting its locale will also affect Dialtone in any other open tabs. This is because by default `@dialpad/i18n` will write the locale into the `user-locale` `localStorage` key (and `localStorage` is shared across tabs in the same origin).
+
+Edge cases:
+
+- If your host app's `@dialpad/i18n` saves the locale in memory (with `MemoryStorageWrapper`), Dialtone in other open tabs won't be aware of the change.
+- If your host app's `@dialpad/i18n` sets an unsupported locale (i.e. one outside of `DialtoneLocalization.getAllowedLocales()`), then the `storage` event handler (in the other open tabs) will throw an error, and Dialtone in those tabs keeps its current locale.
 
 #### Get the current locale
 

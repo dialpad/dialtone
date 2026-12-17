@@ -18,6 +18,7 @@ export * from './components/ButtonGroup';
 export * from './components/Card';
 export * from './components/Checkbox';
 export * from './components/CheckboxGroup';
+export * from './components/ChoiceCard';
 export * from './components/Chip';
 export * from './components/Codeblock';
 export * from './components/Collapsible';

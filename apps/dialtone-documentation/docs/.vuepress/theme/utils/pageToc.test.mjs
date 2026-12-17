@@ -6,6 +6,7 @@ import {
   createRouteHashScrollGuard,
   flattenHeadersWithDepth,
   getCurrentBrowserHash,
+  getPageScrollPosition,
   getRightRailTocViewportValues,
   findPageStickyHeader,
   getLinkedHeaders,
@@ -15,9 +16,18 @@ import {
   scrollRouteToTop,
   shouldSyncActiveHeaderFromRouteWatch,
   shouldScrollRouteToTop,
+  suppressRouteHashScroll,
 } from './pageToc.js';
 
 describe('pageToc utilities', () => {
+  it('suppresses document scrolling only for the marked navigation or hash links', () => {
+    const presetWrite = { hash: '' };
+    suppressRouteHashScroll(presetWrite);
+    assert.equal(getPageScrollPosition(presetWrite), false);
+    assert.equal(getPageScrollPosition({ hash: '#props' }), false);
+    assert.deepEqual(getPageScrollPosition({ hash: '' }), { top: 0 });
+  });
+
   it('uses a docs-owned page scroll container selector', () => {
     assert.equal(PAGE_SCROLL_CONTAINER_SELECTOR, '.dialtone-doc-page-scroll-container');
   });

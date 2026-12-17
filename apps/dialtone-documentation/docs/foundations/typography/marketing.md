@@ -1,5 +1,5 @@
 ---
-title: Type in Marketing
+title: Type in marketing
 description: How to set Season VF in marketing and brand communications, covering the type ramp, weights, stats, pull quotes, and text color.
 figma_url: https://www.figma.com/design/pNwlnL86ybgXvyXepg8qfM/27Q2-Resolve-Brand---Web-Updates?node-id=8572-12589
 status: ready
@@ -9,7 +9,7 @@ keywords: ["season vf", "season sans", "season mix", "brand font", "marketing ty
 
 ## Sans for everything except quotes
 
-In brand and marketing communications, use **Season VF Sans** for headlines, display statements, stat numerals, eyebrows, body copy, buttons, labels, and UI shown in marketing assets. **Season VF Mix** is for one thing only: pull quotes and customer quotes. Product UI uses system fonts; see [Type in Product](/foundations/typography/).
+In brand and marketing communications, use **Season VF Sans** for headlines, display statements, stat numerals, eyebrows, body copy, buttons, labels, and UI shown in marketing assets. **Season VF Mix** is for one thing only: pull quotes and customer quotes. Product UI uses system fonts; see [Type in product](/foundations/typography/).
 
 - Never set a headline, hero title, or display statement in Mix.
 - Never set stat numerals in Mix.
@@ -74,7 +74,7 @@ Pull quotes and customer quotes are the only place Season VF Mix appears. Set th
 - Large secondary text can use **Ultra Dark Tan `#81807F`**. It's below 4.5:1 for small text, so keep small secondary text in Deep Blue.
 - **Light Tan `#F8F7F6`** text appears only inside a contained Deep Blue element, such as a quote card.
 
-See [Color in Marketing](/foundations/colors/marketing/#text-contrast) for contrast ratios, surfaces, and containers.
+See [Color in marketing](/foundations/colors/marketing/#text-contrast) for contrast ratios, surfaces, and containers.
 
 ## Presentations and Google Workspace
 

@@ -94,7 +94,7 @@ jobs:
                 '',
                 '**To resolve:** re-read each flagged standard, confirm it is still accurate, then bump its `last_verified` date in the YAML frontmatter.',
                 '',
-                '> The 90-day cadence aligns with the AI citation decay window — see `standard-geo-optimization.md` for context.',
+                '> The 90-day cadence matches the three-month content-freshness window — see section 8 of `standard-geo-optimization.md`.',
               ].join('\n');
             } else {
               body = [

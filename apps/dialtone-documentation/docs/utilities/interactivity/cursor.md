@@ -7,7 +7,7 @@ keywords: ["pointer", "hover", "focus"]
 
 ```vue demo
 <!-- @wrapper -->
-<dt-stack direction="row" gap="100" class="d-fw-wrap d-w100p d-bar-400 d-plc-center">
+<dt-stack direction="row" gap="100" wrap class="d-w100p d-bar-400 d-plc-center">
   <div class="d-p-200 d-bgc-moderate d-code--sm d-bar-300 d-c-all-scroll">d-c-all-scroll</div>
   <div class="d-p-200 d-bgc-moderate d-code--sm d-bar-300 d-c-auto">d-c-auto</div>
   <div class="d-p-200 d-bgc-moderate d-code--sm d-bar-300 d-c-col-resize">d-c-col-resize</div>

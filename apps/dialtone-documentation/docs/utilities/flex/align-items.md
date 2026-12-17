@@ -1,30 +1,30 @@
 ---
-title: Align Items
+title: Align items
 description: Utilities for setting how an element's is aligned along an element's cross axis.
 keywords: ["flexbox", "cross axis", "center", "stretch"]
 ---
 
-> [!WARNING] Use DtStack in favor of Flex CSS Utilities
-> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+> [!WARNING] Use DtStack in favor of flex CSS utilities
+> Use the [DtStack](/components/stack) component for most Flex-based layout implementations. View [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Stretch
 
 Use `d-ai-stretch` to stretch items across the element's cross axis. This is the default value.
 
 ```vue demo
-<dt-stack direction="row" class="d-ai-stretch d-p-100 d-w100p d-hmn216 d-bar-400 d-bgc-moderate">
+<dt-stack direction="row" class="d-ai-stretch d-p-100 d-w100p d-bar-400 d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-100 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-50 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
 </dt-stack>
 ```
 
-## Flex Start
+## Flex start
 
 Use `d-ai-flex-start` to align items to the start of the element's cross axis.
 
 ```vue demo
-<dt-stack direction="row" class="d-ai-flex-start d-p-100 d-w100p d-hmn216 d-bar-400 d-bgc-moderate">
+<dt-stack direction="row" class="d-ai-flex-start d-p-100 d-w100p d-bar-400 d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-50 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-300 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
@@ -36,19 +36,19 @@ Use `d-ai-flex-start` to align items to the start of the element's cross axis.
 Use `d-ai-center` to distribute items along the center of the element's cross axis.
 
 ```vue demo
-<dt-stack direction="row" class="d-ai-center d-p-100 d-w100p d-hmn216 d-bar-400 d-bgc-moderate">
+<dt-stack direction="row" class="d-ai-center d-p-100 d-w100p d-bar-400 d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-50 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-300 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
 </dt-stack>
 ```
 
-## Flex End
+## Flex end
 
 Use `d-ai-flex-end` to distribute items from the end of the element's cross axis.
 
 ```vue demo
-<dt-stack direction="row" class="d-ai-flex-end d-p-100 d-w100p d-hmn216 d-bar-400 d-bgc-moderate">
+<dt-stack direction="row" class="d-ai-flex-end d-p-100 d-w100p d-bar-400 d-bgc-moderate d-hmn-350">
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-50 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-300 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
   <dt-stack direction="row" align="center" justify="center" class="d-fl1 d-m-100 d-px-200 d-py-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>

@@ -84,6 +84,13 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(JSON.parse(r.stdout).import).toBe("import { DtButton } from '@dialpad/dialtone-vue'");
   });
 
+  test('prompt --format json keeps slots as names and marks the deprecated ones beside them', () => {
+    const json = JSON.parse(run(['prompt', 'DtButton', '--format', 'json']).stdout);
+    expect(json.slots).toContain('icon');
+    expect(json.slots.every((slot: unknown) => typeof slot === 'string')).toBe(true);
+    expect(json.deprecatedSlots).toEqual({ icon: 'Use startIcon, endIcon, blockStartIcon or blockEndIcon' });
+  });
+
   test('prompt --format json imports from the project\'s own @dialpad/dialtone-vue', () => {
     const r = run(['prompt', 'DtButton', '--format', 'json'], { cwd: appWithDialtoneVue(), bundled: false });
     expect(r.status).toBe(0);
@@ -126,6 +133,13 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     const r = run(['token', '--name=--dt-spacing-100', '--values', '--format', 'json']);
     expect(r.status).toBe(0);
     expect(JSON.parse(r.stdout).name).toBe('--dt-spacing-100');
+  });
+
+  test('token --name with a name that does not exist exits 1, even when it contains a property word', () => {
+    const r = run(['token', '--name=--dt-layout-height-24px', '--values', '--format', 'json']);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('No token found matching "--dt-layout-height-24px".');
   });
 
   test('explicit legacy token warns and preserves qualified migration metadata in JSON', () => {
@@ -211,7 +225,8 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(exact.status).toBe(0);
     const records = JSON.parse(exact.stdout);
     expect(records).toHaveLength(1);
-    expect(records[0].content).toContain('<span v-dt-tooltip="`Tooltip example`" tabindex="0">');
+    expect(records[0].content).toContain('aria-label="Place Call (with tooltip)"');
+    expect(records[0].content).toContain('aria-disabled="true"');
     expect(records[0].content).toContain('app.use(DtTooltipDirective)');
     const unknown = run(['docs', '--id', 'examples/unknown']);
     expect(unknown.status).toBe(1);
@@ -235,6 +250,16 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
   test('utility discovery provides its selected source example command', () => {
     expect(run(['utility', 'd-ww-normal']).stdout)
       .toContain('examples/utility-word-wrap-normal: dialtone docs --id examples/utility-word-wrap-normal');
+  });
+
+  test('utility output marks a deprecated class in minimal and markdown', () => {
+    expect(run(['utility', 'd-stack8']).stdout).toMatch(/^d-stack8: Deprecated: .+\n  Docs: https:\/\//m);
+    expect(run(['utility', 'd-stack8', '--format', 'markdown']).stdout).toMatch(/^- \*\*d-stack8\*\* — .+\n  - Deprecated: .+\n  - Docs: https:\/\//m);
+    expect(run(['utility', 'd-fw-bold']).stdout).toContain('\n  Use instead: d-headline-*, d-body-*');
+    expect(run(['utility', 'd-fw-bold', '--format', 'markdown']).stdout).toContain('Use instead: d-headline-\\*, d-body-\\*');
+    const unflagged = run(['utility', 'd-stack--row']).stdout;
+    expect(unflagged).toMatch(/^  d-stack--row\s/m);
+    expect(unflagged).not.toContain('Deprecated');
   });
 });
 

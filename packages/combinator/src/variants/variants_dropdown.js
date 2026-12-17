@@ -1,4 +1,7 @@
 
+const SCROLLBAR_COPY_NOTICE = 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css ' +
+  'stylesheet in the app; see https://dialtone.dialpad.com/components/dropdown.html#with-the-dialtone-scrollbar.';
+
 export default {
   defaults: {
     slots: {
@@ -6,10 +9,12 @@ export default {
     },
   },
   default: {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
       modal: { initialValue: false },
+      scrollbar: { initialValue: true },
     },
     slots: {
       anchor: { initialValue: `<dt-button
@@ -34,10 +39,12 @@ export default {
   },
 
   'with groups': {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
       modal: { initialValue: false },
+      scrollbar: { initialValue: true },
     },
     slots: {
       anchor: { initialValue: `<dt-button
@@ -66,12 +73,59 @@ export default {
     },
   },
 
+  'with scrollbar': {
+    metadata: {
+      copyNotice: SCROLLBAR_COPY_NOTICE,
+      lookupExclude: {
+        reason: 'Generated example apps install no directive plugins or stylesheets yet, so the copy would show ' +
+          'the native scrollbar. Include it once the generator can set up DtScrollbarDirective and its stylesheet.',
+        owner: 'Combinator preset example generator',
+      },
+    },
+    props: {
+      navigationType: { initialValue: 'arrow-keys' },
+      open: { initialValue: true },
+      modal: { initialValue: false },
+      scrollbar: { initialValue: true },
+      maxHeight: { initialValue: '160px' },
+    },
+    slots: {
+      anchor: { initialValue: `<dt-button
+  :aria-expanded="anchorAttrs['aria-expanded']"
+  :aria-controls="anchorAttrs['aria-controls']"
+  :aria-haspopup="anchorAttrs['aria-haspopup']"
+  importance="clear"
+  kind="muted"
+>
+  Label
+  <template #endIcon="{ iconSize }">
+    <dt-icon-chevron-down :size="iconSize" />
+  </template>
+</dt-button>
+<dt-box block-size="200"><!-- holding space... delete me... --> </dt-box>` },
+      list: {
+        initialValue: `<dt-list-item role="menuitem" navigation-type="arrow-keys">Copy link</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Rename</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Move to folder</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Duplicate</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Archive</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Share</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Download</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Print</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Pin to top</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Report</dt-list-item>`,
+      },
+    },
+  },
+
   'persistent choices': {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
       modal: { initialValue: false },
       appendTo: { initialValue: 'root' },
+      scrollbar: { initialValue: true },
     },
     slots: {
       anchor: { initialValue: `<dt-button

@@ -1,5 +1,5 @@
 ---
-title: Auto Spacing
+title: Auto spacing
 description: Utilities for controlling the space between child elements.
 keywords: ["margin","padding","gap","whitespace"]
 ---
@@ -7,23 +7,23 @@ keywords: ["margin","padding","gap","whitespace"]
 > [!CRITICAL] Deprecated
 > `d-stack` and `d-flow` utilities are deprecated. Please use the [Stack](/components/stack) component with the equivalent `gap` prop instead. New usages are flagged by the [`deprecated-stack-flow-classes`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-stack-flow-classes.md) ESLint rule, which includes a px to `gap` prop mapping.
 
-## Adding Space Vertically
+## Adding space vertically
 
 ```vue demo
-<div class="d-bgc-bold d-stack16 d-bar-400 lg:d-w-150 d-w-200">
+<div class="d-bgc-bold d-stack16 d-bar-400 d-w-200">
   <div class="d-p-200 d-bar-400 d-bgc-moderate d-ta-center">1</div>
   <div class="d-p-200 d-bar-400 d-bgc-moderate d-ta-center">2</div>
   <div class="d-p-200 d-bar-400 d-bgc-moderate d-ta-center">3</div>
 </div>
 ```
 
-## Adding Space Horizontally
+## Adding space horizontally
 
 ```vue demo
 <div class="d-fl-center d-bgc-bold d-flow24 d-bar-400 d-ta-center">
-  <div class="lg:d-w-150 d-w-200 d-p-200 d-bar-400 d-bgc-moderate">1</div>
-  <div class="lg:d-w-150 d-w-200 d-p-200 d-bar-400 d-bgc-moderate">2</div>
-  <div class="lg:d-w-150 d-w-200 d-p-200 d-bar-400 d-bgc-moderate">3</div>
+  <div class="d-w-200 d-p-200 d-bar-400 d-bgc-moderate">1</div>
+  <div class="d-w-200 d-p-200 d-bar-400 d-bgc-moderate">2</div>
+  <div class="d-w-200 d-p-200 d-bar-400 d-bgc-moderate">3</div>
 </div>
 ```
 

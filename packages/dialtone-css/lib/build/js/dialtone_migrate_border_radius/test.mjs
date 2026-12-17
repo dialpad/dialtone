@@ -384,39 +384,17 @@ describe('Real-world patterns', () => {
 // ---------------------------------------------------------------------------
 
 describe('Contract: maps match ESLint rule', () => {
+  // deprecated-radius-utility-classes.js loads its maps from this generated file.
   const require = createRequire(import.meta.url);
-
-  let eslintSource;
-  try {
-    const fs = require('fs');
-    const path = require('path');
-    eslintSource = fs.readFileSync(
-      path.resolve(
-        import.meta.dirname,
-        '../../../../../eslint-plugin-dialtone/lib/rules/deprecated-radius-utility-classes.js',
-      ),
-      'utf8',
-    );
-  } catch { /* will fail tests below with clear message */ }
-
-  function extractObject (source, varName) {
-    const re = new RegExp(`const ${varName}\\s*=\\s*\\{([^}]+)\\}`);
-    const match = source?.match(re);
-    if (!match) return null;
-    return Function(`return {${match[1]}}`)();
-  }
+  const { RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP } = require(
+    '../../../../../eslint-plugin-dialtone/lib/generated/migration-guidance.json',
+  );
 
   it('RADIUS_STOP_MAP matches ESLint rule', () => {
-    assert.ok(eslintSource, 'Could not read ESLint rule source file');
-    const eslintMap = extractObject(eslintSource, 'RADIUS_STOP_MAP');
-    assert.ok(eslintMap, 'Could not parse RADIUS_STOP_MAP from ESLint rule');
-    assert.deepEqual(RADIUS_STOP_MAP, eslintMap);
+    assert.deepEqual(RADIUS_STOP_MAP, RADIUS_MAP);
   });
 
   it('PAIR_PREFIX_MAP matches ESLint rule', () => {
-    assert.ok(eslintSource, 'Could not read ESLint rule source file');
-    const eslintMap = extractObject(eslintSource, 'PAIR_PREFIX_MAP');
-    assert.ok(eslintMap, 'Could not parse PAIR_PREFIX_MAP from ESLint rule');
-    assert.deepEqual(PAIR_PREFIX_MAP, eslintMap);
+    assert.deepEqual(PAIR_PREFIX_MAP, RADIUS_PAIR_PREFIX_MAP);
   });
 });

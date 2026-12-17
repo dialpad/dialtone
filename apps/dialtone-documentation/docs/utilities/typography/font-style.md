@@ -1,10 +1,10 @@
 ---
-title: Font Style
+title: Font style
 description: Utilities to change an element's font styles.
 keywords: ["italic", "oblique", "normal"]
 ---
 
-> [!WARNING] Use DtText over CSS Utilities
+> [!WARNING] Use DtText over CSS utilities
 > Reach for the [DtText](/components/text) component before considering any typography utility.
 
 ## Normal
@@ -23,12 +23,12 @@ Use `d-fs-italic` to change an element's font-style.
 <p class="d-fs-italic">The quick brown fox jumps over the lazy dog.</p>
 ```
 
-## No Italics
+## No italics
 
-Use `d-fs-none` to remove an element's font-style.
+Use `d-fs-normal` to remove italics from an element, including italics it inherits from its parent. `d-fs-unset` doesn't: font-style is inherited, so `unset` keeps the parent's italics.
 
 ```vue demo
-<p class="d-fs-none">The quick brown fox jumps over the lazy dog.</p>
+<p class="d-fs-italic">The quick brown <span class="d-fs-normal">fox jumps over</span> the lazy dog.</p>
 ```
 
 <script setup>

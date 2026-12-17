@@ -1,6 +1,7 @@
 export { default as DtTabGroup } from './TabGroup.vue';
 export { default as DtTab } from './Tab.vue';
 export { default as DtTabPanel } from './TabPanel.vue';
+export { default as DtTabOverflow } from './TabOverflow.vue';
 export {
   TAB_LIST_KIND_MODIFIERS,
   TAB_LIST_SIZES,

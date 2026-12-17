@@ -49,7 +49,7 @@
           :key="item.id"
           role="option"
           navigation-type="arrow-keys"
-          @click="onComboboxSelect(i)"
+          @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
         >
           {{ item.value }}
           <template #end>
@@ -86,24 +86,19 @@ export default {
   },
 
   methods: {
-    onComboboxInput (value) {
-      // Filter list
-      this.items = ITEMS_LIST_DATA.filter(item => item.value.includes(value));
-      this.$attrs.onInput(value);
+    onComboboxInput (input) {
+      const query = typeof input === 'string' ? input : input.target.value;
+      this.items = ITEMS_LIST_DATA.filter(item => item.value.includes(query));
+      this.$attrs.onInput(input);
     },
 
     onComboboxSelect (i) {
+      // Vue forwards the select action to the root component through the story args.
       if (this.items[i]) {
-        this.$attrs.onSelect(i);
-
         const item = this.items[i].value;
-        if (this.$attrs.selectedItems.includes(item)) {
-          return;
+        if (!this.$attrs.selectedItems.includes(item)) {
+          this.$attrs.selectedItems.push(item);
         }
-        this.$attrs.selectedItems.push(item);
-
-        // Clear input box and unfilter list
-        this.$refs.comboboxMultiSelect.$data.value = '';
         this.items = ITEMS_LIST_DATA;
       } else {
         const item = this.$refs.comboboxMultiSelect.$refs.input.value;

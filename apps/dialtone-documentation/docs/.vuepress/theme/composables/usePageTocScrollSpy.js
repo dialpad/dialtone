@@ -9,6 +9,7 @@ import {
   getLinkedHeaders,
   getScrollOffset,
   getTargetScrollTop,
+  isRouteHashScrollSuppressed,
   resolveHeaderTargets,
   hashToId,
   replaceBrowserHash,
@@ -174,7 +175,7 @@ export function usePageTocScrollSpy (headers) {
     () => route.hash,
     async (hash) => {
       activeHash.value = hash;
-      if (routeHashScrollGuard.shouldSkip(hash)) return;
+      if (routeHashScrollGuard.shouldSkip(hash) || isRouteHashScrollSuppressed(router.currentRoute.value)) return;
 
       await nextTick();
       syncScrollContainer();
@@ -189,6 +190,7 @@ export function usePageTocScrollSpy (headers) {
       await nextTick();
       syncScrollContainer();
 
+      if (isRouteHashScrollSuppressed(router.currentRoute.value)) return;
       if (route.hash) {
         activeHash.value = route.hash;
         scrollToHash(route.hash);

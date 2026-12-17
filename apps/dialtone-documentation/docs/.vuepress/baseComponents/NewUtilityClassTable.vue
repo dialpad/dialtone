@@ -22,7 +22,7 @@
             :key="className"
           >
             <th scope="row">
-              <dt-stack direction="row" align="center" gap="100" class="d-fw-wrap">
+              <dt-stack direction="row" align="center" gap="100" wrap>
                 <dt-text as="span" kind="code" :size="100" class="d-docsite-code">
                   {{ className }}
                 </dt-text>

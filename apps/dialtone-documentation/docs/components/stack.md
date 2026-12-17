@@ -68,7 +68,7 @@ combinator: DtStack
 </dt-stack>
 ```
 
-### Row Reverse
+### Row reverse
 
 ```vue demo
 <dt-box surface="moderate-opaque" border-radius="300">
@@ -98,7 +98,7 @@ combinator: DtStack
 </dt-stack>
 ```
 
-### Column Reverse
+### Column reverse
 
 ```vue demo
 <dt-box surface="moderate-opaque" border-radius="300">
@@ -241,7 +241,7 @@ Use `as="span"` when you need an inline container.
       <dt-text as="h3" variant="headline-md">Column</dt-text>
       <dt-stack
         :gap="selectedGap"
-        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-quint"
+        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-out-quint"
       >
         <dt-box surface="moderate-opaque" padding="200" border-radius="300">Stack item 1</dt-box>
         <dt-box surface="moderate-opaque" padding="200" border-radius="300">Stack item 2</dt-box>
@@ -253,7 +253,7 @@ Use `as="span"` when you need an inline container.
       <dt-stack
         direction="row"
         :gap="selectedGap"
-        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-quint"
+        class="d-bgc-moderate-opaque d-t d-td300 d-bar-400 d-ttf-out-quint"
       >
         <dt-box surface="moderate-opaque" padding="200" border-radius="300" class="d-fl1">Stack item 1</dt-box>
         <dt-box surface="moderate-opaque" padding="200" border-radius="300" class="d-fl1">Stack item 2</dt-box>
@@ -359,7 +359,7 @@ The `align` prop is optional. Unless specified, it will default vertical stacks 
   </dt-box>
   <dt-box>Short</dt-box>
 </dt-stack>
-<dt-stack direction="row">
+<dt-stack direction="row" gap="100">
   <dt-box>Short</dt-box>
   <dt-box>
     Taller item<br>
@@ -808,7 +808,7 @@ Align items to the end of the main axis.
 </dt-stack>
 ```
 
-### Space Around
+### Space around
 
 Distribute items with equal space around each item.
 
@@ -846,7 +846,7 @@ Distribute items with equal space around each item.
 </dt-stack>
 ```
 
-### Space Between
+### Space between
 
 Distribute items with space between them, edges flush to container.
 
@@ -889,7 +889,7 @@ Distribute items with space between them, edges flush to container.
 </dt-stack>
 ```
 
-### Space Evenly
+### Space evenly
 
 Distribute items with equal space between all items, including edges.
 
@@ -993,7 +993,7 @@ Set `200` as the default gap, `300` for small and larger, `400` for medium, `500
 </dt-stack>
 ```
 
-### Nested Example
+### Nested example
 
 Stacks row with gap 500 and stacks in row reverse the nested stack with gap 500.
 
@@ -1034,7 +1034,7 @@ Stacks row with gap 500 and stacks in row reverse the nested stack with gap 500.
 </dt-stack>
 ```
 
-### Example: Align and Justify
+### Example: align and justify
 
 Like `direction` and `gap`, the `align` and `justify` props support responsive object syntax to change alignment at different breakpoints.
 
@@ -1101,13 +1101,13 @@ Resize your browser to see the alignment change at different breakpoints.
 
 Resize your browser to see the justification change at different breakpoints.
 
-## Migrating from Flex CSS Utilities
+## Migrating from flex CSS utilities
 
-View the [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
+View the [Migrating from flex CSS utilities to DtStack](/guides/migration/flex-to-stack/) for more details.
 
 ## Examples
 
-### Profile Card
+### Profile card
 
 ```vue demo
 <ExampleProfileCard />
@@ -1162,7 +1162,7 @@ View the [Migrating from Flex CSS Utilities to DtStack](/guides/migration/flex-t
 </dt-stack>
 ```
 
-### Call Log
+### Call log
 
 ```vue demo
 <dt-stack gap="100" class="d-w-800">

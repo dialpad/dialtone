@@ -1,5 +1,5 @@
 ---
-title: Dialtone MCP Server
+title: Dialtone MCP server
 description: Search Dialtone's design system with AI assistants using the Model Context Protocol
 keywords:
   [
@@ -12,9 +12,9 @@ keywords:
   ]
 ---
 
-The Dialtone MCP Server lets compatible AI clients search Dialtone through Model Context Protocol (MCP) tools. Use the [Dialtone CLI](/guides/cli/) for direct terminal queries or shell scripts. MCP can select installed lookup data when configured with an explicit dependency root; otherwise it uses bundled data.
+The Dialtone MCP Server lets compatible AI clients search Dialtone through Model Context Protocol (MCP) tools. Use the [Dialtone CLI](/guides/cli/) for direct terminal queries or shell scripts. MCP uses bundled data by default. It selects installed lookup data when you opt in with `--installed` or configure an explicit dependency root.
 
-## What It Does
+## What it does
 
 Search across:
 
@@ -24,7 +24,7 @@ Search across:
 - **Icons** - Find icons like `bell-ring`, `arrow-up`, `calendar-plus`
 - **Public documentation** - `search_documentation`: Search usage prose, recipes, accessibility rules, migration guides, and design principles. Use for "how-to" and "why" questions that go beyond component/token/icon lookups.
 
-### Smart Features
+### Smart features
 
 - **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance
 - **Recommends alternatives** - Suggests better patterns when discouraged classes are found
@@ -41,7 +41,7 @@ npm install --save-dev --save-exact @dialpad/dialtone-mcp-server
 
 Run this in the application package that will use the tool. The examples below use npm; other package managers need an equivalent checked launcher. A bare `dialtone-mcp-server` command is not guaranteed to resolve a project's local bin.
 
-### Project-Scoped (Recommended for Teams)
+### Project-scoped (recommended for teams)
 
 For Claude Code, merge this entry into `.mcp.json` at the project root:
 
@@ -56,11 +56,11 @@ For Claude Code, merge this entry into `.mcp.json` at the project root:
 }
 ```
 
-Launch Claude Code from that project root. For an application under `apps/web`, append `/apps/web` to the prefix. The prefix selects the installed executable; it does not change the server's working directory or select installed Dialtone data. This shared example uses bundled lookup data until an absolute data root is configured below.
+Launch Claude Code from that project root. For an application under `apps/web`, append `/apps/web` to the prefix. The prefix selects the installed executable; it does not change the server's working directory or select installed Dialtone data. This shared example uses bundled lookup data. To use the project's installed Dialtone, add `"--installed"` after `"dialtone-mcp-server"`. The server looks for it from the folder where you launch Claude Code and upward. For an application under `apps/web`, configure an absolute data root as described below instead.
 
 Commit the project configuration with the dependency manifest and lockfile. Approve the project/server through your existing trust and permission controls, then reconnect or restart the client. Preserve existing servers, allowlists and other settings.
 
-### User-Scoped (Personal Use)
+### User-scoped (personal use)
 
 For a dedicated personal installation, use an absolute installation directory:
 
@@ -110,7 +110,9 @@ Add the [use-dialtone skill](/guides/getting-started/#ai-assisted-development) t
 
 ## Configure MCP to use your installed Dialtone version
 
-The project root setting, `DIALTONE_PROJECT_ROOT`, tells the MCP server which application's installed Dialtone data to select. Set it to the absolute directory containing your application's `package.json`. Dependencies may be hoisted into an ancestor workspace when `DIALTONE_LOOKUP_ROOT` authorizes that search, as described below. Use a Claude Code local registration or the complete Codex user entry above; keep machine-specific absolute paths out of shared project files. A relative value, including `.`, cannot select installed data. The server does not infer this directory from its launch location, scan for nested applications, or request client workspace roots.
+The server uses bundled data by default. To use your installed Dialtone without absolute paths, add `--installed` to the server's arguments, or set `DIALTONE_DATA=installed`. The server then uses the nearest `package.json` that declares a Dialtone package, starting from its working directory and going up, and stops at the repository root (the first folder with `.git`). Dependencies hoisted into a parent folder inside that repository, such as the workspace root's `node_modules`, are found, so the opt-in needs no `DIALTONE_LOOKUP_ROOT`. Outside a repository, the search goes up to the filesystem root, and only the app's own `node_modules` are read. It doesn't look down into nested applications: if the client starts at a workspace root whose `package.json` declares no Dialtone package, and no folder above it up to the repository root does either, replies stay bundled and say so. For that layout, set `DIALTONE_PROJECT_ROOT` as described next. `DIALTONE_PROJECT_ROOT` and `DIALTONE_LOOKUP_ROOT` take precedence over the opt-in; setting `DIALTONE_LOOKUP_ROOT` alone turns it off and reports `project-root-required`.
+
+The project root setting, `DIALTONE_PROJECT_ROOT`, tells the MCP server which application's installed Dialtone data to select. Set it to the absolute directory containing your application's `package.json`. Dependencies may be hoisted into an ancestor workspace when `DIALTONE_LOOKUP_ROOT` authorizes that search, as described below. Use a Claude Code local registration or the complete Codex user entry above; keep machine-specific absolute paths out of shared project files. A relative value, including `.`, cannot select installed data. Without the opt-in (`--installed` or `DIALTONE_DATA=installed`), the server does not infer this directory from its launch location. It never scans for nested applications or requests client workspace roots.
 
 For Claude Code, run this from the project root where you launch the client. This example selects a nested application at `apps/web`:
 
@@ -124,17 +126,17 @@ Keep the server name before `--env`. A local registration replaces the entire sh
 
 For dependencies hoisted into an ancestor workspace, also set `DIALTONE_LOOKUP_ROOT` to that absolute workspace directory. Package and data realpaths must stay inside the authorized boundary; lookup does not cross a separate Git repository. Symlinks into that boundary are supported. Dependencies linked outside it remain unverified. Use separate named server configurations for separate applications.
 
-In pnpm workspaces, and other layouts where package symlinks resolve outside the application folder, also set `DIALTONE_LOOKUP_ROOT` to the workspace root.
+With `DIALTONE_PROJECT_ROOT`, in pnpm workspaces and other layouts where package symlinks resolve outside the application folder, also set `DIALTONE_LOOKUP_ROOT` to the workspace root. `--installed` doesn't need it: it already uses the repository as the lookup root.
 
-A declared `@dialpad/dialtone` takes precedence over standalone packages. Otherwise, declared standalone Vue, CSS and icon packages supply installed data. With an explicit lookup root, declarations can come from the nearest ancestor workspace manifest inside that boundary; the closest manifest declaring Dialtone packages wins. Missing or malformed domains fall back separately to bundled data with a reason. Documentation, component-page links and client rules remain bundled references. Without configuration, existing bundled lookups continue; invalid configuration never silently falls back to the launch directory.
+A declared `@dialpad/dialtone` takes precedence over standalone packages. Otherwise, declared standalone Vue, CSS and icon packages supply installed data. With an explicit lookup root, declarations can come from the nearest ancestor workspace manifest inside that boundary; the closest manifest declaring Dialtone packages wins. Missing or malformed domains fall back separately to bundled data with a reason. Documentation, component-page links and client rules remain bundled references. Without configuration or the opt-in, lookups stay bundled; invalid configuration never silently falls back to the launch directory.
 
-Search replies remain Markdown, with actual source package versions, hashes and fallback reasons. Structured detail reports per-domain installed or bundled sources. Resource JSON uses the same selected data, with source information in the result's `_meta.dialtone`. A statically verified entry can establish that a component is not exported; absent metadata alone cannot. Bundled fallback retains its source-verified component names and import hints; it does not verify your installation. Startup stderr and search/detail replies report fallback and version-mismatch warnings. Bundled documentation is an expected latest reference, so it is not labelled as a failed installed-data lookup. These checks do not run application imports or verify peers, runtime behavior or the active theme.
+Search replies remain Markdown, with actual source package versions, hashes and fallback reasons. When the data behind an answer is bundled, the answer starts by naming the bundled package versions, for example `Bundled data: @dialpad/dialtone-vue@x.y.z. Not checked against your installed Dialtone.` Searches put this on its own line; `get_component` and `get_documentation` put it at the start of their first line. Documentation answers name the server release that bundles them: `Bundled documentation: @dialpad/dialtone-mcp-server@x.y.z. Latest reference, not checked against your installed Dialtone.` Structured detail reports per-domain installed or bundled sources. Resource JSON uses the same selected data, with source information in the result's `_meta.dialtone`. A statically verified entry can establish that a component is not exported; absent metadata alone cannot. Bundled fallback retains its source-verified component names and import hints; it does not verify your installation. Startup stderr and search/detail replies report fallback and version-mismatch warnings. Bundled documentation is an expected latest reference, so it is not labelled as a failed installed-data lookup. These checks do not run application imports or verify peers, runtime behavior or the active theme.
 
 Restart the server after changing configuration or dependencies. It captures one context at startup and does not watch installations for changes. This feature requires a server package version containing it; a source merge does not update an existing installed server. Check a component detail response after setup: its selected source should name the installed package/version, or explain the bundled fallback. A server version that predates this feature can ignore the new environment settings.
 
-## Search Tools
+## Search tools
 
-### Utility Classes
+### Utility classes
 
 **Tool:** `search_utility_classes`
 
@@ -156,9 +158,9 @@ Find CSS utility classes to style HTML elements. Use when your query mentions CS
 - `limit` (optional): Maximum returned classes (default 15)
 - `offset` (optional): Integer record offset (0–100000, default 0)
 
-Readable Markdown results retain every available property and usage example for each returned class, together with search notes and source provenance. Follow the text continuation call for more classes.
+Readable Markdown results retain every available property and a usage example for each returned class, together with search notes and source provenance. A deprecated class's usage example shows its replacement, for example `Usage (replacement): <div class="d-mis-100">`, and is left out when the class has no single replacement class. Follow the text continuation call for more classes.
 
-### Design Tokens
+### Design tokens
 
 **Tool:** `search_tokens`
 
@@ -171,7 +173,11 @@ Find design tokens (CSS variables) from Dialtone's design system. Use when your 
 "spacing 100"              → --dt-spacing-100, --dt-spacing-100-negative
 "font family"              → --dt-font-family-body, --dt-font-family-expressive
 "font weight bold"         → --dt-font-weight-bold
+"padding 16px"             → --dt-spacing-200
+"32px height"              → --dt-layout-50
 ```
+
+Next to another word, CSS property words select their token family: padding, margin and gap find spacing tokens, width and height find layout tokens, and text finds foreground colors and text styles.
 
 **Parameters:**
 
@@ -326,9 +332,9 @@ To find related guidance, call `get_documentation` with the selected ID and `pro
 
 Context uses reference `limit` 1–50 (default 20) and `offset` (default 0); follow its continuation. Content mode retains Unicode `textOffset`/`textLimit` pagination. A preset's synthetic provenance is not a documentation ID. References stay bundled/latest-qualified and do not prove installed API or CSS availability.
 
-## Usage Examples
+## Usage examples
 
-### Finding Styling Classes
+### Finding styling classes
 
 When working on a component and need specific styling:
 
@@ -338,7 +344,7 @@ Claude: [Uses search_utility_classes tool]
 Result: d-p-100 (padding: var(--dt-spacing-100) which equals 8px)
 ```
 
-### Discovering Components
+### Discovering components
 
 When building UI and unsure what components exist:
 
@@ -349,7 +355,7 @@ Result: Component descriptions, sampled props/events/slots, imports and detail r
 Claude: [Uses get_component for the selected DtButton API]
 ```
 
-### Looking Up Tokens
+### Looking up tokens
 
 When implementing designs and need exact token values:
 
@@ -361,7 +367,7 @@ Result: --dt-color-foreground-primary
         Available in: dp-light, dp-dark themes
 ```
 
-### Finding Icons
+### Finding icons
 
 When adding icons to your interface:
 
@@ -372,7 +378,7 @@ Result: bell, bell-ring, bell-off, bell-plus, bell-minus
         Import: import { IconBell } from '@dialpad/dialtone-icons/vue'
 ```
 
-## CLI or MCP Server
+## CLI or MCP server
 
 The MCP server and [Dialtone CLI](/guides/cli/) use the same Dialtone search engine. Choose the interface that fits the task:
 
@@ -383,7 +389,7 @@ You can install both. The MCP server handles tool calls from an AI client, while
 
 ## Configuration
 
-### Updating the Server
+### Updating the server
 
 Changes to the component, utility, token, icon and documentation sources bundled by the server are eligible for an MCP server release through the normal release process. A source change or documentation-site deployment does not update an installed server.
 
@@ -401,7 +407,7 @@ Restart the MCP server or reconnect/restart its client after package, configurat
 
 Replies identify installed or bundled sources and versions. Updating the server refreshes its bundled data; it does not update your application's Dialtone packages or verify runtime or example behavior. Bundled source and keyword changes reach an installed server only after package publication, an update and a server restart. Changes to data selected from your installed project can be loaded by restarting the server; those local changes do not require publishing or updating the MCP package. Local generation, builds and source merge do not publish bundled updates.
 
-### Managing Connections
+### Managing connections
 
 **List configured servers:**
 
@@ -421,7 +427,7 @@ claude mcp get dialtone
 claude mcp remove dialtone
 ```
 
-## Compatible Platforms
+## Compatible platforms
 
 The setup examples above cover Claude Code and Codex. Other clients need support for local stdio servers and their own executable, environment and permission configuration. Check connection and available tools in that client; this is not a compatibility certification for every MCP client. Yarn Plug'n'Play and Windows launcher variants have not been verified here.
 
@@ -429,7 +435,7 @@ Claude Desktop setup has not been verified here. Follow the [local MCP server se
 
 ## Troubleshooting
 
-### Server Not Connecting
+### Server not connecting
 
 **For Claude Code project configuration:**
 
@@ -462,18 +468,18 @@ Claude Desktop setup has not been verified here. Follow the [local MCP server se
 > [!WARNING] Important
 > For duplicate server names, Claude Code local configuration overrides project configuration, then user configuration. Inspect the selected registration with `claude mcp get dialtone`. Codex users should inspect their TOML entry and MCP status instead.
 
-### Version Shows Old After Updating
+### Version shows old after updating
 
 Restart the server or reconnect/restart its client after updating, then check the selected package/version. A new conversation may reuse a long-lived server process.
 
-### No Search Results
+### No search results
 
 - **Use keywords, not questions** - Try "button" instead of "What button components exist?"
 - **Try broader terms first** - Search "padding" before "padding left 16px"
 - **Check example queries** - Review the examples in each tool section above
 - **Verify installation** - Ensure the server is running: `claude mcp list`
 
-### Build Issues
+### Build issues
 
 If you're developing or testing locally:
 
@@ -490,14 +496,14 @@ If you're developing or testing locally:
 - **MCP Protocol** - [modelcontextprotocol.io](https://modelcontextprotocol.io)
 - **Report Issues** - [GitHub Issues](https://github.com/dialpad/dialtone/issues)
 
-## Next Steps
+## Next steps
 
 Now that you have the MCP server installed, explore these resources:
 
 - [Dialtone CLI](/guides/cli/) - Search Dialtone from your terminal or a script
 - [Getting Started with Dialtone](/guides/getting-started/) - Learn Dialtone basics
 - [Utility Classes](/utilities/) - Browse all utility classes
-- [Design Tokens](/tokens/) - Explore design tokens
+- [Design tokens](/tokens/) - Explore design tokens
 - [Components](/components/) - Discover Vue components
 - [Icons](/design/icons/) - View the icon library
 

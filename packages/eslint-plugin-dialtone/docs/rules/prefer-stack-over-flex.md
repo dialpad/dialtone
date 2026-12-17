@@ -27,7 +27,7 @@ The DtStack component provides a semantic, prop-based API for flex layouts. Usin
 <!-- Flex with direction and gap -->
 <div class="d-d-flex d-fd-column d-g-200">...</div>
 
-<!-- Flex with wrap (keep as class on dt-stack) -->
+<!-- Flex with wrap (use the wrap prop on dt-stack) -->
 <div class="d-d-flex d-fw-wrap">...</div>
 
 <!-- Flex with flex-grow (keep as class on dt-stack) -->
@@ -49,8 +49,8 @@ The DtStack component provides a semantic, prop-based API for flex layouts. Usin
 <!-- Stack with direction and gap -->
 <dt-stack direction="column" gap="200">...</dt-stack>
 
-<!-- Stack with wrap (retain utility class) -->
-<dt-stack class="d-fw-wrap">...</dt-stack>
+<!-- Stack with wrap -->
+<dt-stack wrap>...</dt-stack>
 
 <!-- Stack with flex-grow (retain utility class) -->
 <dt-stack class="d-fl-grow1">...</dt-stack>
@@ -83,6 +83,7 @@ The DtStack component provides a semantic, prop-based API for flex layouts. Usin
 | `d-fd-column` | `direction="column"` |
 | `d-fd-row-reverse` | `direction="row-reverse"` |
 | `d-fd-column-reverse` | `direction="column-reverse"` |
+| `d-fw-wrap` | `wrap` (`@dialpad/dialtone` 10.6.0 or `@dialpad/dialtone-vue` 4.4.0 and later; keep the class on an older DtStack) |
 | `d-g0` | `gap="0"` |
 | `d-g8` | `gap="100"` |
 | `d-g16` | `gap="200"` |
@@ -97,8 +98,8 @@ Some flex utilities don't have DtStack prop equivalents. Keep these as classes o
 
 | CSS Utility | Migration |
 |-------------|-----------|
-| `d-fw-wrap` | `<dt-stack class="d-fw-wrap">` |
 | `d-fw-wrap-reverse` | `<dt-stack class="d-fw-wrap-reverse">` |
+| `d-fw-nowrap` | `<dt-stack class="d-fw-nowrap">` |
 | `d-fl-grow1` | `<dt-stack class="d-fl-grow1">` |
 | `d-fl-shrink0` | `<dt-stack class="d-fl-shrink0">` |
 | `d-as-flex-end` | `<dt-stack class="d-as-flex-end">` |
@@ -139,7 +140,7 @@ Some flex utilities don't have DtStack prop equivalents. Keep these as classes o
 **After:**
 
 ```vue
-<dt-stack direction="row" align="center" gap="100" class="d-fw-wrap">
+<dt-stack direction="row" align="center" gap="100" wrap>
   <badge v-for="item in items" :key="item.id">{{ item.name }}</badge>
 </dt-stack>
 ```
@@ -166,7 +167,7 @@ Some flex utilities don't have DtStack prop equivalents. Keep these as classes o
 
 ## When Not To Use
 
-This rule only applies to non-DtStack elements. DtStack components with redundant `d-d-flex` are handled by the `deprecated-stack-alignment-classes` rule.
+This rule only applies to non-DtStack elements. DtStack components with redundant `d-d-flex` are handled by the `deprecated-stack-alignment-classes` rule, and `d-fw-wrap` on a DtStack by the `prefer-stack-wrap-prop` rule.
 
 ## Further Reading
 

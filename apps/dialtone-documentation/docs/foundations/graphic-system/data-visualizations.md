@@ -1,5 +1,5 @@
 ---
-title: Data Visualizations
+title: Data visualizations
 description: Visual treatments for charts, graphs, and data-dense surfaces across Dialpad's brand and product.
 keywords: ["data visualization", "charts", "graphs", "data viz", "analytics"]
 ---

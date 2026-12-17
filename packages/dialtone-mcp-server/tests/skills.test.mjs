@@ -98,6 +98,103 @@ test('use-dialtone lists the reuse order of client-rules.json', () => {
   items.forEach((item, i) => assert.match(item, cues[i], `item ${i + 1} should be about ${order[i]}`));
 });
 
+// The skill's Color and Text bullets restate client-rules.json (the single source). Expected values come from
+// the JSON, so editing one file without the other fails. Spacing and size have no client-rules entry to compare.
+const clientRules = () => JSON.parse(read(join(packageRoot, 'client-rules.json')));
+const bulletByLabel = (body, label) => {
+  const line = body.split('\n').find((l) => l.startsWith(`- **${label}:**`));
+  assert.ok(line, `use-dialtone has no "${label}" bullet`);
+  return line;
+};
+const dtNames = (text) => text.match(/(?<![\w-])(?:--dt-[a-z0-9-]+|d-[a-z0-9-]+)/g) ?? [];
+
+test('use-dialtone Color bullet agrees with the colors rules of client-rules.json', () => {
+  const { colors } = clientRules();
+  const { semantic, base, examples } = colors.details;
+  assert.deepEqual(colors.order, ['semantic', 'base']);
+  assert.match(base, /deprecated/, 'client-rules base detail no longer says base tokens are deprecated; update the skill Color bullet');
+  assert.match(base, /product designer/i, 'client-rules base detail no longer names a product designer; update the skill Color bullet');
+
+  const bullet = bulletByLabel(parseSkill('use-dialtone').body, 'Color');
+  const [recommended, baseSentence, ...extra] = bullet.split(/(?=Base color)/);
+  assert.ok(baseSentence && extra.length === 0, 'Color bullet should recommend semantic tokens, then say what base tokens are');
+  const recommendedByRules = new Set([...dtNames(semantic), ...examples.good]);
+  const avoidedByRules = new Set([...dtNames(base), ...examples.avoid]);
+  assert.ok(dtNames(recommended).length > 0, 'Color bullet should name a semantic token');
+  for (const name of dtNames(recommended)) assert.ok(recommendedByRules.has(name), `${name} is not a color token client-rules recommends`);
+  assert.ok(dtNames(baseSentence).length > 0, 'Color bullet should name a base token');
+  for (const name of dtNames(baseSentence)) assert.ok(avoidedByRules.has(name), `${name} is not a base color token client-rules says to avoid`);
+  assert.match(baseSentence, /deprecated/, 'Color bullet must say base tokens are deprecated');
+  assert.match(bullet, /product designer/i, 'Color bullet must send the reader to a product designer');
+});
+
+test('use-dialtone Text bullet agrees with the typography rules of client-rules.json', () => {
+  const { typography } = clientRules();
+  const { examples } = typography.details;
+  assert.deepEqual(typography.order.slice(0, 2), ['dt-text', 'typography-class']);
+  for (const word of ['variant', 'tone']) assert.ok(typography.details['dt-text'].includes(word), `client-rules dt-text detail no longer mentions ${word}; update the skill Text bullet`);
+
+  const bullet = bulletByLabel(parseSkill('use-dialtone').body, 'Text');
+  // DtText with variant and tone first, then typography classes or complete tokens.
+  const positions = ['DtText', '`variant`', '`tone`', 'typography classes', 'tokens'].map((cue) => bullet.indexOf(cue));
+  assert.ok(positions.every((p) => p >= 0), 'Text bullet should name DtText, variant, tone, typography classes and tokens');
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b), 'Text bullet should list DtText before typography classes and tokens, as client-rules does');
+
+  const tag = bullet.match(/<dt-text [^>]*>/)?.[0];
+  assert.ok(tag, 'Text bullet should show a dt-text example');
+  assert.ok(examples.good.some((example) => example.startsWith(tag)), `${tag} is not a dt-text example client-rules recommends`);
+  // The class and token the typography-class rule itself names count too (--dt-text-body-md is only there).
+  const good = new Set([...examples.good, typography.details['typography-class']].flatMap(dtNames));
+  const named = dtNames(bullet);
+  assert.ok(named.length > 0, 'Text bullet should name a typography class or token');
+  for (const name of named) assert.ok(good.has(name), `${name} is not a typography class or token client-rules recommends`);
+
+  // client-rules' avoid example is a separate font-size class plus a line-height class.
+  assert.ok(examples.avoid.some((example) => /\bd-fs-/.test(example) && /\bd-lh-/.test(example)), 'client-rules no longer avoids separate font-size and line-height classes; update the skill Text bullet');
+  assert.match(bullet, /\bAvoid\b.*font-size.*line-height/i, 'Text bullet must say to avoid separate font-size and line-height');
+});
+
+// The stop table is typed by hand, so check every pixel value against the token source: a token change fails here.
+const tokens = ['root.json', 'base/default.json'].map((file) => JSON.parse(read(join(packageRoot, '../dialtone-tokens/tokens', file))));
+const tokenPx = (path) => {
+  const token = tokens.map((source) => path.split('.').reduce((node, key) => node?.[key], source)).find(Boolean);
+  if (!token) return undefined;
+  const literal = token.value.match(/^(\d+(?:\.\d+)?)px$/);
+  if (literal) return Number(literal[1]);
+  const [, ref, factor = '1'] = token.value.match(/^\{([^}]+)\}(?: \* ([\d.]+))?$/);
+  return tokenPx(ref) * Number(factor);
+};
+const stopKeys = (family) => Object.keys(tokens[1][family]).filter((key) => /^\d+$/.test(key)).map(Number);
+
+test('use-dialtone stop table and stop pixels match the spacing and layout tokens', () => {
+  const { body } = parseSkill('use-dialtone');
+  const lines = body.split('\n');
+  const px = (family, stop) => (tokenPx(`${family}.${stop}`) === undefined ? 'none' : `${tokenPx(`${family}.${stop}`)}px`);
+  const header = lines.indexOf('| Stop | Spacing | Layout |');
+  assert.ok(header >= 0, 'expected a "| Stop | Spacing | Layout |" table');
+  assert.equal(lines[header + 1], '| --- | --- | --- |');
+  const end = lines.indexOf('', header);
+  // Cells are trimmed, so a row with odd spacing is read and checked, not skipped.
+  const rows = lines.slice(header + 2, end).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  for (const [stop, spacing, layout, ...extra] of rows) {
+    assert.equal(extra.length, 0, `row ${stop} should have three cells`);
+    assert.equal(spacing, px('spacing', stop), `spacing ${stop}`);
+    assert.equal(layout, px('layout', stop), `layout ${stop}`);
+  }
+  // Every spacing stop from 25 and every layout stop up to 800 has a row; the line after the table covers the rest.
+  const expected = [...new Set([...stopKeys('spacing').filter((s) => s >= 25), ...stopKeys('layout').filter((s) => s >= 25 && s <= 800)])];
+  assert.deepEqual(rows.map(([stop]) => stop), expected.sort((a, b) => a - b).map(String));
+  const top = Math.max(...stopKeys('layout'));
+  const stepsAbove800 = Array.from({ length: (top - 800) / 50 }, (_, i) => 850 + i * 50);
+  assert.deepEqual(stopKeys('layout').filter((s) => s > 800), stepsAbove800, 'layout stops above 800 should step by 50');
+  assert.ok(tokens[1].spacing['0'] && tokens[1].layout['0'], 'the line names spacing 0 and layout 0');
+  const fixed = Object.keys(tokens[1].layout).filter((key) => /^\d+px$/.test(key)).map((key) => `\`${key}\``);
+  assert.ok(tokens[1].layout['50-percent'], 'the line names --dt-layout-50-percent');
+  assert.equal(lines[end + 1], `Spacing also has \`0\` and \`1\` (${px('spacing', 1)}). Layout also has \`0\`, continues in steps of 50 (${px('layout', 50)}) up to \`${top}\` (${px('layout', top)}), has fixed stops ${fixed.slice(0, -1).join(', ')} and ${fixed.at(-1)}, and has percent stops such as \`--dt-layout-50-percent\` (DtBox \`50p\`).`);
+  // The bullet's worked example uses the same stop number in both families.
+  assert.ok(bulletByLabel(body, 'Layout stops are not spacing stops').includes(`\`--dt-spacing-550\` and DtBox \`padding="550"\` are ${px('spacing', 550)}; \`--dt-layout-550\` and DtBox \`inline-size="550"\` are ${px('layout', 550)}.`), 'the bullet should give the 550 stop in pixels for both families');
+});
+
 test('the package ships every skill file', () => {
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot, encoding: 'utf8' }));
   const shipped = new Set(files.map((f) => f.path));

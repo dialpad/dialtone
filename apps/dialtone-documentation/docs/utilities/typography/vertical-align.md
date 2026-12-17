@@ -1,5 +1,5 @@
 ---
-title: Vertical Align
+title: Vertical align
 description: Utilities for controlling an element's text baseline.
 keywords: ["baseline", "middle", "top", "bottom"]
 ---
@@ -10,7 +10,7 @@ Use `d-va-baseline` to vertically align an element to the baseline.
 
 ```vue demo
 <div class="d-w100p d-ps-relative d-lh0 d-bgc-moderate">
-  <div class="d-w-0 d-h-25 d-d-inline-block d-va-baseline">
+  <div class="d-h-25 d-d-inline-block d-va-baseline">
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
   </div>
@@ -24,7 +24,7 @@ Use `d-va-top` to vertically align an element to the top.
 
 ```vue demo
 <div class="d-w100p d-ps-relative d-lh0 d-bgc-moderate">
-  <div class="d-w-0 d-h-25 d-d-inline-block d-va-top">
+  <div class="d-h-25 d-d-inline-block d-va-top">
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
   </div>
@@ -38,7 +38,7 @@ Use `d-va-middle` to vertically align an element to middle.
 
 ```vue demo
 <div class="d-w100p d-ps-relative d-lh0 d-bgc-moderate">
-  <div class="d-w-0 d-h-25 d-d-inline-block d-va-middle">
+  <div class="d-h-25 d-d-inline-block d-va-middle">
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
   </div>
@@ -52,7 +52,7 @@ Use `d-va-bottom` to vertically align an element to the bottom.
 
 ```vue demo
 <div class="d-w100p d-ps-relative d-lh0 d-bgc-moderate">
-  <div class="d-w-0 d-h-25 d-d-inline-block d-va-bottom">
+  <div class="d-h-25 d-d-inline-block d-va-bottom">
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
   </div>
@@ -60,13 +60,13 @@ Use `d-va-bottom` to vertically align an element to the bottom.
 </div>
 ```
 
-## Text Top
+## Text top
 
 Use `d-va-text-top` to vertically align an element to text top.
 
 ```vue demo
 <div class="d-w100p d-ps-relative d-lh0 d-bgc-moderate">
-  <div class="d-w-0 d-h-25 d-d-inline-block d-va-text-top">
+  <div class="d-h-25 d-d-inline-block d-va-text-top">
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
   </div>
@@ -74,13 +74,13 @@ Use `d-va-text-top` to vertically align an element to text top.
 </div>
 ```
 
-## Text Bottom
+## Text bottom
 
 Use `d-va-text-bottom` to vertically align an element to text bottom.
 
 ```vue demo
 <div class="d-w100p d-ps-relative d-lh0 d-bgc-moderate">
-  <div class="d-w-0 d-h-25 d-d-inline-block d-va-text-bottom">
+  <div class="d-h-25 d-d-inline-block d-va-text-bottom">
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
     <span class="d-ps-absolute d-ibs-0 d-h-25 d-w100p d-by d-bts-dashed d-bbs-dashed d-bc-focus"></span>
   </div>

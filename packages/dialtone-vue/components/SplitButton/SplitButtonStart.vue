@@ -40,11 +40,20 @@
       />
     </template>
     <template
-      v-if="$slots.icon && !$slots.startIcon && !$slots.endIcon"
-      #icon
+      v-if="$slots.blockStartIcon"
+      #blockStartIcon
     >
       <slot
-        name="icon"
+        name="blockStartIcon"
+        :size="BUTTON_ICON_SIZES[size]"
+      />
+    </template>
+    <template
+      v-if="$slots.blockEndIcon"
+      #blockEndIcon
+    >
+      <slot
+        name="blockEndIcon"
         :size="BUTTON_ICON_SIZES[size]"
       />
     </template>
@@ -66,6 +75,7 @@
 
 <script>
 import { BUTTON_ICON_SIZES, DtButton } from '@/components/Button';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 
 export default {
   name: 'SplitButtonStart',
@@ -219,6 +229,10 @@ export default {
       type: String,
       default: null,
     },
+  },
+
+  setup (props) {
+    useDirectiveWarning('DtSplitButton', 'dt-tooltip', () => props.tooltipText);
   },
 
   data () {

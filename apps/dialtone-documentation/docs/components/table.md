@@ -7,9 +7,9 @@ figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Lib
 keywords: ["data table", "grid", "rows", "d-table", "datagrid", "data list"]
 ---
 
-## Variants and Examples
+## Variants and examples
 
-### Base Style
+### Base style
 
 ```vue demo
 <!-- @bg d-bgc-primary -->
@@ -35,7 +35,7 @@ keywords: ["data table", "grid", "rows", "d-table", "datagrid", "data list"]
 </table>
 ```
 
-### Inverted Style
+### Inverted style
 
 > [!WARNING] Deprecated
 > The `d-table--inverted` modifier has been deprecated. Use the [v-dt-mode directive](mode-island.html#inverting) instead.

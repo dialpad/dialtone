@@ -30,12 +30,26 @@ DtSelectMenu is bound to a value using `v-model`, which emits the selected optio
 
 </dialtone-usage>
 
-### Best Practices
+### Best practices
 
 - Selects should be considered the "UI of last resort," as users often find them confusing and difficult to use. Consider testing thoroughly with members of your target audience.
 - Avoid making options in one dropdown menu change based on the input to another. Users often don't understand how selecting an item in one impacts another.
 - When most users will (or should) pick a particular option, make it the default selection.
 - Avoid auto-submission. Be wary of UI implications of automatically submitting upon selection or applying its value. Users may often change their choices multiple times, particularly if interacting with a form solely with keyboard. Auto-submission is also less accessible. For auto-submission consider the [Dropdown](dropdown.md) component.
+
+### Choosing a selection control
+
+| The question you're asking | Use |
+| --- | --- |
+| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [DtChoiceCardGroup](choice-card.md) (choice cards) |
+| Pick any of 2 to 8 options that each need explaining | [DtChoiceCardGroup](choice-card.md) with `multiple` |
+| Pick one of 2 to 5 short labels that switch a view right away | [DtSegmentedControl](segmented-control.md) |
+| Pick one of a few short, self-explanatory options in a dense form | [DtRadioGroup](radio-group.md) |
+| Pick one of a few options, each with a one-line hint, in a dense form | [DtRadioGroup](radio-group.md) with DtRadio `description` |
+| Pick any of a few short options in a dense form | [DtCheckboxGroup](checkbox-group.md) |
+| Pick from many options, or keep them out of the way until asked | [DtSelectMenu](select-menu.md), [DtCombobox](combobox.md) or [DtComboboxMultiSelect](combobox-multi-select.md) |
+| Turn one thing on or off | [DtToggle](toggle.md) or [DtCheckbox](checkbox.md) |
+| Narrow a list of results | [DtFilterPill](filter-pill.md) or [DtChip](chip.md) |
 
 ## Variants
 
@@ -74,7 +88,7 @@ A select is normally paired with a label, but there are times when it can be use
 />
 ```
 
-### With Description Text
+### With description text
 
 ```vue demo
 <example-select-menu label="Label" description="Optional description text" />
@@ -93,7 +107,7 @@ A select is normally paired with a label, but there are times when it can be use
 />
 ```
 
-### With Validation States
+### With validation states
 
 Provides feedback to the user based on their interaction, or lack thereof, with a select.
 
@@ -151,7 +165,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 />
 ```
 
-### With Validation States Hidden
+### With validation states hidden
 
 ```vue demo
 <div class="d-d-grid d-g-200 d-g-cols3">
@@ -213,7 +227,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 />
 ```
 
-### With Slotted Label
+### With slotted label
 
 ```vue demo
 <example-select-menu>
@@ -238,7 +252,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 </dt-select-menu>
 ```
 
-### With Slotted Description
+### With slotted description
 
 ```vue demo
 <example-select-menu>
@@ -263,7 +277,7 @@ Provides feedback to the user based on their interaction, or lack thereof, with 
 </dt-select-menu>
 ```
 
-### With Slotted Options
+### With slotted options
 
 ```vue demo
 <dt-select-menu

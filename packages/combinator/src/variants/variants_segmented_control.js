@@ -1,4 +1,33 @@
+// maxVisible turns the More menu on only with a whole number, at least 1.
+const hasNoCap = value => !(Number.isInteger(value) && value >= 1);
+
+// The overflow presets' items: more than fit in the preview, the selected one far down the list.
+const OVERFLOW_ITEMS = `<dt-segmented-control-item value="all">All</dt-segmented-control-item>
+<dt-segmented-control-item value="favorites">Favorites</dt-segmented-control-item>
+<dt-segmented-control-item value="recent">Recent</dt-segmented-control-item>
+<dt-segmented-control-item value="groups">Groups</dt-segmented-control-item>
+<dt-segmented-control-item value="shared">Shared with me</dt-segmented-control-item>
+<dt-segmented-control-item value="team">Team</dt-segmented-control-item>
+<dt-segmented-control-item value="external">External</dt-segmented-control-item>
+<dt-segmented-control-item value="blocked">Blocked</dt-segmented-control-item>
+<dt-segmented-control-item value="archived">Archived</dt-segmented-control-item>`;
+
 export default {
+  defaults: {
+    props: {
+      maxVisible: { slider: { min: 1, max: 10, step: 1 } },
+    },
+  },
+
+  exclusions: [
+    {
+      // More, and its tooltip, exist only with overflow="menu", which maxVisible turns on by itself.
+      when: { overflow: value => value !== 'menu', maxVisible: hasNoCap },
+      disable: { props: ['overflowTooltip'] },
+      clear: { props: ['overflowTooltip'] },
+    },
+  ],
+
   default: {
     slots: {
       default: {
@@ -59,13 +88,13 @@ export default {
   'icon only': {
     slots: {
       default: {
-        initialValue: `<dt-segmented-control-item value="system" label="System">
+        initialValue: `<dt-segmented-control-item value="system" aria-label="System">
   <template #startIcon="{ iconSize }"><dt-icon-laptop-2 :size="iconSize" /></template>
 </dt-segmented-control-item>
-<dt-segmented-control-item value="light" label="Light">
+<dt-segmented-control-item value="light" aria-label="Light">
   <template #startIcon="{ iconSize }"><dt-icon-sun :size="iconSize" /></template>
 </dt-segmented-control-item>
-<dt-segmented-control-item value="dark" label="Dark">
+<dt-segmented-control-item value="dark" aria-label="Dark">
   <template #startIcon="{ iconSize }"><dt-icon-moon :size="iconSize" /></template>
 </dt-segmented-control-item>`,
       },
@@ -216,6 +245,59 @@ export default {
       modelValue: { initialValue: 'all' },
       ariaLabel: { initialValue: 'View filter' },
       size: { initialValue: '400' },
+    },
+  },
+
+  // The items that don't fit go to a More menu; the selected one, far down the list, stays in the row.
+  'overflow: menu': {
+    slots: {
+      default: { initialValue: OVERFLOW_ITEMS },
+    },
+    props: {
+      modelValue: { initialValue: 'blocked' },
+      ariaLabel: { initialValue: 'Contacts filter' },
+      overflow: { initialValue: 'menu' },
+    },
+  },
+
+  // A column with More at its end. A column needs a height: d-h-400 (256px) holds six of the nine items and More.
+  'overflow: menu, vertical': {
+    attributes: {
+      class: { initialValue: 'd-h-400' },
+    },
+    slots: {
+      default: { initialValue: OVERFLOW_ITEMS },
+    },
+    props: {
+      modelValue: { initialValue: 'blocked' },
+      ariaLabel: { initialValue: 'Contacts filter' },
+      overflow: { initialValue: 'menu' },
+      orientation: { initialValue: 'vertical' },
+    },
+  },
+
+  // At most four items, then More with the rest; the selected item takes the fourth place.
+  'max visible': {
+    slots: {
+      default: { initialValue: OVERFLOW_ITEMS },
+    },
+    props: {
+      modelValue: { initialValue: 'blocked' },
+      ariaLabel: { initialValue: 'Contacts filter' },
+      maxVisible: { initialValue: 4 },
+    },
+  },
+
+  // A column with no set height: the cap alone decides where More goes.
+  'max visible, vertical': {
+    slots: {
+      default: { initialValue: OVERFLOW_ITEMS },
+    },
+    props: {
+      modelValue: { initialValue: 'blocked' },
+      ariaLabel: { initialValue: 'Contacts filter' },
+      maxVisible: { initialValue: 4 },
+      orientation: { initialValue: 'vertical' },
     },
   },
 };

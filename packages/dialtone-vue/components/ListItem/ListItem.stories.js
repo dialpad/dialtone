@@ -5,6 +5,7 @@ import DtListItem from './ListItem.vue';
 import { LIST_ITEM_ROLES, LIST_ITEM_NAVIGATION_TYPES, LIST_ITEM_TYPES } from './ListItemConstants';
 import DtListItemDefaultTemplate from './ListItemDefault.story.vue';
 import DtListItemCustomTemplate from './ListItemCustom.story.vue';
+import DtListItemLinksTemplate from './ListItemLinks.story.vue';
 
 const iconsList = getIconNames();
 
@@ -148,6 +149,56 @@ export const argTypesData = {
       type: 'boolean',
     },
   },
+  href: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  to: {
+    table: {
+      category: 'props',
+      type: { summary: 'string | object' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  target: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  rel: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'null' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
+  replace: {
+    table: {
+      category: 'props',
+      type: { summary: 'boolean' },
+      defaultValue: { summary: false },
+    },
+    control: {
+      type: 'boolean',
+    },
+  },
 
   // Action Event Handlers
   onClick: {
@@ -181,6 +232,7 @@ export default {
 // Templates
 const DefaultTemplate = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtListItemDefaultTemplate);
 const CustomTemplate = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtListItemCustomTemplate);
+const LinksTemplate = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtListItemLinksTemplate);
 
 export const Default = {
   render: DefaultTemplate,
@@ -195,22 +247,25 @@ export const Default = {
   },
 };
 Default.parameters = {
-  a11y: {
-    config: {
-      rules: [
-        {
-          id: 'aria-allowed-attr',
-          enabled: false,
-        },
-      ],
-    },
-  },
+  // Lets the `to` control render a router link.
+  router: true,
 };
 
 export const Custom = {
   render: CustomTemplate,
   args: {},
+};
+
+export const Links = {
+  render: LinksTemplate,
+  args: {},
   parameters: {
-    a11y: Default.parameters.a11y,
+    router: true,
+    controls: { disable: true },
+    docs: {
+      description: {
+        story: 'Rows that navigate in an ordinary list. A link row with the default role keeps the link role, so each one sits inside an `li`. For link rows in a menu, see the Dropdown Link Rows story.',
+      },
+    },
   },
 };

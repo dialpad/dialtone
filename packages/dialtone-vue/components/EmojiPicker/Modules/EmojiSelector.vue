@@ -41,8 +41,7 @@
           class="d-emoji-picker__tab"
         >
           <button
-            v-for="(emoji, indexEmoji) in
-            (emojis[tabs[indexTab] + skinTone] ? emojis[tabs[indexTab] + skinTone] : emojis[tabs[indexTab]])"
+            v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
             :key="emoji.shortname"
             :ref="el => { if (el) setEmojiRef(el, indexTab, indexEmoji) }"
             data-qa="dt-emoji-picker-emoji"
@@ -108,7 +107,7 @@
 <script setup>
 /* eslint-disable max-lines */
 import { emojisGrouped as emojis } from '@dialpad/dialtone-emojis';
-import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch, nextTick } from 'vue';
 import { CDN_URL, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { useKeyboardNavigation } from '@/components/EmojiPicker/Composables/UseKeyboardNavigation';
 
@@ -283,7 +282,8 @@ const tabLabels = computed(() => {
  * The label of the fixed tab
  * This is used to display the fixed label
  */
-const fixedLabel = ref(tabLabels.value[0].label);
+const fixedLabelIndex = ref(0);
+const fixedLabel = computed(() => tabLabels.value[Math.min(fixedLabelIndex.value, tabLabels.value.length - 1)]?.label);
 
 /**
  * The list of tabs
@@ -309,7 +309,24 @@ const tabs = computed(() => {
  * This is used to display the search results
  * The difference between this and the current emojis list is that this one will not have the skin tone applied
  */
-const filteredEmojis = ref([]);
+const filteredEmojis = shallowRef([]);
+
+/**
+ * This picker's own emoji lists: the shared categories plus its own recently used and custom lists.
+ * Built as a new object so the shared export is never written to.
+ */
+const pickerEmojis = computed(() => ({
+  ...emojis,
+  'Recently used': props.recentlyUsedEmojis,
+  Custom: props.customEmojis,
+}));
+
+/**
+ * The emojis of each displayed tab, in tab order, with the skin tone applied where the category has one
+ */
+const tabEmojis = computed(() => {
+  return tabs.value.map((tab) => pickerEmojis.value[tab + props.skinTone] ?? pickerEmojis.value[tab]);
+});
 
 /**
  * The current emojis list we are displaying
@@ -359,24 +376,6 @@ const handleScroll = () => {
 watch(currentEmojis, () => {
   searchByNameAndKeywords();
 }, { immediate: true });
-
-/**
- * Update the recently used emojis list on recently used emojis prop changes
- * @listens recentlyUsedEmojis
- */
-watch(() => props.recentlyUsedEmojis,
-  () => {
-    emojis['Recently used'] = props.recentlyUsedEmojis;
-  }, { immediate: true });
-
-/**
- * Update the custom emojis list on custom emojis prop changes
- * @listens customEmojis
- */
-watch(() => props.customEmojis,
-  () => {
-    emojis.Custom = props.customEmojis;
-  }, { immediate: true });
 
 /**
  * Search for emojis by name and keywords
@@ -492,7 +491,6 @@ function setTabLabelObserver () {
    * and checks whether the target intersects with the root and is positioned above or below it.
    */
   tabLabelObserver.value = new IntersectionObserver(async (entries) => {
-    // eslint-disable-next-line complexity
     entries.forEach(entry => {
       const { target } = entry;
       const index = parseInt(target.dataset.index);
@@ -511,14 +509,14 @@ function setTabLabelObserver () {
        * first tab if it has fewer emojis, because in some cases if you quickly scroll the observer does not detect it.
        */
       if (entry.isIntersecting && target.offsetTop <= tabCategoryRef.value.offsetTop + 50) {
-        fixedLabel.value = tabLabels.value[index - 1]?.label ?? tabLabels.value[0]?.label;
+        fixedLabelIndex.value = tabLabels.value[index - 1] ? index - 1 : 0;
         emits('scroll-into-tab', index - 1);
       } else if (entry.boundingClientRect.bottom <= tabCategoryRef.value?.getBoundingClientRect().bottom) {
         emits('scroll-into-tab', index);
-        fixedLabel.value = tabLabels.value[index]?.label;
+        fixedLabelIndex.value = index;
       } else if (index === 1) {
         emits('scroll-into-tab', index);
-        fixedLabel.value = tabLabels.value[0]?.label;
+        fixedLabelIndex.value = 0;
       }
     });
   });

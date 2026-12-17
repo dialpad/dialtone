@@ -16,7 +16,7 @@ next:
 <dt-stack gap="600" class="d-mbs-600">
   <svg-loader name="logo--negative-space" class="d-bar-500" />
   <div>
-<h2 class="d-docsite--header-3">the Spark</h2>
+<h2 class="d-docsite--header-3">The Spark</h2>
 
 The Dialpad icon draws on the core of the Dialpad product, the phone Dialpad and the artificial intelligence that powers our platform.
 

@@ -1,3 +1,23 @@
+# [1.17.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.16.1...eslint-plugin-dialtone/v1.17.0) (2026-12-15)
+
+
+### Documentation
+
+* **Migration:** DLT-4059 use sentence case for migration titles, index table and home cards ([#1829](https://github.com/dialpad/dialtone/issues/1829)) ([6738196](https://github.com/dialpad/dialtone/commit/673819646eb5268949283615232f0a0f98770c28))
+
+
+### Features
+
+* **Eslint Plugin Dialtone:** DLT-4081 report deprecated accessible-name props ([#1845](https://github.com/dialpad/dialtone/issues/1845)) ([2f8c32d](https://github.com/dialpad/dialtone/commit/2f8c32dac4fdf801d1d4aaa4917981cf95ba1a90))
+
+## [1.16.1](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.16.0...eslint-plugin-dialtone/v1.16.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-3986 run migrations and link-rendering options through dialtone-migrate ([#1777](https://github.com/dialpad/dialtone/issues/1777)) ([b999a19](https://github.com/dialpad/dialtone/commit/b999a191b3f1dcfcfa80b9d4ce07403feb112d52))
+* DLT-3946 DLT-3944 pin the fixed migration command and update deprecation guidance ([#1751](https://github.com/dialpad/dialtone/issues/1751)) ([a213590](https://github.com/dialpad/dialtone/commit/a213590f0ebb2ce06b062c2e9d99f2e2cd29e718))
+
 # [1.16.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.15.1...eslint-plugin-dialtone/v1.16.0) (2026-12-02)
 
 

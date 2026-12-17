@@ -1,5 +1,5 @@
 ---
-title: Image Viewer
+title: Image viewer
 description: Full-screen preview for browsing image attachments.
 status: ready
 thumb: true
@@ -8,9 +8,11 @@ keywords: ["lightbox", "image modal", "photo viewer", "d-image-viewer", "DtImage
 combinator: DtImageViewer
 ---
 
+The open viewer traps focus, which needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves the viewer, and in development the console says so.
+
 ## Examples
 
-### JPG Image
+### JPG image
 
 ```vue demo
 <dt-image-viewer
@@ -21,7 +23,7 @@ combinator: DtImageViewer
 />
 ```
 
-### GIF Image
+### GIF image
 
 ```vue demo
 <dt-image-viewer

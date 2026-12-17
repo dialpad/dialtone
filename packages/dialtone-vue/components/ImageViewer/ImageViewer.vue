@@ -80,6 +80,7 @@ import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import { DtIconClose } from '@dialpad/dialtone-icons/vue';
 import { DtButton } from '@/components/Button';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { DialtoneLocalization } from '@/localization';
 
 export default {
@@ -95,7 +96,7 @@ export default {
 
   props: {
     /**
-     * By default the portal appends to the nearest ancestor <dialog> element when inside
+     * By default the portal appends to the nearest ancestor `<dialog>` element when inside
      * one (keeping the image viewer in the browser's top layer), or to the body otherwise.
      * We can modify this behaviour by passing an appendTo prop that points to an id or an
      * html tag from the root of the parent. The appendTo prop expects a CSS selector string
@@ -167,6 +168,10 @@ export default {
      */
     'update:open',
   ],
+
+  setup () {
+    useDirectiveWarning('DtImageViewer', 'dt-focustrap');
+  },
 
   data () {
     return {

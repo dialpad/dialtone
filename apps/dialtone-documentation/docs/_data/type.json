@@ -113,14 +113,6 @@
       "output": "\"Season Mix\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Cantarell, Ubuntu, Roboto, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""
     },
     {
-      "var": "marketing-semi-expanded",
-      "output": "\"Season Mix\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Cantarell, Ubuntu, Roboto, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""
-    },
-    {
-      "var": "marketing-expanded",
-      "output": "\"Season Mix\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Cantarell, Ubuntu, Roboto, Arial,  sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\""
-    },
-    {
       "var": "unset",
       "output": "unset"
     }
@@ -488,7 +480,7 @@
     }
   ],
   "decoration": ["none", "underline", "dotted", "line-through", "unset"],
-  "lists": ["none", "disc", "circle", "content", "decimal", "unset"],
+  "lists": ["none", "disc", "circle", "content", "decimal"],
   "style": ["normal", "italic", "unset"],
   "align": [
     { "class": "start", "value": "start" },

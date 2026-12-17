@@ -37,10 +37,10 @@
           :size="iconSize"
         />
       </template>
-      <!-- Legacy single-icon path: uses DtButton's icon slot with iconPosition -->
+      <!-- Single-icon path: the icon goes to the logical slot that matches startIconPosition -->
       <template
         v-if="!$slots.startEndIcon"
-        #icon="{ size: iconSize }"
+        #[startIconSlot]="{ size: iconSize }"
       >
         <!-- @slot Start (left) button icon slot -->
         <slot
@@ -84,6 +84,7 @@
       <dt-dropdown
         v-if="$slots.dropdownList"
         :placement="dropdownPlacement"
+        :scrollbar="resolvedDropdownScrollbar"
         @click="isDropdownOpen = true"
         @opened="open => isDropdownOpen = open"
       >
@@ -149,9 +150,11 @@ import {
   BUTTON_SIZE_MODIFIERS,
   ICON_POSITION_MODIFIERS,
 } from '@/components/Button';
+import { ICON_POSITION_SLOTS } from '@/components/Button/ButtonConstants';
 import SplitButtonStart from './SplitButtonStart.vue';
 import SplitButtonEnd from './SplitButtonEnd.vue';
-import { DtDropdown } from '@/components/Dropdown';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '@/components/Dropdown';
+import { resolveMenuScrollbar } from '@/components/Dropdown/dropdown_scrollbar_default';
 import { hasSlotContent, warnIfUnmounted, returnFirstEl } from '@/common/utils';
 import { ordinalSizeValidator } from '@/common/validators';
 
@@ -162,6 +165,10 @@ export default {
     SplitButtonEnd,
     DtDropdown,
     SplitButtonStart,
+  },
+
+  inject: {
+    appDropdownScrollbar: { from: DROPDOWN_SCROLLBAR_DEFAULT_KEY, default: undefined },
   },
 
   inheritAttrs: false,
@@ -364,6 +371,21 @@ export default {
     dropdownPlacement: {
       type: String,
       default: 'bottom-end',
+    },
+
+    /**
+     * Shows the Dialtone scrollbar on the dropdown menu when its items overflow; `false` keeps the native scrollbar.
+     * Unset, it follows the app's `DROPDOWN_SCROLLBAR_DEFAULT_KEY` when that's provided as true or false, and is on
+     * otherwise. Sets DtDropdown's `scrollbar` prop and needs the same app setup: without
+     * app.use(DtScrollbarDirective) or the overlayscrollbars stylesheet, or in a browser without scroll-driven
+     * animations, the native scrollbar stays.
+     * @values true, false
+     * @default undefined
+     */
+    dropdownScrollbar: {
+      type: Boolean,
+      // undefined, not true: "not set" has to differ from an explicit choice.
+      default: undefined,
     },
 
     /**
@@ -600,6 +622,15 @@ export default {
   },
 
   computed: {
+    resolvedDropdownScrollbar () {
+      return resolveMenuScrollbar(this.dropdownScrollbar, this.appDropdownScrollbar);
+    },
+
+    startIconSlot () {
+      // An invalid position still shows the icon, as the old icon slot did.
+      return ICON_POSITION_SLOTS[this.alphaIconPosition ?? this.startIconPosition] ?? 'startIcon';
+    },
+
     startButtonProps () {
       return {
         active: this.alphaActive ?? this.startActive,

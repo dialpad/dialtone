@@ -26,12 +26,12 @@ keywords: ["alert","notification","message","d-banner","DtBanner","dt-banner"]
 
 System banners are used for **system** messaging. They are full-width notices placed in one of two locations:
 
-1. **Above everything else:** If the banner is related to the entire app (e.g. the user lost internet service), place the banner first. <em>These should not be dismissable until the issue is resolved.</em> To pin the banner to the top of the app, add the `.d-notice--pinned` class.
+1. **Above everything else:** If the banner is related to the entire app (e.g. the user lost internet service), place the banner first. <em>These should not be dismissable until the issue is resolved.</em> To pin the banner to the top of the app, set `pinned` on DtBanner, or add `.d-banner--pinned` to CSS-only banner markup.
 2. **Below the top bar:** This is the default location for system banners. Use these when it affects only a particular area of the product (e.g. when the user is in Do Not Disturb mode).
 
 Banners are a type of notice and so you can use the following [Notice](notice.md) styles in conjunction with `.d-banner`.
 
-## Variants and Examples
+## Variants and examples
 
 ### Kind
 
@@ -39,7 +39,7 @@ Banners are a type of notice and so you can use the following [Notice](notice.md
 <dt-stack direction="row" gap="200">
   <dt-select-menu :show-label="false" label="Style" :options="bannerOptions" v-model="selectedKind" />
   <dt-checkbox value="important" @update:model-value="toggleImportant">Important</dt-checkbox>
-  <dt-button @click="toggleBanner('example-kind')">Toggle Example</dt-button>
+  <dt-button @click="toggleBanner('example-kind')">Toggle example</dt-button>
 </dt-stack>
 ```
 
@@ -71,7 +71,7 @@ Pins the banner to the top of the window.
 
 ```vue demo-only
 <dt-stack direction="row">
-  <dt-button @click="toggleBanner('example-pinned')">Toggle Example</dt-button>
+  <dt-button @click="toggleBanner('example-pinned')">Toggle example</dt-button>
 </dt-stack>
 ```
 
@@ -104,6 +104,8 @@ Pins the banner to the top of the window.
 ### Focus management
 
 When `important` is set, the banner is presented as a modal `alertdialog`: keyboard focus moves to the first focusable element when it appears, stays trapped within the banner while it is shown, and returns to the previously focused element when the banner is dismissed. Reserve `important` for messages that must block the rest of the page until they are addressed.
+
+Moving focus in, keeping it inside and returning it all need `app.use(DtFocustrapDirective)` once in your app. Without it, an important banner does none of them, and in development the console says so.
 
 Non-important banners use the `status` role and do **not** trap focus — keyboard users can Tab straight through them.
 

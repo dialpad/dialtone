@@ -1,0 +1,35 @@
+{
+  "name": "@dialpad/dialtone-claude-design",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generates the Dialtone Product Design System for Claude Design from this repo's sources and the published Dialtone packages. Not published itself.",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "engineStrict": true,
+  "engines": {
+    "node": ">= 22.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dialpad/dialtone.git",
+    "directory": "packages/dialtone-claude-design"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "change-case": "4.1.2",
+    "cssnano": "6.1.2",
+    "culori": "4.0.2",
+    "esbuild": "0.24.2",
+    "jsdom": "24.1.3",
+    "json5-with-undefined": "2.1.301",
+    "just-clone": "6.2.0",
+    "playwright": "1.64.1",
+    "postcss": "8.4.39",
+    "react-18": "npm:react@18.3.1",
+    "react-dom-18": "npm:react-dom@18.3.1",
+    "vue": "3.5.32"
+  }
+}

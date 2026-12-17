@@ -70,10 +70,25 @@ export default {
 };
 ```
 
+## Preset names and shared URLs
+
+Preset names are public deep-link identifiers on documentation pages. For example,
+`with presence` becomes `?preset=with-presence`. The preferred initial preset
+(`defaults.metadata.initialPreset`, or `default` when unset) uses the page URL
+without a preset parameter. An explicit `default` remains linkable with
+`?preset=default` when another preset is preferred.
+
+- Keep existing names stable. Renaming or deleting a preset breaks its shared links.
+- Choose names that normalize to nonempty, distinct slugs. Case, spaces and punctuation
+  can make different names collide. The docs playground tests reject empty or duplicate
+  slugs in shipped banks.
+- After changing a bank, run `pnpm nx run dialtone-documentation:test-playground`.
+
 ## Member values
 
 - Use `initialValue` for the value a preset applies to a prop, attribute, or slot.
 - Slot values are Vue template strings.
+- Slot values lay out with DtBox (sizing and surfaces), DtStack (direction and gap) and DtText (text), not layout, spacing or width utilities, where a primitive prop expresses it (see the Layout section of `stories.md`).
 - Token-numbered values are strings, for example `'200'`, not `200`.
 - Match member names exactly to docgen output. The variant merge ignores unknown names, and `check-controls` fails on them.
 
@@ -174,6 +189,7 @@ when the component becomes viable, and keep the reason short and user-facing.
   `unsupported_components.json` with a reason.
 - `default` renders a useful component-wall thumbnail, or an override exists.
 - Presets cover common states without becoming a storybook replacement.
+- Existing preset names stay stable, and shipped slugs are nonempty and unique within each bank.
 - Exclusions prevent known invalid combinations.
 - Names match component docgen output.
 - Token-numbered values stay strings.

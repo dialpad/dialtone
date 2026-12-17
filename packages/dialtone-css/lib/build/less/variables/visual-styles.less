@@ -15,19 +15,30 @@
 //  ============================================================================
 //  $   TRANSITIONS
 //  ----------------------------------------------------------------------------
+//  Legacy names, kept as aliases of the --dt-motion-* tokens so existing code
+//  keeps working. New code should use --dt-motion-duration-* and
+//  --dt-motion-easing-*. ttf-ease, ttf-in and ttf-out are deprecated: they
+//  keep their values but have no motion token, so the notes below point at the
+//  nearest one.
 @transition: {
+   // Deprecated: use --dt-motion-easing-out, or --dt-motion-easing-in-out for a symmetric move.
    ttf-ease:        cubic-bezier(0.25, 0.1, 0.25, 1);
+   // Deprecated: use --dt-motion-easing-in-out, the nearest token. This curve is a strong
+   // ease-in and no motion token matches it yet.
    ttf-in:          cubic-bezier(0.9, 0, 0.65, 1);
-   ttf-in-out:      cubic-bezier(0.645, 0.045, 0.355, 1);
+   ttf-in-out:      var(--dt-motion-easing-in-out, cubic-bezier(0.43, 0, 0.47, 1));
+   // Deprecated: use --dt-motion-easing-out. This is the brand "in" curve, not the new out
+   // (Quint): it starts slower, so moving to the token changes the feel.
    ttf-out:         cubic-bezier(0.35, 0, 0.1, 1);
-   ttf-out-quint:   cubic-bezier(0.22, 1, 0.36, 1);
-   td0:             0s;
+   ttf-out-quint:   var(--dt-motion-easing-out, cubic-bezier(0.22, 1, 0.36, 1));
+   td0:             var(--dt-motion-duration-0, 0ms);
+   // Deprecated: use --td50 or --dt-motion-duration-50. Removed in the next major release.
    td25:            25ms;
-   td50:            50ms;
-   td100:           100ms;
-   td150:           150ms;
-   td200:           200ms;
-   td300:           300ms;
+   td50:            var(--dt-motion-duration-50, 50ms);
+   td100:           var(--dt-motion-duration-100, 100ms);
+   td150:           var(--dt-motion-duration-150, 150ms);
+   td200:           var(--dt-motion-duration-200, 200ms);
+   td300:           var(--dt-motion-duration-300, 300ms);
 }
 
 

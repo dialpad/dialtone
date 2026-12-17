@@ -1,5 +1,5 @@
 ---
-title: List Item Group
+title: List item group
 description: Non-interactive heading that organizes related list items.
 status: ready
 thumb: true

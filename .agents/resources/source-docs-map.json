@@ -58,6 +58,10 @@
       "prefixes": ["packages/postcss-responsive-variations/"]
     },
     {
+      "id": "claude-design",
+      "prefixes": ["packages/dialtone-claude-design/"]
+    },
+    {
       "id": "github",
       "prefixes": [".github/"]
     },
@@ -345,6 +349,23 @@
           "path": ".agents/resources/doc-sync.md",
           "section": "Review decisions",
           "reason": "Compare changed behavior with this maintained explanation or owning requirement."
+        }
+      ]
+    },
+    {
+      "id": "claude-design",
+      "prefixes": ["packages/dialtone-claude-design/"],
+      "paths": [],
+      "targets": [
+        {
+          "path": "packages/dialtone-docs/src/content/workflows/workflow-claude-design.md",
+          "section": "Running it",
+          "reason": "Compare the generator's inputs, checks and outputs with the public workflow page."
+        },
+        {
+          "path": "packages/dialtone-claude-design/README.md",
+          "section": "If it breaks",
+          "reason": "Keep the maintainer guide's steps, checks and failure messages in step with the code."
         }
       ]
     },
