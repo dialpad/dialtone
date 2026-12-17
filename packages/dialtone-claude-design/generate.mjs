@@ -751,7 +751,10 @@ const mountLine = mountLinesByPage(mountModel.comps.map(c => {
   // The example's icon slot, else the first.
   const ex = iconSlots.find(o => exampleOf(c, NAMESPACE).includes(` ${o.label}="`)) ?? iconSlots[0];
   const markupSlots = c.slotsLeftOut.filter(l => /^holds markup/.test(l.reason)).map(l => l.slot);
-  const unfilled = c.slotsLeftOut.filter(l => !/^holds markup/.test(l.reason)).map(l => l.slot);
+  // A slot a text prop draws (RadioGroup's legend) is that prop's, set as text: not one without a docs example.
+  const byText = c.slotsLeftOut.filter(l => / text prop draws it$/.test(l.reason)).map(l => l.slot);
+  const unfilled = c.slotsLeftOut.map(l => l.slot)
+    .filter(s => !byText.includes(s) && !/^holds markup/.test(c.slotsLeftOut.find(l => l.slot === s).reason));
   // Children in a named slot with the mounted components its docs put there.
   const kidNames = MOUNTED.filter(m => c.childFills.some(f => new RegExp(`<${m.tag}[\\s/>]`).test(f))).map(m => m.name);
   const slotLine = [
@@ -762,6 +765,7 @@ const mountLine = mountLinesByPage(mountModel.comps.map(c => {
     iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${ticked(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
     textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${ticked(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
     markupSlots.length ? ` The ${ticked(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
+    byText.length ? ` The ${ticked(byText)} ${are(byText, 'slot is its text prop', 'slots are its text props')}: set ${are(byText, 'that prop', 'those props')} as text.` : '',
     unfilled.length ? ` The ${ticked(unfilled)} ${are(unfilled, 'slot has no docs example, so it isn\'t a prop', 'slots have no docs example, so they aren\'t props')}.` : '',
   ].join('');
   return [MOUNTED.find(m => m.name === c.name).page, `**Mounted:** on a canvas this is also \`${NAMESPACE}.${c.name}\`, Dialtone's markup from props: \`${exampleOf(c, NAMESPACE)}\`. Its props are the Vue API's below${gone.length ? ` except ${andList(gone)}` : ''}, written kebab-case (booleans as \`{{ true }}\`), and the properties panel shows each one's values${goneValues.length ? `; ${andList(goneValues)} ${are(goneValues, 'isn\'t a value it takes', 'aren\'t values it takes')}` : ''}.${slotLine} Mount it when the system has it; the markup below renders the same.`];
@@ -1246,7 +1250,7 @@ for (const [page, headings] of Object.entries(README_LEAVE)) {
 const renderedById = new Map(rendered.results.map(r => [r.id, r]));
 for (const e of unrenderedProblems(README_UNRENDERED, docsComponents, renderedById)) check(false, e);
 // Each mounted component's page README opens with its "Mounted" line, two components on one page included.
-for (const n of missingMountLines(MOUNTED.map(m => m.name), comps.files, NAMESPACE)) check(false, `no README opens with ${n}'s "Mounted" line`);
+for (const n of missingMountLines(MOUNTED, comps.files, NAMESPACE)) check(false, `no README opens with ${n}'s "Mounted" line`);
 // A component's note (COMPONENT_NOTES, lib/components.mjs) may name only classes the system has.
 for (const [page, note] of Object.entries(COMPONENT_NOTES)) {
   for (const m of note.matchAll(/`(d-[a-z0-9_-]+)`/g)) check(cssClasses.has(m[1]), `the ${page} note names ${m[1]}, which bundle.css doesn't define`);

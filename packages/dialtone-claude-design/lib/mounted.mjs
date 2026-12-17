@@ -172,6 +172,12 @@ export function normNodes (nodes, { keep = null, sizeless = false } = {}) {
   const one = (n) => (n.tag === undefined ? esc(n.text) : `<${n.tag}${Object.keys(n.attrs).sort().map(k => ` ${k}="${esc(value(k, n.attrs[k]))}"`).join('')}>${n.children.map(one).join('')}</${n.tag}>`);
   return nodes.map(one).join('');
 }
+// A parsed root's id and reference attributes with everything below it, ids renamed in one namespace: a root's
+// aria-describedby is compared with the ids it points at, not apart from them.
+export function scopedMarkup (root, opts) {
+  const attrs = Object.fromEntries(Object.entries(root.attrs).filter(([k]) => k === 'id' || REF_ATTRS.includes(k)));
+  return normNodes([{ tag: root.tag, attrs, children: parseNodes(root.inner) }], opts);
+}
 // An element without its children: what a wrapper is in the data.
 const shell = (el) => ({ t: el.tag, c: (el.attrs.class ?? '').split(/\s+/).filter(Boolean), a: Object.fromEntries(Object.entries(el.attrs).filter(([k]) => k !== 'class')) });
 const wrap = (w, content) => w.reduceRight((inner, s) => [{ tag: s.t, attrs: { ...s.a, ...(s.c.length ? { class: s.c.join(' ') } : {}) }, children: inner }], content);
@@ -1995,7 +2001,9 @@ export function exampleOf (c, namespace = 'DialtoneProduct') {
   const body = parts.length ? parts.map(o => `<x-import component-from-global-scope="${namespace}.${c.name}.${o.p}">…</x-import>`).join('')
     : doc?.set.children ? (c.children ? '…' : 'Label') : '';
   // A boolean as the canvas takes it ({{ true }}); text on one line.
-  const value = (k, v) => (c.props.some(p => p.label === k && p.kind === 'boolean') ? `{{ ${v} }}` : v.replace(/\s+/g, ' '));
+  // A literal is HTML-escaped: the docs attribute was decoded, and a quote in it would end the attribute.
+  const value = (k, v) => (c.props.some(p => p.label === k && p.kind === 'boolean') ? `{{ ${v} }}`
+    : v.replace(/\s+/g, ' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
   return `<x-import component-from-global-scope="${namespace}.${c.name}"${ordered.map(([k, v]) => ` ${k}="${value(k, v)}"`).join('')}>${body}</x-import>`;
 }
 
@@ -2239,13 +2247,13 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
       const gc = kept(got);
       const wc = kept(want);
       if (gc !== wc) diffs.push(`classes "${gc}", Dialtone "${wc}"`);
-      const keys = [...new Set([...Object.keys(got.attrs), ...Object.keys(want.attrs)])].filter(k => k !== 'class').sort();
+      const keys = [...new Set([...Object.keys(got.attrs), ...Object.keys(want.attrs)])].filter(k => k !== 'class' && !REF_ATTRS.includes(k)).sort();
       for (const k of keys) {
         const same = k === 'style' ? sameStyle(got.attrs[k], want.attrs[k]) : got.attrs[k] === want.attrs[k];
         if (!same) diffs.push(`${k}="${got.attrs[k] ?? '(none)'}", Dialtone "${want.attrs[k] ?? '(none)'}"`);
       }
-      const gi = normNodes(parseNodes(got.inner), { keep });
-      const wi = normNodes(parseNodes(want.inner), { keep });
+      const gi = scopedMarkup(got, { keep });
+      const wi = scopedMarkup(want, { keep });
       if (gi !== wi) {
         let i = 0;
         while (i < gi.length && gi[i] === wi[i]) i++;

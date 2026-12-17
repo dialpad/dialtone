@@ -121,10 +121,15 @@ export function mountLinesByPage (entries) {
   for (const [page, line] of entries) out[page] = out[page] ? `${out[page]}\n\n${line}` : line;
   return out;
 }
-// Mounted components no README opens a "Mounted" line for (files: path → text).
-export function missingMountLines (names, files, ns) {
-  const text = Object.entries(files).filter(([p]) => p.endsWith('/README.md')).map(([, t]) => t).join('\n');
-  return names.filter(n => !text.includes(`**Mounted:** on a canvas this is also \`${ns}.${n}\``));
+// Mounted components whose own page's README doesn't open with their "Mounted" line (files: path → text; mounted:
+// [{ name, page }]). The opening is what comes before the README's first "##" section.
+export function missingMountLines (mounted, files, ns) {
+  const key = (s) => s.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return mounted.filter(({ name, page }) => {
+    const readme = Object.entries(files).find(([p]) => p.endsWith('/README.md') && key(p.split('/').at(-2)) === key(page));
+    const opening = readme ? readme[1].split('\n## ')[0] : '';
+    return !opening.includes(`**Mounted:** on a canvas this is also \`${ns}.${name}\``);
+  }).map(m => m.name);
 }
 // A docs example that links with a router destination (start-to, :to): rendered with the stand-in RouterLink, as the
 // docs site has vue-router (render/browser-page.js); without one DtButton warns and draws a link with no destination.

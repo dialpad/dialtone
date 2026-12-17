@@ -39,6 +39,7 @@ describe('withGuide', () => {
     for (const e of [
       'mounted: DtRadio bare render failed: DtRadio takes from RadioGroup, which isn\'t a mounted component',
       'mounted: DtSplitButton bare render failed: DtSplitButton\'s choice names endIcon, which is neither an optional text prop nor a slot prop',
+      'mounted: DtBox bare render failed: DtBox has no prop scrollbar to leave out',
     ]) assert.equal(row(e), 'The mounted one can\'t draw what Dialtone now draws', e);
     assert.equal(row('the mounted components\' part of bundle.js is 99000 stored, over its 98304 budget'), 'The mounted data outgrew MOUNTED_BYTES');
     assert.equal(row('README_LEAVE: the tabs page has no example "Vertical" to leave out'), 'A left-out example\'s heading changed or went');

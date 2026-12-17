@@ -9,7 +9,7 @@ const NAMED_PROP = [
   'without values to step', 'that lists no values, to draw as text', 'to hand its items', 'to set',
   'its initials depend on', 'with values to pick', 'to pick unless', 'to match .+',
 ];
-const RENAMED = new RegExp(`^mounted: .+ (?:has no (?:(?:string |text |text or slot )?prop \\S+ (?:${NAMED_PROP.join('|')})`
+const RENAMED = new RegExp(`^mounted: \\S+ (?:has no (?:(?:string |text |text or slot )?prop \\S+ (?:${NAMED_PROP.join('|')})`
   + '|\\S+ slot for its \\S+ part)|picks from \\S+, which isn\'t one of its text props)$');
 const ROWS = [
   [/^mounted: (no (API|docs page) |\S+ takes from \S+, which isn't a mounted component$)/, 'A mounted component was renamed or removed'],

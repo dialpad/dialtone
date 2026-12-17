@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, parseRoot, parseNodes, normNodes, mountFitData, exampleOf, withInert, stableIds, checkInitialsSource, INITIALS_SOURCE, unwrapInside, insertedRun, replaced, textsLine, groupLine } from '../lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, scopedMarkup, checkTypes, checkUnions, parseRoot, parseNodes, normNodes, mountFitData, exampleOf, withInert, stableIds, checkInitialsSource, INITIALS_SOURCE, unwrapInside, insertedRun, replaced, textsLine, groupLine } from '../lib/mounted.mjs';
 import { checkMountedImports, checkHtml } from '../lib/roles.mjs';
 import { react18 } from '../lib/react18.mjs';
 import { clean } from '../render/clean.mjs';
@@ -68,6 +68,18 @@ describe('mountedModel', () => {
   });
   it('turns a number prop\'s samples into one change with the value in its place', () => {
     assert.deepEqual(model.comps[1].props[0].template, { a: ['d-text--line-clamp'], s: { style: '--dt-text-line-clamp: {v};' } });
+  });
+});
+
+// A root's reference (aria-describedby) and the ids below it are compared in one namespace: swapping the ids of two
+// children changes what the root points at, though each half alone reads the same.
+describe('scopedMarkup', () => {
+  const root = (html) => scopedMarkup(parseRoot(html));
+  it('tells a root pointing at another child from the same one', () => {
+    const a = '<div aria-describedby="a"><i id="a"></i><i id="b"></i></div>';
+    const swapped = '<div aria-describedby="a"><i id="b"></i><i id="a"></i></div>';
+    assert.notEqual(root(a), root(swapped));
+    assert.equal(root(a), root('<div aria-describedby="x"><i id="x"></i><i id="y"></i></div>'));
   });
 });
 
@@ -425,6 +437,12 @@ describe('children in a named slot, text props and markup a component always dra
     assert.deepEqual(checkUnions({ model: em, apis: [emptyApi] }), []);
     assert.equal(mountFitData(em).EmptyState, undefined);
     assert.equal(exampleOf(e), '<x-import component-from-global-scope="DialtoneProduct.EmptyState" size="200" header-text="Nothing here" body-text="No calls yet." icon="box">…</x-import>');
+  });
+  // A docs attribute is decoded before it reaches the example; pasted back into a double-quoted attribute, a quote in it
+  // would end the attribute early.
+  it('escapes a text value in the example it writes', () => {
+    const doc = { ...e.docs[0], set: { ...e.docs[0].set, 'header-text': 'A "big" <one> & more' } };
+    assert.match(exampleOf({ ...e, docs: [doc] }), / header-text="A &quot;big&quot; &lt;one&gt; &amp; more"/);
   });
   it('renders every fill, value, context and docs instance as Dialtone does', () => {
     const { errors, checked } = checkMounted({ js: EMPTY_ICONS + bundle.js, namespace: 'DialtoneProduct', model: em, byId: ids, React, server });

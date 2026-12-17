@@ -17,9 +17,17 @@ describe('mounted lines', () => {
   });
   it('names a mounted component no README opens with', () => {
     const files = { 'components/Breadcrumbs/README.md': `# Breadcrumbs\n\n${line('BreadcrumbItem')}\n` };
-    assert.deepEqual(missingMountLines(['Breadcrumbs', 'BreadcrumbItem'], files, 'NS'), ['Breadcrumbs']);
+    const crumbs = [{ name: 'Breadcrumbs', page: 'breadcrumbs' }, { name: 'BreadcrumbItem', page: 'breadcrumbs' }];
+    assert.deepEqual(missingMountLines(crumbs, files, 'NS'), ['Breadcrumbs']);
     files['components/Breadcrumbs/README.md'] = `# Breadcrumbs\n\n${line('Breadcrumbs')}\n\n${line('BreadcrumbItem')}\n`;
-    assert.deepEqual(missingMountLines(['Breadcrumbs', 'BreadcrumbItem'], files, 'NS'), []);
+    assert.deepEqual(missingMountLines(crumbs, files, 'NS'), []);
+  });
+  it('wants the line in its own page\'s README, in its opening', () => {
+    const box = [{ name: 'Box', page: 'box' }];
+    // Another page's README, and the right one with the line below the examples.
+    assert.deepEqual(missingMountLines(box, { 'components/Stack/README.md': `# Stack\n\n${line('Box')}\n` }, 'NS'), ['Box']);
+    assert.deepEqual(missingMountLines(box, { 'components/Box/README.md': `# Box\n\n## Classes\n\n### Example\n\n${line('Box')}\n` }, 'NS'), ['Box']);
+    assert.deepEqual(missingMountLines([{ name: 'ProgressBar', page: 'progress-bar' }], { 'components/ProgressBar/README.md': `# ProgressBar\n\n${line('ProgressBar')}\n\n## Classes\n` }, 'NS'), []);
   });
 });
 
