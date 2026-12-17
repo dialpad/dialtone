@@ -1,7 +1,97 @@
-import { getEmojiData, validateCustomEmojiJson, unicodeToString } from './emoji';
+import {
+  getEmojiData,
+  validateCustomEmojiJson,
+  unicodeToString,
+  shortcodeToEmojiData,
+  codeToEmojiData,
+  findShortCodes,
+} from './emoji';
 import { withValidCustomEmojis, withNotAllRequiredProps, withValidUnicodeEmojis } from './custom-emoji.test.js';
 
+// What shortcodeToEmojiData returned when it scanned the data on each call:
+// the first entry, in key order, whose shortname or alternates include the shortcode, with its key.
+function scannedShortcode (shortcode) {
+  const data = getEmojiData();
+  const key = Object.keys(data).find((k) => {
+    return data[k].shortname === shortcode || data[k].shortname_alternates.includes(shortcode);
+  });
+
+  return key === undefined ? undefined : { ...data[key], key };
+}
+
+// Every shortcode of every entry would take minutes to scan; every 7th entry, and the edges, cover the cases.
+function sampleShortcodes () {
+  const data = getEmojiData();
+  const keys = Object.keys(data);
+  const sampled = keys.filter((key, index) => index % 7 === 0 || index === keys.length - 1);
+
+  return [
+    ...sampled.flatMap(key => [data[key].shortname, ...data[key].shortname_alternates]),
+    ':not_an_emoji:',
+    'smile',
+    '',
+  ];
+}
+
 describe('Emoji Tests', () => {
+  describe('shortcodeToEmojiData', () => {
+    it('returns what scanning the data returned, for shortcodes, alternates and unknown codes', () => {
+      const shortcodes = sampleShortcodes();
+
+      expect(shortcodes.length).toBeGreaterThan(800);
+      shortcodes.forEach((shortcode) => {
+        expect(shortcodeToEmojiData(shortcode)).toEqual(scannedShortcode(shortcode));
+      });
+    });
+
+    it('returns the entry with its key, which DtEmoji reads', () => {
+      expect(shortcodeToEmojiData(':smile:')).toEqual({ ...getEmojiData()['1f604'], key: '1f604' });
+      expect(shortcodeToEmojiData(':thumbup:').key).toBe('1f44d');
+    });
+
+    it('doesn\'t write to the shared emoji data', () => {
+      shortcodeToEmojiData(':smile:');
+      codeToEmojiData(':thumbsup:');
+      codeToEmojiData('😀');
+      findShortCodes('hi :wave: :coffee:');
+
+      ['1f604', '1f44d', '1f600', '1f44b', '2615'].forEach((key) => {
+        expect(getEmojiData()[key]).not.toHaveProperty('key');
+      });
+    });
+
+    describe('after custom emoji are set', () => {
+      beforeAll(() => {
+        shortcodeToEmojiData(':smile:'); // builds the lookup before the data changes
+        validateCustomEmojiJson(withValidCustomEmojis);
+        // Only the shortname: the Validation Tests below extend 1f615's keywords once.
+        validateCustomEmojiJson({ '1f913': withValidUnicodeEmojis['1f913'] });
+      });
+
+      it('finds a new custom emoji', () => {
+        expect(shortcodeToEmojiData(':blinkingguy:')).toEqual({ ...withValidCustomEmojis.blinkingguy, key: 'blinkingguy' });
+      });
+
+      it('finds a native emoji by its new shortname, as scanning did', () => {
+        [':nerdface:', ':nerd:', ':nerd_face:'].forEach((shortcode) => {
+          expect(shortcodeToEmojiData(shortcode)).toEqual(scannedShortcode(shortcode));
+        });
+        expect(shortcodeToEmojiData(':nerdface:').key).toBe('1f913');
+      });
+    });
+  });
+
+  describe('codeToEmojiData', () => {
+    it('returns the entry with its key for unicode, without writing to the shared data', () => {
+      expect(codeToEmojiData('👍')).toEqual({ ...getEmojiData()['1f44d'], key: '1f44d' });
+      expect(getEmojiData()['1f44d']).not.toHaveProperty('key');
+    });
+
+    it('returns undefined for unknown unicode', () => {
+      expect(codeToEmojiData('a')).toBeUndefined();
+    });
+  });
+
   describe('Validation Tests', () => {
     describe('When a unicode emoji is passed in to unicodeToString that starts with 00', () => {
       it('The preceding 0s should be included in the returned value', async () => {

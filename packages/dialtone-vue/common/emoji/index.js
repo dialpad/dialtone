@@ -116,31 +116,39 @@ export function validateCustomEmojiJson (json) {
       }
     }
   });
+
+  shortcodeKeys = null;
 }
 
-// recursively searches the emoji data object containing data for all emojis
-// and returns the object with the specified shortcode.
-export function shortcodeToEmojiData (shortcode) {
-  // eslint-disable-next-line complexity
-  function f (o, key) {
-    if (!o || typeof o !== 'object') {
-      return;
-    }
-    if ('shortname' in o) {
-      if (o.shortname === shortcode || o.shortname_alternates.includes(shortcode)) {
-        o.key = key;
-        reference = o;
-        return true;
-      }
-    }
-    Object.keys(o).some(function (k) {
-      return f(o[k], k);
-    });
-  }
+// Each shortcode's key in the emoji data, built on first use.
+// validateCustomEmojiJson clears it, since custom emoji add and change shortcodes.
+let shortcodeKeys = null;
 
-  let reference;
-  f(getEmojiData(), null);
-  return reference;
+function getShortcodeKeys () {
+  if (shortcodeKeys) return shortcodeKeys;
+
+  shortcodeKeys = new Map();
+  Object.keys(emojiJson).forEach((key) => {
+    const emoji = emojiJson[key];
+    if (!emoji || typeof emoji !== 'object' || !('shortname' in emoji)) return;
+
+    // The first emoji with a shortcode keeps it, as when the data was scanned in key order.
+    [emoji.shortname, ...(emoji.shortname_alternates || [])].forEach((shortcode) => {
+      if (!shortcodeKeys.has(shortcode)) shortcodeKeys.set(shortcode, key);
+    });
+  });
+  return shortcodeKeys;
+}
+
+// A copy of an emoji's data with its key, so the shared data is never written to.
+function emojiDataWithKey (key) {
+  return { ...emojiJson[key], key };
+}
+
+// Returns the data of the emoji with the specified shortcode (its shortname or an alternate), with its key.
+export function shortcodeToEmojiData (shortcode) {
+  const key = getShortcodeKeys().get(shortcode);
+  return key === undefined ? undefined : emojiDataWithKey(key);
 }
 
 export function getEmojiShortCode (emoji) {
@@ -188,9 +196,7 @@ export function codeToEmojiData (code) {
     return shortcodeToEmojiData(code);
   } else {
     const unicodeString = unicodeToString(code);
-    const result = emojiJson[unicodeString];
-    if (result) result.key = unicodeString;
-    return result;
+    return emojiJson[unicodeString] ? emojiDataWithKey(unicodeString) : emojiJson[unicodeString];
   }
 }
 
