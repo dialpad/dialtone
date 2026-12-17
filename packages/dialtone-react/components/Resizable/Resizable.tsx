@@ -203,6 +203,7 @@ export function DtResizable ({
     direction,
     containerElement,
     storageAdapter: storage ?? undefined,
+    collapseRules,
   });
 
   const [isResizing, setIsResizing] = useState(false);
