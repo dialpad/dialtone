@@ -180,9 +180,10 @@ Set `overflow-interactive` to make the tile a button that emits `overflow-click`
 
 The "+N" button looks like the tile: only its hover fill shows that it can be pressed, and touch has no hover. Pair it with a tooltip (see [Tooltips](#tooltips)) or a visible "Show all" next to the group.
 
-To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. Before it closes, focus that is inside the popover moves back to the "+N" button, and stays there while someone is still hidden. If the change leaves nobody hidden, the button goes and the group takes focus, whether focus was on the button or inside the popover, so keyboard users stay in place (see [Accessibility](#accessibility)).
+To open a [DtPopover](/components/popover.md) from the button, put the group in the popover's anchor and pass the anchor's `attrs` to `overflow-button-attrs`, so the button reports whether the popover is open. The popover positions against the whole group, not the button. The list is a snapshot taken on click, so when the items can change while it's open, the recipe closes it on change. Before it closes, focus that is inside the popover moves back to the "+N" button, and stays there while someone is still hidden. If the change leaves nobody hidden, the button goes and the group takes focus, whether focus was on the button or inside the popover, so keyboard users stay in place (see [Accessibility](#accessibility)). If it leaves nobody in the group at all, the group has nothing to take focus: it renders nothing and doesn't move focus. So the recipe moves focus, in the same watcher, to a label next to the group that stays on the page (here "Participants", with `tabindex="-1"` and a template ref).
 
 ```vue demo
+<p ref="participantsLabel" tabindex="-1">Participants</p>
 <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
   <template #anchor="{ attrs }">
     <dt-avatar-group
@@ -215,6 +216,8 @@ const participants = ref([
 
 const isPopoverOpen = ref(false);
 const hiddenPeople = ref([]);
+// The label next to the group: it stays on the page when the group has nobody left.
+const participantsLabel = ref(null);
 // The "+N" button, from the click event, to hand focus back to.
 let overflowButton = null;
 
@@ -227,16 +230,21 @@ function showHiddenPeople (hiddenItems, event) {
 // The list is a snapshot from the click: close and clear it when the items change.
 // This runs before the group updates, so when focus is inside the popover it moves to the
 // "+N" button first. If the change leaves nobody hidden, the button goes and the group takes focus.
-watch(participants, () => {
+// If it leaves nobody in the group, the group renders nothing, so focus goes to the label.
+watch(participants, (current) => {
   const popoverId = overflowButton?.getAttribute('aria-controls');
   const popover = popoverId && document.getElementById(popoverId);
-  if (popover?.contains(document.activeElement)) overflowButton.focus();
+  const inPopover = Boolean(popover?.contains(document.activeElement));
+  const onButton = Boolean(overflowButton?.contains(document.activeElement));
+  if (current.length === 0 && (inPopover || onButton)) participantsLabel.value?.focus();
+  else if (inPopover) overflowButton.focus();
   isPopoverOpen.value = false;
   hiddenPeople.value = [];
 }, { deep: true });
 </script>
 
 <template>
+  <p ref="participantsLabel" tabindex="-1">Participants</p>
   <dt-popover :open="isPopoverOpen" placement="bottom-start" @update:open="isPopoverOpen = $event">
     <template #anchor="{ attrs }">
       <dt-avatar-group
