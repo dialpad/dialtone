@@ -140,7 +140,7 @@ import { computed, inject, onMounted, onUpdated, ref, useSlots, warn } from 'vue
 import { DtButton, BUTTON_ICON_SIZES } from '../Button';
 import { DialtoneLocalization } from '@/localization';
 import { hasSlotContent } from '@/common/utils';
-import { plainMessage, readVisibleText } from './modules/TabOverflowMenuRow';
+import { plainMessage, readVisibleText } from '@/common/composables/overflowRow';
 
 /**
  * The More trigger of a DtTabGroup with overflow="menu": drawn like a tab, announced as a menu button. Put one in the

@@ -22,10 +22,11 @@
     </template>
   </dt-tab-overflow>
 
-  <!-- Icon only: the label names it, with the count, and the tooltip shows that name to sighted readers. -->
+  <!-- Icon only: the label names it, with the count, and the tooltip shows that name to sighted readers. The tooltip
+    opens above More, or below when there's no room: never to a side, over the tabs. -->
   <dt-tab-overflow
     v-else-if="recipe === 'kebab'"
-    v-dt-tooltip="kebabName"
+    v-dt-tooltip="{ message: kebabName, placement: 'top', fallbackPlacements: ['bottom'] }"
     :label="kebabName"
   >
     <template #startIcon="{ iconSize }">

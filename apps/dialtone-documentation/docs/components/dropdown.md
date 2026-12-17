@@ -171,7 +171,7 @@ app.use(DtScrollbarDirective);
 app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
 ```
 
-The menus inside other components have it on by default: a DtSplitButton's, a DtFilterPill's with `useDropdown`, and a DtTabGroup's More menu. Set their `dropdownScrollbar` prop (a DtTabGroup's `overflowMenuProps.scrollbar`) to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own setting, or a dropdown's own `scrollbar`, still wins.
+The menus inside other components have it on by default: a DtSplitButton's, a DtFilterPill's with `useDropdown`, and the More menus of DtTabGroup and DtSegmentedControl. Set their `dropdownScrollbar` prop (a DtTabGroup's `overflowMenuProps.scrollbar`) to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own setting, or a dropdown's own `scrollbar`, still wins. DtSegmentedControl's More menu has no setting of its own: providing the default as `false` is its only opt-out.
 
 ## Content mode
 
