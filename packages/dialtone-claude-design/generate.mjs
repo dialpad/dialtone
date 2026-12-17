@@ -668,6 +668,14 @@ const MOUNTED = [
   { component: 'DtSegmentedControlItem', name: 'SegmentedControlItem', tag: 'dt-segmented-control-item', page: 'segmented-control', text: ['value', 'aria-label'], modes: ['disabled'],
     inside: { tpl: '<dt-segmented-control %g><dt-segmented-control-item value="z">Z</dt-segmented-control-item>%</dt-segmented-control>', at: [1] },
     from: { group: 'SegmentedControl', unset: { 'model-value': 'z' }, take: { size: 'size', selected: ['model-value', 'value'], disabled: 'disabled' } } },
+  // TabGroup.List holds the tabs. Panels follow as ordinary children. The group selects both by panel id.
+  { component: 'DtTabGroup', name: 'TabGroup', tag: 'dt-tab-group', page: 'tabs', parts: { tabs: 'List' }, provide: ['selected', 'size', 'kind', 'outlined', 'disabled', 'orientation'] },
+  { component: 'DtTab', name: 'Tab', tag: 'dt-tab', page: 'tabs', text: ['id', 'panel-id', 'aria-label'], modes: ['disabled', 'outlined'], leave: { selected: 'writes its group\'s selection; a tab is selected by its group\'s selected' },
+    inside: { tpl: '<dt-tab-group %g><template #tabs><dt-tab id="z" panel-id="z">Z</dt-tab>%</template></dt-tab-group>', at: [0, 1] },
+    from: { group: 'TabGroup', slot: 'tabs', unset: { selected: 'z' }, take: { selected: ['selected', 'panel-id'], size: 'size', kind: 'kind', outlined: 'outlined', orientation: 'orientation', disabled: 'disabled' } } },
+  { component: 'DtTabPanel', name: 'TabPanel', tag: 'dt-tab-panel', page: 'tabs', text: ['id', 'tab-id'],
+    inside: { tpl: '<dt-tab-group %g><dt-tab-panel id="z" tab-id="z">Z</dt-tab-panel>%</dt-tab-group>', at: [2] },
+    from: { group: 'TabGroup', unset: { selected: 'z' }, take: { shown: ['selected', 'id'] } } },
 ];
 // The runtime and its data in bundle.js: a budget the build holds it to (stored size). The build caps bundle.js at
 // 6 MB as a whole.

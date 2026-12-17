@@ -1,0 +1,47 @@
+// Run from the package after generation. Exercise the actual mount configuration with the canvas's React version.
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
+import { react18 } from '../../lib/react18.mjs';
+
+const { React, server } = react18();
+const window = { React, console };
+vm.runInNewContext(fs.readFileSync('out/project/components/bundle.js', 'utf8'), { window });
+const { TabGroup, Tab, TabPanel } = window.DialtoneProduct;
+const h = React.createElement;
+const render = (el) => JSDOM.fragment(server.renderToStaticMarkup(el)).firstElementChild;
+
+describe('mounted Tabs', () => {
+  it('links the selected tab to the visible panel and keeps each panel’s post-mount tabindex', () => {
+    assert.ok(TabGroup?.List && Tab && TabPanel);
+    const group = render(h(TabGroup, { selected: 'b' },
+      h(TabGroup.List, null, h(Tab, { id: 'x', panelId: 'a' }, 'A'), h(Tab, { id: 'y', panelId: 'b' }, 'B')),
+      h(TabPanel, { id: 'a', tabId: 'x' }, 'One'), h(TabPanel, { id: 'b', tabId: 'y' }, 'Two')));
+    const [list, first, second] = group.children;
+    assert.equal(list.getAttribute('role'), 'tablist');
+    const selected = list.querySelector('[aria-selected="true"]');
+    assert.equal(selected.id, 'dt-tab-y');
+    assert.equal(selected.getAttribute('aria-controls'), second.id);
+    assert.equal(second.id, 'dt-panel-b');
+    assert.equal(second.getAttribute('aria-labelledby'), selected.id);
+    assert.deepEqual([first, second].map(p => [p.getAttribute('aria-hidden'), p.style.display, p.tabIndex]),
+      [['true', 'none', 0], ['false', '', 0]]);
+  });
+
+  it('draws the selected tab according to kind and outlined together', () => {
+    assert.ok(TabGroup?.List && Tab);
+    for (const kind of ['default', 'muted']) {
+      for (const outlined of [true, false]) {
+        const group = render(h(TabGroup, { kind, outlined, selected: 'a' },
+          h(TabGroup.List, null, h(Tab, { id: 'x', panelId: 'a' }, 'A'))));
+        const classes = group.querySelector('[aria-selected="true"]').classList;
+        assert.equal(classes.contains('d-btn--outlined'), outlined);
+        assert.equal(classes.contains('d-btn--muted'), kind === 'muted');
+        assert.equal(classes.contains('d-btn--active'), !outlined && kind === 'muted');
+        assert.equal(classes.contains('d-tab--is-selected'), !outlined && kind === 'default');
+      }
+    }
+  });
+});
