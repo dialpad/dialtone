@@ -5,7 +5,7 @@ import { DialtoneLocalization } from '@/localization';
 import enUS from '@/localization/en-US.ftl?raw';
 import { DtAvatar } from '@/components/Avatar';
 import DtAvatarGroup from './AvatarGroup.vue';
-import { pinLeavingItem } from './Utils';
+import { correctPin, measureItem, pinLeavingItem } from './Utils';
 
 // @dialpad/i18n wraps each placeable in Unicode isolation marks.
 const fsi = (text) => `⁨${text}⁩`;
@@ -1619,8 +1619,97 @@ describe('DtAvatarGroup Tests', () => {
         expect(offsetLeft).not.toHaveBeenCalled();
       });
 
+      describe('A group that moves as it narrows', () => {
+        // The group is centred in 300px, so it moves by half of every 24px it loses. A leaving item is
+        // on screen where its pin puts it in the group; the others are where their layout puts them.
+        function screenBox () {
+          if (!this.classList.contains('d-avatar-group__item')) return new DOMRect(0, 0, 0, 0);
+          const inFlow = Array.from(this.parentElement.children).filter((el) => !el.classList.contains(LEAVING));
+          const groupLeft = (300 - inFlow.length * 24) / 2;
+          const left = this.classList.contains(LEAVING)
+            ? parseFloat(this.style.getPropertyValue('inset-inline-start'))
+            : inFlow.indexOf(this) * 24;
+          return new DOMRect(groupLeft + left, 10, 32, 32);
+        }
+        const itemOf = (name) => items().find((item) => item.text() === name);
+
+        beforeEach(() => {
+          mockProps = { animate: true, items: people(5), max: 5 };
+          updateWrapper();
+          stubLayout();
+          vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(screenBox);
+        });
+
+        it('holds a leaving item where it was on screen, not where the group moved it', async () => {
+          await wrapper.setProps({ items: people(5).filter((_, index) => index !== 2) });
+          // Pinned at 48px, it moved right with the group by 12px (half of 24): 36px puts it back.
+          expect(itemOf('P3').classes()).toContain(LEAVING);
+          expect(inset(itemOf('P3'))).toBe('36px');
+          expect(itemOf('P3').element.style.getPropertyValue('inset-block-start')).toBe('0px');
+          expect(itemOf('P3').element.getBoundingClientRect().left).toBe(138);
+        });
+
+        it('holds an item that is still fading when a later update moves the group again', async () => {
+          const list = people(5);
+          await wrapper.setProps({ items: list.filter((_, index) => index !== 2) });
+          await wrapper.setProps({ items: list.filter((_, index) => index !== 2 && index !== 0) });
+          expect(itemOf('P3').classes()).toContain(LEAVING);
+          expect(itemOf('P1').classes()).toContain(LEAVING);
+          expect(itemOf('P3').element.getBoundingClientRect().left).toBe(138);
+          expect(itemOf('P1').element.getBoundingClientRect().left).toBe(102);
+          expect(inset(itemOf('P3'))).toBe('24px');
+          expect(inset(itemOf('P1'))).toBe('-12px');
+        });
+
+        it('reads where every leaving item is before it moves any of them', async () => {
+          const log = [];
+          HTMLElement.prototype.getBoundingClientRect.mockImplementation(function () {
+            if (this.classList.contains('d-avatar-group__item')) log.push('read');
+            return screenBox.call(this);
+          });
+          const write = CSSStyleDeclaration.prototype.setProperty;
+          vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(function (name, ...rest) {
+            if (name.startsWith('inset-')) log.push('write');
+            return write.call(this, name, ...rest);
+          });
+          await wrapper.setProps({ items: people(5).filter((_, index) => index !== 1 && index !== 3) });
+          const runs = log.filter((op, index) => op !== log[index - 1]);
+          // Measured before the update, pinned as they leave, then all read, then all corrected.
+          expect(runs).toEqual(['read', 'write', 'read', 'write']);
+          expect(itemOf('P2').element.getBoundingClientRect().left).toBe(90 + 24);
+          expect(itemOf('P4').element.getBoundingClientRect().left).toBe(90 + 72);
+        });
+      });
+
+      describe('A leaving item\'s spread', () => {
+        it('holds the spread and index it had, so its translate does not change while it fades', async () => {
+          mockProps = { animate: true, items: people(5), max: 5, expandOnHover: true };
+          updateWrapper();
+          // jsdom has no stylesheet to inherit the root's spread from: the items report it as spread.
+          const computed = window.getComputedStyle;
+          vi.spyOn(window, 'getComputedStyle').mockImplementation((el, ...rest) => {
+            const style = computed(el, ...rest);
+            if (!el.classList.contains('d-avatar-group__item')) return style;
+            const values = { '--avatar-group-spread': '0.75', '--avatar-group-item-index': '2.5' };
+            return new Proxy(style, {
+              get: (target, key) => (key === 'getPropertyValue'
+                ? (name) => values[name] ?? target.getPropertyValue(name)
+                : Reflect.get(target, key)),
+            });
+          });
+          await wrapper.setProps({ items: people(5).filter((_, index) => index !== 2) });
+          const leaving = items().find((item) => item.classes().includes(LEAVING));
+          expect(leaving.element.style.getPropertyValue('--avatar-group-spread')).toBe('0.75');
+          expect(leaving.element.style.getPropertyValue('--avatar-group-item-index')).toBe('2.5');
+          // The others keep following the group's spread, and their own index.
+          items().filter((item) => item.element !== leaving.element).forEach((item) => {
+            expect(item.element.style.getPropertyValue('--avatar-group-spread')).toBe('');
+          });
+        });
+      });
+
       describe('pinLeavingItem', () => {
-        const before = { offsetLeft: 24, offsetTop: 4, offsetWidth: 32, parentWidth: 120 };
+        const before = { offsetLeft: 24, offsetTop: 4, offsetWidth: 32, parentWidth: 120, rtl: false };
         let el;
 
         beforeEach(() => {
@@ -1637,16 +1726,78 @@ describe('DtAvatarGroup Tests', () => {
           expect(el.style.getPropertyValue('inset-block-start')).toBe('4px');
         });
 
-        it('measures from the inline end in RTL, with the widths it was given', () => {
-          el.style.direction = 'rtl';
-          pinLeavingItem(el, false, before);
+        it('measures from the inline end in RTL, with the widths and direction it was given', () => {
+          const pin = pinLeavingItem(el, false, { ...before, rtl: true });
           expect(el.style.getPropertyValue('inset-inline-start')).toBe('64px');
+          expect(pin).toEqual({ inlineStart: 64, blockStart: 4, rtl: true });
+        });
+
+        it('reads nothing when given a position', () => {
+          const computed = vi.spyOn(window, 'getComputedStyle');
+          const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+          pinLeavingItem(el, false, before);
+          expect(computed).not.toHaveBeenCalled();
+          expect(rect).not.toHaveBeenCalled();
         });
 
         it('reads the layout now when given no position', () => {
           vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(40);
           pinLeavingItem(el, false);
           expect(el.style.getPropertyValue('inset-inline-start')).toBe('40px');
+        });
+
+        it('sets the spread inputs it was given on the item', () => {
+          const spreadInputs = { '--avatar-group-spread': '0.4', '--avatar-group-item-index': '3' };
+          pinLeavingItem(el, false, { ...before, spreadInputs });
+          expect(el.style.getPropertyValue('--avatar-group-spread')).toBe('0.4');
+          expect(el.style.getPropertyValue('--avatar-group-item-index')).toBe('3');
+        });
+
+        it('sets no spread input that was unset', () => {
+          pinLeavingItem(el, false, { ...before, spreadInputs: { '--avatar-group-spread': '' } });
+          expect(el.getAttribute('style')).not.toContain('--avatar-group-spread');
+        });
+      });
+
+      describe('measureItem', () => {
+        it('reads the item\'s place on screen, its direction and its spread inputs', () => {
+          const el = document.createElement('span');
+          el.style.direction = 'rtl';
+          el.style.setProperty('--avatar-group-item-index', '2');
+          document.body.appendChild(el);
+          vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(12.5, 3, 32, 32));
+          const measured = measureItem(el);
+          expect(measured).toMatchObject({ left: 12.5, top: 3, rtl: true });
+          expect(measured.spreadInputs['--avatar-group-item-index']).toBe('2');
+          expect(Object.keys(measured.spreadInputs)).toEqual(['--avatar-group-spread', '--avatar-group-item-index']);
+          el.remove();
+        });
+      });
+
+      describe('correctPin', () => {
+        const pin = { inlineStart: 48, blockStart: 0, rtl: false };
+        const rtlPin = { ...pin, rtl: true };
+        const was = { left: 138, top: 10 };
+        const at = (left, top = 10) => ({ left, top });
+
+        it('returns the same pin when the item has not moved, so nothing is written', () => {
+          expect(correctPin(pin, was, at(138))).toBe(pin);
+          expect(correctPin(rtlPin, was, at(138))).toBe(rtlPin);
+        });
+
+        it('moves the pin back by as far as the item moved on screen, in LTR', () => {
+          expect(correctPin(pin, was, at(150.5))).toEqual({ inlineStart: 35.5, blockStart: 0, rtl: false });
+          expect(correctPin(pin, was, at(126))).toEqual({ inlineStart: 60, blockStart: 0, rtl: false });
+        });
+
+        it('flips the inline correction in RTL, where the inline start is the right edge', () => {
+          expect(correctPin(rtlPin, was, at(150))).toEqual({ inlineStart: 60, blockStart: 0, rtl: true });
+          expect(correctPin(rtlPin, was, at(123))).toEqual({ inlineStart: 33, blockStart: 0, rtl: true });
+        });
+
+        it('corrects the block start the same way in either direction', () => {
+          expect(correctPin(pin, was, at(138, 14))).toEqual({ inlineStart: 48, blockStart: -4, rtl: false });
+          expect(correctPin(rtlPin, was, at(138, 7))).toEqual({ inlineStart: 48, blockStart: 3, rtl: true });
         });
       });
     });

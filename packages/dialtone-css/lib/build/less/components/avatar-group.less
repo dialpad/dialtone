@@ -435,7 +435,10 @@
   //  $   MOTION
   //  ----------------------------------------------------------------------------
   //  Classes set by TransitionGroup when animate is on. Vue pins a leaving
-  //  item's inline-start and block-start before it leaves the flow.
+  //  item's inline-start and block-start before it leaves the flow, and corrects them once the
+  //  group has its new size, so the item stays where it was on screen even if the group moves (a
+  //  centred group re-centres as it narrows). It also sets the item's --avatar-group-spread and
+  //  --avatar-group-item-index as they were, so its spread offset doesn't change while it fades.
   //
   //  A spread group moves each avatar by a translation computed from its index, which a
   //  list change changes in one frame, while Vue's move only animates the item's transform
