@@ -17,8 +17,10 @@ No Dialtone component uses the mixin any more. DtPopover and DtTabPanel used to,
 | --- | --- | --- |
 | Set up | `mixins: [DtModalMixin]` | `app.use(DtFocustrapDirective)` once in your app |
 | Trap Tab and Shift+Tab | `@keydown="focusTrappedTabPress"` | `v-dt-focustrap="isOpen"` on the container |
-| Focus the first element on open | `focusFirstElement()` | The directive does it when the trap activates (`initialFocus: 'auto'`, the default) |
-| Focus a given element on open | `focusElementById('#name-input')` | `v-dt-focustrap="{ active: isOpen, initialFocus: '#name-input' }"` |
+| Focus the first element on open, with a Tab trap | `focusFirstElement()` | The directive does it when the trap activates (`initialFocus: 'auto'`, the default) |
+| Focus the first element, no Tab trap | `focusFirstElement()` | Not the directive, which also traps Tab. Focus the element yourself ([see below](#focus-without-a-trap)) |
+| Focus a given element on open, with a Tab trap | `focusElementById('#name-input')` | `v-dt-focustrap="{ active: isOpen, initialFocus: '#name-input' }"` |
+| Focus a given element, no Tab trap | `focusElementById('#name-input')` | Not the directive. Focus the element yourself ([see below](#focus-without-a-trap)) |
 | Return focus on close | Your own code | The directive does it (`restoreFocus: true`, the default) |
 | DtPopover and DtTabPanel methods | Inherited from the mixin | Deprecated delegates, removed in the next major version |
 
@@ -29,7 +31,7 @@ The directive finds focusable elements the way the mixin did, with one differenc
 Register the directive once, where you create your app:
 
 ```js
-import { DtFocustrapDirective } from '@dialpad/dialtone-vue';
+import { DtFocustrapDirective } from '@dialpad/dialtone/vue';
 
 app.use(DtFocustrapDirective);
 ```
@@ -42,20 +44,44 @@ Then remove the mixin, its keydown handler and its focus calls, and put the dire
 **Before:**
 
 ```vue
-<div
-  v-if="isOpen"
-  role="dialog"
-  aria-label="Settings"
-  @keydown="focusTrappedTabPress"
->
-  <input id="name-input">
-  <dt-button @click="isOpen = false">
-    Close
-  </dt-button>
-</div>
+<script>
+import { DtButton, DtModalMixin } from '@dialpad/dialtone/vue';
 
-<!-- mixins: [DtModalMixin], and on open: -->
-<!-- await focusElementById('#name-input') -->
+export default {
+  components: { DtButton },
+  mixins: [DtModalMixin],
+
+  data () {
+    return { isOpen: false };
+  },
+
+  methods: {
+    async open () {
+      this.isOpen = true;
+      await this.focusElementById('#name-input');
+    },
+  },
+};
+</script>
+
+<template>
+  <div>
+    <dt-button @click="open">
+      Open settings
+    </dt-button>
+    <div
+      v-if="isOpen"
+      role="dialog"
+      aria-label="Settings"
+      @keydown="focusTrappedTabPress"
+    >
+      <input id="name-input">
+      <dt-button @click="isOpen = false">
+        Close
+      </dt-button>
+    </div>
+  </div>
+</template>
 ```
 
 </div>
@@ -64,19 +90,31 @@ Then remove the mixin, its keydown handler and its focus calls, and put the dire
 **After:**
 
 ```vue
-<div
-  v-if="isOpen"
-  v-dt-focustrap="{ active: isOpen, initialFocus: '#name-input' }"
-  role="dialog"
-  aria-label="Settings"
->
-  <input id="name-input">
-  <dt-button @click="isOpen = false">
-    Close
-  </dt-button>
-</div>
+<script setup>
+import { ref } from 'vue';
+import { DtButton } from '@dialpad/dialtone/vue';
 
-<!-- No mixin and no focus calls. -->
+const isOpen = ref(false);
+</script>
+
+<template>
+  <div>
+    <dt-button @click="isOpen = true">
+      Open settings
+    </dt-button>
+    <div
+      v-if="isOpen"
+      v-dt-focustrap="{ active: isOpen, initialFocus: '#name-input' }"
+      role="dialog"
+      aria-label="Settings"
+    >
+      <input id="name-input">
+      <dt-button @click="isOpen = false">
+        Close
+      </dt-button>
+    </div>
+  </div>
+</template>
 ```
 
 </div>
@@ -84,4 +122,43 @@ Then remove the mixin, its keydown handler and its focus calls, and put the dire
 
 The directive returns focus to the element that had it before the trap activated. The mixin didn't, so if your code moves focus itself on close, remove that code or set `restoreFocus: false`.
 
-If you call `focusFirstElement`, `focusTrappedTabPress` or the mixin's other methods on a DtPopover or DtTabPanel through a template ref, move that code to the directive before the next major version, when the methods are removed. A modal DtPopover, or one with `focustrap`, already traps Tab and focuses its first element by itself.
+The directive traps Tab for as long as it is active. `active: false` turns off the trap and the activation-time focus together, and `initialFocus: false` skips the focus but keeps the trap. If `initialFocus` is a selector that matches nothing, the directive focuses the container instead of the first element, which `focusElementById` used to do.
+
+## Focus without a trap
+
+Not every caller of `focusFirstElement` or `focusElementById` wants a trap. Code that sets focus once, on an ordinary tab panel or popover, and still lets users Tab out, should not move to the directive. Focus the element directly: put a template ref on it, wait for the render with `nextTick`, then call `focus()`.
+
+```vue
+<script setup>
+import { nextTick, ref } from 'vue';
+import { DtButton } from '@dialpad/dialtone/vue';
+
+const isEditing = ref(false);
+const nameInput = ref(null);
+
+async function edit () {
+  isEditing.value = true;
+  await nextTick();
+  nameInput.value?.focus();
+}
+</script>
+
+<template>
+  <div>
+    <dt-button @click="edit">
+      Edit name
+    </dt-button>
+    <input
+      v-if="isEditing"
+      ref="nameInput"
+      aria-label="Name"
+    >
+  </div>
+</template>
+```
+
+Code that traps Tab (`focusTrappedTabPress`, or a dialog-like container) moves to the directive, as above.
+
+## DtPopover and DtTabPanel template refs
+
+If you call the mixin's methods on a DtPopover or DtTabPanel through a template ref, move that code before the next major version, when the methods are removed. Use the directive where you trap focus, and focus the element yourself where you only set focus once. A modal DtPopover, or one with `focustrap`, already traps Tab and focuses its first element by itself.

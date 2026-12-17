@@ -69,7 +69,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 
 ### Focus Trapping (Modal Mixin)
 
-> **Deprecated:** `DtModalMixin` is deprecated. Use the `v-dt-focustrap` directive instead. See the migration guide: `apps/dialtone-documentation/docs/guides/migration/modal-mixin/index.md`.
+> **Deprecated:** `DtModalMixin` is deprecated. Use the `v-dt-focustrap` directive instead. See the [migration guide](https://dialtone.dialpad.com/guides/migration/modal-mixin/).
 
 DtModal, DtImageViewer, DtBanner (when `important`) and DtPopover (when `modal`, the default, or `focustrap`) trap Tab with the `v-dt-focustrap` directive, which the app registers with `app.use(DtFocustrapDirective)`. No Dialtone component uses `packages/dialtone-vue/common/mixins/modal.js` any more. It keeps these older focus trap methods for backwards compatibility:
 
