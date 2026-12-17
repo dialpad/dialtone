@@ -156,5 +156,5 @@ export const pascal = id => id.replace(/(^|-)([a-z0-9])/g, (_, __, ch) => ch.toU
  * inside a DtTabGroup, so the tab unit (DtTab, DtTabGroup and DtTabPanel, all in components/Tab) is compared through
  * DtTabGroup's Combinator presets. The goldens (vue/goldens.test.js) and CI's preset lookup (changed-units.mjs) use it.
  */
-export const RENDERS = { tab: 'TabGroup' };
+export const RENDERS = { tab: 'TabGroup', 'choice-card': 'ChoiceCardGroup' };
 export const rendered = unit => RENDERS[unit] ?? pascal(unit);
