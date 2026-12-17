@@ -60,9 +60,9 @@ export function getLastFocusCandidate (elements) {
 }
 
 /**
- * Whether two elements are radios in the same group, following the browser's
- * rule: both radios, same non-empty name, same form owner. An unnamed radio is
- * its own group.
+ * Whether `a` and `b` are the same element (radio or not), or both radios in
+ * the same group, following the browser's rule: same non-empty name, same form
+ * owner. An unnamed radio is its own group.
  *
  * @param {HTMLElement|null} a
  * @param {HTMLElement|null} b
