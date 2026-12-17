@@ -622,7 +622,8 @@ describe('DtCombobox Tests', () => {
         const event = pressEscape();
 
         expect(containerKeydown).not.toHaveBeenCalled();
-        expect(event.defaultPrevented).toBe(true);
+        // The browser default stays, so a type="search" input still clears.
+        expect(event.defaultPrevented).toBe(false);
         expect(wrapper.emitted().escape.length).toBe(1);
       });
     });
@@ -634,7 +635,8 @@ describe('DtCombobox Tests', () => {
         const event = pressEscape();
 
         expect(containerKeydown).not.toHaveBeenCalled();
-        expect(event.defaultPrevented).toBe(true);
+        // The browser default stays, so a type="search" input still clears.
+        expect(event.defaultPrevented).toBe(false);
       });
     });
   });

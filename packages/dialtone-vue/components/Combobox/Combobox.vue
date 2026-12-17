@@ -374,12 +374,12 @@ export default {
       }
     },
 
-    // Only an open list consumes Escape, even while it is still rendering, so a
+    // Only an open list stops Escape, even while it is still rendering, so a
     // surrounding non-modal DtModal stays open. Stopping it unconditionally kept
-    // that modal from ever closing on Escape.
+    // that modal from ever closing on Escape. The default is left alone so a
+    // type="search" input still clears.
     onEscapeKeydown (e) {
       if (!this.showList) return;
-      e.preventDefault();
       e.stopPropagation();
       this.onKeyValidation(e, 'onEscapeKey');
     },
