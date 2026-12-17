@@ -126,7 +126,16 @@ export function DtCheckbox ({
   // passed at all (`$slots.description`), even when it renders nothing. null is the absent prop.
   const hasDescription = typeof description === 'string' ? description !== '' : description != null;
   const ariaInvalid = getValidationState(formattedMessages) === VALIDATION_MESSAGE_TYPES.CRITICAL ? 'true' : undefined;
-  const ariaDescribedBy = showMessages && formattedMessages.length > 0 ? messagesId : undefined;
+  // A consumer's id wins when it's set and not empty. Otherwise it derives from messagesId, so no extra id is generated.
+  const consumerDescriptionId = descriptionChildProps?.id;
+  const descriptionId = consumerDescriptionId == null || consumerDescriptionId === ''
+    ? `${messagesId}-description`
+    : consumerDescriptionId;
+  const hasMessages = formattedMessages.length > 0 && showMessages;
+  // The description first, then the messages, as Vue's ariaDescribedBy().
+  const ariaDescribedBy = [hasDescription && String(descriptionId), hasMessages && messagesId]
+    .filter(Boolean)
+    .join(' ') || undefined;
 
   // Vue checks once, in mounted(). The ref keeps it to the first run: neither a later change of label nor StrictMode's
   // second mount warns again.
@@ -205,7 +214,8 @@ export function DtCheckbox ({
             tone="tertiary"
             as="div"
             {...descriptionChildProps}
-            className={cx('d-description', descriptionClass, descriptionChildProps.className)}
+            className={cx('d-description', descriptionClass, descriptionChildProps?.className)}
+            id={String(descriptionId)}
             data-qa="checkbox-description"
           >
             {description}

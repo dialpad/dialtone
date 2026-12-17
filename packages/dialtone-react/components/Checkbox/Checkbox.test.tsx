@@ -333,6 +333,104 @@ describe('DtCheckbox Tests', () => {
         });
       });
     });
+
+    describe('ARIA description wiring', () => {
+      describe('When a description and a validation message are provided', () => {
+        beforeEach(() => {
+          renderCheckbox({
+            description: 'Description',
+            messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          });
+        });
+
+        it('should point aria-describedby at the description, then the messages', () => {
+          const messagesContainer = byQa('dt-checkbox-validation-messages');
+
+          expect(getInput()).toHaveAttribute('aria-describedby', `${getDescription()?.id} ${messagesContainer?.id}`);
+        });
+      });
+
+      describe('When the description child props provide an id', () => {
+        beforeEach(() => {
+          renderCheckbox({ description: 'Description', descriptionChildProps: { id: 'my-description' } });
+        });
+
+        it('should render that id and point aria-describedby at it', () => {
+          expect(getDescription()).toHaveAttribute('id', 'my-description');
+          expect(getInput()).toHaveAttribute('aria-describedby', 'my-description');
+        });
+      });
+
+      // As v-bind does, the description reads descriptionChildProps on each render, including an object the
+      // consumer changed in place.
+      describe('When the description child props object changes in place', () => {
+        it('should pass its current contents to the description on the next render', () => {
+          const descriptionChildProps = { 'data-help': 'before' };
+          const { rerender } = renderCheckbox({ description: 'Description', descriptionChildProps });
+
+          descriptionChildProps['data-help'] = 'after';
+          rerender(checkboxWith({ description: 'Changed description', descriptionChildProps }));
+
+          expect(getDescription()).toHaveAttribute('data-help', 'after');
+        });
+      });
+
+      describe('When aria-describedby is provided as an attribute', () => {
+        beforeEach(() => {
+          renderCheckbox({ description: 'Description', 'aria-describedby': 'my-help' });
+        });
+
+        // Unchanged from before descriptions were linked: the consumer's value replaces the component's.
+        it('should use the provided value', () => {
+          expect(getInput()).toHaveAttribute('aria-describedby', 'my-help');
+        });
+      });
+
+      describe.each<[string, DtCheckboxProps]>([
+        ['a description is provided', { description: 'Description' }],
+        ['the description is slotted', { description: <>Slotted description</> }],
+        // @ts-expect-error null child props are accepted at runtime, as v-bind accepts them
+        ['the description child props are null', { description: 'Description', descriptionChildProps: null }],
+        ['the description child props set no id', { description: 'Description', descriptionChildProps: { id: undefined } }],
+        ['the description child props set an empty id', { description: 'Description', descriptionChildProps: { id: '' } }],
+        ['the description child props set the id 0', { description: 'Description', descriptionChildProps: { id: 0 } }],
+        ['the messages are hidden', {
+          description: 'Description',
+          messages: [{ message: 'Error', type: VALIDATION_MESSAGE_TYPES.CRITICAL }],
+          showMessages: false,
+        }],
+      ])('When %s', (_, props) => {
+        beforeEach(() => {
+          renderCheckbox(props);
+        });
+
+        it('should set aria-describedby on the input pointing to the description', () => {
+          expect(getDescription()?.id).toBeTruthy();
+          expect(getInput()).toHaveAttribute('aria-describedby', getDescription()?.id);
+        });
+      });
+    });
+
+    describe('When the description slot appears after mount', () => {
+      it('should render the description and point aria-describedby at it', () => {
+        const { rerender } = render(<DtCheckbox label="Label" value="value" description={null} />);
+
+        rerender(<DtCheckbox label="Label" value="value" description="Added later" />);
+
+        expect(getDescription()?.id).toBeTruthy();
+        expect(getInput()).toHaveAttribute('aria-describedby', getDescription()?.id);
+      });
+    });
+
+    describe('Generated ids', () => {
+      // Vue counts the ids a mount takes. React's useId has no counter to read, so this checks what the count
+      // protects: the description's id derives from the messages id, with no id of its own.
+      it('should take one id per mount, as before descriptions were linked', () => {
+        renderCheckbox({ description: 'Description' });
+
+        expect(getDescription()?.id).toBe(`${byQa('dt-checkbox-validation-messages')?.id}-description`);
+      });
+    });
   });
 
   describe('Interactivity Tests', () => {
