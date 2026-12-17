@@ -159,7 +159,7 @@ export function hostRules (css, roots) {
   const added = [];
   const unhandled = [];
   ast.walkRules((rule) => {
-    if (rule.parent?.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
+    if (rule.parent.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
     // A rule already through the wrapper (the one just added after its original, which the walk visits next).
     if (rule.selector.includes(`.${HOST}`)) return;
     const out = [];
@@ -191,7 +191,7 @@ export function hostRoots (model) {
     let inside = f.h;
     for (const i of (c.pc ?? '').split('.').filter(Boolean)) inside = inside[+i].h;
     for (const b of inside) {
-      if (b.t) { tags.add(b.t); for (const x of b.c ?? []) classes.add(x); }
+      if (b.t) { tags.add(b.t); for (const x of b.c) classes.add(x); }
     }
   }
   return { classes, tags };

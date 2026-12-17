@@ -115,7 +115,6 @@ export function parseRoot (html) {
 }
 const classesOf = (root) => (root.attrs.class ?? '').split(/\s+/).filter(Boolean);
 const ones = (bits) => [...bits].filter(x => x === '1').length;
-// The render of one fill (its bits): the bare render's id, or its mask's.
 const maskIdOf = (c, bits) => (bits === c.baseBits ? c.baseId : c.masks.find(m => m.bits === bits)?.id);
 // A slot's sample drawn on its own: its icon, or its text.
 const isIcon = (s) => (nodes) => nodes.length === 1 && nodes[0].tag === 'svg' && classesOf(nodes[0]).includes(`d-icon--${s.sample}`);

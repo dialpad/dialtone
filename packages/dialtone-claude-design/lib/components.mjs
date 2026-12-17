@@ -144,7 +144,6 @@ export const COMPONENT_NOTES = {
   tooltip: 'On a canvas a tooltip never opens on hover or focus: show it open with its open frame (States), beside the closed one.',
   // Avatar: a line for Claude, beside the runtime's pick from Full name.
   avatar: 'Vary Family and Variant across the avatars you place, avatars that show only an icon included: set them on each, so neighbours differ. A mounted Avatar with neither set takes both from its Full name (the same name, the same color); one showing a picture keeps family 1 and variant 0.',
-  // Illustration stays markup: not mounted.
   illustration: 'Illustration isn\'t a mounted component here: copy an illustration\'s markup from the examples below.',
   // The reveal is CSS, gated by the state class (checked with no scripts); the finished state has no animation.
   'motion-text': 'The examples below show the finished state (`d-motion-text--complete`), which doesn\'t animate. To show the reveal on a canvas, use `d-motion-text--animating` in its place: the words slide and fade in once, when the artboard appears. Looping and replaying need DtMotionText\'s script, which a canvas doesn\'t run.',
