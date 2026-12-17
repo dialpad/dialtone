@@ -637,7 +637,8 @@ describe('DtComboboxMultiSelect Tests', () => {
 
     it('shows the list again when focus moves from the last chip back to the input', async () => {
       await input.trigger('keydown', { key: 'Backspace' });
-      await flushPromises();
+      // Moving onto a chip closes the list, so the key press below is what reopens it.
+      await vi.waitFor(() => expect(_isListVisible()).toBe(false));
       await wrapper.find('[data-qa="dt-chip"]').trigger('keydown', { code: 'arrowright' });
       await flushPromises();
       expect(_isListVisible()).toBe(true);

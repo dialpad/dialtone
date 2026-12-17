@@ -219,8 +219,9 @@ describe('DtComboboxWithPopover Tests', () => {
     });
 
     it('leaves a list controlled by showList open', async () => {
-      wrapper = _mountFocusCombobox({ showList: true });
-      await _focusInput(wrapper);
+      wrapper = _mountFocusCombobox({ showList: false });
+      await wrapper.setProps({ showList: true });
+      await vi.waitFor(() => expect(_isExpanded(wrapper)).toBe(true));
       outsideButton.focus();
       await flushPromises();
       expect(_isExpanded(wrapper)).toBe(true);
