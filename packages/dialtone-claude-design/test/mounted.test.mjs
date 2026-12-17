@@ -153,9 +153,9 @@ describe('the runtime', () => {
     req('node:vm').runInNewContext(mountedBundle(t, 'NS').js, { window });
     assert.equal(server.renderToStaticMarkup(React.createElement(window.NS.L, { role: 'alert', title: 'T' })), '<div class="d-l d-l--alert" title="T"></div>');
   });
-  // A field's attributes as React takes them, with no warning: autoComplete, and its value and checked as where it
-  // starts (a canvas can type in it and tick it), the same markup.
-  it('writes a field\'s attributes as React takes them, editable', () => {
+  // A field's attributes as React takes them (autoComplete), with no warning and the same markup. That a canvas can
+  // still type in it and tick it is checked by "follows a field's checked prop when it changes on a canvas".
+  it('writes a field\'s attributes as React takes them, with no warning', () => {
     const t = { comps: [{ name: 'F', component: 'DtF', root: { tag: 'input', classes: ['d-f'], attrs: { type: 'checkbox', autocomplete: 'off', value: '', checked: '' } }, props: [], slots: [], masks: {}, modes: [], docs: [], leftOut: [], slotsLeftOut: [] }] };
     const warned = [];
     const error = console.error;
@@ -1323,7 +1323,8 @@ describe('props a text picks when they are unset', () => {
     const attrs = (p) => /data-family="(\d)" data-variant="(\d)"/.exec(h(p)).slice(1).join('/');
     const names = ['Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Katherine Johnson', 'Margaret Hamilton', 'Edsger Dijkstra'];
     const picks = names.map(n => attrs({ fullName: n }));
-    assert.deepEqual(names.map(n => attrs({ fullName: n })), picks);
+    // The same name gets the same color in every build and every canvas load: the picks are pinned.
+    assert.deepEqual(picks, ['1/1', '3/0', '3/0', '3/1', '2/2', '1/1']);
     assert.ok(new Set(picks).size >= 3, picks.join(' '));
     // Each prop picked apart (two names that share a family needn't share a variant): with as many families as
     // variants, some name's two picks sit at different places in their lists.
