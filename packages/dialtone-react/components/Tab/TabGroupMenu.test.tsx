@@ -57,12 +57,19 @@ let mockHandlers: { onBeforeChange?: BeforeChange; onChange?: Change } = {};
 
 // A router link as the app's router renders it: an anchor that navigates unless a listener prevented the click.
 const push = vi.fn();
-function PushLink ({ to, replace: _replace, ref, onClick, ...rest }: DtRouterLinkProps) {
+// A route's href is built from its path and its query, which can be a URLSearchParams.
+function routeHref (to: unknown) {
+  if (typeof to !== 'object' || !to) return String(to);
+  const { path, query } = to as { path?: string; query?: URLSearchParams };
+  const search = query ? `?${query}` : '';
+  return `${path}${search}`;
+}
+function PushLink({ to, replace: _replace, ref, onClick, ...rest }: DtRouterLinkProps) {
   return (
     <a
       {...rest}
       ref={ref}
-      href={typeof to === 'object' && to ? String((to as { path?: string }).path) : String(to)}
+      href={routeHref(to)}
       onClick={event => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -1110,8 +1117,9 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
     it('updates an open link row when only a route\'s query changes, without the group re-rendering', async () => {
       const controller: TabsController = { set: () => {} };
-      const query = (q: string) => ({ path: `/billing?${new URLSearchParams({ q })}` }) as never;
-      const routes: Record<string, unknown> = { a: query('a'), b: query('b') };
+      // The path stays the same: only the URLSearchParams object in `query` changes.
+      const query = (sort: string) => ({ path: '/billing', query: new URLSearchParams({ sort }) }) as never;
+      const routes: Record<string, unknown> = { a: query('asc'), b: query('desc') };
       // The route changes from state inside the slot, so nothing above it renders again.
       const Slot = () => {
         const [key, setKey] = useState('a');
@@ -1126,7 +1134,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await act(async () => { controller.set(['b']); });
 
-      expect([before, row('6').getAttribute('href')]).toEqual(['/billing?q=a', '/billing?q=b']);
+      expect([before, row('6').getAttribute('href')]).toEqual(['/billing?sort=asc', '/billing?sort=desc']);
+    });
+
+    it('updates an open link row when attribute values only differ in where a "|" falls', async () => {
+      mockTabProps = { 6: { href: '/a|b', target: 'c' } };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const before = [row('6').getAttribute('href'), row('6').getAttribute('target')];
+
+      mockTabProps = { 6: { href: '/a', target: 'b|c' } };
+      await rerenderGroup();
+
+      expect([before, [row('6').getAttribute('href'), row('6').getAttribute('target')]])
+        .toEqual([['/a|b', 'c'], ['/a', 'b|c']]);
     });
 
     // Space follows no link in a Dialtone menu (DLT-3997); Enter and a click do.
@@ -2068,15 +2090,16 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       const container = document.createElement('div');
       container.innerHTML = html;
       document.body.appendChild(container);
-      const recoverable: unknown[] = [];
+      // Cleanup is registered right away, so an error anywhere below still removes the container and the root.
       let hydrated: ReturnType<typeof hydrateRoot> | undefined;
+      const unmount = () => { act(() => hydrated?.unmount()); hydrated = undefined; container.remove(); };
+      hydrations.push(unmount);
+      const recoverable: unknown[] = [];
       await act(async () => {
         hydrated = hydrateRoot(container, groupUi(), { onRecoverableError: e => recoverable.push(e) });
       });
       await settle();
       root = must(container.querySelector<HTMLElement>('[data-qa="dt-tab-group"]'));
-      const unmount = () => { act(() => hydrated?.unmount()); hydrated = undefined; container.remove(); };
-      hydrations.push(unmount);
       return { html, container, recoverable, unmount };
     };
     // A failed assertion must not leave a root or its container behind.

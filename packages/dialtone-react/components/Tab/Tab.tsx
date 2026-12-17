@@ -208,20 +208,20 @@ export function DtTab ({
   }, [tabRegistry]);
 
   // The More menu's rows follow what a row shows of the tab: its name, state and link.
-  const signature = [
+  // Each field is compared on its own with Object.is, never joined into a string (values containing a separator would
+  // collide), and `to` can be a route object (circular, or holding a bigint), so it's compared by identity too.
+  const tracked = [
     id, panelId, label, isDisabled, attrs['aria-controls'], attrs['aria-label'], attrs['aria-disabled'], attrs.href,
     attrs.target, attrs.rel, attrs.replace, attrs.referrerPolicy ?? (attrs as Record<string, unknown>).referrerpolicy,
-  ].map(String).join('|');
-  // `to` can be a route object (circular, or holding a bigint), so it's compared by identity, never serialized.
-  const to = attrs.to;
-  const lastSignature = useRef(signature);
-  const lastTo = useRef(to);
+    attrs.to,
+  ];
+  const lastTracked = useRef(tracked);
   useLayoutEffect(() => {
-    if (lastSignature.current === signature && Object.is(lastTo.current, to)) return;
-    lastSignature.current = signature;
-    lastTo.current = to;
+    const last = lastTracked.current;
+    if (last.length === tracked.length && tracked.every((value, i) => Object.is(value, last[i]))) return;
+    lastTracked.current = tracked;
     tabRegistry?.changed();
-  }, [signature, to, tabRegistry]);
+  });
 
   // A row also shows the tab's slot content, which Vue's rows follow reactively. Slot values are new elements on every
   // render of whoever owns them, so compare identities: a re-render of this tab alone (same props) refreshes nothing.
