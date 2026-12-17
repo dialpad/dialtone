@@ -621,11 +621,12 @@ describe('DtComboboxMultiSelect Tests', () => {
       props = { ...baseProps, showList: null, selectedItems: ['1'] };
       wrapper?.unmount();
       _setWrappers();
+      const mountedAt = Date.now();
       outsideButton = document.createElement('button');
       document.body.appendChild(outsideButton);
       // Vue drops an event stamped in the same millisecond its listener was attached,
-      // so let the clock move past mount before focusing.
-      await new Promise(resolve => setTimeout(resolve, 2));
+      // so wait for the clock to move past mount before focusing.
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(mountedAt));
       input.element.focus();
       await vi.waitFor(() => expect(_isListVisible()).toBe(true));
     });

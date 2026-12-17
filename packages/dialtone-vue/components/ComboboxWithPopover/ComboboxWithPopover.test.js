@@ -146,26 +146,33 @@ describe('DtComboboxWithPopover Tests', () => {
   describe('When keyboard focus leaves the combobox', () => {
     let outsideButton;
     let otherWrappers;
+    let mountedAt;
 
-    const _mountFocusCombobox = (extraProps = {}) => mount(DtComboboxWithPopover, {
-      props: { label: 'Choose', ...extraProps },
-      slots: {
-        input: ({ inputProps }) => h(DtInput, inputProps),
-        list: ({ listProps }) => h('ul', listProps, [
-          h(DtListItem, { role: 'option', navigationType: 'arrow-keys' }, () => 'Alpha'),
-        ]),
-      },
-      global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
-      attachTo: document.body,
-    });
+    const _mountFocusCombobox = (extraProps = {}) => {
+      const combobox = mount(DtComboboxWithPopover, {
+        props: { label: 'Choose', ...extraProps },
+        slots: {
+          input: ({ inputProps }) => h(DtInput, inputProps),
+          list: ({ listProps }) => h('ul', listProps, [
+            h(DtListItem, { role: 'option', navigationType: 'arrow-keys' }, () => 'Alpha'),
+          ]),
+        },
+        global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
+        attachTo: document.body,
+      });
+      mountedAt = Date.now();
+      return combobox;
+    };
 
-    const _isExpanded = (comboboxWrapper) => comboboxWrapper.get('input').attributes('aria-expanded') === 'true';
+    const INPUT_SELECTOR = '[data-qa="dt-input-input"]';
+
+    const _isExpanded = (comboboxWrapper) => comboboxWrapper.get(INPUT_SELECTOR).attributes('aria-expanded') === 'true';
 
     const _focusInput = async (comboboxWrapper) => {
       // Vue drops an event stamped in the same millisecond its listener was attached,
-      // so let the clock move past mount before focusing.
-      await new Promise(resolve => setTimeout(resolve, 2));
-      comboboxWrapper.get('input').element.focus();
+      // so wait for the clock to move past mount before focusing.
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(mountedAt));
+      comboboxWrapper.get(INPUT_SELECTOR).element.focus();
       await vi.waitFor(() => expect(_isExpanded(comboboxWrapper)).toBe(true));
     };
 
