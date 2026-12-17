@@ -71,9 +71,10 @@ export default {
     </dt-button>
     <div
       v-if="isOpen"
+      ref="dialog"
       role="dialog"
       aria-label="Settings"
-      @keydown="focusTrappedTabPress"
+      @keydown="focusTrappedTabPress($event, $refs.dialog)"
     >
       <input id="name-input">
       <dt-button @click="isOpen = false">
