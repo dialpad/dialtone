@@ -33,7 +33,6 @@
     </dt-stack>
     <dt-avatar-group
       :items="joined"
-      animate
       :size="$attrs.size"
       :max="$attrs.max"
       label="Participants"

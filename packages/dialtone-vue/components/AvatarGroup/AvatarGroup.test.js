@@ -28,7 +28,8 @@ const ContactAvatar = defineComponent({
   },
 });
 
-const baseProps = { label: 'Participants' };
+// animate is on by default; the tests that don't cover it run without, as the group did before.
+const baseProps = { label: 'Participants', animate: false };
 const baseAttrs = {};
 
 let mockProps = {};
@@ -1546,6 +1547,31 @@ describe('DtAvatarGroup Tests', () => {
       mockProps = { animate: true };
       updateWrapper();
       expect(wrapper.findComponent(TransitionGroup).exists()).toBe(true);
+    });
+
+    it('animates by default, and not with animate set to false', () => {
+      const mountWith = (props) => mount(DtAvatarGroup, {
+        props: { label: 'Participants', items: people(3), ...props },
+        global: { stubs: { 'transition-group': false } },
+      });
+      expect(DtAvatarGroup.props.animate.default).toBe(true);
+      const byDefault = mountWith({});
+      expect(byDefault.findComponent(TransitionGroup).exists()).toBe(true);
+      expect(byDefault.classes()).toContain('d-avatar-group--animate');
+      const off = mountWith({ animate: false });
+      expect(off.findComponent(TransitionGroup).exists()).toBe(false);
+      expect(off.classes()).not.toContain('d-avatar-group--animate');
+      expect(mountWith({ animate: false, items: [] }).find('[data-qa="dt-avatar-group"]').exists()).toBe(false);
+    });
+
+    it('does not animate the first render by default', () => {
+      const group = mount(DtAvatarGroup, {
+        props: { label: 'Participants', items: people(3) },
+        global: { stubs: { 'transition-group': false } },
+      });
+      group.findAll('[data-qa="dt-avatar-group-item"]').forEach((item) => {
+        expect(item.classes()).not.toContain('d-avatar-group__item--enter-active');
+      });
     });
 
     it('keeps the root element, its name and classes when animated', () => {

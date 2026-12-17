@@ -31,7 +31,7 @@ export const argsData = {
   label: 'Participants',
   overlap: 'default',
   interactive: false,
-  animate: false,
+  animate: true,
   expandOnHover: false,
   overflowInteractive: false,
   overflowButtonAttrs: {},

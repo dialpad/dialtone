@@ -235,15 +235,18 @@ const props = defineProps({
 
   /**
    * Animates avatars joining, leaving and moving, and the gaps cut out around a raised avatar as they
-   * open and close. Off for the first render and for count changes on the tile.
-   * Only opacity changes with reduced motion.
+   * open and close. On by default; set it to false to turn it off. Not animated: the first render and
+   * count changes on the tile. A leaving avatar is inert while it fades, so it can't be focused or clicked.
+   * With reduced motion and the theme loaded, its motion tokens are 0ms, so joins, leaves and moves
+   * are instant. Without the theme's tokens, joins and leaves keep a short fade (200ms) and nothing
+   * moves or scales, and the gaps change at once.
    * The group stays mounted with nobody to show, empty and with no role or name, so the
-   * last person to leave and the first to join animate too.
+   * last person to leave and the first to join animate too. With false, it renders nothing then.
    * @values true, false
    */
   animate: {
     type: Boolean,
-    default: false,
+    default: true,
   },
 
   /**

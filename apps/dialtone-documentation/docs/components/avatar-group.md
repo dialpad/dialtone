@@ -551,7 +551,7 @@ The first avatar stays where it is and the others move toward the inline end (ak
 
 ### Motion
 
-Set `animate` to fade and scale avatars in as people join, and to slide the others into place. An avatar that leaves doesn't move or change size: it fades out where it was, at the same pace as the others slide into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. `animate` also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close, in a group that raises it (one that spreads with `expand-on-hover` doesn't); which avatar is in front still changes at once. With reduced motion, avatars only fade and the gaps change at once. With `animate`, the group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Without `animate`, the group renders nothing then.
+The group animates by default: avatars fade and scale in as people join, and the others slide into place. An avatar that leaves doesn't move or change size: it fades out where it was, at the same pace as the others slide into place. The group follows each person by `item-key`. The first render and changes to the count aren't animated. A leaving avatar is inert while it fades, so it can't be focused or clicked. The animation also eases the gaps cut out around the avatar under the pointer (or in focus, with `interactive`) as they open and close, in a group that raises it (one that spreads with `expand-on-hover` doesn't); which avatar is in front still changes at once. With reduced motion and the theme loaded, its motion tokens are 0ms, so joins, leaves and moves are instant. Without the theme's tokens, joins and leaves keep a short fade (200ms), nothing moves or scales, and the gaps change at once. The group stays on the page when nobody is left to show, empty and with no role or name, so the last person to leave and the first to join animate too. Set `:animate="false"` to turn the animation off: the group then renders nothing when nobody is left to show.
 
 ```vue demo
 <dt-stack gap="400">
@@ -559,10 +559,10 @@ Set `animate` to fade and scale avatars in as people join, and to slide the othe
     <dt-button size="300" :disabled="joined.length === participants.length" @click="join">Join</dt-button>
     <dt-button size="300" importance="outlined" :disabled="!joined.length" @click="leave">Leave</dt-button>
   </dt-stack>
-  <dt-avatar-group :items="joined" label="Participants" size="400" :max="4" animate />
+  <dt-avatar-group :items="joined" label="Participants" size="400" :max="4" />
 </dt-stack>
 <!-- @code -->
-<dt-avatar-group :items="participants" label="Participants" size="400" :max="4" animate />
+<dt-avatar-group :items="participants" label="Participants" size="400" :max="4" />
 ```
 
 ## Accessibility
