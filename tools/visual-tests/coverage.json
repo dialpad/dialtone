@@ -1,0 +1,2650 @@
+{
+  "sourceCommit": "85b5aebbef5230344e44658f0bb6d1a7bb5e0e5b",
+  "sourceFingerprint": "90b0cfaaaf8aeaf3d265330bb42b58e96a69c577b0efdba5807135f973fa13c4",
+  "indexHash": "3231c13f1f37cc5301d700994ee48cad08fc0e4772fa508453f0be9f4142e9e8",
+  "stories": [
+    {
+      "id": "components-avatar--default",
+      "name": "Components/Avatar: Default",
+      "importPath": "./components/Avatar/Avatar.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Avatar: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-avatar--variants",
+      "name": "Components/Avatar: Variants",
+      "importPath": "./components/Avatar/Avatar.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "seed": "seed"
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-badge--count",
+      "name": "Components/Badge: Count",
+      "importPath": "./components/Badge/Badge.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Badge: Count",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-badge--default",
+      "name": "Components/Badge: Default",
+      "importPath": "./components/Badge/Badge.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Badge: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-badge--examples",
+      "name": "Components/Badge: Examples",
+      "importPath": "./components/Badge/Badge.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Badge: Examples",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-badge--variants",
+      "name": "Components/Badge: Variants",
+      "importPath": "./components/Badge/Badge.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-banner--critical",
+      "name": "Components/Banner: Critical",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-banner--custom-background",
+      "name": "Components/Banner: Custom Background",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-banner--default",
+      "name": "Components/Banner: Default",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-banner--info",
+      "name": "Components/Banner: Info",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-banner--pinned",
+      "name": "Components/Banner: Pinned",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-banner--positive",
+      "name": "Components/Banner: Positive",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-banner--warning",
+      "name": "Components/Banner: Warning",
+      "importPath": "./components/Banner/Banner.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "show": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-box--card-composition",
+      "name": "Components/Box: Card Composition",
+      "importPath": "./components/Box/Box.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-box--default",
+      "name": "Components/Box: Default",
+      "importPath": "./components/Box/Box.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-box--nested-inheritance-isolation",
+      "name": "Components/Box: Nested Inheritance Isolation",
+      "importPath": "./components/Box/Box.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-box--padding-cascade",
+      "name": "Components/Box: Padding Cascade",
+      "importPath": "./components/Box/Box.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-box--positioning",
+      "name": "Components/Box: Positioning",
+      "importPath": "./components/Box/Box.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-box--variants",
+      "name": "Components/Box: Variants",
+      "importPath": "./components/Box/Box.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-breadcrumbs--breadcrumb-item",
+      "name": "Components/Breadcrumbs: Breadcrumb Item",
+      "importPath": "./components/Breadcrumbs/BreadcrumbItem.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Breadcrumbs: Breadcrumb Item",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-breadcrumbs--default",
+      "name": "Components/Breadcrumbs: Default",
+      "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Breadcrumbs: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-breadcrumbs--router-destinations",
+      "name": "Components/Breadcrumbs: Router Destinations",
+      "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-breadcrumbs--variants",
+      "name": "Components/Breadcrumbs: Variants",
+      "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--default",
+      "name": "Components/Button: Default",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Button: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--variants",
+      "name": "Components/Button: Variants",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--with-block-end-icon",
+      "name": "Components/Button: With Block End Icon",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--with-block-start-icon",
+      "name": "Components/Button: With Block Start Icon",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--with-both-icons",
+      "name": "Components/Button: With Both Icons",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--with-end-icon",
+      "name": "Components/Button: With End Icon",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button--with-start-icon",
+      "name": "Components/Button: With Start Icon",
+      "importPath": "./components/Button/Button.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-button-group--default",
+      "name": "Components/Button Group: Default",
+      "importPath": "./components/ButtonGroup/ButtonGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-card--default",
+      "name": "Components/Card: Default",
+      "importPath": "./components/Card/Card.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-card--with-footer",
+      "name": "Components/Card: With Footer",
+      "importPath": "./components/Card/Card.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-card--with-header",
+      "name": "Components/Card: With Header",
+      "importPath": "./components/Card/Card.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-card--with-header-and-footer",
+      "name": "Components/Card: With Header And Footer",
+      "importPath": "./components/Card/Card.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-card--with-scrollable-content",
+      "name": "Components/Card: With Scrollable Content",
+      "importPath": "./components/Card/Card.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-checkbox--default",
+      "name": "Components/Checkbox: Default",
+      "importPath": "./components/Checkbox/Checkbox.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Checkbox: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-checkbox--variants",
+      "name": "Components/Checkbox: Variants",
+      "importPath": "./components/Checkbox/Checkbox.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-checkbox-group--default",
+      "name": "Components/Checkbox Group: Default",
+      "importPath": "./components/CheckboxGroup/CheckboxGroup.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Checkbox Group: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-checkbox-group--variants",
+      "name": "Components/Checkbox Group: Variants",
+      "importPath": "./components/CheckboxGroup/CheckboxGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-chip--default",
+      "name": "Components/Chip: Default",
+      "importPath": "./components/Chip/Chip.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Chip: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-chip--variants",
+      "name": "Components/Chip: Variants",
+      "importPath": "./components/Chip/Chip.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "avatarSeed": "seed"
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--default",
+      "name": "Components/Choice Card: Default",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--details",
+      "name": "Components/Choice Card: Details",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--examples",
+      "name": "Components/Choice Card: Examples",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--forms",
+      "name": "Components/Choice Card: Forms",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--layouts",
+      "name": "Components/Choice Card: Layouts",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--slots",
+      "name": "Components/Choice Card: Slots",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-choice-card--variants",
+      "name": "Components/Choice Card: Variants",
+      "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-codeblock--default",
+      "name": "Components/Codeblock: Default",
+      "importPath": "./components/Codeblock/Codeblock.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-codeblock--variants",
+      "name": "Components/Codeblock: Variants",
+      "importPath": "./components/Codeblock/Codeblock.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-collapsible--default",
+      "name": "Components/Collapsible: Default",
+      "importPath": "./components/Collapsible/Collapsible.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox--default",
+      "name": "Components/Combobox: Default",
+      "importPath": "./components/Combobox/Combobox.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox--empty",
+      "name": "Components/Combobox: Empty",
+      "importPath": "./components/Combobox/Combobox.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Combobox: Empty",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-multi-select--default",
+      "name": "Components/Combobox Multi-Select: Default",
+      "importPath": "./components/ComboboxMultiSelect/ComboboxMultiSelect.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Combobox Multi-Select: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-multi-select--duplicated-names",
+      "name": "Components/Combobox Multi-Select: Duplicated Names",
+      "importPath": "./components/ComboboxMultiSelect/ComboboxMultiSelect.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-multi-select--with-collapse-on-focus-out",
+      "name": "Components/Combobox Multi-Select: With Collapse On Focus Out",
+      "importPath": "./components/ComboboxMultiSelect/ComboboxMultiSelect.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-multi-select--with-max-select-validation",
+      "name": "Components/Combobox Multi-Select: With Max Select Validation",
+      "importPath": "./components/ComboboxMultiSelect/ComboboxMultiSelect.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "showList": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-multi-select--with-styled-input",
+      "name": "Components/Combobox Multi-Select: With Styled Input",
+      "importPath": "./components/ComboboxMultiSelect/ComboboxMultiSelect.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Combobox Multi-Select: With Styled Input",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-with-popover--default",
+      "name": "Components/Combobox With Popover: Default",
+      "importPath": "./components/ComboboxWithPopover/ComboboxWithPopover.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "showList": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-combobox-with-popover--empty",
+      "name": "Components/Combobox With Popover: Empty",
+      "importPath": "./components/ComboboxWithPopover/ComboboxWithPopover.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Combobox With Popover: Empty",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-datepicker--default",
+      "name": "Components/Datepicker: Default",
+      "importPath": "./components/Datepicker/Datepicker.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Datepicker",
+      "args": {
+        "date": "2023-01-01T00:00:00.000Z"
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-datepicker--with-popover",
+      "name": "Components/Datepicker: With Popover",
+      "importPath": "./components/Datepicker/Datepicker.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Datepicker",
+      "args": {
+        "opened": true,
+        "date": "2023-01-01T00:00:00.000Z"
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-description-list--column-direction",
+      "name": "Components/Description List: Column Direction",
+      "importPath": "./components/DescriptionList/DescriptionList.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-description-list--default",
+      "name": "Components/Description List: Default",
+      "importPath": "./components/DescriptionList/DescriptionList.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Description List: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-description-list--long-text",
+      "name": "Components/Description List: Long Text",
+      "importPath": "./components/DescriptionList/DescriptionList.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-description-list--with-styles",
+      "name": "Components/Description List: With Styles",
+      "importPath": "./components/DescriptionList/DescriptionList.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Description List: With Styles",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--controlled-arrows",
+      "name": "Components/Dropdown: Controlled Arrows",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--default",
+      "name": "Components/Dropdown: Default",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Dropdown: Default",
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--link-rows",
+      "name": "Components/Dropdown: Link Rows",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--menu-roles",
+      "name": "Components/Dropdown: Menu Roles",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--scrollbar",
+      "name": "Components/Dropdown: Scrollbar",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--scrollbar-modal-lock-check",
+      "name": "Components/Dropdown: Scrollbar Modal Lock Check",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--scrollbar-overscroll-check",
+      "name": "Components/Dropdown: Scrollbar Overscroll Check",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--scrollbar-shrink-check",
+      "name": "Components/Dropdown: Scrollbar Shrink Check",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--scrollbar-wheel-check",
+      "name": "Components/Dropdown: Scrollbar Wheel Check",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-dropdown--variants",
+      "name": "Components/Dropdown: Variants",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-emoji--custom-emoji",
+      "name": "Components/Emoji: Custom Emoji",
+      "importPath": "./components/Emoji/Emoji.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Emoji: Custom Emoji",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-emoji--default",
+      "name": "Components/Emoji: Default",
+      "importPath": "./components/Emoji/Emoji.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Emoji: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-emoji--variants",
+      "name": "Components/Emoji: Variants",
+      "importPath": "./components/Emoji/Emoji.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-emoji-picker--default",
+      "name": "Components/Emoji Picker: Default",
+      "importPath": "./components/EmojiPicker/EmojiPicker.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-emoji-picker--with-popover",
+      "name": "Components/Emoji Picker: With Popover",
+      "importPath": "./components/EmojiPicker/EmojiPicker.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "showPopover": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-emoji-text-wrapper--default",
+      "name": "Components/Emoji Text Wrapper: Default",
+      "importPath": "./components/EmojiTextWrapper/EmojiTextWrapper.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Emoji Text Wrapper: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-emoji-text-wrapper--variants",
+      "name": "Components/Emoji Text Wrapper: Variants",
+      "importPath": "./components/EmojiTextWrapper/EmojiTextWrapper.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-empty-state--default",
+      "name": "Components/Empty State: Default",
+      "importPath": "./components/EmptyState/EmptyState.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-empty-state--variants",
+      "name": "Components/Empty State: Variants",
+      "importPath": "./components/EmptyState/EmptyState.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--controlled-close-before-removal",
+      "name": "Components/Filter Pill: Controlled Close Before Removal",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--controlled-dropdown-close-before-removal",
+      "name": "Components/Filter Pill: Controlled Dropdown Close Before Removal",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--controlled-open-menu",
+      "name": "Components/Filter Pill: Controlled Open Menu",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--controlled-selection",
+      "name": "Components/Filter Pill: Controlled Selection",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--controlled-unavailable-choices",
+      "name": "Components/Filter Pill: Controlled Unavailable Choices",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--custom-content",
+      "name": "Components/Filter Pill: Custom Content",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--default",
+      "name": "Components/Filter Pill: Default",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Filter Pill: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--dropdown-scrollbar",
+      "name": "Components/Filter Pill: Dropdown Scrollbar",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--selection-summaries",
+      "name": "Components/Filter Pill: Selection Summaries",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-filter-pill--variants",
+      "name": "Components/Filter Pill: Variants",
+      "importPath": "./components/FilterPill/FilterPill.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-hovercard--default",
+      "name": "Components/Hovercard: Default",
+      "importPath": "./components/Hovercard/Hovercard.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Hovercard: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-hovercard--external-anchor",
+      "name": "Components/Hovercard: External Anchor",
+      "importPath": "./components/Hovercard/Hovercard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-hovercard--many",
+      "name": "Components/Hovercard: Many",
+      "importPath": "./components/Hovercard/Hovercard.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Hovercard: Many",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-hovercard--with-input",
+      "name": "Components/Hovercard: With Input",
+      "importPath": "./components/Hovercard/Hovercard.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-icon--default",
+      "name": "Components/Icon: Default",
+      "importPath": "./components/Icon/Icon.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Icon: Default",
+      "args": {
+        "showSkeleton": false
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-icon--variants",
+      "name": "Components/Icon: Variants",
+      "importPath": "./components/Icon/Icon.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "limit": 10,
+        "showSkeleton": false
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-illustration--default",
+      "name": "Components/Illustration: Default",
+      "importPath": "./components/Illustration/Illustration.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-image-viewer--default",
+      "name": "Components/Image Viewer: Default",
+      "importPath": "./components/ImageViewer/ImageViewer.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Image Viewer: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-image-viewer--variants",
+      "name": "Components/Image Viewer: Variants",
+      "importPath": "./components/ImageViewer/ImageViewer.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--default",
+      "name": "Components/Input: Default",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--extra-large",
+      "name": "Components/Input: Extra Large",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--extra-small",
+      "name": "Components/Input: Extra Small",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--large",
+      "name": "Components/Input: Large",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--search-variant",
+      "name": "Components/Input: Search Variant",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--small",
+      "name": "Components/Input: Small",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-both-icons",
+      "name": "Components/Input: With Both Icons",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-critical",
+      "name": "Components/Input: With Critical",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-description",
+      "name": "Components/Input: With Description",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-end-icon",
+      "name": "Components/Input: With End Icon",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-length-validation",
+      "name": "Components/Input: With Length Validation",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-multiple-messages",
+      "name": "Components/Input: With Multiple Messages",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-positive",
+      "name": "Components/Input: With Positive",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-start-icon",
+      "name": "Components/Input: With Start Icon",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-warning",
+      "name": "Components/Input: With Warning",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input-group--default",
+      "name": "Components/Input Group: Default",
+      "importPath": "./components/InputGroup/InputGroup.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Input Group: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input-group--variants",
+      "name": "Components/Input Group: Variants",
+      "importPath": "./components/InputGroup/InputGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-item-layout--default",
+      "name": "Components/Item Layout: Default",
+      "importPath": "./components/ItemLayout/ItemLayout.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-keyboard-shortcut--default",
+      "name": "Components/Keyboard Shortcut: Default",
+      "importPath": "./components/KeyboardShortcut/KeyboardShortcut.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Keyboard Shortcut: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-keyboard-shortcut--variants",
+      "name": "Components/Keyboard Shortcut: Variants",
+      "importPath": "./components/KeyboardShortcut/KeyboardShortcut.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-link--default",
+      "name": "Components/Link: Default",
+      "importPath": "./components/Link/Link.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Link: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-link--variants",
+      "name": "Components/Link: Variants",
+      "importPath": "./components/Link/Link.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-list-item--custom",
+      "name": "Components/List Item: Custom",
+      "importPath": "./components/ListItem/ListItem.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-list-item--default",
+      "name": "Components/List Item: Default",
+      "importPath": "./components/ListItem/ListItem.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-list-item--links",
+      "name": "Components/List Item: Links",
+      "importPath": "./components/ListItem/ListItem.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-list-item-group--default",
+      "name": "Components/List Item Group: Default",
+      "importPath": "./components/ListItemGroup/ListItemGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-loader--default",
+      "name": "Components/Loader: Default",
+      "importPath": "./components/Loader/Loader.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Loader: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-loader--variants",
+      "name": "Components/Loader: Variants",
+      "importPath": "./components/Loader/Loader.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-modal--default",
+      "name": "Components/Modal: Default",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-banner",
+      "name": "Components/Modal: With Banner",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-critical-style",
+      "name": "Components/Modal: With Critical Style",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-custom-header-and-content",
+      "name": "Components/Modal: With Custom Header And Content",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-fixed-header-footer",
+      "name": "Components/Modal: With Fixed Header Footer",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-footer",
+      "name": "Components/Modal: With Footer",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-fullscreen",
+      "name": "Components/Modal: With Fullscreen",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-overlays",
+      "name": "Components/Modal: With Overlays",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-modal--with-transparent-backdrop",
+      "name": "Components/Modal: With Transparent Backdrop",
+      "importPath": "./components/Modal/Modal.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-mode-island--default",
+      "name": "Components/Mode Island: Default",
+      "importPath": "./components/ModeIsland/ModeIsland.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-mode-island--nested-islands",
+      "name": "Components/Mode Island: Nested Islands",
+      "importPath": "./components/ModeIsland/ModeIsland.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-mode-island--with-custom-element",
+      "name": "Components/Mode Island: With Custom Element",
+      "importPath": "./components/ModeIsland/ModeIsland.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-motion-text--default",
+      "name": "Components/Motion Text: Default",
+      "importPath": "./components/MotionText/MotionText.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-motion-text--modes",
+      "name": "Components/Motion Text: Modes",
+      "importPath": "./components/MotionText/MotionText.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-motion-text--variants",
+      "name": "Components/Motion Text: Variants",
+      "importPath": "./components/MotionText/MotionText.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--critical",
+      "name": "Components/Notice: Critical",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--default",
+      "name": "Components/Notice: Default",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--important",
+      "name": "Components/Notice: Important",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--info",
+      "name": "Components/Notice: Info",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--positive",
+      "name": "Components/Notice: Positive",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--truncate-content",
+      "name": "Components/Notice: Truncate Content",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-notice--warning",
+      "name": "Components/Notice: Warning",
+      "importPath": "./components/Notice/Notice.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-pagination--default",
+      "name": "Components/Pagination: Default",
+      "importPath": "./components/Pagination/Pagination.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Pagination: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-pagination--variants",
+      "name": "Components/Pagination: Variants",
+      "importPath": "./components/Pagination/Pagination.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-popover--default",
+      "name": "Components/Popover: Default",
+      "importPath": "./components/Popover/Popover.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Popover: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-popover--iframe-test",
+      "name": "Components/Popover: Iframe Test",
+      "importPath": "./components/Popover/Popover.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Popover: Iframe Test",
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-popover--inside-dialog",
+      "name": "Components/Popover: Inside Dialog",
+      "importPath": "./components/Popover/Popover.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true,
+        "popoverOpen": true,
+        "tooltipOpen": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-popover--variants",
+      "name": "Components/Popover: Variants",
+      "importPath": "./components/Popover/Popover.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-presence--default",
+      "name": "Components/Presence: Default",
+      "importPath": "./components/Presence/Presence.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Presence: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-presence--variants",
+      "name": "Components/Presence: Variants",
+      "importPath": "./components/Presence/Presence.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--default",
+      "name": "Components/Progress Bar: Default",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--in-context",
+      "name": "Components/Progress Bar: In Context",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--indeterminate-to-determinate",
+      "name": "Components/Progress Bar: Indeterminate To Determinate",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Progress Bar: Indeterminate To Determinate",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--jumpy-upload",
+      "name": "Components/Progress Bar: Jumpy Upload",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Progress Bar: Jumpy Upload",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--low-and-high-progress",
+      "name": "Components/Progress Bar: Low And High Progress",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--motion",
+      "name": "Components/Progress Bar: Motion",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--not-rounded",
+      "name": "Components/Progress Bar: Not Rounded",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--right-to-left",
+      "name": "Components/Progress Bar: Right To Left",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--sizes",
+      "name": "Components/Progress Bar: Sizes",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--surfaces",
+      "name": "Components/Progress Bar: Surfaces",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--value-readout",
+      "name": "Components/Progress Bar: Value Readout",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-bar--variants",
+      "name": "Components/Progress Bar: Variants",
+      "importPath": "./components/ProgressBar/ProgressBar.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-circle--default",
+      "name": "Components/Progress Circle: Default",
+      "importPath": "./components/ProgressCircle/ProgressCircle.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-circle--indeterminate",
+      "name": "Components/Progress Circle: Indeterminate",
+      "importPath": "./components/ProgressCircle/ProgressCircle.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-progress-circle--variants",
+      "name": "Components/Progress Circle: Variants",
+      "importPath": "./components/ProgressCircle/ProgressCircle.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-prose--default",
+      "name": "Components/Prose: Default",
+      "importPath": "./components/Prose/Prose.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-radio--default",
+      "name": "Components/Radio: Default",
+      "importPath": "./components/Radio/Radio.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Radio: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-radio--variants",
+      "name": "Components/Radio: Variants",
+      "importPath": "./components/Radio/Radio.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-radio-group--default",
+      "name": "Components/Radio Group: Default",
+      "importPath": "./components/RadioGroup/RadioGroup.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Radio Group: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-radio-group--variants",
+      "name": "Components/Radio Group: Variants",
+      "importPath": "./components/RadioGroup/RadioGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--collapsible",
+      "name": "Components/Resizable: Collapsible",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--constraints",
+      "name": "Components/Resizable: Constraints",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--default",
+      "name": "Components/Resizable: Default",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--keyboard",
+      "name": "Components/Resizable: Keyboard",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--offset",
+      "name": "Components/Resizable: Offset",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--persistence",
+      "name": "Components/Resizable: Persistence",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--right-to-left",
+      "name": "Components/Resizable: Right To Left",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--three-panel",
+      "name": "Components/Resizable: Three Panel",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-resizable--vertical",
+      "name": "Components/Resizable: Vertical",
+      "importPath": "./components/Resizable/Resizable.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-rich-text-editor--default",
+      "name": "Components/Rich Text Editor: Default",
+      "importPath": "./components/RichTextEditor/RichTextEditor.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Rich Text Editor",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-rich-text-editor--with-custom-extensions",
+      "name": "Components/Rich Text Editor: With Custom Extensions",
+      "importPath": "./components/RichTextEditor/RichTextEditor.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Rich Text Editor",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-rich-text-editor--with-linked-phone-numbers",
+      "name": "Components/Rich Text Editor: With Linked Phone Numbers",
+      "importPath": "./components/RichTextEditor/RichTextEditor.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Rich Text Editor",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-rich-text-editor--with-links",
+      "name": "Components/Rich Text Editor: With Links",
+      "importPath": "./components/RichTextEditor/RichTextEditor.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Rich Text Editor",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-rich-text-editor--with-mention-suggestions",
+      "name": "Components/Rich Text Editor: With Mention Suggestions",
+      "importPath": "./components/RichTextEditor/RichTextEditor.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Rich Text Editor",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-rich-text-editor--with-signature-features",
+      "name": "Components/Rich Text Editor: With Signature Features",
+      "importPath": "./components/RichTextEditor/RichTextEditor.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Rich Text Editor",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-root-layout--default",
+      "name": "Components/Root Layout: Default",
+      "importPath": "./components/RootLayout/RootLayout.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Root Layout",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-root-layout--sticky-header",
+      "name": "Components/Root Layout: Sticky Header",
+      "importPath": "./components/RootLayout/RootLayout.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Root Layout",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-scroller--default",
+      "name": "Components/Scroller: Default",
+      "importPath": "./components/Scroller/Scroller.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-scroller--dynamic",
+      "name": "Components/Scroller: Dynamic",
+      "importPath": "./components/Scroller/Scroller.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--default",
+      "name": "Components/Segmented Control: Default",
+      "importPath": "./components/SegmentedControl/SegmentedControl.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--overflow",
+      "name": "Components/Segmented Control: Overflow",
+      "importPath": "./components/SegmentedControl/SegmentedControl.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--overflow-max-visible",
+      "name": "Components/Segmented Control: Overflow Max Visible",
+      "importPath": "./components/SegmentedControl/SegmentedControl.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--overflow-max-visible-right-to-left",
+      "name": "Components/Segmented Control: Overflow Max Visible Right To Left",
+      "importPath": "./components/SegmentedControl/SegmentedControl.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--overflow-right-to-left",
+      "name": "Components/Segmented Control: Overflow Right To Left",
+      "importPath": "./components/SegmentedControl/SegmentedControl.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--segmented-control-item",
+      "name": "Components/Segmented Control: Segmented Control Item",
+      "importPath": "./components/SegmentedControl/SegmentedControlItem.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-segmented-control--variants",
+      "name": "Components/Segmented Control: Variants",
+      "importPath": "./components/SegmentedControl/SegmentedControl.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-select-menu--default",
+      "name": "Components/Select Menu: Default",
+      "importPath": "./components/SelectMenu/SelectMenu.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Select Menu: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-select-menu--variants",
+      "name": "Components/Select Menu: Variants",
+      "importPath": "./components/SelectMenu/SelectMenu.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-skeleton--default",
+      "name": "Components/Skeleton: Default",
+      "importPath": "./components/Skeleton/Skeleton.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Skeleton: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-skeleton--variants",
+      "name": "Components/Skeleton: Variants",
+      "importPath": "./components/Skeleton/Skeleton.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-slider--default",
+      "name": "Components/Slider: Default",
+      "importPath": "./components/Slider/Slider.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-slider--tooltip-clipping",
+      "name": "Components/Slider: Tooltip Clipping",
+      "importPath": "./components/Slider/Slider.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-slider--variants",
+      "name": "Components/Slider: Variants",
+      "importPath": "./components/Slider/Slider.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-split-button--default",
+      "name": "Components/Split Button: Default",
+      "importPath": "./components/SplitButton/SplitButton.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Split Button: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-split-button--variants",
+      "name": "Components/Split Button: Variants",
+      "importPath": "./components/SplitButton/SplitButton.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-split-button--with-dropdown-scrollbar",
+      "name": "Components/Split Button: With Dropdown Scrollbar",
+      "importPath": "./components/SplitButton/SplitButton.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-split-button--with-link",
+      "name": "Components/Split Button: With Link",
+      "importPath": "./components/SplitButton/SplitButton.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-split-button--with-router-link",
+      "name": "Components/Split Button: With Router Link",
+      "importPath": "./components/SplitButton/SplitButton.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-stack--align-self",
+      "name": "Components/Stack: Align Self",
+      "importPath": "./components/Stack/Stack.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-stack--default",
+      "name": "Components/Stack: Default",
+      "importPath": "./components/Stack/Stack.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-stack--variants",
+      "name": "Components/Stack: Variants",
+      "importPath": "./components/Stack/Stack.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-stack--wrapping",
+      "name": "Components/Stack: Wrapping",
+      "importPath": "./components/Stack/Stack.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--default",
+      "name": "Components/Tabs: Default",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tabs: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--navigation",
+      "name": "Components/Tabs: Navigation",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-max-visible",
+      "name": "Components/Tabs: Overflow Max Visible",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-max-visible-right-to-left",
+      "name": "Components/Tabs: Overflow Max Visible Right To Left",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu",
+      "name": "Components/Tabs: Overflow Menu",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu-clipped",
+      "name": "Components/Tabs: Overflow Menu Clipped",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu-long",
+      "name": "Components/Tabs: Overflow Menu Long",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu-vertical",
+      "name": "Components/Tabs: Overflow Menu Vertical",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu-vertical-right-to-left",
+      "name": "Components/Tabs: Overflow Menu Vertical Right To Left",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-playground",
+      "name": "Components/Tabs: Overflow Playground",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-scroll",
+      "name": "Components/Tabs: Overflow Scroll",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-scroll-right-to-left",
+      "name": "Components/Tabs: Overflow Scroll Right To Left",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--tab",
+      "name": "Components/Tabs: Tab",
+      "importPath": "./components/Tab/TabsTab.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tabs: Tab",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--tab-overflow",
+      "name": "Components/Tabs: Tab Overflow",
+      "importPath": "./components/Tab/TabsTabOverflow.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tabs: Tab",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--tab-panel",
+      "name": "Components/Tabs: Tab Panel",
+      "importPath": "./components/Tab/TabsTabPanel.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tabs: Tab",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--variants",
+      "name": "Components/Tabs: Variants",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-text--default",
+      "name": "Components/Text: Default",
+      "importPath": "./components/Text/Text.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Text: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-text--slide",
+      "name": "Components/Text: Slide",
+      "importPath": "./components/Text/Text.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-text--variants",
+      "name": "Components/Text: Variants",
+      "importPath": "./components/Text/Text.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-text-list--default",
+      "name": "Components/Text List: Default",
+      "importPath": "./components/TextList/TextList.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-text-list--variants",
+      "name": "Components/Text List: Variants",
+      "importPath": "./components/TextList/TextList.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-toast--critical",
+      "name": "Components/Toast: Critical",
+      "importPath": "./components/Toast/Toast.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-toast--default",
+      "name": "Components/Toast: Default",
+      "importPath": "./components/Toast/Toast.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-toast--important",
+      "name": "Components/Toast: Important",
+      "importPath": "./components/Toast/Toast.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-toast--info",
+      "name": "Components/Toast: Info",
+      "importPath": "./components/Toast/Toast.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-toast--positive",
+      "name": "Components/Toast: Positive",
+      "importPath": "./components/Toast/Toast.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-toast--warning",
+      "name": "Components/Toast: Warning",
+      "importPath": "./components/Toast/Toast.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {
+        "open": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-toggle--default",
+      "name": "Components/Toggle: Default",
+      "importPath": "./components/Toggle/Toggle.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Toggle: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-toggle--variants",
+      "name": "Components/Toggle: Variants",
+      "importPath": "./components/Toggle/Toggle.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tooltip--change-on-click",
+      "name": "Components/Tooltip: Change On Click",
+      "importPath": "./components/Tooltip/Tooltip.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tooltip: Change On Click",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tooltip--default",
+      "name": "Components/Tooltip: Default",
+      "importPath": "./components/Tooltip/Tooltip.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tooltip: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tooltip--flip",
+      "name": "Components/Tooltip: Flip",
+      "importPath": "./components/Tooltip/Tooltip.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Tooltip: Flip",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tooltip--variants",
+      "name": "Components/Tooltip: Variants",
+      "importPath": "./components/Tooltip/Tooltip.stories.js",
+      "decision": "pilot",
+      "reason": null,
+      "args": {
+        "showTooltip": true
+      },
+      "globals": {}
+    },
+    {
+      "id": "components-validation-messages--default",
+      "name": "Components/Validation Messages: Default",
+      "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Components/Validation Messages: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-validation-messages--interactive-form",
+      "name": "Components/Validation Messages: Interactive Form",
+      "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-validation-messages--variants",
+      "name": "Components/Validation Messages: Variants",
+      "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-validation-messages--with-custom-icon",
+      "name": "Components/Validation Messages: With Custom Icon",
+      "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--default",
+      "name": "Directives/Focusgroup: Default",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--defaults",
+      "name": "Directives/Focusgroup: Defaults",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--disabled-focusable",
+      "name": "Directives/Focusgroup: Disabled Focusable",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--disabled-skipped",
+      "name": "Directives/Focusgroup: Disabled Skipped",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--events",
+      "name": "Directives/Focusgroup: Events",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--mixed",
+      "name": "Directives/Focusgroup: Mixed",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--nesting",
+      "name": "Directives/Focusgroup: Nesting",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--noloop",
+      "name": "Directives/Focusgroup: Noloop",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--nomemory",
+      "name": "Directives/Focusgroup: Nomemory",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--object-syntax",
+      "name": "Directives/Focusgroup: Object Syntax",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--opt-out",
+      "name": "Directives/Focusgroup: Opt Out",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--recipes",
+      "name": "Directives/Focusgroup: Recipes",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focusgroup--vertical",
+      "name": "Directives/Focusgroup: Vertical",
+      "importPath": "./directives/focusgroup_directive/focusgroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focustrap--default",
+      "name": "Directives/Focustrap: Default",
+      "importPath": "./directives/focustrap_directive/focustrap.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focustrap--initial-focus-selector",
+      "name": "Directives/Focustrap: Initial Focus Selector",
+      "importPath": "./directives/focustrap_directive/focustrap.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focustrap--no-initial-focus",
+      "name": "Directives/Focustrap: No Initial Focus",
+      "importPath": "./directives/focustrap_directive/focustrap.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-focustrap--toggle-activation",
+      "name": "Directives/Focustrap: Toggle Activation",
+      "importPath": "./directives/focustrap_directive/focustrap.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-mode--default",
+      "name": "Directives/Mode: Default",
+      "importPath": "./directives/mode_directive/mode.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-scrollbar--default",
+      "name": "Directives/Scrollbar: Default",
+      "importPath": "./directives/scrollbar_directive/scrollbar.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "directives-tooltip--default",
+      "name": "Directives/Tooltip: Default",
+      "importPath": "./directives/tooltip_directive/tooltip.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Directives/Tooltip: Default",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "kitchen-sink--components",
+      "name": "Kitchen Sink: Components",
+      "importPath": "./components/KitchenSink/KitchenSink.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "utilities-lazy-show--default",
+      "name": "Utilities/Lazy Show: Default",
+      "importPath": "./components/LazyShow/LazyShow.stories.js",
+      "decision": "excluded",
+      "reason": "Percy exclusion: Utilities/Lazy Show",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "utilities-localization--default",
+      "name": "Utilities/Localization: Default",
+      "importPath": "./localization/localization.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    }
+  ]
+}

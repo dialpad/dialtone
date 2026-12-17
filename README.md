@@ -558,6 +558,10 @@ This will trigger the [release action](.github/workflows/release.yml), release c
 
 ### Testing
 
+An opt-in [visual testing pilot](tools/visual-tests/README.md) is available for maintainers.
+It uses an isolated dependency install; the existing visual workflow remains authoritative.
+Public and fork PRs use maintainer-run pilot validation.
+
 #### Run Vue tests
 
 ```bash

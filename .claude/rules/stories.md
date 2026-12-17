@@ -209,3 +209,12 @@ Reference stories via `<Canvas of={ComponentStories.StoryName} />` — never dup
 - Action handlers exposed in the controls panel (missing `table: { disable: true }`) — clutters the UI.
 - Stories without `excludeStories: /.*Data$/` — `argsData` shows up as a broken story.
 - Title using underscores or kebab-case (`'Components/button_group'`) — should be Title Case with spaces.
+
+## Opt-in visual pilot
+
+The isolated harness in `tools/visual-tests/README.md` runs alongside Percy.
+Keep existing `parameters.percy.args`, inherited parameters and skip decisions
+during the pilot. New or removed stories need an explicit inventory decision;
+`pending` is visible migration work, not screenshot coverage. Public and fork
+PRs use maintainer-run validation. Do not replace the existing visual target,
+required checks or credentials as part of pilot authoring.

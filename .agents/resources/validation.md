@@ -87,6 +87,17 @@ echo "module.exports = { ...require('$PWD/stylelint.config.cjs'), fix: false };"
 pnpm --dir packages/dialtone-css exec stylelint --config "$cfg" 'lib/build/less/**/*.less'
 ```
 
+## Isolated visual pilot
+
+For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
+`pnpm --dir tools/visual-tests typecheck`. Lint its JavaScript with the root ESLint
+configuration. `pnpm nx run dialtone-vue:visual-pilot` builds Storybook and runs
+the opt-in Docker captures; it writes ignored reports and uses committed PNG
+baselines. Updating baselines is an explicit separate command. See
+`tools/visual-tests/README.md` for package access, inventory review, the ARM64
+diagnostic limitation and maintainer-run public/fork validation. The existing
+Percy target remains authoritative during this pilot.
+
 ## Done when
 
 - Every changed area has at least one focused check selected or an explicit reason it was skipped.

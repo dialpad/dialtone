@@ -133,6 +133,50 @@
         "cwd": "{projectRoot}",
         "command": "pnpm exec percy storybook --disable-cache --config ./percy.config.cjs --verbose ./storybook-static"
       }
+    },
+    "build-visual-pilot": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build-storybook"
+      ],
+      "cache": false,
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "node tools/visual-tests/scripts/stamp-build.mjs"
+      }
+    },
+    "visual-pilot": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build-visual-pilot"
+      ],
+      "cache": false,
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "pnpm --dir tools/visual-tests visual"
+      }
+    },
+    "visual-pilot-update": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build-visual-pilot"
+      ],
+      "cache": false,
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "pnpm --dir tools/visual-tests visual:update"
+      }
+    },
+    "visual-inventory": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build-visual-pilot"
+      ],
+      "cache": false,
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "pnpm --dir tools/visual-tests inventory"
+      }
     }
   }
 }
