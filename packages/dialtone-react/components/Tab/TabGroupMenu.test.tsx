@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import type { Mock } from 'vitest';
 import { DtLinkProvider, type DtRouterLinkProps } from '../../common/link';
 import { ScrollbarAdapterContext } from '../../common/scrollbar/scrollbar_adapter_key';
+import { finishTransitions } from '../../tests/helpers/transition';
 import { DropdownScrollbarDefaultContext } from '../Dropdown/DropdownConstants';
 import { DtTab, type DtTabProps } from './Tab';
 import {
@@ -878,6 +879,9 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await updateWrapper();
       await resize(700);
       await openMenu();
+      // The popover focuses its dialog when its enter transition ends, two animation frames after it opens, which
+      // under load can be after the row below is focused. Vue's tests see that end at once (the transition is stubbed).
+      await finishTransitions();
       act(() => row('9').focus());
 
       // Tabs 4 to 7 move into the menu above row 9.
