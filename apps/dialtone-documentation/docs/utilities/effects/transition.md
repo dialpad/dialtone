@@ -75,7 +75,7 @@ Use `d-tp-{n}` change an what items within an element are transitioned.
 
 When the user has `prefers-reduced-motion: reduce` set, every motion duration token and every `--td*` alias becomes `0ms`. A transition built from them, including `d-t`, `d-td*` and `d-t-delay*`, jumps straight to the end state. A CSS animation built from them does not keep its last keyframe unless it sets `animation-fill-mode: forwards` or the element's own styles already match that end state.
 
-A transition with zero duration and zero delay never fires `transitionend`. With a positive delay, such as `d-t d-td0 d-t-delay300`, it still fires once the delay ends. Don't make script wait on that event for a token-driven transition; set the final state directly.
+A transition with zero duration and zero delay never fires `transitionend`. With a positive delay, such as `d-t d-td0 d-t-delay300`, it fires once the delay ends, but only when reduced motion is off. Under reduced motion `d-t-delay300` is also `0ms`, so the event never fires. Don't make script wait on that event for a token-driven transition; set the final state directly.
 
 ## Classes
 
