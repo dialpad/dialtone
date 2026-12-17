@@ -1099,6 +1099,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(trigger()).toBeTruthy();
     });
 
+    it('renders a tab whose route holds a bigint without throwing with overflow="wrap"', async () => {
+      mockProps = { overflow: 'wrap' };
+      mockTabProps = { 6: { to: { path: '/billing', id: 1n } as never } };
+
+      await updateWrapper();
+
+      expect(tabEl('6')).toBeTruthy();
+    });
+
     it('updates an open link row when only a route\'s query changes, without the group re-rendering', async () => {
       const controller: TabsController = { set: () => {} };
       const query = (q: string) => ({ path: `/billing?${new URLSearchParams({ q })}` }) as never;
