@@ -229,6 +229,8 @@ export async function run () {
               filter: function (token) {
                 if (typeof token.value === 'string' && token.value.startsWith('linear-gradient')) return false;
                 if (token.path.includes('shadow')) return false;
+                // Motion tokens are CSS time and easing strings; they are not valid Kotlin values.
+                if (token.path[0] === 'motion') return false;
                 if (isPercentToken(token)) return false;
                 if (isNegativeToken(token)) return false;
                 return token.isSource;
@@ -261,6 +263,8 @@ export async function run () {
               },
               filter: function (token) {
                 if (typeof token.value === 'string' && token.value.startsWith('linear-gradient')) return false;
+                // Motion tokens are CSS time and easing strings; they are not valid Swift values.
+                if (token.path[0] === 'motion') return false;
                 return token.isSource;
               },
             },

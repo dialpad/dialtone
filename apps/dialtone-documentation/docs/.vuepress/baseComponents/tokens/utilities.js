@@ -170,6 +170,13 @@ const addTokensToCategories = (token, format, structure) => {
     return;
   }
 
+  // MOTION (the native token files skip motion, so only the CSS view lists it)
+  if (key.startsWith('motion')) {
+    if (format !== 'CSS') return;
+    structure.motion[splitKeys[1]]._children.push(displayToken);
+    return;
+  }
+
   // SPACING (0-64px)
   if (key.startsWith('spacing') && key.endsWith('negative')) {
     structure.spacing.negative._children.push(displayToken);

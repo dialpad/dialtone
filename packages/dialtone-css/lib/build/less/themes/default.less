@@ -23,6 +23,8 @@
 //  ----------------------------------------------------------------------------
 
 
+@motion-duration-stops: 0, 50, 100, 150, 200, 250, 300, 400, 500;
+
 @theme-vars: {
     primary-color:                          var(--dt-color-purple-600);
     primary-color-hover:                    oklch(from var(--dt-color-purple-600) calc(l - 0.1) c h);
@@ -68,5 +70,26 @@ body {
     each(@theme-vars, {
         --@{key}: @value;
     });
+}
+
+//  $$  REDUCED MOTION
+//      The one place that turns motion off. Every CSS rule that takes its
+//      duration from a --dt-motion-duration-* token (or a legacy --td* alias)
+//      goes to zero. `html:root` outranks the token file's plain `:root`
+//      whatever order the two load in.
+//      A zero-length transition never fires transitionend, so script must not
+//      wait on that event for a token-driven transition.
+//      --td25 is the deprecated literal 25ms with no token behind it, and the
+//      body rule above declares it, so it is zeroed on body (a value on html
+//      would be shadowed). Remove it with --td25.
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        each(@motion-duration-stops, {
+            --dt-motion-duration-@{value}: 0ms;
+        });
+    }
+    body {
+        --td25: 0ms;
+    }
 }
 }
