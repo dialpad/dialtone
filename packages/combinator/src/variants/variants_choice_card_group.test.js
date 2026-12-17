@@ -6,7 +6,7 @@ import Combinator from '../components/combinator.vue';
 import bank from './variants_choice_card_group';
 
 describe('DtChoiceCardGroup variants', () => {
-  it('switches modes in place and keeps the first selected card when returning to radios', async () => {
+  it('keeps the first selected card editable when switching from RAW back to radios', async () => {
     const wrapper = mount(Combinator, {
       attachTo: document.body,
       props: {
@@ -19,10 +19,10 @@ describe('DtChoiceCardGroup variants', () => {
         stubs: { DtcCodePanel: true },
       },
     });
+    const control = label => wrapper.findAllComponents({ name: 'DtcOptionBarControl' })
+      .find(item => item.props('label') === label);
     const toggleMode = async () => {
-      const multiple = wrapper.findAllComponents({ name: 'DtcOptionBarControl' })
-        .find(control => control.props('label') === 'multiple');
-      await multiple.get('[role="switch"]').trigger('click');
+      await control('multiple').get('[role="switch"]').trigger('click');
       await flushPromises();
     };
     const selected = type => wrapper.findAll(`.dialtone-playground__component input[type="${type}"]:checked`)
@@ -33,8 +33,15 @@ describe('DtChoiceCardGroup variants', () => {
       expect(selected('checkbox')).toEqual(['team']);
       await wrapper.get('.dialtone-playground__component input[value="starter"]').setValue(true);
       expect(selected('checkbox')).toEqual(['starter', 'team']);
+      await control('model-value').findAll('button').find(button => button.text() === 'RAW').trigger('click');
+      expect(control('model-value').find('textarea').exists()).toBe(true);
       await toggleMode();
       expect(selected('radio')).toEqual(['starter']);
+      const input = control('model-value').get('input[type="text"]');
+      expect(input.element.value).toBe('starter');
+      await input.setValue('business');
+      await flushPromises();
+      expect(selected('radio')).toEqual(['business']);
     } finally {
       wrapper.unmount();
     }
