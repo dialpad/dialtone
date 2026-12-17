@@ -8,6 +8,19 @@
  *
  * Left out: `inverted` (deprecated; a dark surface is a mode, not a prop) and `screenReaderText` (paints nothing).
  */
+// The kinds of item the component draws, with the element each is: a key is text, the rest are icons named in their class.
+const ITEM_TYPES = [
+  ['key', '.d-keyboard-shortcut__item'],
+  ['plus', '.d-icon--plus'],
+  ['cmd', '.d-icon--command'],
+  ['opt', '.d-icon--option'],
+  ['win', '.d-icon--layout-grid'],
+  ['arrow-up', '.d-icon--arrow-up'],
+  ['arrow-down', '.d-icon--arrow-down'],
+  ['arrow-left', '.d-icon--arrow-left'],
+  ['arrow-right', '.d-icon--arrow-right'],
+];
+
 export default {
   component: 'DtKeyboardShortcut', label: '', page: 'KeyboardShortcut', family: 'Content',
   snapTokens: true,
@@ -23,9 +36,22 @@ export default {
   },
 
   axes: {
-    shortcut: ['K', '{cmd}+K', '{cmd}+Shift+K'],
+    shortcut: ['K', '{cmd}+K', '{cmd}+Shift+K', '{opt}+{arrow-up}'],
   },
   variantName: c => `shortcut=${c.shortcut}`,
   props: c => ({ shortcut: c.shortcut }),
   slots: () => [],
+
+  // The component draws every item itself (it has no slot), so after the render each is MARKED as a slot exemplar, by
+  // kind: the keys, the plus signs between them, and the glyphs. All share ONE slot, "Items", in the order they are
+  // drawn, so a designer adds, removes and reorders keys freely, and each plus is an item they place themselves.
+  // Each is an instance of the KeyboardShortcutItem set (build it first: its variant ids are what these point at).
+  markSlots: ITEM_TYPES.map(([type, selector]) => ({ selector: `.d-keyboard-shortcut > ${selector}`, prefix: `${type}.` })),
+  nativeSlots: ITEM_TYPES.flatMap(([type]) => [0, 1, 2, 3].map(i => `${type}.${i}`)),
+  slotGroups: Object.fromEntries(ITEM_TYPES.flatMap(([type]) => [0, 1, 2, 3].map(i => [`${type}.${i}`, 'items']))),
+  slotLabels: { items: 'Items' },
+  slotContent: () => Object.fromEntries(ITEM_TYPES.map(([type]) => [type, [0, 1, 2, 3].map(() => ({
+    component: 'DtText', props: {}, text: '',
+    swapTo: { component: 'keyboard_shortcut_item', name: type === 'key' ? 'Key' : type, variant: { type } },
+  }))])),
 };

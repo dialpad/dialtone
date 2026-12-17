@@ -13,6 +13,9 @@
 export default {
   component: 'DtValidationMessages', label: '', page: 'ValidationMessages', family: 'Text fields',
   snapTokens: true,
+  // The message text block hugs its text (and keeps the measured height) instead of being pinned at the measured width,
+  // so a longer message widens the row.
+  flexLayout: true,
 
   // How the set reads in Dev Mode (see code-connect.mjs). The `type` axis writes the one-message array the
   // component takes (`:validation-messages="[{ message, type }]"`); a second row is a second instance.

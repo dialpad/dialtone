@@ -33,6 +33,15 @@ export default {
   // grows to fill the row, centres itself against a taller action, and the root hugs up to
   // `max-inline-size` instead of being pinned at the width the harness measured.
   flexLayout: true,
+  // The content fills the row, held at its measured width, so resizing a Notice carries the close button to the end.
+  fillKeepsMin: true,
+  // Held at the measured width, so resizing it carries the action and the close button to the end edge.
+  rootFixedWidth: true,
+  // The title and the message fill the content column and wrap at it, so a longer one makes a taller notice and not one
+  // that runs under the action.
+  fillColumnWidth: true,
+  hugTextHeight: true,
+  wrapTextFill: ['d-text'],
 
   // How the set reads in Dev Mode (see code-connect.mjs).
 

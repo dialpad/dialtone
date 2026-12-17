@@ -30,6 +30,11 @@ export default {
   flexLayout: true,
   // The outer `display: block` frame is a vertical auto-layout, not coordinates (see the builder).
   blockLayout: true,
+  // The dialog is `inline-size: 100%`: as wide as the banner, not a pin at the measured 1280, so resizing the banner
+  // resizes it (and carries the action and the close button to the new end edge).
+  percentIsFill: true,
+  // Held at the measured width, so resizing it carries the action and the close button to the end edge.
+  rootFixedWidth: true,
 
   // How the set reads in Dev Mode (see code-connect.mjs).
 

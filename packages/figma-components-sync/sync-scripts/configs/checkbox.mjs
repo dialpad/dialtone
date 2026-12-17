@@ -18,6 +18,12 @@ import { validationMessagesSwap } from '../validation-messages-swap.mjs';
 export default {
   component: 'DtCheckbox', label: 'Checkbox', page: 'Checkbox', family: 'Selection controls',
   snapTokens: true,
+  // The root stacks the label row and the description block (tucked 2px under it, a negative gap), so it is a vertical
+  // auto-layout that grows with the label and the description. The description's indent is padding there (see
+  // verify-harness/choice-stack.css).
+  blockLayout: true,
+  blockStackGap: true,
+  containerClass: () => 'dt-harness-choice-stack',
 
   // How the set reads in Dev Mode (see code-connect.mjs).
   codeConnect: {

@@ -22,6 +22,10 @@ import { validationMessagesSwap } from '../validation-messages-swap.mjs';
 export default {
   component: 'DtRadio', label: 'Radio', page: 'Radio', family: 'Selection controls',
   snapTokens: true,
+  // As for Checkbox: the root stacks the label row and the description block, so it grows with them.
+  blockLayout: true,
+  blockStackGap: true,
+  containerClass: () => 'dt-harness-choice-stack',
 
   // How the set reads in Dev Mode (see code-connect.mjs).
   codeConnect: {

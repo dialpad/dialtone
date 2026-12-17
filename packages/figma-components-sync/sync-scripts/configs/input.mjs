@@ -39,6 +39,11 @@ export default {
   alignNormalStretches: true,
   hugBlocks: ['d-input__label'],
   blockLayout: true,
+  // The description and the box fill the width, held at the measured one (an input has a width of its own before any
+  // text), so a longer description or value makes the input grow instead of overflowing it.
+  fillColumnWidth: 'min',
+  // The label, the description and the message row hug, so a longer one widens the frame; the box fills it.
+  hugColumnKids: ['d-text', 'base-input__messages'],
 
   // How the set reads in Dev Mode (see code-connect.mjs).
 

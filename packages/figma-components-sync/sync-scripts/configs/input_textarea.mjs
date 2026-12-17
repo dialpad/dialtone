@@ -17,6 +17,10 @@ export default {
   alignNormalStretches: true,
   hugBlocks: ['d-input__label'],
   blockLayout: true,
+  // As for Input: the description and the box fill the width, held at the measured one.
+  fillColumnWidth: 'min',
+  // The label, the description and the message row hug, so a longer one widens the frame; the box fills it.
+  hugColumnKids: ['d-text', 'base-input__messages'],
   // `min-block-size` is 40 at size 100 (`calc(layout-75 - spacing-100)`, no token) and a spacing or
   // layout token elsewhere (80, 12, 14, 48), none of which belongs on the layout scale it would snap
   // to: snapping moved 40 to 48 and made the control 8px too tall. It is left exact.
