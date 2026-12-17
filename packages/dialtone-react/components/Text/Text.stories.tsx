@@ -346,7 +346,7 @@ function TextVariants () {
             <DtStack gap="200">
                 <div>
                   <div className="d-ba d-bc-default d-p-200 d-bar-400">
-                    <DtStack direction="row" gap="100" className="d-fw-wrap">
+                    <DtStack direction="row" gap="100" wrap>
                         {toneExamples.map(item => (
                           <DtText key={item.key} {...item.props}>
                             {item.copy}
