@@ -495,6 +495,43 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       ]).toEqual([['shared'], 'false', ['all', 'favorites', 'shared'], item('shared')]);
     });
 
+    it('focuses the picked item only once it no longer has the overflow-hidden class', async () => {
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+      const hiddenAtFocus: boolean[] = [];
+      const picked = item('shared');
+      const realFocus = picked.focus.bind(picked);
+      vi.spyOn(picked, 'focus').mockImplementation((options) => {
+        hiddenAtFocus.push(picked.classList.contains('d-segmented-control__item--overflow-hidden'));
+        realFocus(options);
+      });
+
+      fireEvent.click(row('shared'));
+      await settle();
+      await resize(300);
+
+      expect(hiddenAtFocus).toEqual([false]);
+    });
+
+    it('updates an open More row when a hidden item\'s children change', async () => {
+      const slot = (count: number) => () => ITEMS.map(value => (
+        <DtSegmentedControlItem key={value} value={value}>
+          {value === 'archived' ? `Count: ${count}` : LABELS[value]}
+        </DtSegmentedControlItem>
+      ));
+      mockSlot = slot(1);
+      await updateWrapper();
+      await resize(300);
+      await openMenu();
+      expect(row('archived').textContent).toContain('Count: 1');
+
+      mockSlot = slot(2);
+      await setProps({});
+
+      expect(row('archived').textContent).toContain('Count: 2');
+    });
+
     it('keeps the menu open and the selection when before-change cancels a pick', async () => {
       mockProps = { onBeforeChange: event => event.preventDefault() };
       await updateWrapper();

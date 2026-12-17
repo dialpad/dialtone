@@ -289,7 +289,7 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
     const visible = new Set(result.visible);
     const focusSelectedOrFirst = () => {
       const selected = opts().selectedId();
-      opts().focusItem(selected && visible.has(selected) ? selected : result.visible[0]);
+      opts().focusItem(selected != null && visible.has(selected) ? selected : result.visible[0]);
     };
     if (openRef.current && !result.overflow) setOpen(false);
 

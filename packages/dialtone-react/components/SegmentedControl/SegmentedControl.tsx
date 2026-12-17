@@ -471,7 +471,7 @@ export function DtSegmentedControl ({
     return true;
   };
 
-  // The items' select: a promise, as in Vue, settled once the selection is made.
+  // The items' select: a promise, settled once the selection is made. (Vue's settles once the indicator animation has started.)
   const selectForItems: SegmentedControlSelect = async (newValue, options) => { selectValue(newValue, options); };
 
   const setFocus = useCallback((focused: string) => {
@@ -615,9 +615,14 @@ export function DtSegmentedControl ({
     menu.afterPick(key, () => {
       // Vue lays the control out again before this runs (its update comes before nextTick): so does this.
       group.refresh();
-      const el = item.el;
-      if (el?.isConnected && !group.currentLayout().menu.includes(itemValue)) el.focus({ preventScroll: true });
-      else menu.focusTrigger();
+      // The picked item still carries the overflow-hidden class (visibility: hidden) until the render that applies
+      // the new layout commits, and a hidden element can't take focus: focus it after that commit, as Vue does in
+      // nextTick.
+      menu.afterCommit(() => {
+        const el = item.el;
+        if (el?.isConnected && !group.currentLayout().menu.includes(itemValue)) el.focus({ preventScroll: true });
+        else menu.focusTrigger();
+      });
     });
     return true;
   };

@@ -162,6 +162,17 @@ export function DtSegmentedControlItem ({
     if (inMenuMode) registry?.changed();
   });
 
+  // A row also shows the item's slot content, which Vue's rows follow reactively. Slot values are new elements on
+  // every render of whoever owns them, so compare identities after the first run.
+  const slotsMounted = useRef(false);
+  useLayoutEffect(() => {
+    if (!slotsMounted.current) {
+      slotsMounted.current = true;
+      return;
+    }
+    if (inMenuMode) registry?.changed();
+  }, [children, leading, trailing, startIcon, endIcon, blockStartIcon, blockEndIcon, registry, inMenuMode]);
+
   // With overflow="menu", where the layout (the overflow core's) puts this item: in the row or the More menu, and its
   // place in the whole set.
   const layout = overflow?.menu ? overflow.layout : null;
