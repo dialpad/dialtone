@@ -75,5 +75,8 @@ describe('hostRules', () => {
     const out = hostRules('.d-text-list>li:nth-child(2 of .d-list-item){margin:0}.d-text-list>li:not(:first-child,:last-child){margin:0}', roots);
     assert.deepEqual(out.unhandled, ['.d-text-list>li:nth-child(2 of .d-list-item)', '.d-text-list>li:not(:first-child,:last-child)']);
     assert.deepEqual(out.added, []);
+    // A :not( inside a quoted attribute value is text, not a :not() list.
+    const quoted = hostRules('.d-list-item[data-x*=":not("]:first-child{margin:0}', roots);
+    assert.deepEqual([quoted.added, quoted.unhandled], [[':where(.sc-host-x):first-child>.d-list-item[data-x*=":not("]'], []]);
   });
 });

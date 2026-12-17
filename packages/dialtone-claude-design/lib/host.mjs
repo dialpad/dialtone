@@ -19,8 +19,9 @@ const STRUCT_RE = new RegExp(`:not\\((?:${STRUCT})\\)|${STRUCT}`, 'g');
 const ONE_STRUCT = new RegExp(`^(?:${STRUCT})$`);
 // The structural pseudo-classes of a compound that the wrapper can't take: a filtered one, :nth-child(2 of S), whose
 // filter would test the wrapper; and one inside a :not() with more in it, :not(:first-child, :last-child), which would
-// come apart.
-function cantMove (compound) {
+// come apart. Quoted attribute values are text, so they're blanked first.
+function cantMove (sel) {
+  const compound = sel.replace(/"[^"]*"|'[^']*'/g, '""');
   if ((compound.match(STRUCT_RE) ?? []).some(p => /\(.*\sof\s/.test(p))) return true;
   for (let i = compound.indexOf(':not('); i >= 0; i = compound.indexOf(':not(', i + 1)) {
     let depth = 0;

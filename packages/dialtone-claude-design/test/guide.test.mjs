@@ -35,6 +35,11 @@ describe('withGuide', () => {
     assert.equal(row('mounted: Button\'s leading slot is neither a prop nor left out with a reason'), 'The data or index.d.ts disagrees with Dialtone\'s API');
     assert.equal(row('mounted: Dialtone\'s extractInitialsFromName changed (components/Avatar/Utils.js): port it again'), 'Dialtone changed how it computes initials');
     assert.equal(row('mounted: DtBadge render with startIcon failed: error'), 'The mounted one can\'t draw what Dialtone now draws');
+    // A render error whose own text ends like a config error is still a render error.
+    for (const e of [
+      'mounted: DtRadio bare render failed: DtRadio takes from RadioGroup, which isn\'t a mounted component',
+      'mounted: DtSplitButton bare render failed: DtSplitButton\'s choice names endIcon, which is neither an optional text prop nor a slot prop',
+    ]) assert.equal(row(e), 'The mounted one can\'t draw what Dialtone now draws', e);
     assert.equal(row('the mounted components\' part of bundle.js is 99000 stored, over its 98304 budget'), 'The mounted data outgrew MOUNTED_BYTES');
     assert.equal(row('README_LEAVE: the tabs page has no example "Vertical" to leave out'), 'A left-out example\'s heading changed or went');
     assert.equal(row('Checkbox\'s class table lists d-checkbox-group as its base: the checkbox-group component\'s base'), 'Dialtone\'s class table names another component\'s class as this one\'s base');
