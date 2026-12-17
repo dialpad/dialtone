@@ -539,3 +539,12 @@ test('documentation context paginates real references and preserves legacy conte
   assert.equal(target.name, 'd-ww-normal');
   assert.match(module.executeQueryTool('search_utility_classes', { query: target.name }, context).content[0].text, /d-ww-normal/);
 });
+test('a component-class pointer credits the component data, and a plain utility result does not', () => {
+  const context = resolveProjectData('relative/app');
+  const pointer = module.executeQueryTool('search_utility_classes', { query: 'd-link' }, context).content[0].text;
+  assert.match(pointer, /\*\*Source:\*\* .*dialtone-css/);
+  assert.match(pointer, /\*\*Component source:\*\* bundled; .*dialtone-vue/);
+  assert.match(pointer, /bundled component catalog/);
+  const utility = module.executeQueryTool('search_utility_classes', { query: 'd-p-100' }, context).content[0].text;
+  assert.doesNotMatch(utility, /Component source/);
+});

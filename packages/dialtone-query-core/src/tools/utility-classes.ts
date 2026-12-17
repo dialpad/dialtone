@@ -3,8 +3,9 @@
 // ============================================================================
 
 import { applySmartFilterKeepingExact, sortExactFirst } from '../utils/filters.js';
-import { components } from '../data.js';
+import { components as bundledComponents } from '../data.js';
 import type {
+  Component,
   UtilityClassesData,
   ClassData,
   ValueObject,
@@ -195,13 +196,15 @@ const kebab = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLow
 /**
  * A component's own class (d-link, d-card) is not a utility, so the catalog leaves it out and an exact lookup used to
  * fall through to a substring match (d-link found d-ff-custom through BlinkMacSystemFont). When the name is a bare
- * component class and the catalog holds no such utility, answer with the component to use instead.
+ * component class and the catalog holds no such utility, answer with the component to use instead. The component
+ * comes from the list the caller passes (its installation), and the reason says so when that list is the bundled one.
  */
-function componentClassPointer(exactName: string, data: UtilityClassesData): SearchResult | null {
+function componentClassPointer(exactName: string, data: UtilityClassesData, components: Component[], bundled: boolean): SearchResult | null {
   if (data[exactName] || !COMPONENT_CLASS_NAME.test(exactName)) return null;
   const component = components.find(({ displayName }) =>
     displayName.startsWith('Dt') && kebab(displayName.slice(2)) === exactName.slice(2));
   if (!component) return null;
+  const source = bundled ? ' It comes from the bundled component catalog, not an installed one.' : '';
   return {
     type: 'utility-class',
     name: exactName,
@@ -209,16 +212,18 @@ function componentClassPointer(exactName: string, data: UtilityClassesData): Sea
     metadata: {
       discouraged: true,
       category: 'component-class',
-      reason: `${exactName} is a component class, not a utility. Use the component.`,
+      reason: `${exactName} is a component class, not a utility. Use the component.${source}`,
       alternatives: [component.displayName],
     },
   };
 }
 
 /**
- * Search utility classes using simple AND-logic (like Dialtone docs site)
+ * Search utility classes using simple AND-logic (like Dialtone docs site). `components` is the component list of the
+ * same installation as `data`; it defaults to the bundled catalog. A caller that passes the bundled list itself (a
+ * resolver may hand back a copy) sets `componentsAreBundled` so the pointer says its component is not an installed one.
  */
-export function searchUtilityClasses(query: string, data: UtilityClassesData): { results: SearchResult[]; notes: string[] } {
+export function searchUtilityClasses(query: string, data: UtilityClassesData, components: Component[] = bundledComponents, options: { componentsAreBundled?: boolean } = {}): { results: SearchResult[]; notes: string[] } {
   console.error(`\n[CLASS SEARCH DEBUG] Query: "${query}"`);
   if (!query.trim()) return { results: [], notes: [] };
   const exactName = query.trim().replace(/^\.(?=d-)/i, '').toLowerCase();
@@ -315,7 +320,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData): {
 
   console.error(`[CLASS SEARCH DEBUG] After filter: ${filtered.length} results\n`);
 
-  const pointer = componentClassPointer(exactName, data);
+  const pointer = componentClassPointer(exactName, data, components, options.componentsAreBundled ?? components === bundledComponents);
   // Behind the pointer keep only real utilities that continue the name (d-box-border); a substring match is noise.
   if (pointer) return { results: [pointer, ...filtered.filter(result => result.name.startsWith(`${exactName}-`))], notes };
   return { results: filtered, notes };
