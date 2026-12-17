@@ -34,6 +34,8 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
 </dt-stack>
 ```
 
+Check text and control contrast against the backgrounds users will see. Use an opaque surface when users prefer reduced transparency.
+
 ## Element blur
 
 Use `d-blur-{stop}` to blur an element and its contents. For a decorative background behind readable text, apply the blur to the background element. Use `d-blur-none` to clear the blur set by Dialtone utilities. Use `d-filter-none` to clear the entire element filter.
