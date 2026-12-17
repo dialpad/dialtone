@@ -5,7 +5,7 @@
 import figma from 'figma'
 const instance = figma.selectedInstance
 
-const shortcut = instance.getEnum('Shortcut', { 'K': 'shortcut="K"', '{cmd}+K': 'shortcut="{cmd}+K"', '{cmd}+Shift+K': 'shortcut="{cmd}+Shift+K"' })
+const shortcut = instance.getEnum('Shortcut', { 'K': 'shortcut="K"', '{cmd}+K': 'shortcut="{cmd}+K"', '{cmd}+Shift+K': 'shortcut="{cmd}+Shift+K"', '{opt}+{arrow-up}': 'shortcut="{opt}+{arrow-up}"' })
 const attrs = [
   shortcut,
 ].filter(Boolean).join(' ')
