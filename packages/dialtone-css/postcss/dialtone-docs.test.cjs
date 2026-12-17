@@ -150,6 +150,40 @@ test('preserves grouped component exclusions and filters non-public and state se
   }
 });
 
+test('excludes component classes by their whole kebab-cased name and keeps utilities that only share a prefix', async () => {
+  const outputs = await generateDocumentation(`
+      .d-box--pie-100 { padding-inline-end: var(--dt-spacing-100); }
+      .d-input-group__legend-text, .d-input-group--inline { display: flex; }
+      .d-tablist__item--vertical { display: block; }
+      .d-stack16 > * + * { margin-block-start: var(--dt-spacing-200) !important; }
+      .d-pie-100 { padding-inline-end: var(--dt-spacing-100) !important; }
+      .d-label { display: block; }
+      .d-label--md { font: var(--dt-typography-label-md); }
+      .d-label-base { font: var(--dt-typography-label-md); }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  // InputGroup.vue is the file name; its classes are the kebab-cased d-input-group.
+  for (const name of ['d-box--pie-100', 'd-input-group__legend-text', 'd-input-group--inline', 'd-tablist__item--vertical', 'd-label', 'd-label-base']) {
+    assert.equal(utilities[name], undefined, name);
+  }
+  // A utility that merely starts with a component name survives, and so do the current typography names.
+  for (const name of ['d-stack16', 'd-pie-100', 'd-label--md']) {
+    assert.ok(utilities[name], name);
+  }
+});
+
+test('keeps a Less-deprecated component class and the replacement its note names', async () => {
+  const outputs = await generateDocumentation(`
+      .d-input--error { border-color: red; }
+      .d-input--critical { border-color: var(--dt-color-border-critical); }
+      .d-input--other { border-color: blue; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.deepEqual(utilities['d-input--error']?.metadata?.alternatives, ['d-input--critical']);
+  assert.ok(utilities['d-input--critical'], 'the replacement a lookup suggests must be findable');
+  assert.equal(utilities['d-input--other'], undefined);
+});
+
 test('marks child-scoped stack and flow auto-spacing utilities as deprecated in favor of DtStack gap', async () => {
   const outputs = await generateDocumentation(`
       .d-stack8 > * + * { margin-block-start: var(--dt-spacing-100) !important; }

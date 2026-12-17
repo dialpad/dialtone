@@ -116,22 +116,52 @@ const DIRECTION_ALIASES = Object.entries({
 
 const KEYWORD_VALUE = /^(?:auto|unset|inherit|initial|revert)\b/i;
 const NEGATIVE_VALUE = /-negative\)/;
-// Side utilities named for a physical edge (d-ml-100, d-pt-50, d-l-0); their logical twin has the same declarations.
-const PHYSICAL_SIDE_NAME = /^d-(?:[mp][trbl]|[trbl])-/;
+const TOKEN_STOP = /var\(--dt-/;
+const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
+// Logical side names (d-mis-100, d-pbe-50, d-iis-0): margin, padding or inset, block or inline, start or end.
+const LOGICAL_SIDE_NAME = /^d-[mpi][bi][se]-/;
 const LOGICAL_WORD = /\b(?:inline|block|start|end)\b/;
+
+// Declaration signature -> class names, built once per catalog.
+const classesBySignature = new WeakMap<UtilityClassesData, Map<string, string[]>>();
+
+/**
+ * A physical side class (d-ml-100, d-l-0) shares its declarations with a logical twin (d-mis-100, d-iis-0), so the
+ * twin is found in the catalog rather than from a list of physical prefixes. A literal like d-l50p has no twin.
+ */
+function isPhysicalSideTwin(name: string, data: UtilityClassesData): boolean {
+  if (LOGICAL_SIDE_NAME.test(name)) return false;
+  let index = classesBySignature.get(data);
+  if (!index) {
+    index = new Map();
+    for (const [className, classData] of Object.entries(data)) {
+      const signature = JSON.stringify(classData.values);
+      index.set(signature, [...(index.get(signature) ?? []), className]);
+    }
+    classesBySignature.set(data, index);
+  }
+  return (index.get(JSON.stringify(data[name].values)) ?? []).some(twin => LOGICAL_SIDE_NAME.test(twin));
+}
 
 /**
  * Order among classes that all declare the queried property, so a plain answer surfaces before a long run of
- * resets and twins. 0 is best: a class that sets only that property, under its logical name, with a token stop.
+ * resets and twins. 0 is best: a class that sets only that property, with a token stop, under its logical name.
+ * Literal values (50%, calc()), keywords and negatives rank after token stops unless the query asks for them.
  * Returns 0 when the query names a value, since then the value decides the order.
  */
-function declarationRank(name: string, classData: ClassData, normalized: string, words: string[]): number {
+function declarationRank(name: string, classData: ClassData, normalized: string, words: string[], data: UtilityClassesData): number {
   if (words.some(isValueKeyword)) return 0;
-  const properties = new Set(classData.values.map(value => value.prop?.replace(/^-webkit-/, '')));
-  const keyword = classData.values.every(value => KEYWORD_VALUE.test(value.value || '')) && !words.some(word => KEYWORD_VALUE.test(word));
-  const negative = classData.values.some(value => NEGATIVE_VALUE.test(value.value || '')) && !words.includes('negative');
-  const physical = LOGICAL_WORD.test(normalized) && PHYSICAL_SIDE_NAME.test(name);
-  return (properties.size > 1 ? 4 : 0) + (keyword || negative ? 2 : 0) + (physical ? 1 : 0);
+  // A vendor-prefixed declaration repeats the standard one (-webkit-margin-start beside margin-inline-start).
+  const standard = classData.values.filter(value => !VENDOR_PREFIX.test(value.prop || ''));
+  const declared = standard.length ? standard : classData.values;
+  const properties = new Set(declared.map(value => value.prop));
+  const negative = declared.some(value => NEGATIVE_VALUE.test(value.value || ''));
+  const keyword = declared.every(value => KEYWORD_VALUE.test(value.value || ''));
+  const noStop = keyword
+    ? !words.some(word => KEYWORD_VALUE.test(word))
+    : negative ? !words.includes('negative') : !declared.every(value => TOKEN_STOP.test(value.value || ''));
+  const physical = LOGICAL_WORD.test(normalized) && isPhysicalSideTwin(name, data);
+  return (properties.size > 1 ? 4 : 0) + (noStop ? 2 : 0) + (physical ? 1 : 0);
 }
 
 /**
@@ -227,7 +257,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData): {
   // Keep exact/name matches first and preserve source order within each tier.
   sortExactFirst(filtered, exactName, name => regexArray.every(regex => regex.test(name))
     ? 0
-    : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words) / 10 : 2);
+    : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {
     notes.push('Physical/logical direction matches assume horizontal-tb and left-to-right writing; verify the writing mode.');
   }

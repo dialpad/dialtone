@@ -39,10 +39,14 @@ function getValidFileList (folder) {
 function generateExclusionRegex () {
   const dialtoneVue3ComponentsPath = path.resolve(__dirname, '../../dialtone-vue/components');
   // Classes without a component file, or named against the convention. These also own hyphenated
-  // continuations (`d-btn-group`, `d-zoom-enter-active`).
-  const customList = ['recipe', 'btn', 'zoom', 'select', 'validation-message', 'split-btn', 'mention-suggestion', 'suggestion-list', 'context-menu', 'textarea', 'list-group', 'scrollbar'];
-  // Too generic to own a continuation: `d-label-*` are the composed typography utilities.
-  const exactCustomList = ['label', 'description'];
+  // continuations (`d-btn-group`, `d-zoom-enter-active`, `d-tablist__item--vertical`).
+  const customList = [
+    'recipe', 'btn', 'zoom', 'select', 'validation-message', 'split-btn', 'mention-suggestion', 'suggestion-list',
+    'context-menu', 'textarea', 'list-group', 'scrollbar', 'tablist', 'toast-alternate', 'tab-neux',
+    'skeleton-placeholder', 'rich-text-editor-bubble-menu', 'toggle-wrapper', 'toast-wrapper', 'tooltip-container',
+  ];
+  // Too generic to own a continuation: `d-description-list` is its own component.
+  const exactCustomList = ['description'];
 
   const kebab = string => string
     .split('/').pop()
@@ -52,8 +56,12 @@ function generateExclusionRegex () {
     .toLowerCase();
   const componentNames = getValidFileList(dialtoneVue3ComponentsPath).map(kebab);
   const exact = [...new Set([...componentNames, ...exactCustomList])];
+  // The form label owns `d-label` and `d-label__*`. Of the typography names only the single-dash ones
+  // (`d-label-base`, `d-label-compact`) are the legacy spellings the Less source keeps for compatibility, so
+  // they stay hidden; the current names (`d-label--md`) are utilities and stay cataloged.
+  const label = 'label(?:__|-(?!-)|$)';
 
-  return new RegExp(`^d-(?:(?:${exact.join('|')})(?:--|__|$)|(?:${customList.join('|')})(?:[-_]|$))`);
+  return new RegExp(`^d-(?:(?:${exact.join('|')})(?:--|__|$)|(?:${customList.join('|')})(?:[-_]|$)|${label})`);
 }
 
 const documentation = {};
@@ -123,6 +131,7 @@ const metadataRules = [
 ];
 
 const lessDeprecated = lessDeprecations().marked;
+const lessKept = new Set([...lessDeprecated].flatMap(([name, { alternatives }]) => [name, ...alternatives]));
 
 /**
  * Get metadata for a utility class based on pattern matching
@@ -160,9 +169,9 @@ function utilityClassNames (rule) {
  * @param {import('postcss').Rule} rule
  */
 function generateUtilityClassDocumentation (docs, rule, exclusionRegex) {
-  // A component class with a `// @deprecated` note in the Less source stays: its note is how a lookup
-  // finds the replacement (`d-input--error` -> `d-input--critical`).
-  const classNames = utilityClassNames(rule).filter(name => lessDeprecated.has(name) || !exclusionRegex.test(name));
+  // A component class with a `// @deprecated` note in the Less source stays, and so does the class its note
+  // names as the replacement: a lookup of `d-input--error` points at `d-input--critical`, which must resolve.
+  const classNames = utilityClassNames(rule).filter(name => lessKept.has(name) || !exclusionRegex.test(name));
 
   if (classNames.length === 0) return;
 
