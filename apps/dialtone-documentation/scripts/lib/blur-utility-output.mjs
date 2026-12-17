@@ -1,3 +1,8 @@
+// Keep the generated stop order within each group, with backdrop utilities first.
+export function compareBlurUtilityGroups (a, b) {
+  return Number(b.startsWith('d-bd-')) - Number(a.startsWith('d-bd-'));
+}
+
 // Describe the public effect without exposing the variables that compose filter lists.
 export function describeBlurUtility (name) {
   if (name === 'd-filter-none') return 'filter: none';

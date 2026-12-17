@@ -1,4 +1,4 @@
-export { describeBlurUtility } from '../../../scripts/lib/blur-utility-output.mjs';
+export { compareBlurUtilityGroups, describeBlurUtility } from '../../../scripts/lib/blur-utility-output.mjs';
 
 let timer;
 const isBaseColorClass = (string) => /d-(bgc|fc|bc|bgg)-\w+-\d{2,4}$/.test(string);

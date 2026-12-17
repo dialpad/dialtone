@@ -1,4 +1,4 @@
-import { describeBlurUtility } from './blur-utility-output.mjs';
+import { compareBlurUtilityGroups, describeBlurUtility } from './blur-utility-output.mjs';
 
 /**
  * Mapping of utility page relative paths (from utilities/ dir, without .md)
@@ -8,7 +8,7 @@ import { describeBlurUtility } from './blur-utility-output.mjs';
  * - cssProperty: optional property-name substring for prefixes that also match
  *   unrelated classes. Omit it when prefixes identify the intended classes.
  *   A class is kept if any of its `values[].prop` entries includes the string.
- * - preserveOrder: use the order emitted by the CSS generator.
+ * - compareClasses: optionally sort class names in a page-specific order.
  * - formatOutput: optionally describe a public effect instead of its CSS declarations.
  */
 export const UTILITY_CLASS_MAPPING = {
@@ -46,8 +46,8 @@ export const UTILITY_CLASS_MAPPING = {
 
   // Effects
   'effects/blur': {
-    prefixes: ['d-blur-', 'd-filter-none', 'd-bd-blur-', 'd-bd-filter-none'],
-    preserveOrder: true,
+    prefixes: ['d-bd-blur-', 'd-bd-filter-none', 'd-blur-', 'd-filter-none'],
+    compareClasses: compareBlurUtilityGroups,
     formatOutput: describeBlurUtility,
   },
   'effects/opacity': { prefixes: ['d-o'], cssProperty: 'opacity' },

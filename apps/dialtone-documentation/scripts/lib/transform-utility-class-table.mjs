@@ -22,7 +22,7 @@ export function setUtilityClassDocs (docs) {
 /**
  * Look up classes matching the given prefixes and optional cssProperty filter.
  */
-function filterClasses (prefixes, cssProperty, excludePrefixes, preserveOrder = false) {
+function filterClasses (prefixes, cssProperty, excludePrefixes, compareClasses = (a, b) => a.localeCompare(b)) {
   const entries = Object.entries(utilityClassDocs)
     .filter(([key]) => {
       const matchesPrefix = prefixes.some(p => key.startsWith(p));
@@ -36,7 +36,7 @@ function filterClasses (prefixes, cssProperty, excludePrefixes, preserveOrder = 
       if (!cssProperty) return true;
       return entry.values.some(v => v.prop.includes(cssProperty));
     });
-  return preserveOrder ? entries : entries.sort(([a], [b]) => a.localeCompare(b));
+  return entries.sort(([a], [b]) => compareClasses(a, b));
 }
 
 /**
@@ -107,7 +107,7 @@ export function transformOldUtilityClassTable (filePath, utilitiesDir) {
     return [`<!-- utility class table: no prefix mapping for "${relKey}" -->`];
   }
 
-  const entries = filterClasses(mapping.prefixes, mapping.cssProperty, mapping.excludePrefixes, mapping.preserveOrder);
+  const entries = filterClasses(mapping.prefixes, mapping.cssProperty, mapping.excludePrefixes, mapping.compareClasses);
   if (entries.length === 0) {
     return [`<!-- utility class table: no classes found for "${relKey}" -->`];
   }
