@@ -508,14 +508,16 @@ describe('the x-import rule', () => {
     assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" constructor="x"></x-import><x-import component-from-global-scope="DialtoneProduct.toString"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px"></x-import>'),
       ['mounted-props constructor', 'mounted-props', 'mounted-props gap']);
   });
-  // A part (Card.Header) takes only a class and its children; one the component doesn't have is flagged.
-  it('passes a part with a class, and flags a part it doesn\'t have or a prop on one', () => {
+  // A part (Card.Header) takes only a class and its children; one the component doesn't have is flagged, and so is a
+  // longer path, which the bundle has no component at.
+  it('passes a part with a class, and flags a part it doesn\'t have, a longer path or a prop on one', () => {
     const card = { namespace: 'DialtoneProduct', components: { Card: {} }, parts: { Card: ['Header'] } };
     const found = (h) => checkMountedImports(h, 'a.dc.html', card).map(f => f.message);
     assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Card"><x-import component-from-global-scope="DialtoneProduct.Card.Header" class-name="d-p0">Title</x-import></x-import>'), []);
-    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Card.Title"></x-import><x-import component-from-global-scope="DialtoneProduct.Card.Header" size="sm"></x-import>'), [
+    assert.deepEqual(found('<x-import component-from-global-scope="DialtoneProduct.Card.Title"></x-import><x-import component-from-global-scope="DialtoneProduct.Card.Header" size="sm"></x-import><x-import component-from-global-scope="DialtoneProduct.Card.Header.Title"></x-import>'), [
       'DialtoneProduct.Card.Title isn\'t in the bundle: Card has the parts Header',
       'DialtoneProduct.Card.Header has no prop size: a part takes only a class and its children',
+      'DialtoneProduct.Card.Header.Title isn\'t in the bundle: Card has the parts Header',
     ]);
   });
   // DtText draws a size only beside a variant (requires: the props one needs).

@@ -13,6 +13,7 @@ describe('withGuide', () => {
   it('points each covered build error at its row', () => {
     assert.equal(row('mounted: no API for DtBadge'), 'A mounted component was renamed or removed');
     assert.equal(row('mounted: no docs page badge for DtBadge'), 'A mounted component was renamed or removed');
+    assert.equal(row('mounted: DtRadio takes from RadioGroup, which isn\'t a mounted component'), 'A mounted component was renamed or removed');
     assert.equal(row('mounted: DtBox has no prop scrollbar to leave out'), 'Dialtone renamed or removed a prop a MOUNTED entry names');
     assert.equal(row('mounted: DtEmptyState has no string prop body-text that lists no values, to draw as text'), 'Dialtone renamed or removed a prop a MOUNTED entry names');
     assert.equal(row('mounted: DtSplitButton has no prop start-icon-position with the value top to leave out'), 'Dialtone renamed or removed a prop a MOUNTED entry names');
@@ -27,6 +28,7 @@ describe('withGuide', () => {
       'mounted: DtSegmentedControlItem has no text prop value to match SegmentedControl\'s model-value',
       'mounted: DtCard has no header slot for its Header part',
       'mounted: DtAvatar picks from full-name, which isn\'t one of its text props',
+      'mounted: DtSplitButton\'s choice names endIcon, which is neither an optional text prop nor a slot prop',
     ]) assert.equal(row(e), 'Dialtone renamed or removed a prop a MOUNTED entry names', e);
     assert.equal(row('no README opens with BreadcrumbItem\'s "Mounted" line'), 'A mounted component\'s README lost its Mounted line');
     assert.equal(row('mounted: Button kind="muted" isn\'t a value the API lists'), 'The data or index.d.ts disagrees with Dialtone\'s API');

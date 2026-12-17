@@ -70,4 +70,10 @@ describe('hostRules', () => {
     assert.deepEqual(hostRules('.d-prose li{margin:0}.d-x li>p:first-child{margin:0}', roots).added, []);
     assert.deepEqual(hostRules('.d-x+.d-list-item{margin:0}', roots).unhandled, ['.d-x+.d-list-item']);
   });
+  // On the wrapper, the filter of :nth-child(2 of S) would test the wrapper, and a :not() list would come apart.
+  it('names a filtered :nth-child() and a structural pseudo-class in a :not() list as ones it can\'t repeat', () => {
+    const out = hostRules('.d-text-list>li:nth-child(2 of .d-list-item){margin:0}.d-text-list>li:not(:first-child,:last-child){margin:0}', roots);
+    assert.deepEqual(out.unhandled, ['.d-text-list>li:nth-child(2 of .d-list-item)', '.d-text-list>li:not(:first-child,:last-child)']);
+    assert.deepEqual(out.added, []);
+  });
 });

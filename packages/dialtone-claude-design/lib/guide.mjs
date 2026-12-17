@@ -10,9 +10,10 @@ const NAMED_PROP = [
   'its initials depend on', 'with values to pick', 'to pick unless', 'to match .+',
 ];
 const RENAMED = new RegExp(`^mounted: .+ (?:has no (?:(?:string |text |text or slot )?prop \\S+ (?:${NAMED_PROP.join('|')})`
-  + '|\\S+ slot for its \\S+ part)|picks from \\S+, which isn\'t one of its text props)$');
+  + '|\\S+ slot for its \\S+ part)|picks from \\S+, which isn\'t one of its text props'
+  + '|choice names \\S+, which is neither an optional text prop nor a slot prop)$');
 const ROWS = [
-  [/^mounted: no (API|docs page) /, 'A mounted component was renamed or removed'],
+  [/^mounted: (no (API|docs page) |.+ takes from \S+, which isn't a mounted component$)/, 'A mounted component was renamed or removed'],
   [RENAMED, 'Dialtone renamed or removed a prop a MOUNTED entry names'],
   [/^mounted: .*(isn't a value the API lists|is missing from its union|is neither mounted nor left out with a reason|slot is neither a prop nor left out with a reason)/, 'The data or index.d.ts disagrees with Dialtone\'s API'],
   [/^mounted: Dialtone's extractInitialsFromName changed/, 'Dialtone changed how it computes initials'],

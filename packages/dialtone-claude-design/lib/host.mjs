@@ -16,6 +16,24 @@ const HOST = 'sc-host-x';
 const WRAP = `:where(.${HOST})`;
 const STRUCT = ':(?:first|last|only)-(?:child|of-type)|:nth-(?:last-)?(?:child|of-type)\\([^)]*\\)';
 const STRUCT_RE = new RegExp(`:not\\((?:${STRUCT})\\)|${STRUCT}`, 'g');
+const ONE_STRUCT = new RegExp(`^(?:${STRUCT})$`);
+// The structural pseudo-classes of a compound that the wrapper can't take: a filtered one, :nth-child(2 of S), whose
+// filter would test the wrapper; and one inside a :not() with more in it, :not(:first-child, :last-child), which would
+// come apart.
+function cantMove (compound) {
+  if ((compound.match(STRUCT_RE) ?? []).some(p => /\(.*\sof\s/.test(p))) return true;
+  for (let i = compound.indexOf(':not('); i >= 0; i = compound.indexOf(':not(', i + 1)) {
+    let depth = 0;
+    let j = i + 4;
+    for (; j < compound.length; j++) {
+      if (compound[j] === '(') depth++;
+      else if (compound[j] === ')' && --depth === 0) break;
+    }
+    const arg = compound.slice(i + 5, j);
+    if (new RegExp(STRUCT).test(arg) && !ONE_STRUCT.test(arg)) return true;
+  }
+  return false;
+}
 
 // A selector's compounds and the combinators between them, split at depth 0 (outside parentheses, brackets, quotes).
 function split (sel) {
@@ -131,6 +149,7 @@ export function hostSelector (sel, roots) {
     }
     if (!isRoot(c, roots)) continue;
     const pseudos = c.match(STRUCT_RE) ?? [];
+    if (pseudos.length && cantMove(c)) return null;
     // Written inside :where(<one compound>) a structural pseudo-class counts for nothing: on the wrapper it stays inside
     // :where() (DtSegmentedControl's divider, :where(item:not(:first-child)), against the one that hides it).
     const wr = whereOf(c);
