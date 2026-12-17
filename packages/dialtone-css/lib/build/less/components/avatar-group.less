@@ -111,7 +111,7 @@
   //  Nothing in it is raised on hover (see @avatar-group-raised): the spread alone opens
   //  the cut-outs, as the overlap closes. A focused or pressed "+N" button is still raised.
   &--expand-on-hover {
-    transition: --avatar-group-spread var(--td200) var(--ttf-in-out);
+    transition: --avatar-group-spread var(--dt-motion-duration-200) var(--dt-motion-easing-in-out);
 
     //  Keyboard focus inside keeps the group spread; mouse focus doesn't. Clicking the "+N"
     //  button focuses it, and :focus-within would keep the group spread after the pointer left.
@@ -443,21 +443,21 @@
   //  below keep their fade). The :where() keeps it at (0,1,0) and it comes before them, which win.
   @media (prefers-reduced-motion: no-preference) {
     :where(&--animate) &__item {
-      transition: --avatar-group-item-index var(--td200) var(--ttf-in-out);
+      transition: --avatar-group-item-index var(--dt-motion-duration-200) var(--dt-motion-easing-in-out);
     }
   }
 
   &__item--enter-active {
     transition:
-      opacity var(--td200) var(--ttf-out),
-      transform var(--td200) var(--ttf-out);
+      opacity var(--dt-motion-duration-200) var(--dt-motion-easing-out),
+      transform var(--dt-motion-duration-200) var(--dt-motion-easing-out);
   }
 
   &__item--leave-active {
     position: absolute;
     transition:
-      opacity var(--td200) var(--ttf-in),
-      transform var(--td200) var(--ttf-in);
+      opacity var(--dt-motion-duration-200) var(--dt-motion-easing-in-out),
+      transform var(--dt-motion-duration-200) var(--dt-motion-easing-in-out);
   }
 
   &__item--enter-from,
@@ -468,8 +468,8 @@
 
   &__item--move {
     transition:
-      transform var(--td200) var(--ttf-in-out),
-      --avatar-group-item-index var(--td200) var(--ttf-in-out);
+      transform var(--dt-motion-duration-200) var(--dt-motion-easing-in-out),
+      --avatar-group-item-index var(--dt-motion-duration-200) var(--dt-motion-easing-in-out);
   }
 
   //  Reduced motion: fade only.
@@ -505,8 +505,8 @@
       mask: linear-gradient(#000 0 0), @avatar-group-notch-start, @avatar-group-notch-end;
       mask-composite: subtract, add, add, add, add, add, add, add, add;
       transition:
-        --avatar-group-cut-start-open var(--td150) var(--ttf-in-out),
-        --avatar-group-cut-end-open var(--td150) var(--ttf-in-out);
+        --avatar-group-cut-start-open var(--dt-motion-duration-150) var(--dt-motion-easing-in-out),
+        --avatar-group-cut-end-open var(--dt-motion-duration-150) var(--dt-motion-easing-in-out);
     }
 
     //  Covered at its inline-end by the next item.
