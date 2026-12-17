@@ -484,7 +484,7 @@ function MotionTextVariants () {
           <DtStack
             direction="row"
             gap="100"
-            className="d-fw-wrap"
+            wrap
           >
             {MANUAL_CONTROLS.map(control => (
               <DtButton

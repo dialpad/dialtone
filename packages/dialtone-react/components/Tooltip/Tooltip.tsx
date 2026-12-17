@@ -93,7 +93,7 @@ export interface DtTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id
   sticky?: TooltipSticky;
 
   /**
-   * Sets the element to which the tooltip is going to append to. 'body' appends to the nearest ancestor <dialog>
+   * Sets the element to which the tooltip is going to append to. 'body' appends to the nearest ancestor `<dialog>`
    * element when inside one (keeping the tooltip in the browser's top layer), or to the nearest body otherwise.
    * To always append to body regardless of dialog context, pass document.body as an HTMLElement.
    * Read when tippy is updated, so changes apply the next time the tooltip shows.

@@ -88,7 +88,7 @@ function IconVariants ({ limit }: IconStoryArgs) {
     <div>
       {Object.entries(categories).map(([category, icons]) => [
         <h2 key={`${category}-heading`} className="d-tt-capitalize d-my-200">{category}</h2>,
-        <DtStack key={category} direction="row" className="d-fw-wrap">
+        <DtStack key={category} direction="row" wrap>
           {Object.keys(icons).slice(0, limit).map(icon => (
             <IconButton
               key={`${category}-${icon}`}
