@@ -51,7 +51,6 @@ export default defineConfig({
         /^@tiptap\/(?!vue-3|static-renderer)/,
         /^date-fns/,
         /^libphonenumber-js/,
-        /^emoji-toolkit/,
         /^overlayscrollbars/,
         /^prosemirror/,
         'regex-combined-emojis',

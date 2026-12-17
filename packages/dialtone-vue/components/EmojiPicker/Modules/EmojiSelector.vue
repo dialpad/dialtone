@@ -60,6 +60,7 @@
               :aria-label="emoji.name"
               :title="emoji.name"
               :src="getImgSrc(emoji)"
+              loading="lazy"
               @error="handleImageError"
             >
           </button>
@@ -96,6 +97,7 @@
               :aria-label="emoji.name"
               :title="emoji.name"
               :src="`${CDN_URL + emoji.unicode_character}.png`"
+              loading="lazy"
             >
           </button>
         </div>
@@ -106,10 +108,41 @@
 
 <script setup>
 /* eslint-disable max-lines */
-import { emojisGrouped as emojis } from '@dialpad/dialtone-emojis';
+import { emojis as emojiData, getEmojiGroups, importEmojiKeywords } from '@dialpad/dialtone-emojis';
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch, nextTick } from 'vue';
 import { CDN_URL, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { useKeyboardNavigation } from '@/components/EmojiPicker/Composables/UseKeyboardNavigation';
+
+/**
+ * The shared picker groups, built once from the emoji data. Each entry is a copy, so the shared data is never written to.
+ * A code listed twice in a group is shown once.
+ */
+let groupedEmojis = null;
+function getGroupedEmojis () {
+  if (!groupedEmojis) {
+    groupedEmojis = {};
+    for (const [group, codes] of Object.entries(getEmojiGroups())) {
+      groupedEmojis[group] = [...new Set(codes)].map(code => ({ ...emojiData[code], unicode_character: code }));
+    }
+  }
+  return groupedEmojis;
+}
+const emojis = getGroupedEmojis();
+
+/**
+ * Search keywords by emoji code, loaded when a picker mounts so the first search does not wait for them.
+ */
+let keywordsByCode = null;
+let keywordsPromise = null;
+function loadKeywords () {
+  keywordsPromise ??= importEmojiKeywords().then((keywords) => {
+    keywordsByCode = keywords;
+  }).catch((error) => {
+    keywordsPromise = null;
+    throw error;
+  });
+  return keywordsPromise;
+}
 
 const props = defineProps({
   /**
@@ -412,13 +445,22 @@ function hoverEmoji (emoji, isFirst = false) {
  * Filters an array of emoji objects based on a search string that matches both the name and keywords.
  * Will update the filtered emojis list
  */
-function searchByNameAndKeywords () {
+async function searchByNameAndKeywords () {
   const searchStr = props.emojiFilter.toLowerCase();
-  filteredEmojis.value = currentEmojis.value.filter(obj => {
+  if (searchStr && !keywordsByCode) {
+    await loadKeywords();
+    // the filter may have changed while the keywords loaded; the newer search handles it
+    if (props.emojiFilter.toLowerCase() !== searchStr) return;
+  }
+  filteredEmojis.value = currentEmojis.value.reduce((results, obj) => {
+    const keywords = keywordsByCode?.[obj.unicode_character] ?? [];
     const nameIncludesSearchStr = obj.name.toLowerCase().includes(searchStr);
-    const keywordsIncludeSearchStr = obj.keywords.some(keyword => keyword.toLowerCase().includes(searchStr));
-    return nameIncludesSearchStr || keywordsIncludeSearchStr;
-  });
+    const keywordsIncludeSearchStr = keywords.some(keyword => keyword.toLowerCase().includes(searchStr));
+    if (nameIncludesSearchStr || keywordsIncludeSearchStr) {
+      results.push(keywordsByCode ? { ...obj, keywords } : obj);
+    }
+    return results;
+  }, []);
   nextTick(() => {
     if (searchStr) {
       hoverEmoji(filteredEmojis.value[0], true);
@@ -607,6 +649,8 @@ function focusLastEmoji () {
 }
 
 onMounted(() => {
+  // a failed load is retried by the first search
+  loadKeywords().catch(() => {});
   setTabLabelObserver();
   setBottomScrollListener();
 });

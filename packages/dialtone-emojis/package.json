@@ -36,11 +36,23 @@
     }
   ],
   "files": [
-    "src",
-    "index.js"
+    "dist"
   ],
-  "main": "index.cjs",
-  "module": "index.js",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
   "type": "module",
-  "sideEffects": false
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/generate.mjs && vite build",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "emoji-toolkit": "9.0.1"
+  }
 }

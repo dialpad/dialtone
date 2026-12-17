@@ -1,54 +1,24 @@
-import ActivityDefault from './src/activity-default.json';
-import ActivityLight from './src/activity-light.json';
-import ActivityMediumLight from './src/activity-medium-light.json';
-import ActivityMedium from './src/activity-medium.json';
-import ActivityMediumDark from './src/activity-medium-dark.json';
-import ActivityDark from './src/activity-dark.json';
-import Flags from './src/flags.json';
-import Food from './src/food.json';
-import Nature from './src/nature.json';
-import ObjectsDefault from './src/objects-default.json';
-import ObjectsLight from './src/objects-light.json';
-import ObjectsMediumLight from './src/objects-medium-light.json';
-import ObjectsMedium from './src/objects-medium.json';
-import ObjectsMediumDark from './src/objects-medium-dark.json';
-import ObjectsDark from './src/objects-dark.json';
-import PeopleDefault from './src/people-default.json';
-import PeopleLight from './src/people-light.json';
-import PeopleMediumLight from './src/people-medium-light.json';
-import PeopleMedium from './src/people-medium.json';
-import PeopleMediumDark from './src/people-medium-dark.json';
-import PeopleDark from './src/people-dark.json';
-import Symbols from './src/symbols.json';
-import Travel from './src/travel.json';
+import emojis from './data/emojis.js';
+import getEmojiGroups from './data/groups.js';
 
-export const emojisGrouped = {
-  ActivityDefault,
-  ActivityLight,
-  ActivityMediumLight,
-  ActivityMedium,
-  ActivityMediumDark,
-  ActivityDark,
-  Flags,
-  Food,
-  Nature,
-  ObjectsDefault,
-  ObjectsLight,
-  ObjectsMediumLight,
-  ObjectsMedium,
-  ObjectsMediumDark,
-  ObjectsDark,
-  PeopleDefault,
-  PeopleLight,
-  PeopleMediumLight,
-  PeopleMedium,
-  PeopleMediumDark,
-  PeopleDark,
-  Symbols,
-  Travel,
-};
+/**
+ * Every emoji, keyed by its code (the unicode code points without variation selectors or zero width joiners).
+ * Holds everything needed to render an emoji. Search keywords are not included, see `importEmojiKeywords`.
+ */
+export { emojis };
 
-export const emojisIndexed = [].concat(...Object.values(emojisGrouped)).reduce((accumulator, item) => {
-  accumulator[item.unicode_character] = item;
-  return accumulator;
-}, {});
+/**
+ * Returns the emoji codes of each emoji picker group, in display order, built on the first call. A group is a
+ * category, plus a skin tone for the categories that have skin tones, for example `PeopleMedium`. Look the codes up
+ * in `emojis`.
+ * @returns {Record<string, string[]>}
+ */
+export { getEmojiGroups };
+
+/**
+ * Loads the search keywords of every emoji as a separate chunk, keyed by emoji code.
+ * @returns {Promise<Record<string, string[]>>}
+ */
+export const importEmojiKeywords = () => import('./data/keywords.js').then((module) => module.default);
+
+export { emojisGrouped, emojisIndexed } from './legacy.js';

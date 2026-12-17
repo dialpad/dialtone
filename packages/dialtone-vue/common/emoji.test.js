@@ -1,4 +1,5 @@
-import { getEmojiData, validateCustomEmojiJson, unicodeToString } from './emoji';
+import { emojis } from '@dialpad/dialtone-emojis';
+import { getEmojiData, validateCustomEmojiJson, unicodeToString, loadEmojiKeywords, shortcodeToEmojiData } from './emoji';
 import { withValidCustomEmojis, withNotAllRequiredProps, withValidUnicodeEmojis } from './custom-emoji.test.js';
 
 describe('Emoji Tests', () => {
@@ -62,14 +63,43 @@ describe('Emoji Tests', () => {
         expect(emojiData['1f913'].shortname).toBe(expectedShortname);
       });
 
-      it('extends the property in case is an array', () => {
+      it('leaves the shared native data the emoji picker uses unchanged', () => {
+        expect(emojis['1f913'].shortname).not.toBe(':nerdface:');
+        expect(emojis.blinkingguy).toBeUndefined();
+      });
+
+      it('extends the property in case is an array', async () => {
         // Test Setup
+        await loadEmojiKeywords();
         const expectedKeywords = ['confused', 'face', 'uc6', 'thinking', 'not sure', 'unknown'];
         const emojiData = getEmojiData();
 
         expect(emojiData['1f615'].keywords.length).toBe(6);
         expect(emojiData['1f615'].keywords).toEqual(expectedKeywords);
       });
+    });
+  });
+
+  describe('Keywords', () => {
+    it('fills keywords once and resolves the emoji data', async () => {
+      const data = await loadEmojiKeywords();
+      expect(data).toBe(getEmojiData());
+      expect(Array.isArray(data['1f600'].keywords)).toBe(true);
+
+      const before = data['1f600'].keywords;
+      await loadEmojiKeywords();
+      expect(data['1f600'].keywords).toBe(before);
+    });
+  });
+
+  describe('shortcodeToEmojiData', () => {
+    it('finds an emoji by shortname and by alternate shortname', () => {
+      expect(shortcodeToEmojiData(':thumbsup:').key).toBe('1f44d');
+      expect(shortcodeToEmojiData(':+1:').key).toBe('1f44d');
+    });
+
+    it('returns undefined for an unknown shortcode', () => {
+      expect(shortcodeToEmojiData(':not_an_emoji_at_all:')).toBeUndefined();
     });
   });
 });

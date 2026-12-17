@@ -1,5 +1,5 @@
 import { emojiPattern } from 'regex-combined-emojis';
-import emojiJsonLocal from 'emoji-toolkit/emoji_strategy.json' with { type: 'json' };
+import { emojis, importEmojiKeywords } from '@dialpad/dialtone-emojis';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -14,7 +14,46 @@ export let emojiFileExtensionSmall = '.png';
 export let emojiImageUrlLarge = defaultEmojiAssetUrl;
 export let emojiFileExtensionLarge = '.png';
 
-export const emojiJson = emojiJsonLocal;
+/**
+ * Emoji data keyed by code. Native entries have no `keywords` until `loadEmojiKeywords()` resolves.
+ * A copy of the map, so custom emojis never change the shared data the emoji picker is built from.
+ */
+export const emojiJson = { ...emojis };
+
+let keywordsPromise = null;
+let shortcodeIndex = null;
+
+/**
+ * Loads the emoji search keywords (a separate chunk) and fills `keywords` on the native entries.
+ * Safe to call repeatedly; the data is fetched and applied once.
+ * @returns {Promise<Object>} the emoji data
+ */
+export function loadEmojiKeywords () {
+  keywordsPromise ??= importEmojiKeywords().then((keywords) => {
+    for (const code in keywords) {
+      const entry = emojiJson[code];
+      // keywords a custom emoji json added before this loaded go after the native ones
+      if (entry) entry.keywords = keywords[code].concat(entry.keywords ?? []);
+    }
+    return emojiJson;
+  }).catch((error) => {
+    keywordsPromise = null;
+    throw error;
+  });
+  return keywordsPromise;
+}
+
+function buildShortcodeIndex () {
+  const index = new Map();
+  for (const key in emojiJson) {
+    const entry = emojiJson[key];
+    if (!entry || !('shortname' in entry)) continue;
+    for (const code of [entry.shortname, ...(entry.shortname_alternates || [])]) {
+      if (!index.has(code)) index.set(code, key);
+    }
+  }
+  return index;
+}
 
 export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
 
@@ -54,6 +93,7 @@ export function validateCustomEmojiJson (json) {
     'custom',
     'date_added',
     'image',
+    'keywords',
   ];
   const customEmojiRequiredProps = [
     'date_added',
@@ -92,13 +132,16 @@ export function validateCustomEmojiJson (json) {
 
     if (customEmojiKey in emojiJson) {
       // custom emoji exists in emoji json which means to update some data in the native emoji
-      const emojiData = emojiJson[customEmojiKey];
+      // copied before it changes, so the shared native entry stays as it is
+      const emojiData = { ...emojiJson[customEmojiKey] };
+      emojiJson[customEmojiKey] = emojiData;
 
       for (const customEmojiPropertyName in customEmojiValue) {
         const customEmojiPropertyValue = customEmojiValue[customEmojiPropertyName];
 
         _updateNativeEmojiData(emojiData, customEmojiPropertyName, customEmojiPropertyValue);
       }
+      shortcodeIndex = null;
     } else {
       // new custom emoji
       const _validateRequiredProps = () =>
@@ -108,6 +151,7 @@ export function validateCustomEmojiJson (json) {
 
       if (_validateRequiredProps()) {
         emojiJson[customEmojiKey] = customEmojiValue;
+        shortcodeIndex = null;
       } else {
         console.error(
           'The following custom emoji doesn\'t contain the required properties:',
@@ -118,29 +162,14 @@ export function validateCustomEmojiJson (json) {
   });
 }
 
-// recursively searches the emoji data object containing data for all emojis
-// and returns the object with the specified shortcode.
+// Returns the emoji data (with its `key` set) for the specified shortcode, using a lazily built index.
 export function shortcodeToEmojiData (shortcode) {
-  // eslint-disable-next-line complexity
-  function f (o, key) {
-    if (!o || typeof o !== 'object') {
-      return;
-    }
-    if ('shortname' in o) {
-      if (o.shortname === shortcode || o.shortname_alternates.includes(shortcode)) {
-        o.key = key;
-        reference = o;
-        return true;
-      }
-    }
-    Object.keys(o).some(function (k) {
-      return f(o[k], k);
-    });
-  }
-
-  let reference;
-  f(getEmojiData(), null);
-  return reference;
+  shortcodeIndex ??= buildShortcodeIndex();
+  const key = shortcodeIndex.get(shortcode);
+  if (key === undefined) return undefined;
+  const entry = emojiJson[key];
+  entry.key = key;
+  return entry;
 }
 
 export function getEmojiShortCode (emoji) {
