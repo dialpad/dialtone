@@ -3,6 +3,7 @@
 //   check.mjs --run         sampled token values in bundle.css and in tokens.json, against the source JSON
 //   check-cards.mjs --run   every card loads in both themes with no console error
 //   theme-check.mjs         a dark container in a light page and the reverse follow their own data-theme
+//   host-check.mjs          mounted components inside the canvas's host wrapper compute the same styles as without it
 //   role-check.mjs          the cards pass (Dialtone's known issues listed as upstream), and each fixture still fails
 //                           with exactly the findings it was written to produce
 //   scrub.mjs               nothing private in the system (out/project) or its manifest (out/manifest.json)
@@ -67,6 +68,7 @@ const steps = [
   ['check.mjs', '--run'],
   ['check-cards.mjs', '--run'],
   ['theme-check.mjs'],
+  ['host-check.mjs'],
   ['role-check.mjs', '--upstream', 'out/project/components'],
   ['scrub.mjs', 'out/project', 'out/manifest.json'],
   ['--test', 'test/browser/render.test.mjs'],

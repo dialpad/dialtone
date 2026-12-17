@@ -135,6 +135,13 @@ describe('dialtone CLI (built)', { timeout: 30_000 }, () => {
     expect(JSON.parse(r.stdout).name).toBe('--dt-spacing-100');
   });
 
+  test('token --name with a name that does not exist exits 1, even when it contains a property word', () => {
+    const r = run(['token', '--name=--dt-layout-height-24px', '--values', '--format', 'json']);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('No token found matching "--dt-layout-height-24px".');
+  });
+
   test('explicit legacy token warns and preserves qualified migration metadata in JSON', () => {
     const r = run(['token', '--name=--dt-space-400', '--values', '--format', 'json']);
     expect(r.status).toBe(0);

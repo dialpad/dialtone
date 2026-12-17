@@ -77,8 +77,8 @@ module.exports = {
     'meowtec/no-px': [
       true,
       {
-        message: 'Use dialtone tokens such as line-height: var(--dt-spacing-200) or inline-size: var(--dt-layout-600) or ' +
-        'padding: var(--dt-spacing-100) rather than directly setting px. See https://dialtone.dialpad.com/tokens/',
+        message: 'Use dialtone tokens such as padding: var(--dt-spacing-100), inline-size: var(--dt-layout-600) or ' +
+        'line-height: var(--dt-font-line-height-300) rather than directly setting px. See https://dialtone.dialpad.com/tokens/',
       },
     ],
 

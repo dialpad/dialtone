@@ -566,9 +566,16 @@ export function checkMountedImports (html, file, mounted) {
     const attrs = [...m[1].matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g)]
       .map(a => [a[1].toLowerCase(), a[2] ?? a[3]]);
     const from = attrs.find(([k]) => k === 'component-from-global-scope')?.[1] ?? '';
-    const [ns, name] = from.split('.');
+    const [ns, name, part, ...past] = from.split('.');
     if (ns !== mounted.namespace || name === 'Icon') continue;
     const where = `${file}:${lineAt(m.index)} <x-import ${from}>`;
+    // A part (Card.Header): one of its component's, with only a class and its children.
+    if (part !== undefined) {
+      const parts = Object.hasOwn(mounted.parts ?? {}, name) ? mounted.parts[name] : [];
+      if (past.length || !parts.includes(part)) { findings.push({ rule: 'mounted-props', severity: 'error', where, message: `${from} isn't in the bundle: ${name} has ${parts.length ? `the parts ${parts.join(', ')}` : 'no parts'}` }); continue; }
+      for (const [k, v] of attrs) if (!X_IMPORT_ATTRS.test(k)) findings.push({ rule: 'mounted-props', severity: 'error', where, prop: k, value: v, message: `${from} has no prop ${k}: a part takes only a class and its children` });
+      continue;
+    }
     // Own keys only: a name an object inherits (constructor, toString) is no component or prop.
     const comp = Object.hasOwn(mounted.components, name) ? mounted.components[name] : undefined;
     if (!comp) {

@@ -36,7 +36,7 @@ It's possible to change the tooltip default placement with directive arguments, 
 
 #### With object syntax
 
-It's possible to change any property of the tooltip with object syntax. Object syntax also accepts `showArrow: false` to hide the tooltip arrow.
+It's possible to change any property of the tooltip with object syntax. Object syntax also accepts `showArrow: false` to hide the tooltip arrow and `enterDelay` to change the hover wait.
 
 <!-- @example {"key":"options"} -->
 
@@ -130,6 +130,22 @@ Set `showArrow` to `false` to hide the tooltip arrow.
     <dt-button>
       Without Arrow
     </dt-button>
+  </template>
+</dt-tooltip>
+```
+
+### Enter delay
+
+Hover shows the tooltip after 300 ms. Set `enterDelay` to a number of milliseconds to change it. DtHovercard has a
+prop with the same name and default. Use a number from 0 to 2147483647. Null, NaN, a negative number or a larger one
+is ignored and the default of 300 is used instead. `delay` set to `false` still shows the tooltip at once, and keyboard
+focus always does. A tooltip the pointer reaches while moving along neighbors still skips the delay, as described
+under Accessibility.
+
+```vue demo
+<dt-tooltip message="Tooltip text" :enter-delay="500">
+  <template #anchor>
+    <dt-button>Hover me</dt-button>
   </template>
 </dt-tooltip>
 ```

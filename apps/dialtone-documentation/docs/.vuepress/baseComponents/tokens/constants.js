@@ -31,6 +31,7 @@ export const CATEGORY_MAP = {
   layout: ['layout'],
   size: ['size'],
   shadow: ['shadow'],
+  motion: ['motion'],
   component: ['topbar', 'sidebar', 'presence', 'mention', 'avatar', 'badge', 'checkbox', 'icon', 'inputs', 'action'],
 };
 
@@ -130,6 +131,14 @@ export const getTokensStructure = () => ({
     },
     // Numeric size and space tokens, deprecated in Dialtone 10; last, so current tokens come first.
     deprecated: {
+      _children: [],
+    },
+  },
+  motion: {
+    duration: {
+      _children: [],
+    },
+    easing: {
       _children: [],
     },
   },
