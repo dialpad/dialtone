@@ -114,6 +114,26 @@ const DIRECTION_ALIASES = Object.entries({
   'inline-start': 'left', 'inline-end': 'right',
 });
 
+const KEYWORD_VALUE = /^(?:auto|unset|inherit|initial|revert)\b/i;
+const NEGATIVE_VALUE = /-negative\)/;
+// Side utilities named for a physical edge (d-ml-100, d-pt-50, d-l-0); their logical twin has the same declarations.
+const PHYSICAL_SIDE_NAME = /^d-(?:[mp][trbl]|[trbl])-/;
+const LOGICAL_WORD = /\b(?:inline|block|start|end)\b/;
+
+/**
+ * Order among classes that all declare the queried property, so a plain answer surfaces before a long run of
+ * resets and twins. 0 is best: a class that sets only that property, under its logical name, with a token stop.
+ * Returns 0 when the query names a value, since then the value decides the order.
+ */
+function declarationRank(name: string, classData: ClassData, normalized: string, words: string[]): number {
+  if (words.some(isValueKeyword)) return 0;
+  const properties = new Set(classData.values.map(value => value.prop?.replace(/^-webkit-/, '')));
+  const keyword = classData.values.every(value => KEYWORD_VALUE.test(value.value || '')) && !words.some(word => KEYWORD_VALUE.test(word));
+  const negative = classData.values.some(value => NEGATIVE_VALUE.test(value.value || '')) && !words.includes('negative');
+  const physical = LOGICAL_WORD.test(normalized) && PHYSICAL_SIDE_NAME.test(name);
+  return (properties.size > 1 ? 4 : 0) + (keyword || negative ? 2 : 0) + (physical ? 1 : 0);
+}
+
 /**
  * Search utility classes using simple AND-logic (like Dialtone docs site)
  */
@@ -205,7 +225,9 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData): {
   // Apply smart filter (remove deprecated, swap discouraged with alternatives)
   const { results: filtered, notes } = applySmartFilterKeepingExact(results, data, exactName);
   // Keep exact/name matches first and preserve source order within each tier.
-  sortExactFirst(filtered, exactName, name => regexArray.every(regex => regex.test(name)) ? 0 : utilityMatches.has(name) ? 1 : 2);
+  sortExactFirst(filtered, exactName, name => regexArray.every(regex => regex.test(name))
+    ? 0
+    : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words) / 10 : 2);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {
     notes.push('Physical/logical direction matches assume horizontal-tb and left-to-right writing; verify the writing mode.');
   }

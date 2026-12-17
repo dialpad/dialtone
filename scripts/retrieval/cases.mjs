@@ -133,6 +133,53 @@ export const cases = [
     [order(['d-d-flex']), contains('flex-value', 'flex')],
     { limit: 1 },
   ),
+  // A component's own classes are not utilities, so a search for a utility must not return them.
+  baseline(
+    'utility-component-class-excluded',
+    'utilities',
+    'd-pie',
+    [order(['d-pie-unset']), { id: 'no-component-class', kind: 'absent', value: 'd-box--pie' }],
+    { limit: 1 },
+  ),
+  // A utility that merely starts with a component's name is still a utility.
+  leads('utility-component-name-prefix-kept', 'utilities', 'd-stack16', 'd-stack16'),
+  // A base color class is answered with the class for its own property, not a mixed list.
+  baseline(
+    'utility-base-foreground-alternative',
+    'utilities',
+    'd-fc-red-600',
+    [
+      order(['d-fc-red-600']),
+      contains('foreground-alternative', 'd-fc-critical'),
+      { id: 'no-background-alternative', kind: 'absent', value: 'd-bgc-critical' },
+    ],
+    { limit: 1 },
+  ),
+  baseline(
+    'utility-base-background-alternative',
+    'utilities',
+    'd-bgc-red-100',
+    [
+      order(['d-bgc-red-100']),
+      contains('background-alternative', 'd-bgc-critical'),
+      { id: 'no-foreground-alternative', kind: 'absent', value: 'd-fc-primary' },
+    ],
+    { limit: 1 },
+  ),
+  baseline(
+    'utility-success-alternative',
+    'utilities',
+    'd-bgc-success',
+    [order(['d-bgc-success']), contains('positive-alternative', 'd-bgc-positive')],
+    { limit: 1 },
+  ),
+  // A property query leads with the logical token stops, not physical twins and auto/unset resets (d-mis-100 was 25th).
+  baseline(
+    'utility-logical-margin-ranking',
+    'utilities',
+    'margin-inline-start',
+    [order(['d-mis-0', 'd-mis-1', 'd-mis-25'])],
+  ),
   missing(
     'utility-missing',
     'utilities',
