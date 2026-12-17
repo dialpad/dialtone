@@ -58,22 +58,32 @@ const knownClasses = new Set();
 // and :where/:is wrappers so pseudo/state variants (`.h\:d-fc-primary:hover`) are skipped.
 const PLAIN_CLASS_SELECTOR = /^\.[\w-]+$/;
 
+// The properties the typography notice is about.
+const TYPOGRAPHY_PROPERTIES = new Set(['font-weight', 'font-size', 'line-height']);
+
 /**
  * Metadata rules for utility classes
  * Maps patterns to metadata that should be added to the documentation
  * Based on eslint-plugin-dialtone rules
  */
 const metadataRules = [
-  // Typography utilities (discouraged per recommend-typography-style.js eslint rule)
+  // Typography utilities are discouraged in favor of composed typography classes.
+  // The prefixes are shared: d-ff-* is font-family and flex-flow, d-fw-* is font-weight and flex-wrap,
+  // d-fs-* is font-size and font-style. Among the classes with these prefixes, flag only those that set
+  // font weight, size or line height. Font family and font style are left out on purpose: the composed
+  // classes set the whole font shorthand, so they are not a replacement for either.
   {
     pattern: /^d-(fw-|ff-|fs-|lh-)/,
-    metadata: {
-      deprecated: false,
-      discouraged: true,
-      category: 'typography',
-      reason: 'Individual typography utilities are discouraged in favor of composed typography classes',
-      alternatives: ['d-headline-*', 'd-body-*', 'd-label-*', 'd-code-*', 'd-helper-*'],
-      docs: 'https://dialtone.dialpad.com/design/typography/#api',
+    metadata: (values) => {
+      if (!values.length || !values.every(({ prop }) => TYPOGRAPHY_PROPERTIES.has(prop))) return null;
+      return {
+        deprecated: false,
+        discouraged: true,
+        category: 'typography',
+        reason: 'Individual typography utilities are discouraged in favor of composed typography classes',
+        alternatives: ['d-headline-*', 'd-body-*', 'd-label-*', 'd-code-*', 'd-helper-*'],
+        docs: 'https://dialtone.dialpad.com/design/typography/#api',
+      };
     },
   },
   // Base colors (deprecated per deprecated-base-color-classes.js eslint rule)

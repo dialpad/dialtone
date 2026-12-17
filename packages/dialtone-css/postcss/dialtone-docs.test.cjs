@@ -192,6 +192,28 @@ test('stack and flow reasons name the DtStack direction and flag sizes with no g
   assert.doesNotMatch(utilities['d-flow72'].metadata.reason, /equivalent gap prop/);
 });
 
+test('among d-fw, d-ff, d-fs and d-lh classes only those that set weight, size or line height get the typography notice', async () => {
+  const outputs = await generateDocumentation(`
+      .d-fw-bold { font-weight: var(--dt-font-weight-bold) !important; }
+      .d-fs-200 { font-size: var(--dt-font-size-200) !important; }
+      .d-lh-300 { line-height: var(--dt-font-line-height-300) !important; }
+      .d-ff-mono { font-family: var(--dt-font-family-mono) !important; }
+      .d-ff-row-wrap { flex-flow: row wrap !important; }
+      .d-fw-wrap { flex-wrap: wrap !important; }
+      .d-fs-italic { font-style: italic !important; }
+      .d-fs-mixed { font-size: 1rem !important; color: red !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  for (const name of ['d-fw-bold', 'd-fs-200', 'd-lh-300']) {
+    assert.equal(utilities[name].metadata.category, 'typography', name);
+    assert.equal(utilities[name].metadata.discouraged, true, name);
+    assert.ok(utilities[name].metadata.alternatives.includes('d-headline-*'), name);
+  }
+  // Font family, font style and flex classes share the prefixes but are not what the composed classes replace.
+  for (const name of ['d-ff-mono', 'd-ff-row-wrap', 'd-fw-wrap', 'd-fs-italic', 'd-fs-mixed'])
+    assert.equal(utilities[name].metadata, undefined, name);
+});
+
 test('legacy side spacing and inset replacements point at the logical twin when it exists', async () => {
   const outputs = await generateDocumentation(`
       .d-ml8, .d-ml-100, .d-mis-100 { margin-inline-start: var(--dt-spacing-100) !important; }
