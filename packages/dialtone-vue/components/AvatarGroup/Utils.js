@@ -148,6 +148,44 @@ export function correctPin (pin, before, now) {
   };
 }
 
+/**
+ * Calls end once, when the item's own CSS transitions have finished. They run on the document's
+ * timeline, so a slowed timeline (DevTools' Animations panel) delays them, unlike a timer.
+ * A transition that is cancelled ends the wait too. With none running (a 0ms duration, as under
+ * reduced motion), it calls end at once. Each path calls end once.
+ * Where there's no Web Animations API (jsdom), it does what Vue does: the item's own transitionend
+ * for each transitioned property, or its longest duration plus delay, plus 1ms, whichever is first.
+ * @param {HTMLElement} el The item, with its transition classes on.
+ * @param {() => void} end Called once.
+ */
+export function whenOwnTransitionsEnd (el, end) {
+  if (typeof el.getAnimations === 'function') {
+    // Element.getAnimations() without subtree has the item's own, not its descendants'.
+    const own = el.getAnimations().filter((animation) => 'transitionProperty' in animation);
+    if (!own.length) return end();
+    Promise.allSettled(own.map((animation) => animation.finished)).then(() => end());
+    return;
+  }
+  const style = getComputedStyle(el);
+  const ms = (name) => style.getPropertyValue(name).split(',').map((value) => parseFloat(value) * 1000 || 0);
+  const durations = ms('transition-duration');
+  const delays = ms('transition-delay');
+  const timeout = Math.max(...durations.map((duration, index) => duration + delays[index % delays.length]));
+  if (!(timeout > 0)) return end();
+  let count = 0;
+  let timer;
+  const once = () => {
+    el.removeEventListener('transitionend', onEnd);
+    clearTimeout(timer);
+    end();
+  };
+  const onEnd = (event) => {
+    if (event.target === el && ++count >= durations.length) once();
+  };
+  el.addEventListener('transitionend', onEnd);
+  timer = setTimeout(once, timeout + 1);
+}
+
 // Dialtone's Spanish bundle is es-LA, but in Intl "LA" is Laos; es-419 is Latin American Spanish.
 const INTL_LOCALE_ALIASES = { 'es-LA': 'es-419' };
 const listFormats = new Map();

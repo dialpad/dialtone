@@ -1,5 +1,5 @@
 import { onBeforeUpdate, onUpdated } from 'vue';
-import { correctPin, measureItem, pinLeavingItem, setPin } from '../Utils';
+import { correctPin, measureItem, pinLeavingItem, setPin, whenOwnTransitionsEnd } from '../Utils';
 
 /**
  * With animate, holds each leaving item where it was on screen before the update, as it was.
@@ -19,17 +19,27 @@ import { correctPin, measureItem, pinLeavingItem, setPin } from '../Utils';
  * and the new ones have joined, so the group's size isn't known there.
  * Without animate there are no leave hooks, so nothing is read.
  *
+ * It also ends each leave itself, once the item's own fade has finished on the page's timeline.
+ * onLeave takes done, so Vue doesn't end the leave on its transitionend or its real-time timer,
+ * which removed the item when its fade had barely started on a slowed timeline (DevTools).
+ * Vue adds leave-to two frames after onLeave (its nextFrame, scheduled before onLeave is called),
+ * so the fade's transition exists two frames later, where the hook looks for it.
+ *
  * @param {object} options
  * @param {object} options.props The group's props (animate).
  * @param {import('vue').Ref} options.rootRef The root's template ref: the TransitionGroup with
  *   animate, whose element is its $el.
  * @param {import('vue').ComputedRef} options.counts The counts, whose total is 0 when nothing shows.
- * @returns {(el: HTMLElement) => void} The TransitionGroup's onBeforeLeave.
+ * @returns {{ onBeforeLeave: (el: HTMLElement) => void,
+ *   onLeave: (el: HTMLElement, done: () => void) => void,
+ *   onLeaveCancelled: (el: HTMLElement) => void }} The TransitionGroup's leave hooks.
  */
 export function useAvatarGroupLeave ({ props, rootRef, counts }) {
   let before = new WeakMap();
   // Each leaving item's pin, while it fades.
   const pins = new WeakMap();
+  // Each item's current leave, so a leave Vue has cancelled is not ended later.
+  const leaves = new WeakMap();
   const children = () => Array.from((rootRef.value?.$el ?? rootRef.value)?.children ?? []);
 
   onBeforeUpdate(() => {
@@ -51,5 +61,24 @@ export function useAvatarGroupLeave ({ props, rootRef, counts }) {
     });
   });
 
-  return (el) => pins.set(el, pinLeavingItem(el, counts.value.total === 0, before.get(el)));
+  const onBeforeLeave = (el) => pins.set(el, pinLeavingItem(el, counts.value.total === 0, before.get(el)));
+
+  // Two parameters: Vue's runtime-dom sees an explicit done and sets no end detection of its own.
+  const onLeave = (el, done) => {
+    const leave = {};
+    leaves.set(el, leave);
+    const current = () => leaves.get(el) === leave;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!current()) return;
+      whenOwnTransitionsEnd(el, () => {
+        if (!current()) return;
+        leaves.delete(el);
+        done();
+      });
+    }));
+  };
+
+  const onLeaveCancelled = (el) => leaves.delete(el);
+
+  return { onBeforeLeave, onLeave, onLeaveCancelled };
 }

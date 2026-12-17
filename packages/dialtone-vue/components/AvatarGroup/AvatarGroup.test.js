@@ -5,7 +5,7 @@ import { DialtoneLocalization } from '@/localization';
 import enUS from '@/localization/en-US.ftl?raw';
 import { DtAvatar } from '@/components/Avatar';
 import DtAvatarGroup from './AvatarGroup.vue';
-import { correctPin, measureItem, pinLeavingItem } from './Utils';
+import { correctPin, measureItem, pinLeavingItem, whenOwnTransitionsEnd } from './Utils';
 
 // @dialpad/i18n wraps each placeable in Unicode isolation marks.
 const fsi = (text) => `⁨${text}⁩`;
@@ -1799,6 +1799,155 @@ describe('DtAvatarGroup Tests', () => {
           expect(correctPin(pin, was, at(138, 14))).toEqual({ inlineStart: 48, blockStart: -4, rtl: false });
           expect(correctPin(rtlPin, was, at(138, 7))).toEqual({ inlineStart: 48, blockStart: 3, rtl: true });
         });
+      });
+    });
+
+    describe('Ending a leave', () => {
+      const LEAVING = 'd-avatar-group__item--leave-active';
+      const leaving = () => items().filter((item) => item.classes().includes(LEAVING));
+      // Vue adds leave-to two frames after onLeave; a third lets the hook run after it.
+      const frames = () => new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      // A CSS transition whose finished promise the test settles.
+      const transition = (transitionProperty = 'opacity') => {
+        const controls = { transitionProperty };
+        controls.finished = new Promise((resolve, reject) => Object.assign(controls, { resolve, reject }));
+        controls.finished.catch(() => {});
+        return controls;
+      };
+      let running;
+      let readWithLeaveTo;
+
+      beforeEach(() => {
+        running = [];
+        readWithLeaveTo = [];
+        // jsdom has no Web Animations API: each leaving item reports the transitions in running.
+        HTMLElement.prototype.getAnimations = function () {
+          // Earlier tests' groups may still have leaves pending: only this group's are counted.
+          if (root().element.contains(this)) {
+            readWithLeaveTo.push(this.classList.contains('d-avatar-group__item--leave-to'));
+          }
+          return running;
+        };
+        mockProps = { animate: true, items: people(3) };
+        updateWrapper();
+      });
+
+      afterEach(() => {
+        delete HTMLElement.prototype.getAnimations;
+      });
+
+      it('removes a leaving item once its own transitions have finished, and not before', async () => {
+        const fade = transition();
+        const move = transition('transform');
+        // A CSS animation, not a transition: not waited for.
+        running = [fade, move, { animationName: 'spin', finished: new Promise(() => {}) }];
+        await wrapper.setProps({ items: people(2) });
+        await frames();
+        // jsdom computes no transition, so Vue's own end detection would have removed it by now.
+        expect(leaving()).toHaveLength(1);
+        expect(readWithLeaveTo).toEqual([true]);
+        fade.resolve();
+        await frames();
+        expect(leaving()).toHaveLength(1);
+        move.resolve();
+        await vi.waitFor(() => expect(items()).toHaveLength(2));
+        expect(leaving()).toHaveLength(0);
+      });
+
+      it('removes it at once when it has no transition running', async () => {
+        await wrapper.setProps({ items: people(2) });
+        expect(leaving()).toHaveLength(1);
+        await frames();
+        expect(items()).toHaveLength(2);
+      });
+
+      it('still removes it when its transition is cancelled', async () => {
+        const fade = transition();
+        running = [fade];
+        await wrapper.setProps({ items: people(2) });
+        await frames();
+        expect(leaving()).toHaveLength(1);
+        fade.reject(new DOMException('Cancelled', 'AbortError'));
+        await vi.waitFor(() => expect(items()).toHaveLength(2));
+      });
+
+      it('lets a person who comes back while leaving join again, and ends the old leave harmlessly', async () => {
+        const fade = transition();
+        running = [fade];
+        await wrapper.setProps({ items: people(2) });
+        await frames();
+        const old = leaving()[0].element;
+        await wrapper.setProps({ items: people(3) });
+        // Vue removes the leaving element at once and mounts a new one for the person.
+        expect(old.isConnected).toBe(false);
+        expect(items()).toHaveLength(3);
+        expect(leaving()).toHaveLength(0);
+        fade.resolve();
+        await frames();
+        expect(items()).toHaveLength(3);
+        expect(items()[2].text()).toBe('P3');
+        expect(leaving()).toHaveLength(0);
+      });
+
+      it('ends a leave cleanly when the group unmounts mid-leave', async () => {
+        const fade = transition();
+        running = [fade];
+        await wrapper.setProps({ items: people(2) });
+        await frames();
+        wrapper.unmount();
+        // Detached, the browser cancels the item's transitions.
+        fade.reject(new DOMException('Cancelled', 'AbortError'));
+        await frames();
+        expect(document.querySelector('[data-qa="dt-avatar-group-item"]')).toBeNull();
+      });
+    });
+
+    describe('whenOwnTransitionsEnd without the Web Animations API', () => {
+      let el;
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        el = document.createElement('span');
+        document.body.appendChild(el);
+      });
+
+      afterEach(() => {
+        el.remove();
+        vi.useRealTimers();
+      });
+
+      it('ends after the longest duration plus delay, plus 1ms', () => {
+        el.style.setProperty('transition-duration', '0.2s, 0.1s');
+        el.style.setProperty('transition-delay', '0.05s');
+        const end = vi.fn();
+        whenOwnTransitionsEnd(el, end);
+        vi.advanceTimersByTime(250);
+        expect(end).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(end).toHaveBeenCalledTimes(1);
+      });
+
+      it('ends on the item\'s own transitionend for each property, not a descendant\'s, and once', () => {
+        el.style.setProperty('transition-duration', '0.2s, 0.2s');
+        const child = el.appendChild(document.createElement('span'));
+        const end = vi.fn();
+        whenOwnTransitionsEnd(el, end);
+        child.dispatchEvent(new Event('transitionend', { bubbles: true }));
+        el.dispatchEvent(new Event('transitionend'));
+        expect(end).not.toHaveBeenCalled();
+        el.dispatchEvent(new Event('transitionend'));
+        expect(end).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(1000);
+        el.dispatchEvent(new Event('transitionend'));
+        expect(end).toHaveBeenCalledTimes(1);
+      });
+
+      it('ends at once with no duration', () => {
+        const end = vi.fn();
+        whenOwnTransitionsEnd(el, end);
+        expect(end).toHaveBeenCalledTimes(1);
       });
     });
 

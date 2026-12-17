@@ -395,7 +395,7 @@ const rootRef = ref(null);
 const tileItemRef = ref(null);
 useAvatarGroupFocus({ rootRef, tileItemRef, tile, counts, attrs });
 const hover = useAvatarGroupHover({ tileItemRef });
-const onBeforeLeave = useAvatarGroupLeave({ props, rootRef, counts });
+const leaveHooks = useAvatarGroupLeave({ props, rootRef, counts });
 
 const itemTag = computed(() => (structure.value === 'list' ? 'li' : 'span'));
 const itemsHidden = computed(() => (structure.value === 'text' ? 'true' : undefined));
@@ -435,7 +435,7 @@ function rootAttrs () {
   if (expands.value) Object.assign(own, hover.listeners(attrs));
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';
-  return { ...own, tag, ...AVATAR_GROUP_ENTER_LEAVE_CLASSES, onBeforeLeave };
+  return { ...own, tag, ...AVATAR_GROUP_ENTER_LEAVE_CLASSES, ...leaveHooks };
 }
 
 function onOverflowClick (event) {
