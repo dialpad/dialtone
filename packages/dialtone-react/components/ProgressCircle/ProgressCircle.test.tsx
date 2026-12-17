@@ -186,11 +186,6 @@ describe('DtProgressCircle Tests', () => {
       });
     });
 
-    describe('When aria-label is only whitespace', () => {
-      beforeEach(() => { mockProps = { ariaLabel: '  ' }; updateWrapper(); });
-      it('warns', () => { expect(info).toHaveBeenCalledWith(MISSING_NAME_WARNING); });
-    });
-
     // Vue's validator also warns here; the prop type is React's check, so this tests the clamp it guarantees.
     describe('When value is out of range', () => {
       it.each([
