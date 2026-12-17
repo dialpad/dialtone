@@ -9,7 +9,7 @@ import { react18 } from '../../lib/react18.mjs';
 const { React, server } = react18();
 const window = { React, console };
 vm.runInNewContext(fs.readFileSync('out/project/components/bundle.js', 'utf8'), { window });
-const { TabGroup, Tab, TabPanel } = window.DialtoneProduct;
+const { TabGroup, Tab, TabPanel, SegmentedControlItem } = window.DialtoneProduct;
 const h = React.createElement;
 const render = (el) => JSDOM.fragment(server.renderToStaticMarkup(el)).firstElementChild;
 
@@ -43,5 +43,24 @@ describe('mounted Tabs', () => {
         assert.equal(classes.contains('d-tab--is-selected'), !outlined && kind === 'default');
       }
     }
+  });
+
+  it('includes the unread count example and names the four overflow examples left out', () => {
+    const readme = fs.readFileSync('out/project/components/Tabs/README.md', 'utf8');
+    assert.match(readme, /^### Unread total on More$/m);
+    assert.match(readme,
+      /^Left out by decision: docs examples "Long menu", "Icon-only More", "Vertical", "Vertical \(2\)"/m);
+  });
+
+  it('uses ariaLabel for a SegmentedControlItem', () => {
+    const item = render(h(SegmentedControlItem, { value: 'a', ariaLabel: 'Calls' }, 'A'));
+    assert.equal(item.getAttribute('aria-label'), 'Calls');
+  });
+
+  it('uses ariaLabel on Tab and preserves the empty default', () => {
+    assert.ok(Tab);
+    const tab = (ariaLabel) => render(h(Tab, { id: 'x', panelId: 'a', ariaLabel }, 'A'));
+    assert.equal(tab().getAttribute('aria-label'), '');
+    assert.equal(tab('Calls').getAttribute('aria-label'), 'Calls');
   });
 });
