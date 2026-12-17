@@ -454,6 +454,15 @@
     }
   }
 
+  //  Before the enter and leave rules, so they win over it: Vue also gives a leaving item the
+  //  move class when its pinned position differs from where it was laid out (by a rounded
+  //  pixel, say), and its fade would otherwise stop at once.
+  &__item--move {
+    transition:
+      transform var(--dt-motion-duration-200) var(--dt-motion-easing-in-out),
+      --avatar-group-item-index var(--dt-motion-duration-200) var(--dt-motion-easing-in-out);
+  }
+
   &__item--enter-active {
     transition:
       opacity var(--dt-motion-duration-200) var(--dt-motion-easing-out),
@@ -473,20 +482,14 @@
     opacity: 0;
   }
 
-  &__item--move {
-    transition:
-      transform var(--dt-motion-duration-200) var(--dt-motion-easing-in-out),
-      --avatar-group-item-index var(--dt-motion-duration-200) var(--dt-motion-easing-in-out);
-  }
-
-  //  Reduced motion: fade only.
+  //  Reduced motion: fade only. A leaving item keeps its fade, even with the move class.
   @media (prefers-reduced-motion: reduce) {
     &__item--enter-from,
     &__item--leave-to {
       transform: none;
     }
 
-    &__item--move {
+    &__item--move:not(&__item--leave-active) {
       transition: none;
     }
   }

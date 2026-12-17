@@ -114,10 +114,11 @@ import {
   AVATAR_GROUP_SIZES,
   AVATAR_GROUP_OVERLAP,
 } from './AvatarGroupConstants';
-import { indexKey, isCount, pinLeavingItem, resolveAvatarGroupCounts, resolveItemName } from './Utils';
+import { indexKey, isCount, resolveAvatarGroupCounts, resolveItemName } from './Utils';
 import { useAvatarGroupItems } from './Composables/UseAvatarGroupItems';
 import { useAvatarGroupFocus } from './Composables/UseAvatarGroupFocus';
 import { useAvatarGroupHover } from './Composables/UseAvatarGroupHover';
+import { useAvatarGroupLeave } from './Composables/UseAvatarGroupLeave';
 import { useAvatarGroupText } from './Composables/UseAvatarGroupText';
 import { isDevelopment, useAvatarGroupWarnings } from './Composables/UseAvatarGroupWarnings';
 
@@ -394,6 +395,7 @@ const rootRef = ref(null);
 const tileItemRef = ref(null);
 useAvatarGroupFocus({ rootRef, tileItemRef, tile, counts, attrs });
 const hover = useAvatarGroupHover({ tileItemRef });
+const onBeforeLeave = useAvatarGroupLeave({ props, rootRef, counts });
 
 const itemTag = computed(() => (structure.value === 'list' ? 'li' : 'span'));
 const itemsHidden = computed(() => (structure.value === 'text' ? 'true' : undefined));
@@ -433,7 +435,6 @@ function rootAttrs () {
   if (expands.value) Object.assign(own, hover.listeners(attrs));
   if (!props.animate) return own;
   const tag = structure.value === 'list' ? 'ul' : 'div';
-  const onBeforeLeave = (el) => pinLeavingItem(el, counts.value.total === 0);
   return { ...own, tag, ...AVATAR_GROUP_ENTER_LEAVE_CLASSES, onBeforeLeave };
 }
 

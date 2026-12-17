@@ -5,6 +5,7 @@ import { DialtoneLocalization } from '@/localization';
 import enUS from '@/localization/en-US.ftl?raw';
 import { DtAvatar } from '@/components/Avatar';
 import DtAvatarGroup from './AvatarGroup.vue';
+import { pinLeavingItem } from './Utils';
 
 // @dialpad/i18n wraps each placeable in Unicode isolation marks.
 const fsi = (text) => `⁨${text}⁩`;
@@ -1582,6 +1583,72 @@ describe('DtAvatarGroup Tests', () => {
       mockProps = { animate: true };
       updateWrapper();
       items().forEach((item) => expect(item.classes()).not.toContain('d-avatar-group__item--enter-active'));
+    });
+
+    describe('Pinning leaving items', () => {
+      const LEAVING = 'd-avatar-group__item--leave-active';
+      const inset = (item) => item.element.style.getPropertyValue('inset-inline-start');
+
+      // jsdom lays nothing out. Each item is 24px after the one before it among the items still
+      // in the flow, so an item that leaves moves the ones after it, as in a browser.
+      const stubLayout = () => vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function () {
+        const parent = this.parentElement;
+        if (!parent) return 0;
+        const inFlow = Array.from(parent.children).filter((el) => !el.classList.contains(LEAVING));
+        return Math.max(inFlow.indexOf(this), 0) * 24;
+      });
+
+      it('pins each item that leaves in one update where it was before the update', async () => {
+        const list = people(6);
+        mockProps = { animate: true, items: list, max: 4 };
+        updateWrapper();
+        stubLayout();
+        // The third person and the "+N" tile both leave: 5 people and max 4 shows all five.
+        await wrapper.setProps({ items: list.filter((_, index) => index !== 2) });
+        const third = items().find((item) => item.text() === 'P3');
+        expect(third.classes()).toContain(LEAVING);
+        expect(inset(third)).toBe('48px');
+        expect(tileItem().classes()).toContain(LEAVING);
+        // Read once the third had left the flow, the tile would be pinned at 72px.
+        expect(inset(tileItem())).toBe('96px');
+      });
+
+      it('reads the layout before an update only with animate', async () => {
+        const offsetLeft = stubLayout();
+        await wrapper.setProps({ items: people(2) });
+        expect(offsetLeft).not.toHaveBeenCalled();
+      });
+
+      describe('pinLeavingItem', () => {
+        const before = { offsetLeft: 24, offsetTop: 4, offsetWidth: 32, parentWidth: 120 };
+        let el;
+
+        beforeEach(() => {
+          el = document.createElement('span');
+          document.body.appendChild(el);
+        });
+
+        afterEach(() => el.remove());
+
+        it('pins by the position it was given, not the layout now', () => {
+          vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(99);
+          pinLeavingItem(el, false, before);
+          expect(el.style.getPropertyValue('inset-inline-start')).toBe('24px');
+          expect(el.style.getPropertyValue('inset-block-start')).toBe('4px');
+        });
+
+        it('measures from the inline end in RTL, with the widths it was given', () => {
+          el.style.direction = 'rtl';
+          pinLeavingItem(el, false, before);
+          expect(el.style.getPropertyValue('inset-inline-start')).toBe('64px');
+        });
+
+        it('reads the layout now when given no position', () => {
+          vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(40);
+          pinLeavingItem(el, false);
+          expect(el.style.getPropertyValue('inset-inline-start')).toBe('40px');
+        });
+      });
     });
 
     describe('With nobody to show', () => {

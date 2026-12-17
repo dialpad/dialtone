@@ -54,6 +54,20 @@ export function formatOverflowCount (count) {
 export const resolveItemName = (value) => (typeof value === 'string' ? value.trim() : '');
 
 /**
+ * Where an item is laid out in the group: what pinLeavingItem pins it by.
+ * @param {HTMLElement} el An item.
+ * @returns {{ offsetLeft: number, offsetTop: number, offsetWidth: number, parentWidth: number }}
+ */
+export function measureItem (el) {
+  return {
+    offsetLeft: el.offsetLeft,
+    offsetTop: el.offsetTop,
+    offsetWidth: el.offsetWidth,
+    parentWidth: el.offsetParent?.clientWidth ?? 0,
+  };
+}
+
+/**
  * Pins a leaving item where it is, so it fades out in place instead of jumping
  * to the row's start when --leave-active takes it out of the flow. Its position is its
  * border box, past any margin of its own (the first avatar's item has one), so that margin
@@ -62,13 +76,17 @@ export const resolveItemName = (value) => (typeof value === 'string' ? value.tri
  * @param {HTMLElement} el The leaving item.
  * @param {boolean} last Whether it is the last one out: the root is left with no role or name,
  *   so nothing of it is read as it fades.
+ * @param {object} [before] Where the item was before the update (measureItem). When several
+ *   items leave in one update, each is pinned after the ones before it have left the flow,
+ *   which moves the rest, so reading the layout then would pin them out of place. Without
+ *   it, the layout is read now.
  */
-export function pinLeavingItem (el, last) {
+export function pinLeavingItem (el, last, before = measureItem(el)) {
   const rtl = getComputedStyle(el).direction === 'rtl';
-  const parentWidth = el.offsetParent?.clientWidth ?? 0;
-  const inlineStart = rtl ? parentWidth - el.offsetLeft - el.offsetWidth : el.offsetLeft;
+  const { offsetLeft, offsetTop, offsetWidth, parentWidth } = before;
+  const inlineStart = rtl ? parentWidth - offsetLeft - offsetWidth : offsetLeft;
   el.style.setProperty('inset-inline-start', `${inlineStart}px`);
-  el.style.setProperty('inset-block-start', `${el.offsetTop}px`);
+  el.style.setProperty('inset-block-start', `${offsetTop}px`);
   el.style.setProperty('margin', '0');
   if (last) el.setAttribute('aria-hidden', 'true');
 }
