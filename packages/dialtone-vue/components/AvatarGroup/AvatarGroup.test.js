@@ -1917,6 +1917,8 @@ describe('DtAvatarGroup Tests', () => {
           fade.reject(new DOMException('Cancelled', 'AbortError'));
           await frames();
           expect(old.isConnected).toBe(false);
+          // The leave ended: done removed the leaver from the old root.
+          expect(old.parentNode).toBeNull();
           expect(document.querySelector(`.${LEAVING}`)).toBeNull();
           expect(host.querySelector('[data-qa="dt-avatar-group-item"]')).toBeNull();
           // Let a rejection that nothing handles surface.
