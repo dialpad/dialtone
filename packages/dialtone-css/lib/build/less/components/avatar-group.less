@@ -207,6 +207,17 @@
   //  ============================================================================
   //  $   AVATARS AND CUT-OUT
   //  ----------------------------------------------------------------------------
+  //  Every avatar, the first too, has the overlap margin below. The first avatar's item makes
+  //  up for it with a margin of its own, so the first avatar starts at the group's edge. It is on
+  //  the item and not the avatar: when the first avatar leaves, the next one becomes the first,
+  //  and its item then moves by as much as its avatar does. Vue's move slides the item from its
+  //  old box, so the avatar slides from where it was. With the margin on the avatar, the item
+  //  moved by the overlap more than the avatar, and the avatar jumped toward the inline end by
+  //  the overlap in the first frame, opening a hole.
+  &__item:has(&__avatar--first) {
+    margin-inline-start: var(--avatar-group-overlap);
+  }
+
   //  The margin lays the avatars out collapsed. Spreading moves every avatar but
   //  the first toward the inline end by its index times the extra spacing: the
   //  overlap and the gap it opens. The move is a translation, so it changes no
@@ -216,10 +227,6 @@
     pointer-events: auto;
     margin-inline-start: calc(var(--avatar-group-overlap) * -1);
     translate: var(--avatar-group-offset);
-
-    &--first {
-      margin-inline-start: var(--dt-spacing-0);
-    }
 
     //  DtAvatar draws its focus ring as a box-shadow, which forced colors remove, leaving
     //  no focus indicator. Draw it as an outline there, in the system's highlight color.

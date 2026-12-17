@@ -55,9 +55,10 @@ export const resolveItemName = (value) => (typeof value === 'string' ? value.tri
 
 /**
  * Pins a leaving item where it is, so it fades out in place instead of jumping
- * to the row's start when --leave-active takes it out of the flow. The item has
- * no margin of its own; the overlap margin is on the avatar inside, which keeps
- * its offset from the item, so it stays.
+ * to the row's start when --leave-active takes it out of the flow. Its position is its
+ * border box, past any margin of its own (the first avatar's item has one), so that margin
+ * is set to 0. The overlap margin is on the avatar inside, which keeps its offset from the
+ * item, so it stays.
  * @param {HTMLElement} el The leaving item.
  * @param {boolean} last Whether it is the last one out: the root is left with no role or name,
  *   so nothing of it is read as it fades.
