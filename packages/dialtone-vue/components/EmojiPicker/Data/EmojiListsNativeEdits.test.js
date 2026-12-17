@@ -1,0 +1,220 @@
+import { mount } from '@vue/test-utils';
+import { emojisGrouped } from '@dialpad/dialtone-emojis';
+import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
+
+// setCustomEmojiJson edits native emoji in place, and setCustomEmojiJson('') doesn't undo the edits.
+// Each test imports fresh modules, so it starts from the toolkit's data and empty lists, and leaves nothing behind.
+async function freshModules () {
+  vi.resetModules();
+
+  const emoji = await import('@/common/emoji');
+  const lists = await import('./EmojiLists');
+
+  return { ...emoji, ...lists };
+}
+
+afterAll(() => {
+  vi.resetModules();
+});
+
+const SKIN_TONES = Object.values(EMOJI_PICKER_SKIN_TONE_MODIFIERS);
+
+const packageList = (category, skinTone) => emojisGrouped[category + skinTone] ?? emojisGrouped[category];
+
+const packageSearchList = skinTone => [
+  ...emojisGrouped[`People${skinTone}`],
+  ...emojisGrouped.Nature,
+  ...emojisGrouped.Food,
+  ...emojisGrouped[`Activity${skinTone}`],
+  ...emojisGrouped.Travel,
+  ...emojisGrouped[`Objects${skinTone}`],
+  ...emojisGrouped.Symbols,
+  ...emojisGrouped.Flags,
+];
+
+// Edits to native emoji, as documented under "Modify data in native emojis", and one new custom emoji.
+const NATIVE_EDITS = {
+  '1f913': { shortname: ':nerdface:' },
+  '1f615': { keywords: ['unknown'] },
+  '1f600': { name: 'happy face' },
+  '1f44d': { category: 'symbols', unicode_output: '1f44d-fe0f', keywords: ['zzthumb'] },
+  '1f44d-1f3ff': { shortname_alternates: [':darkthumb:'], keywords: ['zzdark'] },
+  '26bd': { name: 'football' },
+  '1f4bb': { shortname_alternates: [':laptop:'] },
+  blinkingguy: {
+    date_added: 1730918926288,
+    image: 'https://example.com/blinkingguy.gif',
+    name: 'blinkingguy',
+    unicode_output: '3a-62-6c-69-6e-6b-69-6e-67-67-75-79-3a',
+    shortname: ':blinkingguy:',
+    shortname_alternates: [],
+    custom: true,
+  },
+};
+
+function expectPackageLists ({ EMOJI_CATEGORIES, getEmojiList, getAllEmojis }) {
+  SKIN_TONES.forEach((skinTone) => {
+    EMOJI_CATEGORIES.forEach((category) => {
+      expect(getEmojiList(category, skinTone), `${category} in ${skinTone}`).toStrictEqual(packageList(category, skinTone));
+    });
+    expect(getAllEmojis(skinTone), `search list in ${skinTone}`).toStrictEqual(packageSearchList(skinTone));
+  });
+}
+
+// The renderers read the shared data, so they keep seeing the edits.
+function expectRenderersSeeEdits ({ getEmojiData, shortcodeToEmojiData, codeToEmojiData }) {
+  expect(shortcodeToEmojiData(':nerdface:').key).toBe('1f913');
+  expect(shortcodeToEmojiData(':darkthumb:').key).toBe('1f44d-1f3ff');
+  expect(codeToEmojiData('😀').name).toBe('happy face');
+  expect(getEmojiData()['1f615'].keywords).toContain('unknown');
+  expect(getEmojiData()['1f44d'].category).toBe('symbols');
+}
+
+async function mountPicker (skinTone) {
+  const { default: DtEmojiPicker } = await import('../EmojiPicker.vue');
+
+  return mount(DtEmojiPicker, {
+    props: { skinTone, recentlyUsedEmojis: [], customEmojis: [] },
+    attachTo: document.body,
+  });
+}
+
+const emojiButton = (picker, name) => picker
+  .findAll('[data-qa="dt-emoji-picker-group"] [data-qa="dt-emoji-picker-emoji"]')
+  .find(button => button.attributes('aria-label') === name);
+
+async function search (picker, query) {
+  await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue(query);
+  await vi.waitFor(() => {
+    expect(picker.find('[data-qa="dt-emoji-picker-search-results-label"]').exists()).toBe(true);
+  });
+  // the search is debounced
+  await new Promise(resolve => setTimeout(resolve, 350));
+
+  return picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+    .map(button => button.attributes('aria-label'));
+}
+
+// The names the picker found for a query when it searched the package's lists.
+const packageSearch = (skinTone, query) => packageSearchList(skinTone)
+  .filter(emoji => emoji.name.includes(query) || emoji.keywords.some(keyword => keyword.includes(query)))
+  .map(emoji => emoji.name);
+
+const packageEmoji = shortname => Object.values(emojisGrouped).flat().find(emoji => emoji.shortname === shortname);
+
+describe('Emoji picker lists with edits to native emoji', () => {
+  it('starts each test from the toolkit\'s data', async () => {
+    const modules = await freshModules();
+
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+    expect(modules.getEmojiData()['1f913'].shortname).toBe(':nerdface:');
+
+    const fresh = await freshModules();
+
+    expect(fresh.getEmojiData()['1f913'].shortname).toBe(':nerd:');
+    expect(fresh.getEmojiData()).not.toHaveProperty('blinkingguy');
+  });
+
+  it('ignores edits made before any list is built', async () => {
+    const modules = await freshModules();
+
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+
+    expectPackageLists(modules);
+    expectRenderersSeeEdits(modules);
+  });
+
+  it('ignores edits made after a first list is built', async () => {
+    const modules = await freshModules();
+
+    modules.getEmojiList('People', 'Default');
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+
+    expectPackageLists(modules);
+    expectRenderersSeeEdits(modules);
+  });
+
+  it('ignores edits made between building the lists of two skin tones', async () => {
+    const modules = await freshModules();
+
+    modules.getAllEmojis('Default');
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+    modules.getAllEmojis('Dark');
+
+    expectPackageLists(modules);
+    expectRenderersSeeEdits(modules);
+  });
+
+  it('ignores edits made twice to the same emoji', async () => {
+    const modules = await freshModules();
+
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+
+    expect(modules.getEmojiData()['1f615'].keywords.filter(keyword => keyword === 'unknown')).toHaveLength(2);
+    expectPackageLists(modules);
+  });
+
+  describe('in a mounted picker', () => {
+    let picker;
+
+    afterEach(() => {
+      picker?.unmount();
+      picker = undefined;
+    });
+
+    it('shows, searches and emits the package\'s emoji when the edits come before the first picker', async () => {
+      const modules = await freshModules();
+
+      modules.setCustomEmojiJson(NATIVE_EDITS);
+      picker = await mountPicker('Default');
+
+      expect(emojiButton(picker, 'grinning face')).toBeDefined();
+      expect(emojiButton(picker, 'happy face')).toBeUndefined();
+
+      await emojiButton(picker, 'nerd face').trigger('click');
+      expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':nerd:'), shift_key: false });
+
+      expect(packageSearch('Default', 'unknown')).toEqual([]);
+      expect(await search(picker, 'unknown')).toEqual([]);
+      expect(await search(picker, 'happy face')).toEqual(packageSearch('Default', 'happy face'));
+      const football = await search(picker, 'football');
+
+      expect(football).toEqual(packageSearch('Default', 'football'));
+      expect(football).not.toContain('football');
+    }, 20000);
+
+    it('shows, searches and emits the package\'s emoji in a skin tone picked after the edits', async () => {
+      const modules = await freshModules();
+
+      picker = await mountPicker('Default');
+      modules.setCustomEmojiJson(NATIVE_EDITS);
+      await picker.setProps({ skinTone: 'Dark' });
+
+      await emojiButton(picker, 'thumbs up: dark skin tone').trigger('click');
+      expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':thumbsup_tone5:'), shift_key: false });
+
+      expect(await search(picker, 'zzdark')).toEqual([]);
+      expect(await search(picker, 'thumb')).toEqual(packageSearch('Dark', 'thumb'));
+    }, 20000);
+  });
+});
+
+describe('Emoji picker lists with an emoji missing from the toolkit', () => {
+  it('leaves out an emoji the installed toolkit doesn\'t have, instead of failing', async () => {
+    const modules = await freshModules();
+    const data = modules.getEmojiData();
+    const removed = data['1f600'];
+
+    delete data['1f600'];
+
+    try {
+      const expected = packageList('People', 'Default').filter(emoji => emoji.unicode_character !== '1f600');
+
+      expect(modules.getEmojiList('People', 'Default')).toStrictEqual(expected);
+      expect(modules.getAllEmojis('Dark')).toHaveLength(packageSearchList('Dark').length - 1);
+    } finally {
+      data['1f600'] = removed;
+    }
+  });
+});

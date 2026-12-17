@@ -78,6 +78,17 @@ describe('Emoji Tests', () => {
         });
         expect(shortcodeToEmojiData(':nerdface:').key).toBe('1f913');
       });
+
+      it('keeps a native emoji\'s shortcodes when a custom emoji has them too', () => {
+        validateCustomEmojiJson({
+          ...withValidCustomEmojis,
+          mysmile: { ...withValidCustomEmojis.blinkingguy, name: 'mysmile', shortname: ':smile:', shortname_alternates: [':thumbup:'] },
+        });
+
+        expect(shortcodeToEmojiData(':smile:').key).toBe('1f604');
+        expect(shortcodeToEmojiData(':thumbup:').key).toBe('1f44d');
+        expect(shortcodeToEmojiData(':blinkingguy:').key).toBe('blinkingguy');
+      });
     });
   });
 

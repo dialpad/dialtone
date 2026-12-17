@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { isProxy, nextTick } from 'vue';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { DialtoneLocalization } from '@/localization';
+import { getEmojiData } from '@/common/emoji';
 import DtEmojiPicker from './EmojiPicker.vue';
 
 const MOCK_RECENTLY_USED_EMOJIS = [
@@ -84,6 +85,8 @@ const MOCK_TAB_SET_LABELS = [
 const MOCK_SKIN_SELECTOR_BUTTON_TOOLTIP_LABEL = 'Change default skin tone';
 const MOCK_SEARCH_RESULTS_LABEL = 'Search results';
 const MOCK_SEARCH_PLACEHOLDER_LABEL = 'Search...';
+// The package's lists the picker showed in the Dark skin tone, in tab order.
+const DARK_LISTS = ['PeopleDark', 'Nature', 'Food', 'ActivityDark', 'Travel', 'ObjectsDark', 'Symbols', 'Flags'];
 
 const baseProps = {
   skinTone: 'Light',
@@ -417,7 +420,46 @@ describe('DtEmojiPicker Tests', () => {
       });
     });
 
+    it('Should emit copies of the emoji\'s arrays, not the shared emoji data\'s', async () => {
+      const firstPeople = wrapper.findAll('[data-qa="dt-emoji-picker-group"]')[1].find('[data-qa="dt-emoji-picker-emoji"]');
+
+      await firstPeople.trigger('click');
+
+      const payload = wrapper.emitted('selected-emoji').at(-1)[0];
+      const shared = getEmojiData()[payload.unicode_character];
+
+      expect(payload.keywords).toEqual(shared.keywords);
+      expect(payload.keywords).not.toBe(shared.keywords);
+      expect(payload.shortname_alternates).toEqual(shared.shortname_alternates);
+      expect(payload.shortname_alternates).not.toBe(shared.shortname_alternates);
+    });
+
     describe('On search', () => {
+      it('Should search the emojis in the skin tone', async () => {
+        const picker = mount(DtEmojiPicker, {
+          props: { skinTone: 'Dark', recentlyUsedEmojis: [], customEmojis: [] },
+          attachTo: document.body,
+        });
+
+        try {
+          const expected = DARK_LISTS
+            .flatMap(list => emojisGrouped[list])
+            .filter(emoji => emoji.name.includes('thumb') || emoji.keywords.some(keyword => keyword.includes('thumb')))
+            .map(emoji => emoji.name);
+
+          await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('thumb');
+
+          await vi.waitFor(() => {
+            expect(picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+              .map(button => button.attributes('aria-label'))).toEqual(expected);
+          });
+          expect(expected).toContain('thumbs up: dark skin tone');
+          expect(expected).not.toContain('thumbs up');
+        } finally {
+          picker.unmount();
+        }
+      });
+
       it('Fixed label should change on search input', async () => {
         const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
 
@@ -535,6 +577,27 @@ describe('DtEmojiPicker Tests', () => {
       } finally {
         pickerA.unmount();
         pickerB?.unmount();
+      }
+    });
+
+    it('Shows each category\'s emojis in the skin tone, as the package did', () => {
+      const picker = mount(DtEmojiPicker, {
+        props: { skinTone: 'Dark', recentlyUsedEmojis: [], customEmojis: [] },
+        attachTo: document.body,
+      });
+
+      try {
+        const groupLabels = picker.findAll('[data-qa="dt-emoji-picker-group"]').map(group => group
+          .findAll('[data-qa="dt-emoji-picker-emoji"]')
+          .map(button => button.attributes('aria-label')));
+
+        expect(groupLabels).toEqual(DARK_LISTS.map(list => emojisGrouped[list].map(emoji => emoji.name)));
+        // People, Activity and Objects have skin tones
+        [0, 3, 5].forEach((index) => {
+          expect(groupLabels[index]).not.toEqual(emojisGrouped[DARK_LISTS[index].replace('Dark', 'Default')].map(emoji => emoji.name));
+        });
+      } finally {
+        picker.unmount();
       }
     });
 

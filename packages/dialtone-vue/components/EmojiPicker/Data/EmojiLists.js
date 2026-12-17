@@ -1,5 +1,6 @@
 import { markRaw } from 'vue';
 import { emojiJson } from '@/common/emoji';
+import { getNativeEmojiFields } from '@/common/emoji/native-emoji-fields';
 import { EMOJI_ORDER, SKIN_TONE_KEEPS_BASE, SKIN_TONE_HIDES } from './EmojiOrder';
 import { SKIN_TONE_CODEPOINTS, skinToneKeys } from './EmojiSkinTones';
 
@@ -20,13 +21,19 @@ const emojis = new Map();
 const lists = new Map();
 
 /**
- * The picker's object for an emoji, in the shape @dialpad/dialtone-emojis had.
- * Only these fields are copied, with their arrays, so that the picker's objects
- * neither carry nor change anything other code adds to the shared emoji data.
+ * The picker's object for an emoji, in the shape @dialpad/dialtone-emojis had, or undefined if the installed
+ * emoji-toolkit doesn't have it.
+ * The fields come from the toolkit: where setCustomEmojiJson edited a native emoji, from its fields before the edit,
+ * so the picker never shows those edits, whenever they happen, as with @dialpad/dialtone-emojis.
+ * Only these fields are copied, with their arrays, so that the picker's objects don't carry other fields
+ * of the shared emoji data, and writing to either doesn't change the other.
+ * Direct writes to the shared emoji data, rather than through setCustomEmojiJson, aren't undone.
  */
 function getEmoji (key) {
   if (!emojis.has(key)) {
-    const emoji = emojiJson[key];
+    const emoji = getNativeEmojiFields(key) ?? emojiJson[key];
+
+    if (!emoji) return undefined;
 
     emojis.set(key, {
       name: emoji.name,
@@ -60,7 +67,10 @@ export function getEmojiList (category, skinTone) {
   const codepoint = SKIN_TONE_CODEPOINTS[skinTone];
 
   return memoise(`${category}:${codepoint ?? ''}`, () => {
-    return skinToneKeys(EMOJI_ORDER[category], emojiJson, codepoint, SKIN_TONE_EXCEPTIONS).map(getEmoji);
+    // An emoji the installed emoji-toolkit lacks is left out, so an older toolkit doesn't break the picker.
+    return skinToneKeys(EMOJI_ORDER[category], emojiJson, codepoint, SKIN_TONE_EXCEPTIONS)
+      .map(getEmoji)
+      .filter(Boolean);
   });
 }
 

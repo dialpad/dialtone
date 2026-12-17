@@ -1,6 +1,7 @@
 import { isProxy } from 'vue';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
+import { emojiJson } from '@/common/emoji';
 import { EMOJI_CATEGORIES, getEmojiList, getAllEmojis } from './EmojiLists';
 
 // The picker's lists used to come from @dialpad/dialtone-emojis.
@@ -63,6 +64,15 @@ describe('Emoji picker lists', () => {
     expect(getEmojiList('People', 'Light')).toBe(getEmojiList('People', 'Light'));
     expect(getAllEmojis('Dark')).toBe(getAllEmojis('Dark'));
     expect(getEmojiList('Nature', 'Light')[0]).toBe(getEmojiList('Nature', 'Dark')[0]);
+  });
+
+  it.each(SKIN_TONES)('copies each emoji\'s arrays rather than sharing the emoji data\'s, in the %s skin tone', (skinTone) => {
+    getAllEmojis(skinTone).forEach((emoji) => {
+      const shared = emojiJson[emoji.unicode_character];
+
+      expect(emoji.keywords).not.toBe(shared.keywords);
+      expect(emoji.shortname_alternates).not.toBe(shared.shortname_alternates);
+    });
   });
 
   it('keeps the lists out of Vue\'s reactivity', () => {

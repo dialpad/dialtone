@@ -1,5 +1,6 @@
 import { emojiPattern } from 'regex-combined-emojis';
 import emojiJsonLocal from 'emoji-toolkit/emoji_strategy.json' with { type: 'json' };
+import { recordNativeEmojiFields } from './native-emoji-fields';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -93,6 +94,8 @@ export function validateCustomEmojiJson (json) {
     if (customEmojiKey in emojiJson) {
       // custom emoji exists in emoji json which means to update some data in the native emoji
       const emojiData = emojiJson[customEmojiKey];
+
+      recordNativeEmojiFields(customEmojiKey, emojiData);
 
       for (const customEmojiPropertyName in customEmojiValue) {
         const customEmojiPropertyValue = customEmojiValue[customEmojiPropertyName];
