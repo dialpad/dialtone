@@ -3,7 +3,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useArgs } from 'storybook/preview-api';
 import { DtIconBoxSelect, DtIconLaptop2, DtIconListSpacingCompact, DtIconListSpacingExpanded, DtIconListSpacingRegular, DtIconMoon, DtIconSun } from '../../icons';
 import { DtBadge } from '../Badge';
+import { DtBox, type DtBoxLayout } from '../Box';
+import { DtIcon, type IconName } from '../Icon';
 import { DtStack } from '../Stack';
+import { DtText } from '../Text';
 import { DtSegmentedControl, type DtSegmentedControlProps } from './SegmentedControl';
 import { DtSegmentedControlItem } from './SegmentedControlItem';
 import {
@@ -15,11 +18,12 @@ import {
   SEGMENTED_CONTROL_ACTIVATION_MODE_DEFAULT,
   SEGMENTED_CONTROL_SPREADS,
   SEGMENTED_CONTROL_SPREAD_DEFAULT,
+  SEGMENTED_CONTROL_OVERFLOWS,
   type SegmentedControlSize,
 } from './SegmentedControlConstants';
 
-// The default slot is an arg named as in Vue.
-type SegmentedControlStoryArgs = Omit<DtSegmentedControlProps, 'children'> & { default?: string };
+// The default slot is an arg named as in Vue. `rtl` is the Overflow stories' own: their examples read right to left.
+type SegmentedControlStoryArgs = Omit<DtSegmentedControlProps, 'children'> & { default?: string; rtl?: boolean };
 
 export const argsData = {
   orientation: SEGMENTED_CONTROL_ORIENTATION_DEFAULT,
@@ -69,6 +73,13 @@ export const argTypesData = {
     options: SEGMENTED_CONTROL_SPREADS,
   },
   labelClass: {
+    control: 'text',
+  },
+  overflow: {
+    control: 'select',
+    options: [undefined, ...SEGMENTED_CONTROL_OVERFLOWS],
+  },
+  overflowTooltip: {
     control: 'text',
   },
 
@@ -528,6 +539,180 @@ function SegmentedControlVariants () {
   );
 }
 
+// SegmentedControlOverflow.story.vue: overflow="menu" in a row, with icon-only items, in a column, and in a box to
+// resize by hand.
+const OVERFLOW_ITEMS: { value: string; label: string; icon: IconName }[] = [
+  { value: 'all', label: 'All', icon: 'users' },
+  { value: 'favorites', label: 'Favorites', icon: 'star' },
+  { value: 'recent', label: 'Recent', icon: 'clock' },
+  { value: 'groups', label: 'Groups', icon: 'users' },
+  { value: 'shared', label: 'Shared with me', icon: 'share' },
+  { value: 'archived', label: 'Archived', icon: 'archive' },
+];
+
+// A longer list for the column.
+const OVERFLOW_COLUMN_ITEMS = [
+  { value: 'all', label: 'All' },
+  { value: 'favorites', label: 'Favorites' },
+  { value: 'recent', label: 'Recent' },
+  { value: 'groups', label: 'Groups' },
+  { value: 'shared', label: 'Shared with me' },
+  { value: 'archived', label: 'Archived' },
+  { value: 'blocked', label: 'Blocked' },
+  { value: 'unknown', label: 'Unknown callers' },
+  { value: 'spam', label: 'Spam' },
+];
+
+const OVERFLOW_ROWS: { name: string; inlineSize: DtBoxLayout; description: string; iconOnly?: boolean }[] = [
+  { name: 'row', inlineSize: '500', description: 'A row 320px wide: the items that fit, then More.' },
+  {
+    name: 'icon-only',
+    inlineSize: '200',
+    iconOnly: true,
+    description: 'Icon-only items, 128px wide: each menu row shows its icon and label.',
+  },
+];
+
+// The resizable box's styles, from the Vue story's <style> block.
+const RESIZABLE_STYLE = {
+  minInlineSize: 'var(--dt-layout-150)',
+  maxInlineSize: '100%',
+  inlineSize: 'var(--dt-layout-700)',
+  // resize needs an overflow other than visible: without it there's no corner to drag.
+  overflow: 'hidden',
+  resize: 'horizontal',
+} as const;
+
+function SegmentedControlOverflow (args: SegmentedControlStoryArgs) {
+  const [selected, setSelected] = useState<Record<string, string>>({
+    row: 'all', 'icon-only': 'all', column: 'all', resizable: 'shared',
+  });
+  const select = (name: string) => (value: string) => setSelected(previous => ({ ...previous, [name]: value }));
+
+  return (
+    <DtStack
+      gap="500"
+      dir={args.rtl ? 'rtl' : undefined}
+    >
+      {OVERFLOW_ROWS.map(example => (
+        <DtStack
+          key={example.name}
+          gap="100"
+          data-qa={`segmented-overflow-${example.name}`}
+        >
+          <DtText
+            as="p"
+            variant="body-sm"
+            tone="tertiary"
+          >
+            {example.description}
+          </DtText>
+          <DtBox inlineSize={example.inlineSize}>
+            <DtSegmentedControl
+              value={selected[example.name]}
+              onValueChange={select(example.name)}
+              overflow="menu"
+              size={args.size}
+              spread={args.spread}
+              activationMode={args.activationMode}
+              disabled={args.disabled}
+              overflowTooltip={args.overflowTooltip || undefined}
+              ariaLabel="Contacts filter"
+            >
+              {OVERFLOW_ITEMS.map(item => (
+                <DtSegmentedControlItem
+                  key={item.value}
+                  value={item.value}
+                  label={example.iconOnly ? item.label : undefined}
+                  startIcon={example.iconOnly
+                    ? ({ iconSize }) => <DtIcon name={item.icon} size={iconSize} />
+                    : undefined}
+                >
+                  {example.iconOnly ? undefined : item.label}
+                </DtSegmentedControlItem>
+              ))}
+            </DtSegmentedControl>
+          </DtBox>
+        </DtStack>
+      ))}
+
+      <DtStack
+        gap="100"
+        data-qa="segmented-overflow-column"
+      >
+        <DtText
+          as="p"
+          variant="body-sm"
+          tone="tertiary"
+        >
+          A column 160px tall: the items that fit, then More.
+        </DtText>
+        <DtBox
+          blockSize="250"
+          inlineSize="300"
+        >
+          <DtSegmentedControl
+            value={selected.column}
+            onValueChange={select('column')}
+            overflow="menu"
+            orientation="vertical"
+            size={args.size}
+            activationMode={args.activationMode}
+            disabled={args.disabled}
+            ariaLabel="Contacts filter"
+          >
+            {OVERFLOW_COLUMN_ITEMS.map(item => (
+              <DtSegmentedControlItem
+                key={item.value}
+                value={item.value}
+              >
+                {item.label}
+              </DtSegmentedControlItem>
+            ))}
+          </DtSegmentedControl>
+        </DtBox>
+      </DtStack>
+
+      <DtStack
+        gap="100"
+        data-qa="segmented-overflow-resizable"
+      >
+        <DtText
+          as="p"
+          variant="body-sm"
+          tone="tertiary"
+        >
+          Drag the box&apos;s corner to try other widths.
+        </DtText>
+        <div
+          className="d-p8 d-ba d-bc-subtle d-bar4"
+          style={RESIZABLE_STYLE}
+        >
+          <DtSegmentedControl
+            value={selected.resizable}
+            onValueChange={select('resizable')}
+            overflow="menu"
+            size={args.size}
+            spread={args.spread}
+            activationMode={args.activationMode}
+            disabled={args.disabled}
+            ariaLabel="Contacts filter"
+          >
+            {OVERFLOW_ITEMS.map(item => (
+              <DtSegmentedControlItem
+                key={item.value}
+                value={item.value}
+              >
+                {item.label}
+              </DtSegmentedControlItem>
+            ))}
+          </DtSegmentedControl>
+        </div>
+      </DtStack>
+    </DtStack>
+  );
+}
+
 export const Default: Story = {
   render: SegmentedControlDefault,
   args: {},
@@ -539,4 +724,17 @@ export const Variants: Story = {
   parameters: {
     controls: { disable: true },
   },
+};
+
+// overflow="menu": a row, icon-only items, a column, and a box to resize by hand.
+export const Overflow: Story = {
+  render: SegmentedControlOverflow,
+  args: {},
+  parameters: { controls: { include: ['size', 'spread', 'activationMode', 'disabled', 'overflowTooltip'] } },
+};
+
+export const OverflowRightToLeft: Story = {
+  render: SegmentedControlOverflow,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size', 'spread', 'activationMode', 'disabled', 'overflowTooltip'] } },
 };

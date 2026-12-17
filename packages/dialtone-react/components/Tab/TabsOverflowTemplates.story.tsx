@@ -123,10 +123,15 @@ function StoryTabs ({ tabs, prefix, withIcons, withCounts, withLinks, disabledTa
   );
 }
 
-// An icon-only More: the label names it, with the count, and the tooltip shows that name to sighted readers.
+// An icon-only More: the label names it, with the count, and the tooltip shows that name to sighted readers. The
+// tooltip opens above More, or below when there's no room: never to a side, over the tabs.
 function KebabTrigger ({ name }: { name: string }) {
   const [el, setEl] = useState<HTMLButtonElement | null>(null);
-  useTooltipDirective(el, name);
+  const tooltip = useMemo(
+    () => ({ message: name, placement: 'top' as const, fallbackPlacements: ['bottom' as const] }),
+    [name],
+  );
+  useTooltipDirective(el, tooltip);
   return (
     <DtTabOverflow
       ref={setEl}

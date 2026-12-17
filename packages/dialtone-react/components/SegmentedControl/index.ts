@@ -17,6 +17,7 @@ export {
   type SegmentedControlOrientation,
   type SegmentedControlActivationMode,
   type SegmentedControlSpread,
+  type SegmentedControlOverflow,
   type SegmentedControlGroupContext,
   type SegmentedControlSelect,
   type SegmentedControlFocus,

@@ -13,7 +13,7 @@ import { devWarn } from '../../common/dev';
 import { useI18n } from '../../common/localization';
 import { hasContent, renderSlot, type SlotProp } from '../../common/slots';
 import { DtButton, BUTTON_ICON_SIZES, type ButtonSize, type DtButtonProps } from '../Button';
-import { plainMessage, readVisibleText } from './modules/TabOverflowMenuRow';
+import { plainMessage, readVisibleText } from '../../common/overflow-row';
 import { TabGroupContext, TabOverflowTriggerContext } from './TabGroupContext';
 
 /** What every DtTabOverflow slot gets. */

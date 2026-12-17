@@ -1,10 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { devWarn } from '../dev';
 
-// Internal to the overflow core (DtTabGroup's overflow="menu"): the generic part of the More menu, a non-modal
-// DtDropdown. It opens and closes the menu, places it (in the body or next to More, with the group's direction and
-// color mode), moves focus to and from More, keeps focus on the same item when a new layout moves it, and handles
-// More's own arrow keys. The group renders the trigger and the rows, and picks an item.
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): the generic part of the More
+// menu, a non-modal DtDropdown. It opens and closes the menu, places it (in the body or next to More, with the group's
+// direction and color mode), moves focus to and from More, keeps focus on the same item when a new layout moves it,
+// and handles More's own arrow keys. The group renders the trigger and the rows, and picks an item.
 
 // The first element after More in the page's tab order that takes focus (one that's hidden doesn't).
 const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
@@ -29,11 +29,16 @@ function * composedElements (root: Document): Generator<Element> {
 const isShadowRoot = (root: Node | null | undefined): root is ShadowRoot =>
   root?.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root;
 
+// The open menu fits the viewport: a non-modal DtPopover doesn't clamp its own height.
+export const OVERFLOW_MENU_MAX_HEIGHT = 'min(var(--dt-layout-500), calc(50dvh - var(--dt-layout-50)))';
+export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - var(--dt-spacing-200) * 2))';
+
 /** What the hook reads of DtDropdown: its imperative handle. */
 export interface OverflowMenuDropdown {
   /** The popover's content element (role menu). */
   readonly popoverContentEl: HTMLElement | null;
   setHighlightId: (id: string) => void;
+  onHomeKey: () => void;
   onEndKey: () => void;
   readonly highlightId: string | undefined;
   readonly highlightIndex: number;
@@ -72,6 +77,8 @@ export interface OverflowMenuOptions {
   isVertical: () => boolean;
   /** 'parent' keeps the menu in More's wrapper; otherwise it renders in the body. */
   appendTo: () => string | undefined;
+  /** Where a consumer sets appendTo, for the shadow-root warning. Default 'appendTo'. */
+  appendToProp?: string;
   /** The group's name, for warnings. */
   name: string;
   /** Whether an element is one of the menu's rows. */
@@ -90,6 +97,29 @@ export interface OverflowMenuOptions {
   onHome: () => void;
   /** An arrow on More onto an item in the row: the group moves to it as its own arrows do. */
   onRove: (id: string) => void;
+  /**
+   * Enter or Space on a menu row, in capture, after More's own arrow keys (onRowKeydown): the group picks the row's
+   * item.
+   */
+  onRowKey?: (event: OverflowKeyEvent, row: HTMLElement) => void;
+  /** Whether '' is an item's id (a value). Default false: '' is no item. */
+  idsMayBeEmpty?: boolean;
+  /**
+   * In a column, Down on More goes to the column's first item, as Right does in a row; the menu then opens with
+   * openKeys. Default false: Down opens the menu.
+   */
+  downToFirstInColumn?: boolean;
+  /** More arrows that open its menu on the first row, besides Down and Up (Up on the last row), read at each key. */
+  openKeys?: () => string[] | undefined;
+}
+
+/** The parts of a keydown the menu's handlers read. */
+export interface OverflowKeyEvent {
+  key: string;
+  target: EventTarget | null;
+  repeat?: boolean;
+  preventDefault: () => void;
+  stopPropagation: () => void;
 }
 
 interface HeldKey {
@@ -105,6 +135,9 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const opts = () => optionsRef.current;
+  // An item's id, or nothing: '' is an id only with idsMayBeEmpty.
+  const isId = (id: string | null | undefined): id is string =>
+    (opts().idsMayBeEmpty ? id !== null && id !== undefined : Boolean(id));
 
   const [open, setOpenState] = useState(false);
   const openRef = useRef(false);
@@ -124,6 +157,7 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
   // remeasures, which drops focus: the next layout puts it back (on More, or with no overflow on an item).
   const refocusTrigger = useRef(false);
   const openedWithUp = useRef(false);
+  const openedWithOtherKey = useRef(false);
   const heldKey = useRef<HeldKey | null>(null);
 
   const defaultPlacement = (() => {
@@ -170,7 +204,7 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
     if (inShadowRoot && appendTo === 'body' && !warnedBodyInShadow.current) {
       warnedBodyInShadow.current = true;
       devWarn(`${opts().name}: inside a shadow root the More menu stays next to More; ` +
-        'overflowMenuProps.appendTo \'body\' is ignored.');
+        `${opts().appendToProp ?? 'appendTo'} 'body' is ignored.`);
     }
   };
 
@@ -259,7 +293,7 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
     };
     if (openRef.current && !result.overflow) setOpen(false);
 
-    if (focus.row) {
+    if (isId(focus.row)) {
       if (visible.has(focus.row)) {
         // The row's item came back to the row: focus moves to it.
         setOpen(false);
@@ -277,7 +311,7 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
       }
       return;
     }
-    if (focus.item && !visible.has(focus.item) && result.overflow) {
+    if (isId(focus.item) && !visible.has(focus.item) && result.overflow) {
       focusTrigger();
       return;
     }
@@ -287,7 +321,7 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
 
   /** After a new layout, puts focus back where captureFocus found it, wherever its item went. */
   const followFocus = (focus: OverflowFocus, result: OverflowMenuLayout) => {
-    if (!(focus.item || focus.row || focus.trigger || (openRef.current && !result.overflow))) return;
+    if (!(isId(focus.item) || isId(focus.row) || focus.trigger || (openRef.current && !result.overflow))) return;
     afterCommit(() => moveFocus(focus, result));
   };
 
@@ -312,8 +346,12 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
     if (isOpen && openedWithUp.current) {
       // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
       afterCommit(() => opts().dropdown.current?.onEndKey());
+    } else if (isOpen && openedWithOtherKey.current) {
+      // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
+      afterCommit(() => opts().dropdown.current?.onHomeKey());
     }
     openedWithUp.current = false;
+    openedWithOtherKey.current = false;
     const active = activeElement();
     if (!isOpen && active && menuEl()?.contains(active)) focusTrigger();
   };
@@ -398,7 +436,8 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
       return true;
     }
     const previous = opts().isVertical() ? 'ArrowUp' : 'ArrowLeft';
-    const next = opts().isVertical() ? null : 'ArrowRight';
+    const columnNext = opts().downToFirstInColumn ? 'ArrowDown' : null;
+    const next = opts().isVertical() ? columnNext : 'ArrowRight';
     if (event.key !== previous && event.key !== next) return false;
     const visible = new Set(layout.visible);
     const row = layout.order.filter(id => visible.has(id));
@@ -408,6 +447,41 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
     event.stopPropagation();
     onRove(id);
     return true;
+  };
+
+  // The group's own opening keys (openKeys), on More. DtPopover forwards only Down and Up from More to DtDropdown,
+  // which opens on those itself (onMenuKeydown): any other opening key is handled here, and opens on the first row.
+  const onTriggerOpenKey = (event: OverflowKeyEvent) => {
+    const keys = opts().openKeys?.();
+    if (openRef.current || !keys?.includes(event.key) ||
+      !opts().triggerButton()?.contains(event.target as Node)) {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    openedWithOtherKey.current = true;
+    setOpen(true);
+    return true;
+  };
+
+  // More's wrapper listens in capture; the menu's rows reach it too, wherever the menu renders, through the React tree.
+  // More's own arrow keys first, then Enter and Space on a row, before DtListItem acts on them: each input has one
+  // path. Runs before DtDropdown opens the menu on a column's Up.
+  const onRowKeydown = (event: OverflowKeyEvent) => {
+    if (onTriggerArrow(event) || onTriggerOpenKey(event)) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target as HTMLElement | null;
+    if (target && opts().isRow(target)) opts().onRowKey?.(event, target);
+  };
+
+  // Rows can change while the menu is open (a resize, a new item set): keep DtDropdown's highlight on the same row, by
+  // id. Call it after each update of the rows.
+  const resyncHighlight = () => {
+    const dropdown = opts().dropdown.current;
+    if (!openRef.current || !dropdown?.highlightId) return;
+    if (dropdown.getItemIndex(dropdown.highlightId) !== dropdown.highlightIndex) {
+      dropdown.setHighlightId(dropdown.highlightId);
+    }
   };
 
   // ---------------------------------------------------------------- after a pick
@@ -473,6 +547,8 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
     onMenuKeydown,
     onWrapperFocusout,
     onTriggerArrow,
+    onRowKeydown,
+    resyncHighlight,
     afterPick,
     afterCommit,
     stop,

@@ -1,11 +1,23 @@
-import { useContext, type FocusEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
+import {
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { cx, type ClassValue } from '../../common/cx';
 import type { SlotProp } from '../../common/slots';
 import { DtButton, type DtButtonIconSlotScope, type DtButtonProps } from '../Button';
 import {
   SEGMENTED_CONTROL_CONTEXT_KEY,
   SEGMENTED_CONTROL_FOCUS_KEY,
+  SEGMENTED_CONTROL_OVERFLOW_KEY,
+  SEGMENTED_CONTROL_REGISTRY_KEY,
   SEGMENTED_CONTROL_SELECT_KEY,
+  type SegmentedControlItemRecord,
 } from './SegmentedControlConstants';
 
 type ItemElement = HTMLButtonElement | HTMLAnchorElement;
@@ -98,9 +110,73 @@ export function DtSegmentedControlItem ({
   const groupContext = useContext(SEGMENTED_CONTROL_CONTEXT_KEY);
   const selectValue = useContext(SEGMENTED_CONTROL_SELECT_KEY);
   const setFocus = useContext(SEGMENTED_CONTROL_FOCUS_KEY);
+  const registry = useContext(SEGMENTED_CONTROL_REGISTRY_KEY);
+  const overflow = useContext(SEGMENTED_CONTROL_OVERFLOW_KEY);
 
   const isSelected = groupContext.selected === value;
   const isDisabled = groupContext.disabled || disabled;
+
+  // The record the control reads with overflow="menu" (Vue's registered instance): one per item, holding the latest
+  // props. Updated in a layout effect on every render, which runs before the control's own.
+  const recordRef = useRef<SegmentedControlItemRecord>({ el: null, value, label, disabled, slots: {} });
+  const setElement = useCallback((el: ItemElement | null) => {
+    recordRef.current.el = el;
+    // React 19 calls the cleanup a callback ref returns on detach instead of calling it with null, so this returns
+    // the consumer's, or detaches the ref itself when there is none.
+    const cleanup = typeof ref === 'function' ? ref(el) : undefined;
+    if (ref && typeof ref !== 'function') ref.current = el;
+    return () => {
+      recordRef.current.el = null;
+      if (typeof cleanup === 'function') cleanup();
+      else if (typeof ref === 'function') ref(null);
+      else if (ref) ref.current = null;
+    };
+  }, [ref]);
+  useLayoutEffect(() => {
+    Object.assign(recordRef.current, {
+      value,
+      label,
+      disabled,
+      slots: { children, leading, trailing, startIcon, endIcon, blockStartIcon, blockEndIcon },
+    });
+  });
+
+  // With overflow="menu", the control reads its items in written order from this registration (the control switching
+  // overflow on or off renders its items again). Unregistered after unmount, not before: an item leaving through a
+  // transition is still in the row until it ends.
+  const inMenuMode = Boolean(overflow?.menu);
+  useLayoutEffect(() => {
+    if (!inMenuMode) return;
+    const record = recordRef.current;
+    registry?.register(record);
+    return () => registry?.unregister(record);
+  }, [registry, inMenuMode]);
+
+  // The More menu's rows follow what a row shows of the item: its label and state.
+  const tracked = [label, disabled];
+  const lastTracked = useRef(tracked);
+  useLayoutEffect(() => {
+    const last = lastTracked.current;
+    if (tracked.every((tracked, i) => Object.is(tracked, last[i]))) return;
+    lastTracked.current = tracked;
+    if (inMenuMode) registry?.changed();
+  });
+
+  // With overflow="menu", where the layout (the overflow core's) puts this item: in the row or the More menu, and its
+  // place in the whole set.
+  const layout = overflow?.menu ? overflow.layout : null;
+  const index = layout ? layout.order.indexOf(value) : -1;
+  const position = layout && index !== -1 ? { posinset: index + 1, setsize: layout.order.length } : undefined;
+  const overflowClasses = layout
+    ? {
+        'd-segmented-control__item--overflow-hidden': layout.menu.includes(value),
+        // More's neighbor, and the last item before the pinned selection (the hidden items sit between them in the
+        // DOM).
+        'd-segmented-control__item--overflow-last': layout.overflow && layout.visible.at(-1) === value,
+        'd-segmented-control__item--overflow-pinned': layout.pinned !== null && layout.pinned === value,
+        'd-segmented-control__item--overflow-before-pinned': layout.pinned !== null && layout.visible.at(-2) === value,
+      }
+    : undefined;
 
   const handleClick = (event: MouseEvent<ItemElement>) => {
     if (!isDisabled) selectValue(value);
@@ -114,8 +190,10 @@ export function DtSegmentedControlItem ({
 
   return (
     <DtButton
-      className={cx('d-segmented-control__item', className)}
+      className={cx('d-segmented-control__item', overflowClasses, className)}
       role="radio"
+      aria-posinset={position?.posinset}
+      aria-setsize={position?.setsize}
       aria-checked={String(isSelected) as 'true' | 'false'}
       tabIndex={isSelected && !isDisabled ? 0 : -1}
       active={isSelected}
@@ -139,7 +217,7 @@ export function DtSegmentedControlItem ({
       {...attrs}
       onClick={handleClick}
       onFocus={handleFocus}
-      ref={ref}
+      ref={setElement}
     >
       {children}
     </DtButton>

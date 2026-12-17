@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { devWarn } from '../dev';
 
-// Internal to the overflow core (DtTabGroup's overflow="menu"): measures a group's items, its row (or column) and its
-// More trigger, and caches the sizes the layout (overflowLayout) decides from. The group decides when to lay out.
+// Internal to the overflow core (DtTabGroup's and DtSegmentedControl's overflow="menu"): measures a group's items, its
+// row (or column) and its More trigger, and caches the sizes the layout (overflowLayout) decides from. The group
+// decides when to lay out.
 
 // Read from the tokens at mount, with these fallbacks where styles aren't loaded (tests, server render).
 const FALLBACK_BAND = 16;
@@ -52,6 +53,11 @@ export interface OverflowMeasureOptions {
   sizedByContent: () => (id: string) => boolean;
   /** The custom properties the band and the floor are read from. */
   tokens: { band: string; floor: string };
+  /**
+   * The attributes whose change relays the list: the one an item's id is read from, and aria-label. Default
+   * ['aria-label', 'id'].
+   */
+  observedAttributes?: string[];
   /** The group's name, for warnings. */
   name: string;
   /** Runs after each measurement. */
@@ -237,7 +243,11 @@ export function useOverflowMeasure (options: OverflowMeasureOptions): OverflowMe
         // Text and aria-label changes too: More alone shows and names the selected item by its label. And id
         // changes: an item renamed on the same element keeps its measurement under its new id.
         mutationObserver.observe(list, {
-          childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'id'],
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: opts().observedAttributes ?? ['aria-label', 'id'],
         });
       }
     };
@@ -245,6 +255,7 @@ export function useOverflowMeasure (options: OverflowMeasureOptions): OverflowMe
     const stop = () => {
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
+      // Stopped for good, until start: a later observe() can't revive the observer.
       resizeObserver = null;
       mutationObserver = null;
       observedEls.clear();
