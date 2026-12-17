@@ -90,6 +90,11 @@ describe('Emoji Tests', () => {
       await loadEmojiKeywords();
       expect(data['1f600'].keywords).toBe(before);
     });
+
+    it('leaves the shared native data without keywords', async () => {
+      await loadEmojiKeywords();
+      expect(emojis['1f600'].keywords).toBeUndefined();
+    });
   });
 
   describe('shortcodeToEmojiData', () => {

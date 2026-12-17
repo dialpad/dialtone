@@ -131,6 +131,15 @@ import { getEmojiData } from 'dialtone-vue'
 const emojiData = getEmojiData();
 ```
 
+Native emojis have no `keywords` until the search keywords are loaded. They are a separate chunk, so apps that only render emojis don't download them. Load them before reading `keywords`:
+
+```javascript
+import { loadEmojiKeywords } from 'dialtone-vue'
+const emojiData = await loadEmojiKeywords(); // the same object getEmojiData() returns, now with keywords
+```
+
+The emoji picker and the rich text editor's emoji suggestions load the keywords themselves.
+
 You may retrieve the data for an emoji by using the unicode string as an object key:
 
 ```javascript

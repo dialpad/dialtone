@@ -24,7 +24,9 @@ export default {
     if (query.length < 2) {
       return [];
     }
-    await loadEmojiKeywords();
+    await loadEmojiKeywords().catch((error) => {
+      console.error('Emoji suggestions: the emoji keywords failed to load, so suggestions match names only.', error);
+    });
     const emojiList = Object.values(getEmojiData());
     query = query.toLowerCase();
 

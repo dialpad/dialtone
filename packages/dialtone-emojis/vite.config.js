@@ -7,7 +7,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,
-    target: 'es2022',
+    target: 'es2020',
     lib: {
       entry: 'index.js',
       formats: ['es', 'cjs'],

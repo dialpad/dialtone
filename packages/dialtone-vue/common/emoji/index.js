@@ -32,8 +32,10 @@ export function loadEmojiKeywords () {
   keywordsPromise ??= importEmojiKeywords().then((keywords) => {
     for (const code in keywords) {
       const entry = emojiJson[code];
-      // keywords a custom emoji json added before this loaded go after the native ones
-      if (entry) entry.keywords = keywords[code].concat(entry.keywords ?? []);
+      if (!entry) continue;
+      // A copy, so the shared native entry stays without keywords. Keywords a custom emoji json added before this
+      // loaded go after the native ones.
+      emojiJson[code] = { ...entry, keywords: keywords[code].concat(entry.keywords ?? []) };
     }
     return emojiJson;
   }).catch((error) => {

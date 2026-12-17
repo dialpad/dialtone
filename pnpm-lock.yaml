@@ -135,9 +135,6 @@ importers:
       docopt:
         specifier: 0.6.2
         version: 0.6.2
-      emoji-toolkit:
-        specifier: 9.0.1
-        version: 9.0.1
       globals:
         specifier: 16.3.0
         version: 16.3.0

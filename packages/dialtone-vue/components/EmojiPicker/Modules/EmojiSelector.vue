@@ -108,41 +108,17 @@
 
 <script setup>
 /* eslint-disable max-lines */
-import { emojis as emojiData, getEmojiGroups, importEmojiKeywords } from '@dialpad/dialtone-emojis';
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch, nextTick } from 'vue';
 import { CDN_URL, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { useKeyboardNavigation } from '@/components/EmojiPicker/Composables/UseKeyboardNavigation';
+import {
+  getPickerGroups,
+  getPickerKeywords,
+  loadPickerKeywords,
+  withPickerKeywords,
+} from '@/components/EmojiPicker/EmojiPickerData';
 
-/**
- * The shared picker groups, built once from the emoji data. Each entry is a copy, so the shared data is never written to.
- * A code listed twice in a group is shown once.
- */
-let groupedEmojis = null;
-function getGroupedEmojis () {
-  if (!groupedEmojis) {
-    groupedEmojis = {};
-    for (const [group, codes] of Object.entries(getEmojiGroups())) {
-      groupedEmojis[group] = [...new Set(codes)].map(code => ({ ...emojiData[code], unicode_character: code }));
-    }
-  }
-  return groupedEmojis;
-}
-const emojis = getGroupedEmojis();
-
-/**
- * Search keywords by emoji code, loaded when a picker mounts so the first search does not wait for them.
- */
-let keywordsByCode = null;
-let keywordsPromise = null;
-function loadKeywords () {
-  keywordsPromise ??= importEmojiKeywords().then((keywords) => {
-    keywordsByCode = keywords;
-  }).catch((error) => {
-    keywordsPromise = null;
-    throw error;
-  });
-  return keywordsPromise;
-}
+const emojis = getPickerGroups();
 
 const props = defineProps({
   /**
@@ -438,7 +414,7 @@ watch(
 
 function hoverEmoji (emoji, isFirst = false) {
   hoverFirstEmoji.value = isFirst;
-  emits('highlighted-emoji', emoji);
+  emits('highlighted-emoji', withPickerKeywords(emoji));
 }
 
 /**
@@ -447,20 +423,16 @@ function hoverEmoji (emoji, isFirst = false) {
  */
 async function searchByNameAndKeywords () {
   const searchStr = props.emojiFilter.toLowerCase();
-  if (searchStr && !keywordsByCode) {
-    await loadKeywords();
+  if (searchStr) {
+    await loadPickerKeywords();
     // the filter may have changed while the keywords loaded; the newer search handles it
     if (props.emojiFilter.toLowerCase() !== searchStr) return;
   }
-  filteredEmojis.value = currentEmojis.value.reduce((results, obj) => {
-    const keywords = keywordsByCode?.[obj.unicode_character] ?? [];
+  filteredEmojis.value = currentEmojis.value.filter((obj) => {
     const nameIncludesSearchStr = obj.name.toLowerCase().includes(searchStr);
-    const keywordsIncludeSearchStr = keywords.some(keyword => keyword.toLowerCase().includes(searchStr));
-    if (nameIncludesSearchStr || keywordsIncludeSearchStr) {
-      results.push(keywordsByCode ? { ...obj, keywords } : obj);
-    }
-    return results;
-  }, []);
+    return nameIncludesSearchStr ||
+      getPickerKeywords(obj.unicode_character).some(keyword => keyword.toLowerCase().includes(searchStr));
+  });
   nextTick(() => {
     if (searchStr) {
       hoverEmoji(filteredEmojis.value[0], true);
@@ -633,11 +605,11 @@ const handleKeyDown = (event, indexTab, indexEmoji, emoji) => {
 };
 
 function selectEmoji (emoji, event) {
-  emits('selected-emoji', { ...emoji, shift_key: event.shiftKey });
+  emits('selected-emoji', { ...withPickerKeywords(emoji), shift_key: event.shiftKey });
 }
 
 function highlightEmoji (emoji) {
-  emits('highlighted-emoji', emoji);
+  emits('highlighted-emoji', withPickerKeywords(emoji));
 }
 
 function focusEmojiSelector () {
@@ -649,8 +621,8 @@ function focusLastEmoji () {
 }
 
 onMounted(() => {
-  // a failed load is retried by the first search
-  loadKeywords().catch(() => {});
+  // loaded ahead of the first search; a failed load is retried by the next search
+  loadPickerKeywords();
   setTabLabelObserver();
   setBottomScrollListener();
 });

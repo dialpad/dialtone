@@ -47,7 +47,7 @@
     },
     "test:vue": {
       "executor": "nx:run-commands",
-      "dependsOn": [ "dialtone-icons:build" ],
+      "dependsOn": [ "dialtone-emojis:build", "dialtone-icons:build" ],
       "options": { "command": "vitest run --test-timeout=10000" }
     },
     "test:all": {

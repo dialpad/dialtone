@@ -31,6 +31,9 @@ source into `dist/`, as ESM (`.js`) and CommonJS (`.cjs`). Neither folder is che
 pnpm nx run dialtone-emojis:build
 ```
 
+When the emoji-toolkit version changes, also update `emojiVersion` in `packages/dialtone-vue/common/emoji/index.js`. It
+selects the JoyPixels image assets, which must include every emoji in the data.
+
 The picker groups follow `emoji_strategy.json`'s categories and order. People, Activity and Objects have one group
 per skin tone, in which every emoji that has a variant in that tone is replaced by it. Emojis with two different skin
 tones, and the `modifier` and `regional` categories, are in `emojis` but in no group.
