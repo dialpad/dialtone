@@ -57,7 +57,7 @@ export const argTypesData = {
     description: 'Deprecated.',
   },
   href: {
-    description: 'URL for anchor link navigation. Renders as a native <a> element.',
+    description: 'URL for anchor link navigation. Renders as a native `<a>` element.',
     control: 'text',
     type: 'string',
   },

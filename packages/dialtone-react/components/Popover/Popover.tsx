@@ -267,7 +267,7 @@ export interface DtPopoverProps extends ModeProps, NativeAttributes {
   openWithArrowKeys?: boolean;
 
   /**
-   * Sets the element to which the popover is going to append to. 'body' will append to the nearest ancestor <dialog>
+   * Sets the element to which the popover is going to append to. 'body' will append to the nearest ancestor `<dialog>`
    * element when inside one (keeping the popover in the browser's top layer), or to the nearest body otherwise. To always
    * append to body regardless of dialog context, pass document.body as an HTMLElement. 'root' will try append to the
    * iFrame's parent body if it is contained in an iFrame and has permissions to access it, else, it'd default to 'parent'.
