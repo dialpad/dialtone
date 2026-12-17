@@ -12,7 +12,7 @@
 // DOM. Any other way into B (A + B written outside :where) is returned as unhandled: the build stops on it.
 import postcss from 'postcss';
 
-export const HOST = 'sc-host-x';
+const HOST = 'sc-host-x';
 const WRAP = `:where(.${HOST})`;
 const STRUCT = ':(?:first|last|only)-(?:child|of-type)|:nth-(?:last-)?(?:child|of-type)\\([^)]*\\)';
 const STRUCT_RE = new RegExp(`:not\\((?:${STRUCT})\\)|${STRUCT}`, 'g');
@@ -33,7 +33,7 @@ function split (sel) {
     if (depth === 0 && /[>+~\s]/.test(ch)) {
       let j = i;
       let comb = ' ';
-      while (j < sel.length && /[>+~\s]/.test(sel[j])) { if (sel[j] !== ' ' && !/\s/.test(sel[j])) comb = sel[j]; j++; }
+      while (j < sel.length && /[>+~\s]/.test(sel[j])) { if (!/\s/.test(sel[j])) comb = sel[j]; j++; }
       if (cur) { parts.push(cur); combs.push(comb); cur = ''; }
       i = j - 1;
       continue;
@@ -43,7 +43,7 @@ function split (sel) {
   if (cur) parts.push(cur);
   return { parts, combs };
 }
-const join = ({ parts, combs }) => parts.map((p, i) => (i ? (combs[i - 1] === ' ' ? ' ' : combs[i - 1]) : '') + p).join('');
+const join = ({ parts, combs }) => parts.map((p, i) => (i ? combs[i - 1] : '') + p).join('');
 
 // Whether a compound names an element a mounted component draws as its root: its classes (conditions in :not(), :has(),
 // :is() and :where() aside) all a root's or modifiers of one (d-text-list__item--custom-marker), so not an element of

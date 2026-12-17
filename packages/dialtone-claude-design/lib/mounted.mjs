@@ -54,7 +54,7 @@ export const checkInitialsSource = (source) => (INITIALS_DECLARATION.exec(source
 // with no warning, or one Vue warned about fails the build instead: the output can't depend on how busy the runner
 // was. Both the flat and the tree model read refusals through this. rec: a render's record ({ error, warnings }).
 const VUE_WARNING = /^(?:error: )?(?:\[Vue warn\]|Invalid prop|Missing required prop|Extraneous non-props attributes)/;
-export const refusedRender = (rec) => Boolean(rec?.error) && (rec.warnings?.length ?? 0) > 0
+const refusedRender = (rec) => Boolean(rec?.error) && (rec.warnings?.length ?? 0) > 0
   && rec.warnings.every(w => !VUE_WARNING.test(w));
 
 // The renders' ids are renamed per render (render/clean.mjs normalizeIds: mounted-toggle-base-1, …-doc-0-1). Every
@@ -114,6 +114,13 @@ export function parseRoot (html) {
   return { tag: m[1].toLowerCase(), attrs, inner: html.slice(m[0].length, html.length - close.length) };
 }
 const classesOf = (root) => (root.attrs.class ?? '').split(/\s+/).filter(Boolean);
+const ones = (bits) => [...bits].filter(x => x === '1').length;
+// The render of one fill (its bits): the bare render's id, or its mask's.
+const maskIdOf = (c, bits) => (bits === c.baseBits ? c.baseId : c.masks.find(m => m.bits === bits)?.id);
+// A slot's sample drawn on its own: its icon, or its text.
+const isIcon = (s) => (nodes) => nodes.length === 1 && nodes[0].tag === 'svg' && classesOf(nodes[0]).includes(`d-icon--${s.sample}`);
+const isText = (s) => (nodes) => nodes.length === 1 && nodes[0].text !== undefined
+  && nodes[0].text.trim() === s.sample;
 
 // Rendered markup as a tree: { tag, attrs, children } and { text }. Comments go; a void or self-closed element has no
 // children.
@@ -814,9 +821,6 @@ function slotModel (c, byId) {
   if (!base) return { errors: [`mounted: ${c.component} bare render failed: ${byId.get(c.baseId)?.error ?? 'unreadable markup'}`] };
   const content = parseNodes(contentOf(c));
   const contentNorm = normNodes(content);
-  const isIcon = (s) => (nodes) => nodes.length === 1 && nodes[0].tag === 'svg' && (nodes[0].attrs.class ?? '').split(/\s+/).includes(`d-icon--${s.sample}`);
-  const isText = (s) => (nodes) => nodes.length === 1 && nodes[0].text !== undefined
-    && nodes[0].text.trim() === s.sample;
   const isChildren = (nodes) => normNodes(nodes) === contentNorm;
   // The wrapper chain from these nodes down to the content, or null.
   const chainOf = (nodes, is) => {
@@ -840,7 +844,7 @@ function slotModel (c, byId) {
   // Parts draw their blocks where they're placed: the tree model finds each block.
   if (c.parts) return inTree(`mounted: ${c.component} has parts, which only the tree model draws`);
   const baseNodes = parseNodes(base.inner);
-  const maskId = (bits) => (bits === c.baseBits ? c.baseId : c.masks.find(m => m.bits === bits)?.id);
+  const maskId = (bits) => maskIdOf(c, bits);
   // A text prop Dialtone draws as a whole attribute of its root, bare or with everything filled
   // (DtSegmentedControlItem's value as data-value, its label as aria-label): the runtime sets that attribute from it.
   const full0 = get(maskId('1'.repeat(c.keys.length))) ?? base;
@@ -959,7 +963,6 @@ function slotModel (c, byId) {
     bySlots.set(k, JSON.stringify(m.delta));
   }
   out.states = stateOf.size;
-  const ones = (b) => [...b].filter(x => x === '1').length;
   out.reps = [...Array(out.states)].map((x, s) => Object.keys(out.masks)
     .filter(b => out.masks[b].state === s)
     .sort((a, b) => ones(b) - ones(a) || a.localeCompare(b))[0]);
@@ -1024,7 +1027,7 @@ function treeModel (c, byId, get, base) {
   const texts = c.texts ?? [];
   const content = parseNodes(contentOf(c));
   const contentNorm = normNodes(content);
-  const maskId = (bits) => (bits === c.baseBits ? c.baseId : c.masks.find(m => m.bits === bits)?.id);
+  const maskId = (bits) => maskIdOf(c, bits);
   const chainOf = (nodes, is) => {
     const w = [];
     let cur = nodes;
@@ -1035,9 +1038,6 @@ function treeModel (c, byId, get, base) {
       cur = cur[0].children;
     }
   };
-  const isIcon = (s) => (nodes) => nodes.length === 1 && nodes[0].tag === 'svg' && (nodes[0].attrs.class ?? '').split(/\s+/).includes(`d-icon--${s.sample}`);
-  const isText = (s) => (nodes) => nodes.length === 1 && nodes[0].text !== undefined
-    && nodes[0].text.trim() === s.sample;
   // The markup is read from the render with every slot filled, but a choice's (which draws its default there).
   const choiceKeys = c.choiceKeys ?? [];
   const fullBits = c.keys.map(k => (choiceKeys.includes(k) ? '0' : '1')).join('');
@@ -1082,7 +1082,6 @@ function treeModel (c, byId, get, base) {
     // that both render, and found again in the full render.
     if (!off && refusedRender(byId.get(maskId(bits)))) {
       const i = c.keys.indexOf(d.key);
-      const ones = (b) => [...b].filter(x => x === '1').length;
       const pairs = [c.baseBits, ...c.masks.map(m => m.bits)].filter(b => b[i] === '1' && choiceKeys.every(k => b[c.keys.indexOf(k)] === '0'))
         .map(b => [b, `${b.slice(0, i)}0${b.slice(i + 1)}`]).filter(([on, no]) => maskId(on) && maskId(no) && get(maskId(on)) && get(maskId(no)))
         .sort((x, y) => ones(y[0]) - ones(x[0]));
@@ -1189,7 +1188,6 @@ function treeModel (c, byId, get, base) {
   for (const k of leaks) errors.push(`mounted: ${c.component} draws other markup with its ${k} part placed or not`);
   if (errors.length) { out.slots = []; return out; }
   out.states = stateOf.size;
-  const ones = (b) => [...b].filter(x => x === '1').length;
   out.reps = [...Array(out.states)].map((x, s) => Object.keys(out.masks)
     .filter(b => out.masks[b].state === s)
     .sort((a, b) => ones(b) - ones(a) || a.localeCompare(b))[0]);
@@ -1568,8 +1566,8 @@ const partBlocks = (c) => (c.pc ?? '').split('.').filter(Boolean).reduce((ns, i)
 
 // The runtime and its data: one classic script part, appended to components/bundle.js. iconNames: the icons the
 // bundle's Icon draws, the type of an icon slot prop (IconName in index.d.ts).
-const andList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
-const ticked = (a) => andList(a.map(x => `\`${x}\``));
+export const andList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+export const ticked = (a) => andList(a.map(x => `\`${x}\``));
 // What an item takes from its group: "shows selected when its `value` is the group's `model-value`, and takes the
 // group's `size` and `disabled`".
 const itemTakes = (c) => {

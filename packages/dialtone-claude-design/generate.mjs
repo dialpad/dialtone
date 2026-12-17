@@ -31,7 +31,7 @@ import { statePairs, layoutPx } from './lib/states.mjs';
 import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
 import { buildIcons } from './lib/icons.mjs';
 import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations, foldStops } from './lib/primitives.mjs';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData, withInert, stableIds, checkInitialsSource, unwrapInside, textsLine, groupLine } from './lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData, withInert, stableIds, checkInitialsSource, unwrapInside, textsLine, groupLine, andList, ticked } from './lib/mounted.mjs';
 import { react18 } from './lib/react18.mjs';
 import { hostRules, hostRoots } from './lib/host.mjs';
 import { cssClassSet } from './render/clean.mjs';
@@ -740,7 +740,6 @@ for (const e of checkTypes({ dts: indexDts, model: mountModel, esbuild: createRe
 for (const e of checkUnions({ model: mountModel, apis: apisWithData })) report.errors.push(e);
 // The line each mounted component's README opens with, and the overview's, from the bundle's list.
 const mountedNames = mounted.names;
-const andList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 // One line per mounted component; a page that documents two (Breadcrumbs and BreadcrumbItem) gets both.
 const mountLine = mountLinesByPage(mountModel.comps.map(c => {
   const gone = [...new Set(c.leftOut.filter(l => !l.value).map(l => `\`${l.prop}\``))];
@@ -749,7 +748,6 @@ const mountLine = mountLinesByPage(mountModel.comps.map(c => {
   const iconSlots = c.slots.filter(o => o.k === 'i');
   const textSlots = c.slots.filter(o => o.k === 't');
   const are = (a, one, many) => (a.length > 1 ? many : one);
-  const names = (a) => andList(a.map(x => `\`${x}\``));
   // The example's icon slot, else the first.
   const ex = iconSlots.find(o => exampleOf(c, NAMESPACE).includes(` ${o.label}="`)) ?? iconSlots[0];
   const markupSlots = c.slotsLeftOut.filter(l => /^holds markup/.test(l.reason)).map(l => l.slot);
@@ -761,10 +759,10 @@ const mountLine = mountLinesByPage(mountModel.comps.map(c => {
     textsLine(c),
     groupLine(c, mountModel.comps),
     c.children ? ` Its children go in its \`${c.children}\` slot${kidNames.length ? `, where its docs put ${andList(kidNames)}: mount them there too` : ''}.` : '',
-    iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${names(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
-    textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${names(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
-    markupSlots.length ? ` The ${names(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
-    unfilled.length ? ` The ${names(unfilled)} ${are(unfilled, 'slot has no docs example, so it isn\'t a prop', 'slots have no docs example, so they aren\'t props')}.` : '',
+    iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${ticked(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
+    textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${ticked(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
+    markupSlots.length ? ` The ${ticked(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
+    unfilled.length ? ` The ${ticked(unfilled)} ${are(unfilled, 'slot has no docs example, so it isn\'t a prop', 'slots have no docs example, so they aren\'t props')}.` : '',
   ].join('');
   return [MOUNTED.find(m => m.name === c.name).page, `**Mounted:** on a canvas this is also \`${NAMESPACE}.${c.name}\`, Dialtone's markup from props: \`${exampleOf(c, NAMESPACE)}\`. Its props are the Vue API's below${gone.length ? ` except ${andList(gone)}` : ''}, written kebab-case (booleans as \`{{ true }}\`), and the properties panel shows each one's values${goneValues.length ? `; ${andList(goneValues)} ${are(goneValues, 'isn\'t a value it takes', 'aren\'t values it takes')}` : ''}.${slotLine} Mount it when the system has it; the markup below renders the same.`];
 }));
@@ -1134,6 +1132,7 @@ const buttonClasses = new Set();
 for (const r of [...rendered.results, ...gridResults]) {
   for (const h of [r.html, r.layers]) for (const m of (h ?? '').matchAll(/<button\b[^>]*\sclass="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (/^d-/.test(c) && isComponentClass(c)) buttonClasses.add(c);
 }
+const withParts = mountModel.comps.filter(c => c.slots.some(o => o.p));
 const roleData = {
   source: { sha: source.sha, shortSha: source.shortSha, dialtone: source.dialtoneVersion, date: source.commitDate },
   rulesVersion: crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'lib/roles.mjs'))).digest('hex').slice(0, 12),
@@ -1167,8 +1166,7 @@ const roleData = {
       .map(c => [c.name, Object.fromEntries(c.props.filter(p => p.ctx).map(p => [p.label, Object.keys(p.ctx)]))])
       .filter(([, r]) => Object.keys(r).length)),
     // parts: each component's parts (Card.Header), for rule mounted-props.
-    ...(mountModel.comps.some(c => c.slots.some(o => o.p)) ? { parts: Object.fromEntries(mountModel.comps
-      .filter(c => c.slots.some(o => o.p))
+    ...(withParts.length ? { parts: Object.fromEntries(withParts
       .map(c => [c.name, c.slots.filter(o => o.p).sort((a, b) => a.sec - b.sec).map(o => o.p)])) } : {}),
     icons: icons.names,
     // inert: the defaults bundle.css styles only inside another component (lib/mounted.mjs withInert).
