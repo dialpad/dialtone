@@ -31,7 +31,7 @@ export interface IndicatorAnimation {
   animate: (options: IndicatorAnimateOptions) => void;
   cancel: () => void;
   canAnimate: () => boolean;
-  snapshot: (selector: string) => IndicatorSnapshot | null;
+  snapshot: (target: string | HTMLElement | null | undefined) => IndicatorSnapshot | null;
 }
 
 interface IndicatorState {
@@ -102,10 +102,15 @@ export function useIndicatorAnimation (
     };
   }, [el, durationVar, easingVar, cancel]);
 
-  /** Capture a snapshot of an element's position and computed style. */
-  const snapshot = useCallback((selector: string): IndicatorSnapshot | null => {
+  /**
+   * Capture a snapshot of an element's position and computed style. `target` is the element itself, or a CSS selector
+   * to find it within the container.
+   */
+  const snapshot = useCallback((target_: string | HTMLElement | null | undefined): IndicatorSnapshot | null => {
     if (!configRef.current.supported) return null;
-    const target = containerRef.current?.querySelector<HTMLElement>(selector);
+    const target = typeof target_ === 'string'
+      ? containerRef.current?.querySelector<HTMLElement>(target_)
+      : target_;
     if (!target) return null;
     const cs = getComputedStyle(target);
     return {

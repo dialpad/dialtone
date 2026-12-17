@@ -42,6 +42,20 @@ export const TAB_SPREAD_MODIFIERS = {
   equal: 'd-tablist--spread-equal',
 } as const;
 
+export const TAB_OVERFLOWS = ['wrap', 'scroll', 'menu'] as const;
+
+// The DtDropdown props overflowMenuProps may set; the group owns the rest of the More menu's.
+export const TAB_OVERFLOW_MENU_PROPS = [
+  'maxHeight', 'maxWidth', 'placement', 'fallbackPlacements', 'padding', 'listClass', 'transition', 'scrollbar',
+  'appendTo',
+] as const;
+
+// overflowMenuProps.appendTo takes only these values, DtPopover's names: 'body', the default, or 'parent', which keeps
+// the menu in More's wrapper.
+export const TAB_OVERFLOW_MENU_APPEND_TO_VALUES = ['body', 'parent'] as const;
+
+export type TabOverflow = typeof TAB_OVERFLOWS[number];
+
 /** Vue's `ordinalSizeValidator(TAB_LIST_SIZES)`: a size as a string, or a numeric one as a number. */
 export type TabListSize = typeof TAB_LIST_SIZES[number] | 100 | 200 | 300 | 400 | 500;
 export type TabOrientation = typeof TAB_ORIENTATIONS[number];
