@@ -469,40 +469,28 @@
       transform var(--dt-motion-duration-200, 200ms) var(--dt-motion-easing-out, cubic-bezier(0.22, 1, 0.36, 1));
   }
 
-  //  A leaving item with nobody after it (the last avatar, say) fades and shrinks at once: no
-  //  item slides over it.
+  //  A leaving item stays exactly where it was (Vue pins it there) and only fades: it doesn't move
+  //  or change size. It fades over the move's duration and easing, so it fades as the items after
+  //  it slide over it, at the same pace, every leaving item alike. Its transition is opacity only,
+  //  so a translation Vue's move gives it (with the move class, above) doesn't transition either.
   &__item--leave-active {
     position: absolute;
-    transition:
-      opacity var(--dt-motion-duration-200, 200ms) var(--dt-motion-easing-in-out, cubic-bezier(0.43, 0, 0.47, 1)),
-      transform var(--dt-motion-duration-200, 200ms) var(--dt-motion-easing-in-out, cubic-bezier(0.43, 0, 0.47, 1));
+    transition: opacity var(--dt-motion-duration-200, 200ms) var(--dt-motion-easing-in-out, cubic-bezier(0.43, 0, 0.47, 1));
   }
 
-  //  A leaving item that an item staying in the group follows (an avatar or the tile, one joining
-  //  included) holds, whole, while the items after it slide over it, then fades and shrinks. They
-  //  are in front of it (items paint in DOM order), so it is covered as they arrive. Fading at
-  //  once, it was mostly gone before they arrived, and the notch of the avatar before it stayed
-  //  open for an avatar that wasn't there yet, which showed a hole. Vue waits for the delay too
-  //  before it removes the item. Only with motion: with reduced motion nothing slides, so there is
-  //  nothing to wait for, and the rule above applies.
-  @media (prefers-reduced-motion: no-preference) {
-    &__item--leave-active:has(~ &__item:not(&__item--leave-active)) {
-      transition:
-        opacity var(--dt-motion-duration-100, 100ms) var(--dt-motion-easing-in-out, cubic-bezier(0.43, 0, 0.47, 1)) var(--dt-motion-duration-150, 150ms),
-        transform var(--dt-motion-duration-100, 100ms) var(--dt-motion-easing-in-out, cubic-bezier(0.43, 0, 0.47, 1)) var(--dt-motion-duration-150, 150ms);
-    }
-  }
-
-  &__item--enter-from,
-  &__item--leave-to {
+  &__item--enter-from {
     transform: scale(0.8);
     opacity: 0;
   }
 
-  //  Reduced motion: fade only. A leaving item keeps its fade, even with the move class.
+  &__item--leave-to {
+    opacity: 0;
+  }
+
+  //  Reduced motion: a joining item fades only, as a leaving one always does. A leaving item keeps
+  //  its fade, even with the move class.
   @media (prefers-reduced-motion: reduce) {
-    &__item--enter-from,
-    &__item--leave-to {
+    &__item--enter-from {
       transform: none;
     }
 
