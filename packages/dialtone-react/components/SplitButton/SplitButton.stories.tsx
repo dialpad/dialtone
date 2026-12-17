@@ -399,7 +399,7 @@ function SplitButtonVariants () {
           ))}
         </tbody>
       </table>
-      <DtStack direction="row" gap="200" className="d-ai-stretch d-jc-flex-start d-fw-wrap">
+      <DtStack direction="row" gap="200" wrap className="d-ai-stretch d-jc-flex-start">
         {/* Sizes */}
         <DtStack gap="200" className="d-br d-pie-200">
           <h2>Sizes</h2>
