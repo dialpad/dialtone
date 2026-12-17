@@ -1154,6 +1154,17 @@ describe('DtAvatarGroup Tests', () => {
         expect(document.activeElement).toBe(avatarAt(1).element);
       });
 
+      it('hands focus on to the right avatar, not the body, when the focused one leaves and becomes inert', async () => {
+        mountAttached({ animate: true });
+        avatarAt(1).element.focus();
+        const leaver = avatarAt(1).element.closest('[data-qa="dt-avatar-group-item"]');
+        await wrapper.setProps({ items: [person(1), person(3), person(4)] });
+        expect(leaver.hasAttribute('inert')).toBe(true);
+        expect(document.activeElement).not.toBe(document.body);
+        expect(document.activeElement).toBe(avatarAt(1).element);
+        expect(avatarAt(1).text()).toBe('P3');
+      });
+
       it('leaves focus on an avatar that stays when someone else leaves', async () => {
         mountAttached();
         avatarAt(2).element.focus();
@@ -1564,6 +1575,30 @@ describe('DtAvatarGroup Tests', () => {
         expect(item.element.style.getPropertyValue('inset-inline-start')).toBe('0px');
       });
       await vi.waitFor(() => expect(items()).toHaveLength(1));
+    });
+
+    it('makes a leaving item inert while it fades, and no other', async () => {
+      const list = people(3);
+      mockProps = { animate: true, items: list };
+      updateWrapper();
+      items().forEach((item) => expect(item.attributes('inert')).toBeUndefined());
+      await wrapper.setProps({ items: [list[0], list[2]] });
+      const leaving = items().filter((item) => item.classes().includes('d-avatar-group__item--leave-active'));
+      expect(leaving).toHaveLength(1);
+      expect(leaving[0].attributes('inert')).toBeDefined();
+      items().filter((item) => item !== leaving[0] && !item.classes().includes('d-avatar-group__item--leave-active'))
+        .forEach((item) => expect(item.attributes('inert')).toBeUndefined());
+    });
+
+    it('does not make an item that joins again while its old one fades inert', async () => {
+      const list = people(3);
+      mockProps = { animate: true, items: list };
+      updateWrapper();
+      await wrapper.setProps({ items: [list[0], list[2]] });
+      await wrapper.setProps({ items: list });
+      const shown = items().filter((item) => !item.classes().includes('d-avatar-group__item--leave-active'));
+      expect(shown).toHaveLength(3);
+      shown.forEach((item) => expect(item.attributes('inert')).toBeUndefined());
     });
 
     it('keys leaving avatars by itemKey: only the removed item leaves', async () => {

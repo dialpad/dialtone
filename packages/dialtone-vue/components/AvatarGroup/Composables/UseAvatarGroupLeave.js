@@ -61,7 +61,13 @@ export function useAvatarGroupLeave ({ props, rootRef, counts }) {
     });
   });
 
-  const onBeforeLeave = (el) => pins.set(el, pinLeavingItem(el, counts.value.total === 0, before.get(el)));
+  // A leaving item is inert while it fades: out of the Tab order and the accessibility tree, and
+  // deaf to the pointer. Focus is handed off after the patch (UseAvatarGroupFocus's onUpdated), from
+  // where it was noted before it, whether or not the browser has already blurred the item for it.
+  const onBeforeLeave = (el) => {
+    el.setAttribute('inert', '');
+    pins.set(el, pinLeavingItem(el, counts.value.total === 0, before.get(el)));
+  };
 
   // Two parameters: Vue's runtime-dom sees an explicit done and sets no end detection of its own.
   const onLeave = (el, done) => {
@@ -78,7 +84,10 @@ export function useAvatarGroupLeave ({ props, rootRef, counts }) {
     }));
   };
 
-  const onLeaveCancelled = (el) => leaves.delete(el);
+  const onLeaveCancelled = (el) => {
+    leaves.delete(el);
+    el.removeAttribute('inert');
+  };
 
   return { onBeforeLeave, onLeave, onLeaveCancelled };
 }
