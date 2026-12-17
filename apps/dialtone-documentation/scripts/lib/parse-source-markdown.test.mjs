@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { test } from 'vitest';
 
 import { parseSourceMarkdown } from './parse-source-markdown.mjs';
 import { setComponentDocs } from './transform-vue-api.mjs';
+import { setUtilityClassDocs } from './transform-utility-class-table.mjs';
 
 test('unresolved API references report their source page and repair command', () => {
   setComponentDocs([]);
@@ -63,4 +65,30 @@ test('preserves demo snippets inside ClientOnly in the Markdown export', () => {
   const source = `<ClientOnly>\n\n${demo}\n\n</ClientOnly>\n`;
 
   assert.equal(parseSourceMarkdown(source, {}), parseSourceMarkdown(demo, {}));
+});
+
+test('exports the Blur recipe and public effects without internal filter variables', () => {
+  const page = 'docs/utilities/effects/blur.md';
+  const source = readFileSync(new URL('../../' + page, import.meta.url), 'utf8');
+  const displayedStyle = source.match(/^```css\n([\s\S]*?)^```/m)[1].trim();
+  const demoStyle = source.match(/<style scoped>\n([\s\S]*?)<\/style>/)[1].trim();
+  assert.equal(displayedStyle, demoStyle);
+  setUtilityClassDocs({
+    'd-blur-50': { values: [{ prop: '--d-filter-blur', value: 'blur(var(--dt-blur-50))' }] },
+    'd-blur-none': { values: [{ prop: '--d-filter-blur', value: 'initial' }] },
+    'd-filter-none': { values: [{ prop: 'filter', value: 'none' }] },
+    'd-filter-pill': { values: [] },
+    'd-bd-blur-50': { values: [{ prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-50))' }] },
+  });
+  try {
+    const markdown = parseSourceMarkdown(source, { filePath: '/' + page, utilitiesDir: '/docs/utilities' });
+    assert.ok(markdown.includes(displayedStyle));
+    assert.match(markdown, /url\('\/assets\/images\/puffin\.jpg'\)/);
+    assert.ok(markdown.includes('| `d-blur-50` | blur(var(--dt-blur-50)) |'));
+    assert.ok(markdown.includes('| `d-blur-none` | Clear element blur |'));
+    assert.ok(markdown.includes('| `d-filter-none` | filter: none |'));
+    assert.doesNotMatch(markdown, /--d-(?:backdrop-)?filter-blur|d-filter-pill/);
+  } finally {
+    setUtilityClassDocs({});
+  }
 });

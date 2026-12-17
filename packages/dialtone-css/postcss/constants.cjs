@@ -7,6 +7,8 @@
  */
 
 // @TODO: Move OKLCH_EXCLUDED_COLORS to common/utils to share and sync it with dialtone-tokens/postcss/common.js
+const BLUR_STOPS = [1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600];
+
 module.exports = {
   OKLCH_EXCLUDED_COLORS: ['--dt-color-surface-ai', '--dt-color-gradient-gold-red-magenta-purple', '--dt-color-gradient-magenta-purple', '--dt-color-gradient-orange-red-magenta-purple', '--dt-badge-color-background-ai', '--dt-color-border-ai'],
   OPACITIES: [
@@ -270,7 +272,14 @@ module.exports = {
     1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600,
   ],
 
-  BLUR_STOPS: [1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600],
+  // Filter effects are applied in the order listed here.
+  FILTER_EFFECTS: [
+    {
+      name: 'blur',
+      properties: ['filter', 'backdrop-filter'],
+      variants: BLUR_STOPS.map(stop => [`blur-${stop}`, `blur(var(--dt-blur-${stop}))`]),
+    },
+  ],
 
   // All spacing token stops (0–800, base-8 scale)
   SPACING_STOPS: [

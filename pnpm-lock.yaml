@@ -688,6 +688,9 @@ importers:
       oslllo-svg-fixer:
         specifier: ^2.2.0
         version: 2.2.0
+      postcss:
+        specifier: 8.5.8
+        version: 8.5.8
       through2:
         specifier: ^4.0.2
         version: 4.0.2

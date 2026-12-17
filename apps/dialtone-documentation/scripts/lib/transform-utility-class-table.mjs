@@ -22,8 +22,8 @@ export function setUtilityClassDocs (docs) {
 /**
  * Look up classes matching the given prefixes and optional cssProperty filter.
  */
-function filterClasses (prefixes, cssProperty, excludePrefixes) {
-  return Object.entries(utilityClassDocs)
+function filterClasses (prefixes, cssProperty, excludePrefixes, preserveOrder = false) {
+  const entries = Object.entries(utilityClassDocs)
     .filter(([key]) => {
       const matchesPrefix = prefixes.some(p => key.startsWith(p));
       if (!matchesPrefix) return false;
@@ -35,14 +35,14 @@ function filterClasses (prefixes, cssProperty, excludePrefixes) {
     .filter(([, entry]) => {
       if (!cssProperty) return true;
       return entry.values.some(v => v.prop.includes(cssProperty));
-    })
-    .sort(([a], [b]) => a.localeCompare(b));
+    });
+  return preserveOrder ? entries : entries.sort(([a], [b]) => a.localeCompare(b));
 }
 
 /**
  * Render a markdown table from filtered class entries.
  */
-function renderTable (entries) {
+function renderTable (entries, formatOutput) {
   if (entries.length === 0) return [];
 
   const lines = [
@@ -51,9 +51,10 @@ function renderTable (entries) {
   ];
 
   for (const [className, entry] of entries) {
-    const outputs = entry.values
-      .map(v => `${v.prop}: ${v.value}`)
-      .join('; ');
+    const outputs = formatOutput
+      ? formatOutput(className)
+      : entry.values.map(v => `${v.prop}: ${v.value}`).join('; ');
+    if (!outputs) continue;
     lines.push(`| \`${codeCell(className)}\` | ${escapeTableCell(outputs)} |`);
   }
 
@@ -106,9 +107,9 @@ export function transformOldUtilityClassTable (filePath, utilitiesDir) {
     return [`<!-- utility class table: no prefix mapping for "${relKey}" -->`];
   }
 
-  const entries = filterClasses(mapping.prefixes, mapping.cssProperty, mapping.excludePrefixes);
+  const entries = filterClasses(mapping.prefixes, mapping.cssProperty, mapping.excludePrefixes, mapping.preserveOrder);
   if (entries.length === 0) {
     return [`<!-- utility class table: no classes found for "${relKey}" -->`];
   }
-  return renderTable(entries);
+  return renderTable(entries, mapping.formatOutput);
 }

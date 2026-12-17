@@ -1,3 +1,5 @@
+import { describeBlurUtility } from './blur-utility-output.mjs';
+
 /**
  * Mapping of utility page relative paths (from utilities/ dir, without .md)
  * to prefix filters for dialtone-docs.json lookup.
@@ -6,6 +8,8 @@
  * - cssProperty: optional property-name substring for prefixes that also match
  *   unrelated classes. Omit it when prefixes identify the intended classes.
  *   A class is kept if any of its `values[].prop` entries includes the string.
+ * - preserveOrder: use the order emitted by the CSS generator.
+ * - formatOutput: optionally describe a public effect instead of its CSS declarations.
  */
 export const UTILITY_CLASS_MAPPING = {
   // Borders
@@ -41,7 +45,11 @@ export const UTILITY_CLASS_MAPPING = {
   'spacing/margin': { prefixes: ['d-m'], cssProperty: 'margin' },
 
   // Effects
-  'effects/blur': { prefixes: ['d-blur-', 'd-filter-none', 'd-bd-blur-', 'd-bd-filter-none'] },
+  'effects/blur': {
+    prefixes: ['d-blur-', 'd-filter-none', 'd-bd-blur-', 'd-bd-filter-none'],
+    preserveOrder: true,
+    formatOutput: describeBlurUtility,
+  },
   'effects/opacity': { prefixes: ['d-o'], cssProperty: 'opacity' },
   'effects/box-shadow': { prefixes: ['d-bs-'] },
   'effects/transition': { prefixes: ['d-t'], cssProperty: 'transition' },

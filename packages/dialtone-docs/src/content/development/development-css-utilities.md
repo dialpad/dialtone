@@ -15,7 +15,7 @@ keywords:
     breakpoints,
   ]
 ai_summary: How CSS utility classes are structured and added in dialtone-css — static LESS files, PostCSS generators, naming conventions, and Gulp build.
-last_updated: 2026-12-02
+last_updated: 2026-12-17
 related_packages: [dialtone-css, dialtone-tokens, postcss-responsive-variations]
 ---
 
@@ -88,12 +88,14 @@ Category abbreviations used:
 - `h`, `w` — height, width
 - `ibs`, `iie`, `ibe`, `iis`, `x`, `y`, `all` — insets (position); physical `t`, `r`, `b`, `l` are aliases
 - `d` — display
+- `bd` — backdrop effects, as in `d-bd-blur-50`
 
 Each family takes its stops from its own list in `postcss/constants.cjs`:
 
 - Spacing (margin `m*`, padding `p*`, gap `g`, `rg`, `cg`, and inset `ibs`, `iie`, `ibe`, `iis`, `x`, `y`, `all`, with physical aliases `t`, `r`, `b`, `l`): `SPACING_STOPS`, mapped to `--dt-spacing-{stop}`. Margins and insets also take negative stops, such as `d-mbs-n100`. Stops are `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`.
 - Height and width (`h`, `hmn`, `hmx`, `w`, `wmn`, `wmx`, and `size` for both at once): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`. Layout stops scale from a 64px base, so `d-h-100` is `block-size: var(--dt-layout-100)` (64px), not 8px, and `d-h-25` is 16px. A few stops are pixel-indexed (`1px`, `2px`, `8px`, `20px`, `24px`).
 - Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
+- Element blur and backdrop blur use `BLUR_STOPS` through `FILTER_EFFECTS`, mapped to `--dt-blur-{stop}`.
 - Percentage classes (`d-h100p`, `d-t50p`) and color classes (`d-fc-primary`) use their own suffixes, not stops.
 
 Pixel suffixes such as `d-mt8` are legacy (deprecated); use `d-mbs-100`. The physical `d-mt-100` is an alias of the same rule and isn't for new code.
@@ -190,6 +192,12 @@ const generatedRules = {
   // ... existing categories
 };
 ```
+
+### Composing filter utilities
+
+Add an effect to `FILTER_EFFECTS` in `postcss/constants.cjs` with its class variants and the CSS properties it supports. For each property, the generator applies functions in registration order and emits a non-inheriting custom property for each effect. Registrations sit outside the utility layer. The classes use separate lists for `filter` and `backdrop-filter`.
+
+An effect's `-none` class resets its own custom property. It leaves the filter declaration to the active utilities or component. Use `d-filter-none` or `d-bd-filter-none` when you want to clear a whole property. When independent CSS already owns that same property on an element, remove the active blur class or put the blur on a separate element.
 
 ## Responsive Variants
 

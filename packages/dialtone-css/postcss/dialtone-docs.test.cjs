@@ -5,6 +5,7 @@ const path = require('node:path');
 // Use the token builder's declared PostCSS dependency; this is a build-pipeline test.
 const postcss = require('node:module').createRequire(path.resolve(__dirname, '../../dialtone-tokens/package.json'))('postcss');
 const plugin = require('./dialtone-docs.cjs');
+const generator = require('./dialtone-generators.cjs');
 const { lessDeprecations } = require('./less-deprecations.cjs');
 
 async function generateDocumentation (source) {
@@ -283,4 +284,21 @@ test('a // @deprecated note inside another rule is reported, not read as its own
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test('generated blur classes reference public tokens without promoting internal filter slots to tokens', async () => {
+  const generated = await postcss([generator()]).process(':root { --dt-blur-50: 0.4rem; }', { from: undefined });
+  const outputs = await generateDocumentation(generated.css);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.equal(Object.keys(utilities).filter(name => /^d-(?:bd-)?blur-/.test(name)).length, 26);
+  assert.deepEqual(utilities['d-blur-50'].values[0], {
+    prop: '--d-filter-blur',
+    value: 'blur(var(--dt-blur-50)) !important',
+    description: 'blur(0.4rem)',
+  });
+  assert.equal(utilities['d-bd-blur-none'].values.length, 1);
+  assert.equal(utilities['d-bd-filter-none'].values.at(-1).value, 'none !important');
+  const tokens = outputs['tokens-docs.json'];
+  assert.equal(tokens['--dt-blur-50']['base-light'].value, '0.4rem');
+  assert.ok(!Object.keys(tokens).some(name => /^--d-(?:backdrop-)?filter-/.test(name)));
 });

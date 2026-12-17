@@ -9,7 +9,7 @@ const { Rule, AtRule } = require('postcss');
 // TODO: Move these constants to the _data directory
 const {
   RADIUS_STOPS,
-  BLUR_STOPS,
+  FILTER_EFFECTS,
   FLEX_COLUMNS,
   OPACITIES,
   REGEX_OPTIONS,
@@ -44,9 +44,9 @@ const generatedRules = {
   borderOpacity: [],
   dividerOpacity: [],
   backgroundOpacity: [],
-  filter: [],
   backgroundGradientFromOpacity: [],
   backgroundGradientToOpacity: [],
+  filter: [],
   flexColumn: [],
   flexColumnEveryChild: [],
   flexColumnNthChild: [],
@@ -1123,21 +1123,21 @@ function tokenPositionUtilities (clonedSource, declaration) {
   });
 }
 
+/**
+ * Generate class-based filter lists and return their element-local registrations.
+ * @param { Source } clonedSource
+ * @param { Declaration } declaration
+ * @returns { AtRule[] } Registrations to emit outside the utilities layer.
+ */
 function filterUtilities (clonedSource, declaration) {
-  // The order here is the order in which filter functions are applied.
-  const effects = {
-    blur: [
-      ...BLUR_STOPS.map(stop => [`blur-${stop}`, `blur(var(--dt-blur-${stop}))`]),
-      ['blur-none', 'initial'],
-    ],
-  };
-
+  const registrations = [];
   for (const [prefix, property] of [['d', 'filter'], ['d-bd', 'backdrop-filter']]) {
-    const filterValue = Object.keys(effects).map(effect => `var(--d-${property}-${effect},)`).join(' ');
+    const effects = FILTER_EFFECTS.filter(effect => effect.properties.includes(property));
+    const filterValue = effects.map(({ name }) => `var(--d-${property}-${name},)`).join(' ');
 
-    for (const [effect, classes] of Object.entries(effects)) {
-      const variable = `--d-${property}-${effect}`;
-      generatedRules.filter.push(new AtRule({
+    for (const { name, variants } of effects) {
+      const variable = `--d-${property}-${name}`;
+      registrations.push(new AtRule({
         name: 'property',
         params: variable,
         source: clonedSource,
@@ -1146,7 +1146,8 @@ function filterUtilities (clonedSource, declaration) {
           declaration.clone({ prop: 'inherits', value: 'false', important: false }),
         ],
       }));
-      for (const [suffix, value] of classes) {
+
+      for (const [suffix, value] of variants) {
         generatedRules.filter.push(new Rule({
           source: clonedSource,
           selector: `.${prefix}-${suffix}`,
@@ -1156,6 +1157,13 @@ function filterUtilities (clonedSource, declaration) {
           ],
         }));
       }
+
+      // A reset alone must not override a component's filter declaration.
+      generatedRules.filter.push(new Rule({
+        source: clonedSource,
+        selector: `.${prefix}-${name}-none`,
+        nodes: [declaration.clone({ prop: variable, value: 'initial', important: true })],
+      }));
     }
 
     generatedRules.filter.push(new Rule({
@@ -1164,6 +1172,8 @@ function filterUtilities (clonedSource, declaration) {
       nodes: [declaration.clone({ prop: property, value: 'none', important: true })],
     }));
   }
+
+  return registrations;
 }
 
 /**
@@ -1175,7 +1185,6 @@ function filterUtilities (clonedSource, declaration) {
 function _generateUtilities (clonedSource, declaration) {
   colorUtilities(clonedSource, declaration);
   opacityUtilities(clonedSource, declaration);
-  filterUtilities(clonedSource, declaration);
   flexColumnsUtilities(clonedSource, declaration);
   borderUtilities(clonedSource, declaration);
   gridUtilities(clonedSource, declaration);
@@ -1251,6 +1260,7 @@ module.exports = () => {
       if (!declaration) return;
 
       _generateUtilities(clonedSource, declaration);
+      const registrations = filterUtilities(clonedSource, declaration);
 
       const rules = Object.values(generatedRules).flat();
 
@@ -1260,7 +1270,7 @@ module.exports = () => {
         source: clonedSource,
       });
       rules.forEach(rule => layerRule.append(rule));
-      root.append(layerRule);
+      root.append(...registrations, layerRule);
     },
     Root (root) {
       root.walkRules(rule => {
