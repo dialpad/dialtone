@@ -1292,8 +1292,8 @@ export default {
     },
 
     // Resolves, after the next render, the first element that should receive focus inside `el`
-    // (tabindex="-1" included).
-    async getFirstFocusableElement (el) {
+    // (tabindex="-1" included). Defaults to the component root, as the deprecated mixin method did.
+    async getFirstFocusableElement (el = this.$el) {
       await this.$nextTick();
       return getFirstFocusCandidate(getTabbableElements(returnFirstEl(el), { includeNegativeTabIndex: true }));
     },

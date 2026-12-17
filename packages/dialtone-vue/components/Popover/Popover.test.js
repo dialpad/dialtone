@@ -677,6 +677,13 @@ describe('DtPopover Tests', () => {
       expect(document.activeElement).toBe(get('programmatic'));
     });
 
+    it('getFirstFocusableElement with no argument searches the popover root, as the mixin does', async () => {
+      const expected = await mixin.getFirstFocusableElement();
+      expect(expected).toBe(button.element);
+
+      await expect(wrapper.vm.getFirstFocusableElement()).resolves.toBe(expected);
+    });
+
     it('focusElementById focuses the matching element in the popover root', async () => {
       const expected = await mixin.focusElementById('[data-qa="dt-button"]');
       expect(document.activeElement).toBe(button.element);
