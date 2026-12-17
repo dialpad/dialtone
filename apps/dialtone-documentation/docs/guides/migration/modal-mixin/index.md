@@ -129,6 +129,8 @@ The directive traps Tab for as long as it is active. `active: false` turns off t
 
 Not every caller of `focusFirstElement` or `focusElementById` wants a trap. Code that sets focus once, on an ordinary tab panel or popover, and still lets users Tab out, should not move to the directive. Focus the element directly: put a template ref on it, wait for the render with `nextTick`, then call `focus()`.
 
+`focusElementById` also fell back to the first focusable element when its target was missing. A ref call alone (`nameInput.value?.focus()`) does nothing in that case, so if a caller relies on the fallback, focus a ref on the first control or on the container (`tabindex="-1"`) instead, as the example does.
+
 ```vue
 <script setup>
 import { nextTick, ref } from 'vue';
@@ -136,16 +138,21 @@ import { DtButton } from '@dialpad/dialtone/vue';
 
 const isEditing = ref(false);
 const nameInput = ref(null);
+const container = ref(null);
 
 async function edit () {
   isEditing.value = true;
   await nextTick();
-  nameInput.value?.focus();
+  // Without the fallback, a missing ref would focus nothing.
+  (nameInput.value ?? container.value)?.focus();
 }
 </script>
 
 <template>
-  <div>
+  <div
+    ref="container"
+    tabindex="-1"
+  >
     <dt-button @click="edit">
       Edit name
     </dt-button>
@@ -162,4 +169,4 @@ Code that traps Tab (`focusTrappedTabPress`, or a dialog-like container) moves t
 
 ## DtPopover and DtTabPanel template refs
 
-If you call the mixin's methods on a DtPopover or DtTabPanel through a template ref, move that code before the next major version, when the methods are removed. Use the directive where you trap focus, and focus the element yourself where you only set focus once. A modal DtPopover, or one with `focustrap`, already traps Tab and focuses its first element by itself.
+If you call the mixin's methods on a DtPopover or DtTabPanel through a template ref, move that code before the next major version, when the methods are removed. Use the directive where you trap focus, and focus the element yourself where you only set focus once. A modal DtPopover, or one with `focustrap`, already traps Tab, and its `initialFocusElement` prop decides what it focuses when it opens. The default is `'first'`, the first focusable element. The prop also accepts `'dialog'`, an `#id` selector, an HTMLElement, and `'none'`, which a modal DtPopover does not support (it logs an error). If your code moved focus to a specific element, set `initialFocusElement` to it instead of dropping the call.
