@@ -42,6 +42,8 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
+import { listCandidates as listStackWrap } from '../dialtone_migrate_stack_wrap/index.mjs';
+import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
@@ -65,6 +67,8 @@ const __dirname = path.dirname(__filename);
  * @property {boolean} [supportsPackageArg] - Forward --package to this standalone script
  * @property {boolean} [supportsLinkRenderingArgs] - Forward --include-markdown and
  *   --link-transforms to this standalone script
+ * @property {boolean} [reportOnly] - The standalone script only lists changes, so its run is
+ *   reported as manual work
  * @property {string[]} [extraArgs] - Extra CLI args to forward
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
  *   still needed. Always evaluated, regardless of skipIfPatterns.
@@ -312,6 +316,19 @@ const MIGRATIONS = [
       /class="[^"]*d-d-flex[^"]*"/,
     ],
     fileExtensions: ['.vue'],
+  },
+  {
+    id: 'stack-wrap',
+    name: 'Stack Wrap Class to Prop',
+    description: 'List each d-fw-wrap class on <dt-stack> that could become the wrap prop, with what to do. Changes no files.',
+    category: 'opt-in',
+    type: 'standalone',
+    scriptDir: 'dialtone_migrate_stack_wrap',
+    // It only lists what to change, so the runner reports it as manual work, not done.
+    reportOnly: true,
+    // The health check runs the transform itself and checks the installed DtStack.
+    detectPatterns: [],
+    fileExtensions: ['.vue', '.html'],
   },
   {
     id: 'link-rendering',
@@ -640,14 +657,26 @@ async function healthCheck (cwd) {
 
   for (const migration of MIGRATIONS) {
     let matchCount = 0;
+    let keptCount = 0;
     const matchedFiles = new Set();
 
     for (const [file, content] of fileContents) {
       if (!migration.fileExtensions.some(ext => file.endsWith(ext))) continue;
 
-      if (migration.id === 'text-variant') {
-        const result = transformTextVariant(content, { vue: file.endsWith('.vue') });
-        const pending = result.count + result.diagnostics.length;
+      if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
+        const vue = file.endsWith('.vue');
+        let pending;
+        if (migration.id === 'text-variant') {
+          const result = transformTextVariant(content, { vue });
+          pending = result.count + result.diagnostics.length;
+        } else {
+          pending = listStackWrap(content, { vue }).length;
+        }
+        // Without the wrap prop there is nothing to do yet: the uses are kept, not pending.
+        if (pending && migration.id === 'stack-wrap' && !stackWrapSupport(path.dirname(file)).supported) {
+          keptCount += pending;
+          pending = 0;
+        }
         if (pending) {
           matchedFiles.add(path.relative(cwd, file));
           matchCount += pending;
@@ -677,6 +706,7 @@ async function healthCheck (cwd) {
     const result = {
       migration,
       matchCount,
+      keptCount,
       fileCount: matchedFiles.size,
       files: [...matchedFiles].slice(0, 5), // Show up to 5 sample files
       totalFiles: matchedFiles.size,
@@ -726,13 +756,16 @@ async function healthCheck (cwd) {
 
 function printHealthResults (results) {
   for (const r of results) {
-    const status = r.matchCount === 0 ? '✓' : '✗';
-    const statusLabel = r.matchCount === 0 ? 'DONE' : 'PENDING';
-    const color = r.matchCount === 0 ? '\x1b[32m' : '\x1b[33m';
+    // Uses kept until the installed DtStack can take the change are neither done nor pending.
+    const kept = r.matchCount === 0 && r.keptCount > 0;
+    const status = kept ? '○' : r.matchCount === 0 ? '✓' : '✗';
+    const statusLabel = kept ? 'KEPT' : r.matchCount === 0 ? 'DONE' : 'PENDING';
+    const color = kept ? '\x1b[36m' : r.matchCount === 0 ? '\x1b[32m' : '\x1b[33m';
     const reset = '\x1b[0m';
 
     console.log(`  ${color}${status} [${statusLabel}]${reset} ${r.migration.name} (${r.migration.id})`);
     console.log(`    ${r.migration.description}`);
+    if (r.keptCount > 0) console.log(`    → ${r.keptCount} kept: needs DtStack with wrap`);
 
     if (r.matchCount > 0) {
       console.log(`    → ${r.matchCount} pattern match(es) in ${r.fileCount} file(s)`);
@@ -955,7 +988,8 @@ async function runMigration (migration, opts) {
   }
 
   if (migration.type === 'standalone') {
-    return runStandaloneMigration(migration, opts);
+    const result = await runStandaloneMigration(migration, opts);
+    return migration.reportOnly ? { ...result, manual: true } : result;
   }
 
   console.log(`  ⚠ Manual migration required. See migration guide for details.\n`);
@@ -1038,7 +1072,8 @@ async function main () {
     console.log('\n  Mode: DRY RUN (no files will be modified)\n');
   }
 
-  if (!opts.autoYes && !opts.dryRun) {
+  // A selection of report-only stages changes no files, so there is nothing to confirm.
+  if (!opts.autoYes && !opts.dryRun && !selected.every(migration => migration.reportOnly)) {
     console.log(`\n  ⚠ Please ensure you are running this in a repository where changes`);
     console.log(`    can be rolled back. Modifications will occur to files.\n`);
 

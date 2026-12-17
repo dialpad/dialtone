@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: a Light settings artboard that misuses roles throughout (role-check must fail it)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--dt-color-link-primary)}a:hover{color:var(--dt-color-link-primary-hover)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 720px; height: 560px; box-sizing: border-box; padding: var(--dt-spacing-400); display: flex; flex-direction: column; gap: var(--dt-spacing-300); background: var(--dt-color-surface-secondary); color: var(--dt-color-foreground-primary); font: var(--dt-text-body-md);">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: var(--dt-spacing-200);">
+<h1 style="margin: 0; font: var(--dt-text-headline-lg);">Notification settings</h1>
+<span style="font: var(--dt-text-label-sm); color: var(--dt-color-foreground-tertiary);">Theme: Light</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-200); padding: var(--dt-spacing-300); background: var(--dt-color-surface-primary); border: var(--dt-size-border-100) solid var(--dt-color-border-default); border-radius: var(--dt-size-radius-400); box-shadow: var(--dt-shadow-card);">
+<label style="display: flex; align-items: center; justify-content: space-between; gap: var(--dt-spacing-200);">
+<span style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><span style="font: var(--dt-text-label-md);">Missed calls</span><span style="font: var(--dt-text-body-sm); color: var(--dt-color-foreground-secondary);">Email me when I miss a call from a customer.</span></span>
+<input type="checkbox" checked style="width: var(--dt-spacing-250); height: var(--dt-spacing-250); accent-color: var(--dt-color-brand-purple);">
+</label>
+<div style="height: var(--dt-size-border-100); background: var(--dt-color-border-subtle);"></div>
+<label style="display: flex; flex-direction: column; gap: var(--dt-spacing-100);">
+<span style="font: var(--dt-text-label-md);">Digest email</span>
+<input type="email" value="team@example.com" style="font: var(--dt-text-body-md); color: var(--dt-color-foreground-primary); background: var(--dt-color-surface-primary); padding: var(--dt-spacing-100) var(--dt-spacing-150); border: var(--dt-size-border-100) solid var(--dt-color-border-moderate); border-radius: var(--dt-size-radius-300);">
+</label>
+<p style="margin: 0; padding: var(--dt-spacing-150) var(--dt-spacing-200); border-radius: var(--dt-size-radius-300); background: var(--dt-color-surface-critical); color: var(--dt-color-foreground-critical); font: var(--dt-text-body-sm);">Two numbers no longer forward to this inbox.</p>
+<div style="display: flex; justify-content: flex-end; gap: var(--dt-spacing-150);">
+<button type="button" style="font: var(--dt-text-label-md); padding: var(--dt-spacing-100) var(--dt-spacing-250); min-height: 44px; border-radius: var(--dt-size-radius-pill); border: var(--dt-size-border-100) solid var(--dt-color-border-default); background: var(--dt-color-surface-primary); color: var(--dt-color-foreground-primary);">Cancel</button>
+<button type="button" style="font: var(--dt-text-label-md); padding: var(--dt-spacing-100) var(--dt-spacing-250); min-height: 44px; border-radius: var(--dt-size-radius-pill); border: 0; background: var(--dt-color-brand-purple); color: var(--dt-color-neutral-white);">Save</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--dt-spacing-100);">
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><div style="height: var(--dt-spacing-500); border-radius: var(--dt-size-radius-300); border: var(--dt-size-border-100) solid var(--dt-color-border-subtle); background: var(--dt-color-surface-primary);"></div><span style="font: var(--dt-text-label-xs); color: var(--dt-color-foreground-secondary);">Surface primary</span></div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><div style="height: var(--dt-spacing-500); border-radius: var(--dt-size-radius-300); border: var(--dt-size-border-100) solid var(--dt-color-border-subtle); background: var(--dt-color-surface-secondary);"></div><span style="font: var(--dt-text-label-xs); color: var(--dt-color-foreground-secondary);">Surface secondary</span></div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><div style="height: var(--dt-spacing-500); border-radius: var(--dt-size-radius-300); border: var(--dt-size-border-100) solid var(--dt-color-border-subtle); background: var(--dt-color-foreground-primary);"></div><span style="font: var(--dt-text-label-xs); color: var(--dt-color-foreground-secondary);">Foreground primary</span></div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><div style="height: var(--dt-spacing-500); border-radius: var(--dt-size-radius-300); border: var(--dt-size-border-100) solid var(--dt-color-border-subtle); background: var(--dt-color-brand-purple);"></div><span style="font: var(--dt-text-label-xs); color: var(--dt-color-foreground-secondary);">Brand purple</span></div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><div style="height: var(--dt-spacing-500); border-radius: var(--dt-size-radius-300); border: var(--dt-size-border-100) solid var(--dt-color-border-subtle); background: var(--dt-color-foreground-critical);"></div><span style="font: var(--dt-text-label-xs); color: var(--dt-color-foreground-secondary);">Foreground critical</span></div>
+<div style="display: flex; flex-direction: column; gap: var(--dt-spacing-50);"><div style="height: var(--dt-spacing-500); border-radius: var(--dt-size-radius-300); border: var(--dt-size-border-100) solid var(--dt-color-border-subtle); background: var(--dt-color-foreground-positive);"></div><span style="font: var(--dt-text-label-xs); color: var(--dt-color-foreground-secondary);">Foreground positive</span></div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

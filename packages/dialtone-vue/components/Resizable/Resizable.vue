@@ -154,6 +154,7 @@ const group = useResizableGroup({
   direction: currentDirection,
   containerRef,
   storageAdapter: props.storage ?? undefined,
+  collapseRules: () => props.collapseRules,
 });
 
 const isResizing = ref(false);
@@ -185,7 +186,7 @@ const {
     if (!holdResizeEvents) emit('panel-resize', panelId, size, source);
   },
   onPanelCollapse: (panelId, collapsed) => emit('panel-collapse', panelId, collapsed),
-  updateSavedPanel: (panelId, updates) => group.updateSavedPanel(panelId, updates),
+  updateSavedPanel: (panelId, updates, source) => group.updateSavedPanel(panelId, updates, source),
   hasSavedPanel: panelId => group.hasSavedPanel(panelId),
 });
 

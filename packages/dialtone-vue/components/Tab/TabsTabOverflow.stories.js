@@ -18,9 +18,13 @@ const classProp = {
 
 export const argTypesData = {
   // Props
-  label: {
+  ariaLabel: {
     control: 'text',
     table: { category: 'props', type: { summary: 'string' } },
+  },
+  label: {
+    table: { category: 'Deprecated' },
+    description: 'Use `ariaLabel` (`aria-label`) instead.',
   },
   labelClass: classProp,
   startIconClass: classProp,

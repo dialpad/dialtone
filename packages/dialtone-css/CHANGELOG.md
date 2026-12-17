@@ -1,3 +1,19 @@
+# [9.12.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.11.0...dialtone-css/v9.12.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **Vue:** DLT-4042 focus a clicked resizable handle and keep earlier panels fixed when a later handle moves ([#1792](https://github.com/dialpad/dialtone/issues/1792)) ([62df341](https://github.com/dialpad/dialtone/commit/62df341df01dd814e6bc4abd1a1f747dac33a74c))
+* **Vue:** DLT-4043 follow the pointer and arrow keys in right-to-left resizable rows and keep columns top to bottom ([#1793](https://github.com/dialpad/dialtone/issues/1793)) ([c9b2f6b](https://github.com/dialpad/dialtone/commit/c9b2f6bb5c81246786e396e42480abeb77bfa590))
+
+
+### Features
+
+* **Choice Card:** DLT-4002 add choice card ([#1819](https://github.com/dialpad/dialtone/issues/1819)) ([54a2118](https://github.com/dialpad/dialtone/commit/54a21187a9375a14c394d459ab5b0a948c32c2e8))
+* **Dropdown, Popover, Scrollbar:** DLT-4058 show the Dialtone scrollbar in a menu that scrolls ([#1822](https://github.com/dialpad/dialtone/issues/1822)) ([984e8d9](https://github.com/dialpad/dialtone/commit/984e8d9798ea1c05e00bc8bbcc10b9346ba0887b))
+* **Segmented Control:** DLT-4069 add overflow prop ([#1837](https://github.com/dialpad/dialtone/issues/1837)) ([a8b171c](https://github.com/dialpad/dialtone/commit/a8b171c0f3366cf722da767f8ee6921050dc6dc4))
+* **Tab:** DLT-4011 add overflow to DtTabGroup: scroll and a More menu ([#1820](https://github.com/dialpad/dialtone/issues/1820)) ([95202a9](https://github.com/dialpad/dialtone/commit/95202a9a281e60d389f4bf0b22cb3074ca02a8b2))
+
 # [9.11.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.10.0...dialtone-css/v9.11.0) (2026-12-08)
 
 

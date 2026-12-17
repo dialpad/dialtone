@@ -10,6 +10,26 @@ combinator: DtCheckboxGroup
 
 Checkbox Groups are typically paired with a legend which identifies the group. If no legend is provided then it is expected that an `aria-label` will be given in order to provide an invisible label to screen readers. Each Checkbox Group should contain one or more Checkboxes which users can make selections from.
 
+## Usage
+
+Use a checkbox group when people choose any of a few short options that answer one question, like which days a report runs, in a form. All the options stay visible, and the group's legend asks the question. For settings that each turn one thing on or off on their own, use separate [checkboxes](checkbox.md) or [toggles](toggle.md) instead.
+
+When each option needs more than a one-line hint, such as a status, a price or an image, before someone can choose, use [choice cards](choice-card.md) (`DtChoiceCardGroup`) with `multiple`: the same choice, with room around each option.
+
+### Choosing a selection control
+
+| The question you're asking | Use |
+| --- | --- |
+| Pick one of 2 to 6 options that each need explaining, and the choice shapes what comes next | [DtChoiceCardGroup](choice-card.md) (choice cards) |
+| Pick any of 2 to 8 options that each need explaining | [DtChoiceCardGroup](choice-card.md) with `multiple` |
+| Pick one of 2 to 5 short labels that switch a view right away | [DtSegmentedControl](segmented-control.md) |
+| Pick one of a few short, self-explanatory options in a dense form | [DtRadioGroup](radio-group.md) |
+| Pick one of a few options, each with a one-line hint, in a dense form | [DtRadioGroup](radio-group.md) with DtRadio `description` |
+| Pick any of a few short options in a dense form | [DtCheckboxGroup](checkbox-group.md) |
+| Pick from many options, or keep them out of the way until asked | [DtSelectMenu](select-menu.md), [DtCombobox](combobox.md) or [DtComboboxMultiSelect](combobox-multi-select.md) |
+| Turn one thing on or off | [DtToggle](toggle.md) or [DtCheckbox](checkbox.md) |
+| Narrow a list of results | [DtFilterPill](filter-pill.md) or [DtChip](chip.md) |
+
 ## Variants
 
 ### Default

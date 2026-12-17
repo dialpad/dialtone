@@ -31,7 +31,7 @@
             v-for="item in items"
             :key="item.value"
             :value="item.value"
-            :label="example.iconOnly ? item.label : undefined"
+            :aria-label="example.iconOnly ? item.label : undefined"
           >
             <template
               v-if="example.iconOnly"

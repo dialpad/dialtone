@@ -53,7 +53,7 @@
                   direction="row"
                   align="center"
                   justify="center"
-                  class="d-bar-circle d-w42 d-h42 d-fs-300 d-fw-medium"
+                  class="d-bar-circle d-size-75 d-fs-300 d-fw-medium"
                   :style="{
                     color: `var(${color.variable})`,
                     'background-color': `var(--dt-shell-mention-color-background)`,
@@ -70,7 +70,7 @@
               >
                 <div
                   :style="{ backgroundColor: `var(${color.variable})` }"
-                  class="d-w42 d-h42 d-bar-circle d-ba d-bc-subtle"
+                  class="d-size-75 d-bar-circle d-ba d-bc-subtle"
                 />
               </dt-stack>
               <dt-text
@@ -92,7 +92,7 @@
               >
                 <div
                   :style="{ borderColor: `var(--${color.variable})` }"
-                  class="d-bar-circle d-w42 d-h42 d-ba d-bas-solid d-baw4"
+                  class="d-bar-circle d-size-75 d-ba d-bas-solid d-baw4"
                 />
               </div>
             </td>

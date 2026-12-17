@@ -88,6 +88,7 @@ without a preset parameter. An explicit `default` remains linkable with
 
 - Use `initialValue` for the value a preset applies to a prop, attribute, or slot.
 - Slot values are Vue template strings.
+- Slot values lay out with DtBox (sizing and surfaces), DtStack (direction and gap) and DtText (text), not layout, spacing or width utilities, where a primitive prop expresses it (see the Layout section of `stories.md`).
 - Token-numbered values are strings, for example `'200'`, not `200`.
 - Match member names exactly to docgen output. The variant merge ignores unknown names, and `check-controls` fails on them.
 

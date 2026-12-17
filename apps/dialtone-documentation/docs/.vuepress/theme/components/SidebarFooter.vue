@@ -95,17 +95,17 @@
         aria-label="Appearance mode"
         @update:model-value="setMode"
       >
-        <dt-segmented-control-item v-dt-tooltip="`Mode: System`" value="system" label="System">
+        <dt-segmented-control-item v-dt-tooltip="`Mode: System`" value="system" aria-label="System">
           <template #startIcon="{ iconSize }">
             <dt-icon name="laptop-2" :size="iconSize" />
           </template>
         </dt-segmented-control-item>
-        <dt-segmented-control-item v-dt-tooltip="`Mode: Light`" value="light" label="Light">
+        <dt-segmented-control-item v-dt-tooltip="`Mode: Light`" value="light" aria-label="Light">
           <template #startIcon="{ iconSize }">
             <dt-icon name="sun" :size="iconSize" />
           </template>
         </dt-segmented-control-item>
-        <dt-segmented-control-item v-dt-tooltip="`Mode: Dark`" value="dark" label="Dark">
+        <dt-segmented-control-item v-dt-tooltip="`Mode: Dark`" value="dark" aria-label="Dark">
           <template #startIcon="{ iconSize }">
             <dt-icon name="moon" :size="iconSize" />
           </template>

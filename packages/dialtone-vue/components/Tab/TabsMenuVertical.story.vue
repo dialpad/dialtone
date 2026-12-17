@@ -10,7 +10,7 @@
       class="d-h100p"
       overflow="menu"
       orientation="vertical"
-      label="Settings sections"
+      aria-label="Settings sections"
       :size="$attrs.size"
       :selected="selected"
       @change="event => { selected = event.selected; $attrs.onChange?.(event); }"

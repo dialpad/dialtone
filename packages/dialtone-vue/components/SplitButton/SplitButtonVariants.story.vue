@@ -76,7 +76,8 @@
     <dt-stack
       direction="row"
       gap="200"
-      class="d-ai-stretch d-jc-flex-start d-fw-wrap"
+      wrap
+      class="d-ai-stretch d-jc-flex-start"
     >
       <!-- Sizes  -->
       <dt-stack

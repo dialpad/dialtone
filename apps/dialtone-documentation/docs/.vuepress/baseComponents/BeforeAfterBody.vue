@@ -5,7 +5,8 @@
       gap="200"
       align="center"
       justify="space-between"
-      class="d-mbe-200 d-fw-wrap"
+      wrap
+      class="d-mbe-200"
     >
       <dt-segmented-control
         :model-value="mode"
@@ -65,7 +66,7 @@
     >
       <dt-box
         as="figure"
-        class="d-m0"
+        class="d-m-0"
       >
         <figcaption class="d-fs-100 d-fw-semibold d-fc-secondary d-mbe-200">
           {{ beforeLabel }}
@@ -87,7 +88,7 @@
       </dt-box>
       <dt-box
         as="figure"
-        class="d-m0"
+        class="d-m-0"
       >
         <figcaption class="d-fs-100 d-fw-semibold d-fc-secondary d-mbe-200">
           {{ afterLabel }}

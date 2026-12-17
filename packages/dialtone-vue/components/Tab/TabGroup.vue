@@ -1,17 +1,21 @@
 <template>
-  <div
+  <component
+    :is="navigation ? 'nav' : 'div'"
     data-qa="dt-tab-group"
     :class="['d-tab-neux', { 'd-tab-neux--vertical': orientation === 'vertical' }]"
+    :aria-label="navigation ? resolvedAriaLabel : undefined"
   >
+    <!-- A navigation group's list has no role: it takes its links' arrow keys, as a tablist takes its tabs'. -->
+    <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
     <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
     <div
       v-if="!isScroll && !isMenu"
       ref="tabs"
       :class="tabListClasses()"
       v-bind="tabListChildProps"
-      role="tablist"
-      :aria-label="label"
-      :aria-orientation="orientation"
+      :role="tabListRole"
+      :aria-label="tabListLabel"
+      :aria-orientation="tabListOrientation"
       @keydown.left="tabLeft"
       @keydown.right="tabRight"
       @keydown.up="tabUp"
@@ -31,15 +35,16 @@
       :orientation="orientation"
       :selected-tab="getSelectedTabElement"
       :host-class="scrollHostClass"
+      :tab-selector="navigation ? '.d-tablist__item' : undefined"
     >
       <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
       <div
         ref="tabs"
         :class="tabListClasses(['d-tablist--overflow-scroll'])"
         v-bind="tabListChildProps"
-        role="tablist"
-        :aria-label="label"
-        :aria-orientation="orientation"
+        :role="tabListRole"
+        :aria-label="tabListLabel"
+        :aria-orientation="tabListOrientation"
         @keydown.left="tabLeft"
         @keydown.right="tabRight"
         @keydown.up="tabUp"
@@ -58,11 +63,13 @@
       ref="menu"
       :orientation="orientation"
       :get-tabs="getMenuTabs"
-      :selected-panel-id="provideObj.selected"
+      :selected-key="provideObj.selected"
+      :navigation="navigation"
       :spread="spread"
       :size="size"
+      :max-visible="validMaxVisible"
       :disabled="disabled"
-      :group-label="label"
+      :group-label="resolvedAriaLabel"
       :menu-props="allowedOverflowMenuProps"
       :item-class="overflowItemClass"
       :overflow-class="overflowClass"
@@ -78,9 +85,9 @@
           ref="tabs"
           :class="tabListClasses(['d-tablist--overflow-menu', { 'd-tablist--overflow-collapsed': collapsed }])"
           v-bind="tabListChildProps"
-          role="tablist"
-          :aria-label="label"
-          :aria-orientation="orientation"
+          :role="tabListRole"
+          :aria-label="tabListLabel"
+          :aria-orientation="tabListOrientation"
           @keydown.left="tabLeft"
           @keydown.right="tabRight"
           @keydown.up="tabUp"
@@ -101,7 +108,7 @@
           @slot Your own More trigger, for overflow="menu": one DtTabOverflow. Leave it out for "More" with a chevron.
           @binding {number} count How many tabs are in the menu.
           @binding {boolean} open Whether the menu is open.
-          @binding {object[]} hiddenTabs The tabs in the menu, in written order, as { id, panelId, label, disabled }; label is the tab's label prop, empty for a tab named by its text. While More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
+          @binding {object[]} hiddenTabs The tabs in the menu, in written order, as { id, panelId, label, disabled }; label is the tab's aria-label, which an icon-only tab's menu row shows as its text; empty for a tab named by its text. While More is hidden, count and hiddenTabs cover every tab, so More is measured at its widest.
         -->
         <slot
           name="overflow"
@@ -134,7 +141,7 @@
         <!-- eslint-disable max-len -->
         <!--
           @slot What a More menu row shows, instead of the tab's own slots. The row keeps its role, focus, link and activation.
-          @binding {object} tab The row's tab, as { id, panelId, label, disabled }; label is the tab's label prop, empty for a tab named by its text.
+          @binding {object} tab The row's tab, as { id, panelId, label, disabled }; label is the tab's aria-label, which an icon-only tab's row shows as its text; empty for a tab named by its text.
         -->
         <slot
           name="overflowItem"
@@ -143,9 +150,10 @@
         <!-- eslint-enable max-len -->
       </template>
     </dt-tab-group-menu>
+    <!-- eslint-enable vuejs-accessibility/no-static-element-interactions -->
     <!-- @slot Default slot for Panel -->
     <slot />
-  </div>
+  </component>
 </template>
 
 <script>
@@ -168,10 +176,11 @@ import { reactive, ref, warn } from 'vue';
 import { DtIconChevronDown, DtIconChevronRight } from '@dialpad/dialtone-icons/vue';
 import DtTabGroupScroll from './modules/TabGroupScroll.vue';
 import DtTabGroupMenu from './modules/TabGroupMenu.vue';
-import { tabDisabled, tabPanelId } from './modules/TabOverflowMenuRow';
+import { tabDisabled, tabKey, tabPanelId } from './modules/TabOverflowMenuRow';
 import DtTabOverflow from './TabOverflow.vue';
 import { useIndicatorAnimation } from '@/common/composables/useIndicatorAnimation';
 import { createOverflowRegistry } from '@/common/composables/overflowRegistry';
+import { warnDeprecatedProp } from '@/common/deprecated_prop';
 import { ordinalSizeValidator } from '@/common/validators';
 
 // Why the group ignores an overflowMenuProps entry, or null when it passes the entry on.
@@ -196,14 +205,30 @@ export default {
     return {
       groupContext: this.provideObj,
       setFocus: this.setFocus,
-      tabRegistry: { register: this.registerTab, unregister: this.unregisterTab },
+
+      tabRegistry: {
+        register: this.registerTab,
+        unregister: this.unregisterTab,
+        changed: this.updateNavigationTabStop,
+      },
+
       tabOverflowContext: this.overflowContext,
+      tabNavigationContext: this.navigationContext,
     };
   },
 
   props: {
     /**
-     * Identifies the tab group
+     * Accessible name for the tab list (aria-label). With overflow="menu", it also names More when More shows alone.
+     */
+    ariaLabel: {
+      type: String,
+      default: undefined,
+    },
+
+    /**
+     * Accessible name for the tab list.
+     * @deprecated Use ariaLabel (aria-label). Removed in the next major version.
      */
     label: {
       type: String,
@@ -211,11 +236,23 @@ export default {
     },
 
     /**
-     * The id of the selected tab panel which should be displayed
+     * The id of the selected tab panel which should be displayed. With `navigation`, the current page's tab `id`.
      */
     selected: {
       type: String,
       default: '',
+    },
+
+    /**
+     * For tabs that switch pages or routes, with no panels. The group is a `<nav>` named by `aria-label`, and each tab is
+     * a link (give it `to` or `href`; it needs no `panelId`). `selected` takes the current page's tab `id`, from your
+     * route: a click follows the link and leaves the selection to `selected`, and `change` and `before-change` aren't
+     * emitted. The current tab gets `aria-current="page"`. The keyboard is the same as tabs.
+     * @values true, false
+     */
+    navigation: {
+      type: Boolean,
+      default: false,
     },
 
     /**
@@ -349,9 +386,10 @@ export default {
     },
 
     /**
-     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap
-     * onto more rows (one row with `spread`), and a vertical column grows. `scroll` keeps one row or column that
-     * scrolls, with edge fades. `menu` moves the tabs that don't fit into a More menu.
+     * What happens when the tabs don't fit. Unset, the group behaves as it always has, as `wrap` does: tabs wrap onto
+     * more rows (one row with `spread`), and a vertical column grows. With `maxVisible` set, unset means `menu`.
+     * `scroll` keeps one row or column that scrolls, with edge fades. `menu` moves the tabs that don't fit into a More
+     * menu.
      * @values wrap, scroll, menu
      */
     overflow: {
@@ -359,6 +397,21 @@ export default {
       default: undefined,
       validator (value) {
         return TAB_OVERFLOWS.includes(value);
+      },
+    },
+
+    /**
+     * The most tabs the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
+     * itself; an explicit `overflow="wrap"` or `"scroll"` ignores it, with a warning. A whole number, at least 1; it
+     * counts tabs, not More, and the selected tab counts inside it. The row still shows fewer when fewer fit; in a
+     * column with no set height, only the cap decides. Unset, there's no cap: with `overflow="menu"`, only the room
+     * decides.
+     */
+    maxVisible: {
+      type: Number,
+      default: undefined,
+      validator (value) {
+        return Number.isInteger(value) && value >= 1;
       },
     },
 
@@ -443,6 +496,9 @@ export default {
       // Read by DtTab in overflow="menu" only. Kept out of provideObj, which `change` emits.
       // tabStopId: undefined until the menu's first layout; null when no tab is in the row (More alone).
       overflowContext: reactive({ menu: false, hidden: {}, truncate: null, positions: {}, tabStopId: undefined }),
+      // Read by DtTab. Kept out of provideObj too. fallbackTabId: with navigation and no current tab, the tab Tab
+      // reaches (the first enabled one).
+      navigationContext: reactive({ navigation: false, fallbackTabId: null }),
       menuLaidOut: false,
       menuVisible: [],
 
@@ -456,6 +512,23 @@ export default {
   },
 
   computed: {
+    resolvedAriaLabel () {
+      return this.ariaLabel ?? this.label;
+    },
+
+    // A tablist, or in a navigation group, a plain list of links: the nav around it carries the name.
+    tabListRole () {
+      return this.navigation ? undefined : 'tablist';
+    },
+
+    tabListLabel () {
+      return this.navigation ? undefined : this.resolvedAriaLabel;
+    },
+
+    tabListOrientation () {
+      return this.navigation ? undefined : this.orientation;
+    },
+
     hasHorizontalUnderline () {
       return this.orientation === 'horizontal' && !this.outlined && this.kind !== 'muted';
     },
@@ -468,8 +541,18 @@ export default {
       return this.overflow === 'scroll';
     },
 
+    // A cap the validator rejects (0, 2.5) is no cap.
+    validMaxVisible () {
+      return Number.isInteger(this.maxVisible) && this.maxVisible >= 1 ? this.maxVisible : undefined;
+    },
+
+    // maxVisible turns the menu on by itself; an explicit wrap or scroll wins. A null overflow is unset.
     isMenu () {
-      return this.overflow === 'menu';
+      return this.overflow === 'menu' || (this.overflow == null && this.validMaxVisible !== undefined);
+    },
+
+    ignoresMaxVisible () {
+      return this.validMaxVisible !== undefined && (this.overflow === 'wrap' || this.overflow === 'scroll');
     },
 
     allowedOverflowMenuProps () {
@@ -488,7 +571,8 @@ export default {
       const tabs = this.menuVisible.length ? this.getMenuTabs() : [];
       const focused = this.provideObj.focusedTabId;
       if (focused && visible.has(focused)) return focused;
-      const selected = tabs.find(tab => tabPanelId(tab) === this.provideObj.selected && visible.has(tab.id));
+      const isSelected = tab => tabKey(tab, this.navigation) === this.provideObj.selected;
+      const selected = tabs.find(tab => isSelected(tab) && visible.has(tab.id));
       if (selected) return selected.id;
       const byId = new Map(tabs.map(tab => [tab.id, tab]));
       return this.menuVisible.find(id => byId.has(id) && !tabDisabled(byId.get(id))) ?? this.menuVisible[0] ?? null;
@@ -530,11 +614,24 @@ export default {
       },
     },
 
+    navigation: {
+      immediate: true,
+      handler () {
+        this.navigationContext.navigation = this.navigation;
+      },
+    },
+
     selected: {
       immediate: true,
       handler (newVal, oldVal) {
-        this.provideObj.selected = this.selected;
-        if (newVal !== oldVal) {
+        // A navigation group's selection only ever comes from here (a client-side route change), so the indicator
+        // slides as a click's does. The first run, at creation (a page load), renders in place.
+        if (this.navigation && oldVal !== undefined) {
+          this.showSelection(this.selected, this.getTabElementByKey(this.selected));
+        } else {
+          this.provideObj.selected = this.selected;
+        }
+        if (newVal !== oldVal && !this.focusedTabHasFocus()) {
           this.provideObj.focusedTabId = null;
         }
       },
@@ -582,13 +679,23 @@ export default {
       },
     },
 
+    ignoresMaxVisible: {
+      immediate: true,
+      handler (ignored) {
+        if (ignored) warn(`DtTabGroup: maxVisible needs the More menu, so overflow="${this.overflow}" ignores it.`);
+      },
+    },
+
     // A new selection, from a pick or from outside, before the next paint: scroll mode scrolls it into view, and menu
     // mode re-decides the row from cached sizes.
     'provideObj.selected': {
       flush: 'post',
-      handler () {
+      handler (selected) {
+        // The route went elsewhere than a pending pick from More: its focus move is dropped.
+        if (this.pickedTabId && this.pickedTabId !== selected) this.pickedTabId = null;
         if (this.isScroll) this.$refs.scroller?.reveal(this.getSelectedTabElement());
         if (this.isMenu) this.$refs.menu?.refresh();
+        this.updateNavigationTabStop();
       },
     },
 
@@ -610,6 +717,7 @@ export default {
   },
 
   created () {
+    warnDeprecatedProp('DtTabGroup', this.$.vnode.props, 'label', 'ariaLabel');
     // The DtTab instances that registered with this group. Not returned from setup, so it stays out of the
     // component's public instance type.
     this.registry = createOverflowRegistry();
@@ -617,6 +725,7 @@ export default {
 
   mounted () {
     this.updateSelected();
+    if (process.env.NODE_ENV !== 'production' && this.navigation) this.warnNavigationMisuse();
   },
 
   updated () {
@@ -657,6 +766,7 @@ export default {
       if (this.provideObj.focusedTabId && !this.tabItems.some(t => t.tabId === this.provideObj.focusedTabId)) {
         this.provideObj.focusedTabId = null;
       }
+      this.updateNavigationTabStop();
     },
 
     setFocus (focusId) {
@@ -668,11 +778,27 @@ export default {
     registerTab (tab) {
       this.registry.register(tab);
       if (this.isMenu) this.onMenuRegistryChange();
+      this.updateNavigationTabStop();
     },
 
     // A tab leaving through a transition stays in the registry until its element is gone.
     unregisterTab (tab) {
       if (this.registry.unregister(tab) && this.isMenu) this.onMenuRegistryChange();
+      // A tab leaving through a transition stays registered (the indicator measures it), but it's no Tab stop.
+      this.updateNavigationTabStop();
+    },
+
+    // A navigation group whose route no tab stands for still has one Tab stop: the first enabled tab, of those not
+    // leaving. (In menu mode the menu names the tab stop itself.)
+    updateNavigationTabStop () {
+      if (!this.navigation) {
+        this.navigationContext.fallbackTabId = null;
+        return;
+      }
+      const tabs = this.registry.items(this.$refs.tabs).filter(tab => !tab.leaving);
+      const current = tabs.some(tab => tab.id === this.provideObj.selected);
+      const fallback = current ? null : (tabs.find(tab => !tabDisabled(tab)) ?? tabs[0]);
+      this.navigationContext.fallbackTabId = fallback?.id ?? null;
     },
 
     // The registry isn't reactive, and nothing the group renders reads it: a parent that re-creates the tabs on each
@@ -689,16 +815,29 @@ export default {
       });
     },
 
+    // The panel slot is checked for, not called: calling a slot outside render warns too.
+    warnNavigationMisuse () {
+      if (this.$slots.default) {
+        warn('DtTabGroup: a group with navigation renders no panels; render the page\'s content outside the group.');
+      }
+      if (this.registry.all().some(tab => !tab.hasDestination)) {
+        warn('DtTabGroup: navigation tabs should be links; give each DtTab `to` or `href`.');
+      }
+    },
+
     // The registered tabs inside the tablist, in DOM order. Read from each tab's rendered element, so the
-    // records match what's on screen, including attributes passed through to the tab.
+    // records match what's on screen, including attributes passed through to the tab. key: as tabKey names the tab.
     getTabChildren () {
-      return this.registry.items(this.$refs.tabs, el => el.getAttribute('role') === 'tab')
+      const isTab = this.navigation ? undefined : el => el.getAttribute('role') === 'tab';
+      return this.registry.items(this.$refs.tabs, isTab)
         .map(({ $el: el }) => {
+          const tabId = el.getAttribute('id')?.replace('dt-tab-', '');
+          const key = this.navigation ? tabId : el.getAttribute('aria-controls')?.replace('dt-panel-', '');
           return ({
             context: el,
-            panelId: el.getAttribute('aria-controls')?.replace('dt-panel-', ''),
-            tabId: el.getAttribute('id')?.replace('dt-tab-', ''),
-            isSelected: el.getAttribute('aria-selected') === 'true',
+            key,
+            tabId,
+            isSelected: this.navigation ? key === this.provideObj.selected : el.getAttribute('aria-selected') === 'true',
             isDisabled: el.getAttribute('aria-disabled') === 'true',
           });
         });
@@ -730,14 +869,36 @@ export default {
       if (changed(context.truncate, truncated)) context.truncate = truncated;
       if (changed(this.menuVisible, visible)) this.menuVisible = visible;
       this.refreshTabItems();
+      this.focusPickedTab();
+    },
+
+    // A navigation group's pick from More: once the route has selected the picked tab and the layout has it in the
+    // row, focus moves from More to it, as a pick in default tabs does. A pick the route doesn't follow, More alone, or
+    // focus that has moved on leaves focus where it is.
+    focusPickedTab () {
+      const id = this.pickedTabId;
+      // Until the route selects it and a layout puts it in the row: an open menu, or More alone, keeps it hidden.
+      if (!id || id !== this.provideObj.selected || Object.hasOwn(this.overflowContext.hidden, id)) return;
+      this.pickedTabId = null;
+      this.$nextTick(() => {
+        if (this.$refs.menu?.triggerHasFocus()) this.focusTabInstance(this.registry.all().find(tab => tab.id === id));
+      });
     },
 
     // A pick from the More menu runs as a click on the tab in the row does: the tab's own click listener, then
     // before-change, then the change. Either cancels it by preventing default. Returns false when canceled.
+    // In a navigation group a pick is only the tab's click: its link goes ahead unless the click is prevented, and the
+    // route, through selected, decides the current tab.
     pickFromMenu (tab, event) {
       if (tabDisabled(tab)) return false;
-      const panelId = tabPanelId(tab);
       tab.$emit('click', event);
+      if (this.navigation) {
+        if (event.defaultPrevented) return false;
+        // Focus goes to the picked tab once the route selects it (focusPickedTab).
+        this.pickedTabId = tab.id;
+        return true;
+      }
+      const panelId = tabPanelId(tab);
       // Like a click on the selected tab in the row: no change, so nothing to ask before.
       if (this.provideObj.selected === panelId) return !event.defaultPrevented;
       // As in the row (selectTab), before-change runs even when the tab's own click was prevented.
@@ -815,15 +976,15 @@ export default {
       return (fromIndex + direction + len) % len;
     },
 
-    transitionIndicator (panelId, newContext) {
+    transitionIndicator (key, newContext) {
       if (!newContext || !this.showIndicatorTransition) {
-        this.provideObj.selected = panelId;
+        this.provideObj.selected = key;
         return;
       }
 
       const old = this.indicator.snapshot(this.getSelectedTabElement());
 
-      this.provideObj.selected = panelId;
+      this.provideObj.selected = key;
       if (!old) return;
 
       this.$nextTick(() => {
@@ -865,6 +1026,7 @@ export default {
     },
 
     getSelectedTabElement () {
+      if (this.navigation) return this.getTabElementByKey(this.provideObj.selected);
       const tabList = this.$refs.tabs;
       return this.registry.all()
         .map(tab => tab.$el)
@@ -872,17 +1034,33 @@ export default {
           tabList?.contains(el));
     },
 
+    // In a navigation group the route can change while a link has focus: the arrow keys go on from that link.
+    focusedTabHasFocus () {
+      const id = this.provideObj.focusedTabId;
+      if (!this.navigation || !id) return false;
+      const el = this.getTabElementByKey(id);
+      return Boolean(el) && el.getRootNode().activeElement === el;
+    },
+
+    getTabElementByKey (key) {
+      return this.registry.items(this.$refs.tabs).find(tab => tab.id === key)?.$el;
+    },
+
+    // Arrow keys move focus; with automatic activation they select too, except in a navigation group, where only the
+    // route selects.
     selectFocusOnTab (index) {
-      const { context, panelId, isDisabled } = this.tabItems[index];
+      const { context, key, isDisabled } = this.tabItems[index];
       this.focusTab(context);
-      if (this.activationMode === 'auto' && !isDisabled) {
+      if (this.activationMode === 'auto' && !isDisabled && !this.navigation) {
         this.indicator.cancel();
-        this.provideObj.selected = panelId;
+        this.provideObj.selected = key;
         this.onChange();
       }
     },
 
+    // A click, Enter or Space. In a navigation group they're the link's: it's followed, and the route selects.
     selectTab (event) {
+      if (this.navigation) return;
       this.refreshTabItems();
       const tabEl = event.target.closest('[role="tab"]');
       const index = tabEl
@@ -891,13 +1069,13 @@ export default {
 
       if (index === -1) return;
       if (this.tabItems[index]?.isDisabled) return;
-      if (this.provideObj.selected === this.tabItems[index]?.panelId) {
+      if (this.provideObj.selected === this.tabItems[index]?.key) {
         if (this.isScroll) this.$refs.scroller?.reveal(this.tabItems[index].context);
         return;
       }
 
-      const { panelId } = this.tabItems[index];
-      this.$emit('before-change', event, { selected: panelId });
+      const { key } = this.tabItems[index];
+      this.$emit('before-change', event, { selected: key });
       if (event.defaultPrevented) return;
 
       // Prevent keyboard defaults (Space scroll, Enter form submit)
@@ -909,11 +1087,16 @@ export default {
     },
 
     selectTabByIndex (index) {
-      const { context, panelId } = this.tabItems[index];
-      // Scroll first, so the indicator's slide starts from where the old tab is after the scroll.
-      if (this.isScroll) this.$refs.scroller?.reveal(context);
-      this.transitionIndicator(panelId, context);
+      const { context, key } = this.tabItems[index];
+      this.showSelection(key, context);
       this.focusTab(context);
+    },
+
+    // A new selection, from a click or a navigation group's route. Scroll first, so the indicator's slide starts from
+    // where the old tab is after the scroll.
+    showSelection (key, el) {
+      if (this.isScroll) this.$refs.scroller?.reveal(el);
+      this.transitionIndicator(key, el);
     },
 
     getFocusedTabIndex () {

@@ -22,7 +22,7 @@ function validateOptionalProperties(data: Record<string, unknown>): boolean {
   );
 }
 
-function isSavedPanelData(obj: unknown): obj is ResizableStoragePanelData {
+export function isSavedPanelData(obj: unknown): obj is ResizableStoragePanelData {
   if (typeof obj !== 'object' || obj === null) return false;
   const data = obj as Record<string, unknown>;
   return validateRequiredProperties(data) && validateOptionalProperties(data);

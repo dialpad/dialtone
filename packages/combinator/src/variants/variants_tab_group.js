@@ -1,6 +1,9 @@
 /* eslint-disable max-len */
 import { disableAndClearProps, hasValue } from '@/src/lib/exclusion_rules';
 
+// maxVisible turns the More menu on only with a whole number, at least 1.
+const hasNoCap = value => !(Number.isInteger(value) && value >= 1);
+
 // The overflow presets' tabs and panels, built from one list. The panels use DtBox props; DtBox has no border-style
 // prop, so d-bas-dashed stays.
 const OVERFLOW_VIEWS = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings',
@@ -29,20 +32,42 @@ const unreadBadge = n => (UNREAD[`tab-${n}`]
 const UNREAD_TOTAL = `hiddenTabs.reduce((sum, tab) => sum + (${JSON.stringify(UNREAD).replaceAll('"', '\'')}[tab.id] || 0), 0)`;
 
 export default {
+  defaults: {
+    props: {
+      maxVisible: { slider: { min: 1, max: 10, step: 1 } },
+    },
+  },
+
   exclusions: [
+    {
+      // Only the route selects in a navigation group: arrow keys never do.
+      when: { navigation: true },
+      disable: { props: ['activationMode'] },
+      clear: { props: ['activationMode'] },
+    },
     {
       when: { tabsClass: hasValue },
       ...disableAndClearProps(['tabListClass']),
     },
     {
-      // The More menu, and its row slot, exist only with overflow="menu". The #overflow slot stays enabled: it shares
-      // its name with the overflow prop, and disabled members are tracked by name, so disabling it disables the prop.
-      when: { overflow: value => value !== 'menu' },
+      // The More menu, and its row slot, exist only with overflow="menu", which maxVisible turns on by itself. The
+      // #overflow slot stays enabled: it shares its name with the overflow prop, and disabled members are tracked by
+      // name, so disabling it disables the prop.
+      when: { overflow: value => value !== 'menu', maxVisible: hasNoCap },
       disable: {
         props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'],
         slots: ['overflowItem'],
       },
       clear: { props: ['overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
+    },
+    {
+      // An explicit wrap or scroll wins: no More menu, and maxVisible is ignored.
+      when: { overflow: value => value === 'wrap' || value === 'scroll' },
+      disable: {
+        props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'],
+        slots: ['overflowItem'],
+      },
+      clear: { props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
     },
   ],
 
@@ -101,8 +126,52 @@ export default {
     },
   },
 
+  // At most five tabs, then More with the rest; the selected tab takes the fifth place.
+  'max visible': {
+    props: {
+      maxVisible: { initialValue: 5 },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // Tabs that switch pages: links in a nav, no panels. selected is the current page's tab id.
+  'navigation': {
+    metadata: {
+      copyNotice: 'Set selected from your route (the current page\'s tab id); a click follows the link and doesn\'t ' +
+        'change it. See https://dialtone.dialpad.com/components/tabs.html#navigation.',
+    },
+    props: {
+      navigation: { initialValue: true },
+      ariaLabel: { initialValue: 'Workspace' },
+      selected: { initialValue: 'tab-2' },
+    },
+    slots: {
+      tabs: {
+        initialValue: '<dt-tab id="tab-1" href="#overview">Overview</dt-tab>\n<dt-tab id="tab-2" href="#activity">Activity</dt-tab>\n<dt-tab id="tab-3" href="#reports">Reports</dt-tab>',
+      },
+      default: { initialValue: '' },
+    },
+  },
+
+  // A column with no set height: the cap alone decides where More goes.
+  'max visible, vertical': {
+    props: {
+      maxVisible: { initialValue: 5 },
+      orientation: { initialValue: 'vertical' },
+      selected: { initialValue: 'panel-18' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels(' inline-size="100p"') },
+    },
+  },
+
   // Tabs with unread counts, and a custom More that shows the hidden tabs' unread total. The badge is aria-hidden;
-  // More's label says how many tabs it holds and the unread total.
+  // More's aria-label says how many tabs it holds and the unread total.
   'overflow: menu, with counts': {
     props: {
       overflow: { initialValue: 'menu' },
@@ -112,7 +181,7 @@ export default {
       tabs: { initialValue: overflowTabs(unreadBadge) },
       overflow: {
         initialValue: [
-          `<dt-tab-overflow :label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'" trailing-class="d-pie-100">`,
+          `<dt-tab-overflow :aria-label="'More, ' + count + (count === 1 ? ' hidden tab, ' : ' hidden tabs, ') + ${UNREAD_TOTAL} + ' unread'" trailing-class="d-pie-100">`,
           '  More',
           '  <template #trailing="{ iconSize }">',
           `    <dt-badge v-if="${UNREAD_TOTAL}" kind="count" aria-hidden="true" :text="String(${UNREAD_TOTAL})" />`,
@@ -261,13 +330,13 @@ export default {
     slots: {
       tabs: {
         initialValue: `
-<dt-tab id="tab-1" panel-id="panel-1" label="Inbox" selected>
+<dt-tab id="tab-1" panel-id="panel-1" aria-label="Inbox" selected>
   <template #startIcon="{ iconSize }"><dt-icon-inbox :size="iconSize" /></template>
 </dt-tab>
-<dt-tab id="tab-2" panel-id="panel-2" label="Send">
+<dt-tab id="tab-2" panel-id="panel-2" aria-label="Send">
   <template #startIcon="{ iconSize }"><dt-icon-send :size="iconSize" /></template>
 </dt-tab>
-<dt-tab id="tab-3" panel-id="panel-3" label="Archive">
+<dt-tab id="tab-3" panel-id="panel-3" aria-label="Archive">
   <template #startIcon="{ iconSize }"><dt-icon-archive :size="iconSize" /></template>
 </dt-tab>`
 ,

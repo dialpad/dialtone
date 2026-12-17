@@ -12,7 +12,7 @@ keywords: ["font family", "font weight", "font size", "line height", "system fon
 
 Dialtone's product UI font stack defers to the user's default system font, ensuring a seamless native experience.
 
-<dt-stack direction="row" gap="200" class="d-wmx764">
+<dt-stack direction="row" gap="200" class="d-wmx-1200">
   <svg-loader class="d-fl1" name="ff-appleSF" />
   <svg-loader class="d-fl1" name="ff-windows" />
   <svg-loader class="d-fl1" name="ff-roboto" />
@@ -23,7 +23,7 @@ Dialtone's product UI font stack defers to the user's default system font, ensur
 
 Four weights for clear hierarchy and visual contrast among different elements.
 
-<dt-stack direction="row" gap="200" class="d-wmx764">
+<dt-stack direction="row" gap="200" class="d-wmx-1200">
   <svg-loader name="fw-regular" />
   <svg-loader name="fw-medium" />
   <svg-loader name="fw-semibold" />
@@ -53,12 +53,12 @@ Dictates the scale of text, enhancing readability and defining information hiera
 Adjusts vertical spacing between lines of text, optimizing legibility and text flow.
 
 <dt-stack direction="column" gap="200">
-  <dt-stack direction="row" gap="200" class="d-wmx764">
+  <dt-stack direction="row" gap="200" class="d-wmx-1200">
     <svg-loader name="lh-100" />
     <svg-loader name="lh-200" />
     <svg-loader name="lh-300" />
   </dt-stack>
-  <dt-stack direction="row" gap="200" class="d-wmx764">
+  <dt-stack direction="row" gap="200" class="d-wmx-1200">
     <svg-loader name="lh-400" />
     <svg-loader name="lh-500" />
     <svg-loader name="lh-600" />

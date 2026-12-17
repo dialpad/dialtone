@@ -1,6 +1,7 @@
 import {
   DialtoneLocalization,
   DtButton,
+  DtChoiceCardGroup,
   DtHovercard,
   DtResizable,
   DtResizablePanel,
@@ -68,6 +69,11 @@ slot.collapsePanel(panelId, false);
 // @ts-expect-error The slot's collapse options must be typed too.
 slot.collapsePanel(panelId, false, { isAutoCollapse: 'yes' });
 
+// "Nothing selected" is null in single mode, and a reset can emit it.
+declare const choiceCardGroup: InstanceType<typeof DtChoiceCardGroup>;
+const nothingSelected: typeof choiceCardGroup.$props.modelValue = null;
+const selectedPlans: typeof choiceCardGroup.$props.modelValue = ['starter', 'team'];
+
 export type ComponentInstances = [
   InstanceType<typeof DtButton>,
   InstanceType<typeof DtScroller>,
@@ -76,4 +82,4 @@ export type ComponentInstances = [
 export type ButtonFromSubpath = InstanceType<typeof DtButtonFromSubpath>;
 export type SegmentedControlFromSubpath = InstanceType<typeof DtSegmentedControlFromSubpath>;
 export { layoutToken, percentage, cssLength, offScaleToken, panelProps, loosePanelProps, panelConfig };
-export { translation, attributes, phone, BUTTON_TYPES, DtModeDirective };
+export { translation, attributes, phone, BUTTON_TYPES, DtModeDirective, nothingSelected, selectedPlans };
