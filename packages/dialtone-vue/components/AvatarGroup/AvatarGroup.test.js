@@ -1088,12 +1088,13 @@ describe('DtAvatarGroup Tests', () => {
       let host;
 
       // Focus only exists in the document, so these groups are attached to it.
-      const mountAttached = (props = {}) => {
+      const mountAttached = (props = {}, slots = {}) => {
         wrapper.unmount();
         host = document.createElement('div');
         document.body.appendChild(host);
         wrapper = mount(DtAvatarGroup, {
           props: { ...baseProps, items: people(4), max: 5, interactive: true, ...props },
+          slots,
           attachTo: host,
           global: { stubs: { 'transition-group': false } },
         });
@@ -1118,18 +1119,10 @@ describe('DtAvatarGroup Tests', () => {
       });
 
       it('skips a disabled control with tabindex="0" and moves focus to the next valid target', async () => {
-        wrapper.unmount();
-        host = document.createElement('div');
-        document.body.appendChild(host);
-        wrapper = mount(DtAvatarGroup, {
-          props: { ...baseProps, items: people(4), max: 5, interactive: true },
-          slots: {
-            avatar: ({ item, avatarProps }) => (item.id === 'p3'
-              ? h('button', { disabled: true, tabindex: 0 }, 'Disabled')
-              : h(DtAvatar, avatarProps)),
-          },
-          attachTo: host,
-          global: { stubs: { 'transition-group': false } },
+        mountAttached({}, {
+          avatar: ({ item, avatarProps }) => (item.id === 'p3'
+            ? h('button', { disabled: true, tabindex: 0 }, 'Disabled')
+            : h(DtAvatar, avatarProps)),
         });
         avatarAt(1).element.focus();
         await wrapper.setProps({ items: [person(1), person(3), person(4)] });
