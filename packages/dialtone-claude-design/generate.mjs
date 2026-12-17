@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTokens } from './lib/build-tokens.mjs';
 import { buildCss } from './lib/build-css.mjs';
-import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES, README_LEAVE, tableBaseErrors } from './lib/components.mjs';
+import { buildComponents, prepareTemplate, presetPage, README_SAMPLES, LEGACY_CLASSES, copyable, COPYABLE_CLASSES, COMPONENT_NOTES, README_LEAVE, README_UNRENDERED, unrenderedProblems, linksWithTo, mountLinesByPage, missingMountLines, tableBaseErrors } from './lib/components.mjs';
 import crypto from 'node:crypto';
 import { upstreamFor, cardOf } from './lib/upstream.mjs';
 import { readSection, checkSections } from './lib/readme-sections.mjs';
@@ -31,8 +31,9 @@ import { statePairs, layoutPx } from './lib/states.mjs';
 import { COMBO_PREFIX, classMap, visualAxes, gridShape } from './lib/combos.mjs';
 import { buildIcons } from './lib/icons.mjs';
 import { primitiveItems, primitiveMap, primitivesSection, stackDeclarations, foldStops } from './lib/primitives.mjs';
-import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData, withInert } from './lib/mounted.mjs';
+import { mountedItems, mountedContexts, mountedModel, mountedBundle, checkMounted, checkTypes, checkUnions, exampleOf, mountFitData, withInert, stableIds, checkInitialsSource, unwrapInside, textsLine, groupLine, andList, ticked } from './lib/mounted.mjs';
 import { react18 } from './lib/react18.mjs';
+import { hostRules, hostRoots } from './lib/host.mjs';
 import { cssClassSet } from './render/clean.mjs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -488,7 +489,8 @@ fs.writeFileSync(renderJob, JSON.stringify({
   css: renderCss,
   now: source.commitDate,
   items: [
-    ...docsComponents.flatMap(d => d.examples.map((e, i) => ({ id: `${d.name}/${i}`, page: d.name, template: prepareTemplate(d.name, e.template), ...(e.ownScript ? { ownScript: e.ownScript } : {}) }))),
+    // A docs example that links with `to` (SplitButton's "Router link") gets the stand-in RouterLink too (linksWithTo).
+    ...docsComponents.flatMap(d => d.examples.map((e, i) => ({ id: `${d.name}/${i}`, page: d.name, template: prepareTemplate(d.name, e.template), ...(e.ownScript ? { ownScript: e.ownScript } : {}), ...(linksWithTo(e.template) ? { routerLink: true } : {}) }))),
     ...Object.entries(README_SAMPLES).map(([page, template]) => ({ id: `sample/${page}`, template })),
     // RouterLink, as the docs site's router does: <a class="d-link" href>, never a bare <routerlink>.
     ...presets.filter(p => docsPages.has(p.page)).map(p => ({ id: p.id, template: p.template, routerLink: true })),
@@ -577,6 +579,8 @@ const textName = (s) => s.replace(/(?<![\w-])dt-text-[a-z]+-[a-z0-9]+(?![\w-])/g
 // Stack's as is held to these tags, and Text's max-lines is checked at these numbers. Button's icon slots are icon name
 // props, read from its docs. children: the named slot a component without a default slot takes its children in. text:
 // string props it draws as text in markup it always draws.
+// A 1×1 transparent PNG: a picture every render can load.
+const PICTURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 const MOUNTED = [
   {
     component: 'DtBox', name: 'Box', tag: 'dt-box', page: 'box',
@@ -602,18 +606,94 @@ const MOUNTED = [
   { component: 'DtSkeleton', name: 'Skeleton', tag: 'dt-skeleton', page: 'skeleton' },
   { component: 'DtButtonGroup', name: 'ButtonGroup', tag: 'dt-button-group', page: 'button-group' },
   { component: 'DtLoader', name: 'Loader', tag: 'dt-loader', page: 'loader' },
+  // Slots and children inside markup a component always draws (the tree model in lib/mounted.mjs), icons it draws, and parts (parts: { <slot>: <Part> },
+  // each drawn where it's placed: Card.Header). set: an attribute every render gets (DtToast draws nothing closed).
+  // Banner's message and action aren't parts: its dialog's aria-describedby names the message, so a Message part would
+  // change markup outside itself. Modal isn't here: its header and children can't be found in what it draws (its
+  // dialog shell).
+  { component: 'DtInput', name: 'Input', tag: 'dt-input', page: 'input', text: ['label', 'description'] },
+  { component: 'DtListItem', name: 'ListItem', tag: 'dt-list-item', page: 'list-item' },
+  { component: 'DtListItemGroup', name: 'ListItemGroup', tag: 'dt-list-item-group', page: 'list-item-group', text: ['heading'] },
+  { component: 'DtCheckbox', name: 'Checkbox', tag: 'dt-checkbox', page: 'checkbox', text: ['description'] },
+  { component: 'DtToggle', name: 'Toggle', tag: 'dt-toggle', page: 'toggle' },
+  { component: 'DtChip', name: 'Chip', tag: 'dt-chip', page: 'chip' },
+  { component: 'DtNotice', name: 'Notice', tag: 'dt-notice', page: 'notice', text: ['header-text'], parts: { default: 'Message', action: 'Action' } },
+  { component: 'DtBanner', name: 'Banner', tag: 'dt-banner', page: 'banner', text: ['header-text'] },
+  { component: 'DtCard', name: 'Card', tag: 'dt-card', page: 'card', parts: { header: 'Header', content: 'Content', footer: 'Footer' } },
+  { component: 'DtToast', name: 'Toast', tag: 'dt-toast', page: 'toast', text: ['header-text'], parts: { default: 'Message', action: 'Action' }, set: { open: ':open="true"' } },
+  // Avatar: its canvas draws an image, else its icon, else the initials of full-name (choice); the initials
+  // are Dialtone's function as written (lib/mounted.mjs INITIALS_SOURCE), how many by size, checked with these names.
+  // Color: family 1, variant 0 unless the canvas sets them (set); no seed. image-src renders with a picture a browser
+  // loads (stands): DtAvatar draws its initials when the picture fails.
+  { component: 'DtAvatar', name: 'Avatar', tag: 'dt-avatar', page: 'avatar', text: ['image-src', 'image-alt'], stands: { 'image-src': PICTURE },
+    initials: { text: 'full-name', by: 'size', samples: ['Ada Lovelace', 'madonna', 'José María  García-López', '  Grace Brewster Murray Hopper ', 'X Æ A-12'] },
+    choice: ['image-src', 'icon'], set: { family: ':family="1"', variant: ':variant="0"' },
+    // Unset, family and variant are picked from full-name (the same name, the same color), a picture's avatar as set
+    // (the system's own function, not Dialtone's seed).
+    pickFrom: { text: 'full-name', props: ['family', 'variant'], unless: ['image-src'] },
+    leave: { seed: 'no seed here: its color is Family and Variant, picked from Full name when unset (the system\'s own function, not Dialtone\'s seed)' } },
+  // Groups and their items. A group requires a
+  // name (set); an item Dialtone renders only in its group renders inside it (inside), and a list takes list items as
+  // its children (content). A radio is picked with its own model-value: Dialtone's group value can't reach it on a
+  // canvas.
+  { component: 'DtRadioGroup', name: 'RadioGroup', tag: 'dt-radio-group', page: 'radio-group', text: ['legend'], set: { name: 'name="group"' } },
+  { component: 'DtRadio', name: 'Radio', tag: 'dt-radio', page: 'radio', text: ['description'] },
+  { component: 'DtCheckboxGroup', name: 'CheckboxGroup', tag: 'dt-checkbox-group', page: 'checkbox-group', text: ['legend'], set: { name: 'name="group"' } },
+  { component: 'DtBreadcrumbs', name: 'Breadcrumbs', tag: 'dt-breadcrumbs', page: 'breadcrumbs' },
+  { component: 'DtBreadcrumbItem', name: 'BreadcrumbItem', tag: 'dt-breadcrumb-item', page: 'breadcrumbs' },
+  { component: 'DtTextList', name: 'TextList', tag: 'dt-text-list', page: 'text-list', content: '<li>A</li><li>B</li>' },
+  { component: 'DtTextListItem', name: 'TextListItem', tag: 'dt-text-list-item', page: 'text-list', inside: { tpl: '<dt-text-list>%</dt-text-list>', at: [0] } },
+  // Components with no new mechanism. Illustration stays markup.
+  // ProgressBar's steps: its value is a number Dialtone clamps to 0-100 and marks at 100 (--complete), so it's offered as these
+  // values, each checked as Dialtone draws it.
+  { component: 'DtProgressBar', name: 'ProgressBar', tag: 'dt-progress-bar', page: 'progress-bar', steps: { value: ['0', '10', '25', '50', '75', '90', '100'] } },
+  { component: 'DtPresence', name: 'Presence', tag: 'dt-presence', page: 'presence' },
+  { component: 'DtProse', name: 'Prose', tag: 'dt-prose', page: 'prose' },
+  { component: 'DtItemLayout', name: 'ItemLayout', tag: 'dt-item-layout', page: 'item-layout',
+    leave: { unstyled: 'computes its grid columns in script from the slots it holds, which the runtime does not' } },
+  // DtSplitButton requires end-tooltip-text for its icon-only end button: the docs' "More options" in every render.
+  // Its end icon draws in place of the chevron it draws without one (choice). Three values change its start button
+  // differently with each fill (vertical only beside a start icon and a label), which the runtime can't follow.
+  { component: 'DtSplitButton', name: 'SplitButton', tag: 'dt-split-button', page: 'split-button', set: { 'end-tooltip-text': 'end-tooltip-text="More options"' }, choice: ['endIcon'],
+    leave: {
+      'start-icon-position="top"': 'stacks the start button only beside a start icon and a label; the runtime can\'t follow that per fill',
+      'start-icon-position="bottom"': 'stacks the start button only beside a start icon and a label; the runtime can\'t follow that per fill',
+      'kind="unstyled"': 'changes the start button differently with each fill',
+    } },
+  // A group that selects its item. DtSegmentedControlItem
+  // takes from its group what Dialtone hands on by inject: the group's size and disabled, and selected when its value
+  // is the group's model-value (provide, from). It renders inside the group with another item selected first, so
+  // Dialtone's first-item fallback stays out. Its disabled is a mode: a selected item is tabbable only when it isn't.
+  { component: 'DtSegmentedControl', name: 'SegmentedControl', tag: 'dt-segmented-control', page: 'segmented-control', set: { 'model-value': 'model-value=""' }, provide: ['model-value', 'size', 'disabled'] },
+  { component: 'DtSegmentedControlItem', name: 'SegmentedControlItem', tag: 'dt-segmented-control-item', page: 'segmented-control', text: ['value', 'aria-label'], modes: ['disabled'],
+    inside: { tpl: '<dt-segmented-control %g><dt-segmented-control-item value="z">Z</dt-segmented-control-item>%</dt-segmented-control>', at: [1] },
+    from: { group: 'SegmentedControl', unset: { 'model-value': 'z' }, take: { size: 'size', selected: ['model-value', 'value'], disabled: 'disabled' } } },
 ];
 // The runtime and its data in bundle.js: a budget the build holds it to (stored size). The build caps bundle.js at
 // 6 MB as a whole.
 const MOUNTED_BYTES = 192 * 1024;
 const apisWithData = sweepData.components.filter(c => c.api);
 const mountPlan = mountedItems(MOUNTED, apisWithData, docsComponents);
+// The runtime's initials are Dialtone's function as written: the build stops when Dialtone's file changes.
+// A file that's gone at the ref (moved or renamed) is read as null: the same guided error.
+const readAtRef = (p) => {
+  try {
+    return execFileSync('git', ['-C', REPO, 'show', `${source.sha}:${p}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null;
+  }
+};
+if (MOUNTED.some(c => c.initials)) {
+  report.errors.push(...checkInitialsSource(readAtRef('packages/dialtone-vue/components/Avatar/Utils.js')));
+}
 for (const e of mountPlan.errors) report.errors.push(e);
 const mountJob = path.join(workDir, 'mounted-render-job.json');
 const mountOut = path.join(workDir, 'mounted-render-out.json');
 fs.writeFileSync(mountJob, renderJobFor(mountPlan.items));
 execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), mountJob, mountOut], { stdio: ['ignore', 'ignore', 'inherit'] });
-const mountById = new Map(JSON.parse(fs.readFileSync(mountOut, 'utf8')).results.map(r => [r.id, r]));
+// An item rendered in its group is taken out of it (unwrapInside); each component's renders get its ids under one
+// prefix (lib/mounted.mjs stableIds), so they compare.
+const mountById = stableIds(unwrapInside(new Map(JSON.parse(fs.readFileSync(mountOut, 'utf8')).results.map(r => [r.id, r])), mountPlan.plan));
 // The second pass (lib/mounted.mjs mountedContexts): each prop value again with the slots filled per state, and with
 // each mode on (DtButton's link), for the values that act differently there.
 const mountCtx = mountedContexts(mountPlan.plan, mountById);
@@ -624,6 +704,7 @@ if (mountCtx.items.length) {
   fs.writeFileSync(ctxJob, renderJobFor(mountCtx.items));
   execFileSync('node', [path.join(HERE, 'render/browser-render.mjs'), ctxJob, ctxOut], { stdio: ['ignore', 'ignore', 'inherit'] });
   for (const r of JSON.parse(fs.readFileSync(ctxOut, 'utf8')).results) mountById.set(r.id, r);
+  stableIds(unwrapInside(mountById, mountPlan.plan));
 }
 const mountModel = mountedModel(mountPlan.plan, mountById);
 for (const e of mountModel.errors) report.errors.push(e);
@@ -659,29 +740,33 @@ for (const e of checkTypes({ dts: indexDts, model: mountModel, esbuild: createRe
 for (const e of checkUnions({ model: mountModel, apis: apisWithData })) report.errors.push(e);
 // The line each mounted component's README opens with, and the overview's, from the bundle's list.
 const mountedNames = mounted.names;
-const andList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-const mountLine = Object.fromEntries(mountModel.comps.map(c => {
+// One line per mounted component; a page that documents two (Breadcrumbs and BreadcrumbItem) gets both.
+const mountLine = mountLinesByPage(mountModel.comps.map(c => {
   const gone = [...new Set(c.leftOut.filter(l => !l.value).map(l => `\`${l.prop}\``))];
   const goneValues = c.leftOut.filter(l => l.value && c.props.some(p => p.label === l.prop)).map(l => `\`${l.prop}="${l.value}"\``);
   // Slot props: each icon slot takes an icon name, each text slot its text; the slots that hold markup stay out.
   const iconSlots = c.slots.filter(o => o.k === 'i');
   const textSlots = c.slots.filter(o => o.k === 't');
   const are = (a, one, many) => (a.length > 1 ? many : one);
-  const names = (a) => andList(a.map(x => `\`${x}\``));
   // The example's icon slot, else the first.
   const ex = iconSlots.find(o => exampleOf(c, NAMESPACE).includes(` ${o.label}="`)) ?? iconSlots[0];
   const markupSlots = c.slotsLeftOut.filter(l => /^holds markup/.test(l.reason)).map(l => l.slot);
-  const unfilled = c.slotsLeftOut.filter(l => !/^holds markup/.test(l.reason)).map(l => l.slot);
-  // Text props, and children in a named slot with the mounted components its docs put there.
-  const required = c.texts.filter(t => t.required).map(t => t.label);
+  // A slot a text prop draws (RadioGroup's legend) is that prop's, set as text: not one without a docs example.
+  const byText = c.slotsLeftOut.filter(l => / text prop draws it$/.test(l.reason)).map(l => l.slot);
+  const unfilled = c.slotsLeftOut.map(l => l.slot)
+    .filter(s => !byText.includes(s) && !/^holds markup/.test(c.slotsLeftOut.find(l => l.slot === s).reason));
+  // Children in a named slot with the mounted components its docs put there.
   const kidNames = MOUNTED.filter(m => c.childFills.some(f => new RegExp(`<${m.tag}[\\s/>]`).test(f))).map(m => m.name);
   const slotLine = [
-    c.texts.length ? ` ${names(c.texts.map(t => t.label))} ${are(c.texts, 'is its text', 'are its text')}, as written${required.length ? ` (${c.component} requires ${names(required)})` : ''}.` : '',
+    // Its text props (as text, or a root attribute's whole value), and what it and its group or items do.
+    textsLine(c),
+    groupLine(c, mountModel.comps),
     c.children ? ` Its children go in its \`${c.children}\` slot${kidNames.length ? `, where its docs put ${andList(kidNames)}: mount them there too` : ''}.` : '',
-    iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${names(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
-    textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${names(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
-    markupSlots.length ? ` The ${names(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
-    unfilled.length ? ` The ${names(unfilled)} ${are(unfilled, 'slot has no docs example, so it isn\'t a prop', 'slots have no docs example, so they aren\'t props')}.` : '',
+    iconSlots.length ? ` Its icon ${are(iconSlots, 'slot is a prop', 'slots are props')} too, ${ticked(iconSlots.map(o => o.label))}: ${are(iconSlots, 'an', 'each an')} icon name (\`${ex.label}="${ex.sample}"\`, any name in \`components/Icon/README.md\`; the properties panel takes it as text), drawn in the slot's own markup at the size ${c.component} gives it.` : '',
+    textSlots.length ? ` Its text ${are(textSlots, 'slot is a prop', 'slots are props')} too, ${ticked(textSlots.map(o => o.label))}: ${are(textSlots, 'its', 'each its')} text.` : '',
+    markupSlots.length ? ` The ${ticked(markupSlots)} ${are(markupSlots, 'slot holds other markup and isn\'t a prop', 'slots hold other markup and aren\'t props')}: for ${are(markupSlots, 'it', 'them')}, write the markup below.` : '',
+    byText.length ? ` The ${ticked(byText)} ${are(byText, 'slot is its text prop', 'slots are its text props')}: set ${are(byText, 'that prop', 'those props')} as text.` : '',
+    unfilled.length ? ` The ${ticked(unfilled)} ${are(unfilled, 'slot has no docs example, so it isn\'t a prop', 'slots have no docs example, so they aren\'t props')}.` : '',
   ].join('');
   return [MOUNTED.find(m => m.name === c.name).page, `**Mounted:** on a canvas this is also \`${NAMESPACE}.${c.name}\`, Dialtone's markup from props: \`${exampleOf(c, NAMESPACE)}\`. Its props are the Vue API's below${gone.length ? ` except ${andList(gone)}` : ''}, written kebab-case (booleans as \`{{ true }}\`), and the properties panel shows each one's values${goneValues.length ? `; ${andList(goneValues)} ${are(goneValues, 'isn\'t a value it takes', 'aren\'t values it takes')}` : ''}.${slotLine} Mount it when the system has it; the markup below renders the same.`];
 }));
@@ -1017,7 +1102,13 @@ for (const [file, text] of Object.entries(docFiles)) {
 // The cover card must follow the same role rules the README asks of every design.
 for (const f of checkStyles(stylesFromHtml(cover, 'cover'), { defined: new Set(light.keys()) })) if (f.severity === 'error') report.errors.push(`cover breaks role rule ${f.rule}: ${f.prop}: ${f.value}`);
 for (const m of cover.matchAll(/var\((--dt-[a-z0-9-]+)\)/g)) check(light.has(m[1]), `cover uses missing token ${m[1]}`);
-check(storedSize(bundleCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(bundleCss)} stored`);
+// The Design canvas draws each mounted component inside a host wrapper (<div class="sc-host-x" style="display:
+// contents">): the served bundle.css repeats each dialtone-css rule that walks from a group to its items through it
+// (lib/host.mjs; host-check.mjs renders it). A way in it can't repeat stops the build.
+const hostCss = hostRules(bundleCss, hostRoots(mountModel));
+for (const s of hostCss.unhandled) report.errors.push(`host: ${s} walks into a mounted component's root in a way lib/host.mjs can't repeat through the canvas's wrapper`);
+const servedCss = hostCss.css;
+check(storedSize(servedCss) <= 2 * 1024 * 1024, `bundle.css over the 2 MB cap: ${storedSize(servedCss)} stored`);
 // Components: caps hold, and every class the README names exists.
 check(storedSize(bundleJs) <= 6 * 1024 * 1024, `bundle.js over 6 MB: ${storedSize(bundleJs)}`);
 check(!/<\/script|<!--/i.test(bundleJs), 'bundle.js contains </script or <!--');
@@ -1045,6 +1136,7 @@ const buttonClasses = new Set();
 for (const r of [...rendered.results, ...gridResults]) {
   for (const h of [r.html, r.layers]) for (const m of (h ?? '').matchAll(/<button\b[^>]*\sclass="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (/^d-/.test(c) && isComponentClass(c)) buttonClasses.add(c);
 }
+const withParts = mountModel.comps.filter(c => c.slots.some(o => o.p));
 const roleData = {
   source: { sha: source.sha, shortSha: source.shortSha, dialtone: source.dialtoneVersion, date: source.commitDate },
   rulesVersion: crypto.createHash('sha256').update(fs.readFileSync(path.join(HERE, 'lib/roles.mjs'))).digest('hex').slice(0, 12),
@@ -1066,14 +1158,20 @@ const roleData = {
   // mount-fit. requires: the props a prop takes effect beside (Text's size, beside a variant).
   mounted: {
     namespace: NAMESPACE,
+    // A prop only an item's group sets (SegmentedControlItem's selected) isn't the item's; a group's key prop
+    // (SegmentedControl's model-value) takes any text.
     components: Object.fromEntries(mountModel.comps.map(c => [c.name, Object.fromEntries([
-      ...c.props.map(p => [p.label, p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values]),
+      ...c.props.filter(p => !p.g).map(p => [p.label, p.kind === 'boolean' || p.kind === 'number' ? p.kind : p.values]),
+      ...(c.keyProps ?? []).map(k => [k.label, 'string']),
       ...c.slots.filter(o => o.k === 'i' || o.k === 't').map(o => [o.label, o.k === 'i' ? 'icon' : 'string']),
       ...c.texts.map(t => [t.label, 'string']),
     ])])),
     requires: Object.fromEntries(mountModel.comps
       .map(c => [c.name, Object.fromEntries(c.props.filter(p => p.ctx).map(p => [p.label, Object.keys(p.ctx)]))])
       .filter(([, r]) => Object.keys(r).length)),
+    // parts: each component's parts (Card.Header), for rule mounted-props.
+    ...(withParts.length ? { parts: Object.fromEntries(withParts
+      .map(c => [c.name, c.slots.filter(o => o.p).sort((a, b) => a.sec - b.sec).map(o => o.p)])) } : {}),
     icons: icons.names,
     // inert: the defaults bundle.css styles only inside another component (lib/mounted.mjs withInert).
     fit: withInert(mountFitData(mountModel), bundleCss),
@@ -1148,6 +1246,11 @@ for (const [page, headings] of Object.entries(README_LEAVE)) {
   const missing = names.filter(n => !line.includes(`"${n}"`));
   check(!missing.length, `README_LEAVE: the ${page} README's "Left out by decision" line doesn't name ${missing.join(', ')}`);
 }
+// Each example a README names as not rendered (README_UNRENDERED) is on its page once and still fails to render.
+const renderedById = new Map(rendered.results.map(r => [r.id, r]));
+for (const e of unrenderedProblems(README_UNRENDERED, docsComponents, renderedById)) check(false, e);
+// Each mounted component's page README opens with its "Mounted" line, two components on one page included.
+for (const n of missingMountLines(MOUNTED, comps.files, NAMESPACE)) check(false, `no README opens with ${n}'s "Mounted" line`);
 // A component's note (COMPONENT_NOTES, lib/components.mjs) may name only classes the system has.
 for (const [page, note] of Object.entries(COMPONENT_NOTES)) {
   for (const m of note.matchAll(/`(d-[a-z0-9_-]+)`/g)) check(cssClasses.has(m[1]), `the ${page} note names ${m[1]}, which bundle.css doesn't define`);
@@ -1158,7 +1261,7 @@ for (const [file, text] of Object.entries(docFiles)) {
     check(cssClasses.has(m[1]) || markupClasses.has(m[1]), `${file} names missing class ${m[1]}`);
   }
 }
-check(!/<\/style/i.test(bundleCss), 'bundle.css contains </style');
+check(!/<\/style/i.test(servedCss), 'bundle.css contains </style');
 check(JSON.stringify(tokensJson).length < 512 * 1024, 'tokens.json over 512 KB');
 
 report.source = source;
@@ -1184,8 +1287,9 @@ report.counts = {
   stackFitClasses: Object.keys(stackData?.classes ?? {}).length,
   runtimeTokensPerTheme: Object.fromEntries(THEMES.map(t => [t.id, themeMaps[t.id].size])),
   skipped: report.skipped.length,
-  bundleCssBytes: bundleCss.length,
-  bundleCssStored: storedSize(bundleCss),
+  bundleCssBytes: servedCss.length,
+  bundleCssStored: storedSize(servedCss),
+  hostRules: hostCss.added.length,
   roleData: { file: 'role-data.json', rulesVersion: roleData.rulesVersion, deprecatedTokens: roleData.deprecatedTokens.length, deprecatedClasses: Object.keys(roleData.deprecatedClasses).length, componentBases: roleData.componentBases.length, knownClasses: roleData.knownClasses.length, buttonClasses: roleData.buttonClasses.length, capturedStyles: roleData.capturedStyles.length },
   workarounds: { avatarAnchorHue: { patch: Object.keys(anchorHuePatch).length ? anchorHuePatch : 'not needed: the published value is a number', values: anchorHue, until: 'a release with dialtone #1783 (DLT-3958)' } },
   mounted: {
@@ -1268,7 +1372,7 @@ const write = (rel, text) => {
   fs.writeFileSync(p, text);
 };
 write('tokens.json', `${JSON.stringify(tokensJson, null, 2)}\n`);
-write('components/bundle.css', bundleCss);
+write('components/bundle.css', servedCss);
 write('README.md', readme);
 for (const s of sectionDocs) write(s.file, `${s.text}\n`);
 write('components/Cover/preview.html', cover);

@@ -58,6 +58,10 @@ marker (which every output gets).
 - **Render harness** (`test/browser/render.test.mjs`): mounts a few templates in the render page and checks that a
   Dialtone warning passing its component doesn't stop the warnings after it from being caught. It runs here and not
   with the unit tests: it needs Playwright's Chromium and the published packages `generate.mjs` fetches.
+- **Canvas wrapper** (`host-check.mjs`, after the cards): the Design canvas draws each mounted component inside a host
+  wrapper (`<div class="sc-host-x" style="display: contents">`). Groups with their items, components with their parts,
+  and mounted items in markup lists are drawn twice, as written and wrapped, and every element and its `::before`,
+  `::after` and `::marker` must compute the same styles. Receipt: `out/check/host.json`.
 - **Role check** (`role-check.mjs`): the cards must pass, with Dialtone's known issues listed as upstream, and each
   fixture must still fail with exactly the findings it was written to produce (see Role check below).
 - **Coverage** (`checks.mjs`, `lib/coverage.mjs`): a floor on what the build contains (`COVERAGE_FLOOR`: cards, docs
@@ -98,10 +102,16 @@ and stops on anything it can't carry the way Dialtone renders it. Each build err
 
 | The message starts or reads | It means | Do |
 |---|---|---|
-| `mounted: no API for <C>` or `mounted: no docs page <p> for <C>` | A mounted component was renamed or removed | Renamed: update its `MOUNTED` line in `generate.mjs`. Removed: ask (a mounted component leaves the system). |
-| `mounted: <C> has no prop <p> to leave out`, `… to render with others`, `… without values to sample`, or `… has no string prop <p> that lists no values, to draw as text` | Dialtone renamed or removed a prop a `MOUNTED` entry names | Update the entry to the new name. If the prop is gone, remove it from the entry and say so in your report. |
+| `mounted: no API for <C>`, `mounted: no docs page <p> for <C>`, or `mounted: <C> takes from <G>, which isn't a mounted component` | A mounted component was renamed or removed | Renamed: update its `MOUNTED` line in `generate.mjs`, and each entry that takes from it (`from`). Removed: ask (a mounted component leaves the system). |
+| `mounted: <C> has no prop <p> to leave out`, `… with the value <v> to leave out`, `… to render with others`, `… without values to sample`, `… without values to step`, `… to set`, `… to hand its items`, `… its initials depend on`, `… with values to pick`, `… has no string prop <p> that lists no values, to draw as text`, `… has no text prop <p> to match …`, `… has no text or slot prop <p> to pick unless`, `… has no <s> slot for its <P> part`, `… picks from <p>, which isn't one of its text props`, or `mounted: <C>'s choice names <x>, which is neither an optional text prop nor a slot prop` | Dialtone renamed or removed a prop a `MOUNTED` entry names | Update the entry to the new name. If the prop is gone, remove it from the entry and say so in your report. |
 | `mounted: <C> <p>="<v>" isn't a value the API lists`, `… is missing from its union`, `… is neither mounted nor left out with a reason`, or `mounted: <C>'s <s> slot is neither a prop nor left out with a reason` | The data or `index.d.ts` disagrees with Dialtone's API: a generator bug | Fix `lib/mounted.mjs` with a red-first test in `test/mounted.test.mjs`. Don't hand-edit `index.d.ts`. |
-| Any other `mounted: <C> …`: a render that failed, markup drawn differently, a slot the runtime can't draw, `runtime warned`, a docs instance not checked | The mounted one can't draw what Dialtone now draws | Ask. The options: leave that prop or slot out (a `leave` entry), extend the generator (with tests), or take the component back to markup (remove its `MOUNTED` line). |
+| Any other `mounted: <C> …`: a render that failed, markup drawn differently, a slot the runtime can't draw, `runtime warned`, a docs instance not checked | The mounted one can't draw what Dialtone now draws | Ask. The options: leave that prop or slot out (a `leave` entry), extend the generator (with tests), or take the component back to markup (remove its `MOUNTED` line; its host-check cases as in the `<Name> isn't in the bundle` row). |
+| `mounted: Dialtone's extractInitialsFromName changed …` | Dialtone changed how it computes initials | Copy the function from `packages/dialtone-vue/components/Avatar/Utils.js` at the ref into `INITIALS_SOURCE` in `lib/mounted.mjs`, as written (only that function), and rebuild: the initials renders check it against Dialtone's. If they fail, ask. |
+| `host: <selector> walks into a mounted component's root in a way lib/host.mjs can't repeat through the canvas's wrapper` | A dialtone-css selector reaches a mounted component in a new way (`A + B` outside `:where()`, say) | Teach `hostSelector` in `lib/host.mjs` that form, red-first in `test/host.test.mjs`, so the rule holds through the canvas's host wrapper; then run `node host-check.mjs`. |
+| `host-check.mjs exited 1` with `<Name> isn't in the bundle` | A component a host-check case mounts left the bundle: renamed, or taken back to markup | Renamed: update it in `CASES` in `host-check.mjs`. Taken back to markup: in each case that draws it, draw its markup as plain elements instead (Button sits inside the ButtonGroup, Card, Notice and Toast cases), drop a case only when it tested that component alone, and say so in your report. |
+| `host-check.mjs exited 1` with `<case>: <n> differences …` or `… elements as written, … on a canvas` | A dialtone-css rule no longer reaches a mounted item through the canvas's wrapper, or a part draws twice or not at all | Read `out/check/host.json`. A rule: fix `hostSelector` in `lib/host.mjs`, red-first in `test/host.test.mjs`. A part: fix how `lib/mounted.mjs` draws it, red-first in `test/mounted.test.mjs`. |
+| `README_UNRENDERED: the <page> example "<h>" renders now`, or `… page has no example "<h>"` | A docs example named as not rendered renders now, or its heading changed | Renders now: drop its entry in `lib/components.mjs` (it goes back in the README) and its `coverage.json` exclusion. Heading changed: update both. Gone: drop both and say so. |
+| `no README opens with <C>'s "Mounted" line` | A mounted component's README lost its Mounted line | Its `page` in `MOUNTED` no longer has a card (renamed or excluded), or the README's opening changed: point `page` at the component's docs page, or fix where `generate.mjs` writes the line (`mountLinesByPage`). |
 | `the mounted components' part of bundle.js is <n> stored, over its <budget> budget` | The mounted data outgrew `MOUNTED_BYTES` | Ask: raise the budget (the build caps `bundle.js` at 6 MB), or drop a component. |
 | `README_LEAVE: the <page> page has no example "<h>" to leave out`, or `… "Left out by decision" line doesn't name …` | A left-out example's heading changed or went | Same example under a new heading: update `README_LEAVE` in `lib/components.mjs`. Gone: remove it and say so. |
 | `<Name>'s class table lists <class> as its base: …` | Dialtone's class table names another component's class as this one's base | Check that `components.md` lists the component's own base (`pickBase` falls back). If it does, add the page to `KNOWN_TABLE_BASES` in `lib/components.mjs` and say so in your report. |
@@ -242,10 +252,18 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        examples whose markup still holds a template placeholder in a class (`d-motion-text--{mode}`: a docs code sample
        that leaves the value to the reader, or a demo that needs the docs page's own script data).
        `counts.components.unfilledExamplesLeftOut` lists those.
+     - A docs example that fails on a Dialtone warning is named with its reason in a closing line of its README
+       (`README_UNRENDERED` in `lib/components.mjs`), and the build fails if one renders again or isn't on its page
+       once. Before rendering, a radio or checkbox group with no name whose controls share one gets that name, and
+       TextList's `start` written as a string is bound as a number; an example that links with `to` renders with the
+       stand-in RouterLink (`linksWithTo`).
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
-   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`): Box, Stack, Text, Button, EmptyState, Badge,
-     Link, Skeleton, ButtonGroup and Loader, as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
+   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`), 35 of them: Box, Stack, Text, Button,
+     EmptyState, Badge, Link, Skeleton, ButtonGroup, Loader, Input, ListItem, ListItemGroup, Checkbox, Toggle, Chip,
+     Notice, Banner, Card, Toast, Avatar, RadioGroup, Radio, CheckboxGroup, Breadcrumbs, BreadcrumbItem, TextList,
+     TextListItem, ProgressBar, Presence, Prose, ItemLayout, SplitButton, SegmentedControl and SegmentedControlItem,
+     as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
      `BoxProps` and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
      - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
        values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
@@ -267,6 +285,25 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        whatever is filled (its content block) is read as a tree with each text prop in its place, and what each prop
        value changes inside it is read element by element. A fill Dialtone refuses (neither body text nor a body) is
        left out, and `report.json` (`counts.mounted.props.EmptyState.refusedFills`) lists it.
+     - The same tree model holds slots and children inside markup a component always draws (Input, Notice, Banner),
+       and the icons it draws. `parts` makes a slot a part drawn where it's placed (`Card.Header`, `Notice.Message`,
+       `Toast.Action`; the role data's `parts`), and `set` gives every render an attribute (Toast's `open`).
+     - Groups and their items: `set` gives a group the name it requires (RadioGroup, CheckboxGroup); an item Dialtone
+       renders only in its group renders inside it and is taken out again (`inside`, `unwrapInside`: TextListItem,
+       SegmentedControlItem); `content` gives a list its children (TextList). SegmentedControlItem takes from its
+       group what Dialtone hands on by inject (`provide`, `from`: size, disabled, and selected when its value is the
+       group's `model-value`), and each item in a group is checked composed, inside the group's runtime.
+     - Avatar: an image, else its icon, else the initials of `full-name` (`choice`). The initials are Dialtone's own
+       function, copied as written (`INITIALS_SOURCE`); the build stops when Dialtone's changes. Unset, `family` and
+       `variant` are picked from `full-name` by the system's own function (the same name, the same color), unless it
+       shows a picture (`pickFrom`); `image-src` renders with a 1×1 PNG every render can load (`stands`).
+     - ProgressBar's `value` is offered at the steps Dialtone draws differently (`steps`: 0 to 100), SplitButton draws
+       its end icon in place of its chevron (`choice`), and a prop or value it can't follow is left out with its reason
+       (`leave`). Each component's render ids are named under one prefix (`stableIds`): its renders compare.
+     - The canvas draws each mounted component inside a host wrapper (`<div class="sc-host-x" style="display:
+       contents">`): an item is no longer its group's child. The served `bundle.css` repeats each dialtone-css rule
+       that walks from a group to its items through the wrapper, at the same specificity (`lib/host.mjs`); a way in it
+       can't repeat stops the build, and `host-check.mjs` checks the styles in Chromium.
      - The build fails unless the runtime renders every value, slot combination, context and docs instance as Dialtone
        does (tag, the classes `bundle.css` styles, attributes and content), `index.d.ts` parses (esbuild) with each
        prop's values as its union, every value the API lists is in its union or left out with a reason, and the
@@ -595,6 +632,9 @@ those hits against the source.
   a `patch` in `CLASS_CORRECTIONS`.
 - **role-check exits 2:** the role data is missing or from another build than the bundle. Regenerate, or pass the
   matching `--role-data`.
+- **host-check fails:** read `out/check/host.json`, and follow its row in "Build errors and what to do": a component
+  that left the bundle (its cases in `host-check.mjs`, as that row says), a dialtone-css rule that stopped reaching a
+  mounted item through the canvas's wrapper (`lib/host.mjs`), or a part that draws twice or not at all (`lib/mounted.mjs`).
 - **theme-check fails:** read `out/check/theme.json`. The theme re-scoping in `lib/build-css.mjs` no longer reaches
   the checkbox, the switch or the tokens inside a nested `data-theme`.
 - **test/browser/render.test.mjs fails:** the render page stopped catching a warning, or one of the two kept warnings

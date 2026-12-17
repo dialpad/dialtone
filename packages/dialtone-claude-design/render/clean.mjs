@@ -24,12 +24,13 @@ const cleanAttribute = (keep) => (m, name, value) => {
 // written: those keep theirs. Elsewhere it changes nothing (an SVG path's d), and collapsing it keeps the card
 // grids inside their size budget.
 const collapseTag = (tag) => tag.replace(/( (?:value|placeholder)="[^"]*")|\s{2,}/g, (m, shown) => shown ?? ' ');
+// The whitespace step alone: what the mounted check does to the runtime's markup to compare it with Dialtone's.
+export const collapseSpace = (html) => html.replace(/(<(pre|textarea)\b[^>]*>[\s\S]*?<\/\2>)|(<[a-zA-Z][^>]*>)|\s{2,}/g,
+  (m, kept, element, tag) => kept ?? (tag ? collapseTag(tag) : ' '));
 export function clean (html, keep = new Set()) {
-  return html
+  return collapseSpace(html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[a-zA-Z][^>]*>/g, tag => tag.replace(/\s+([^\s"'>/=]+)(?:="([^"]*)")?/g, cleanAttribute(keep)))
-    .replace(/(<(pre|textarea)\b[^>]*>[\s\S]*?<\/\2>)|(<[a-zA-Z][^>]*>)|\s{2,}/g,
-      (m, kept, element, tag) => kept ?? (tag ? collapseTag(tag) : ' '))
+    .replace(/<[a-zA-Z][^>]*>/g, tag => tag.replace(/\s+([^\s"'>/=]+)(?:="([^"]*)")?/g, cleanAttribute(keep))))
     .trim();
 }
 
@@ -52,16 +53,36 @@ export const pretty = (html) => html.replace(/></g, '\n><');
 // Ids are kept, so labels, tabs and panels, and SVG gradients still point at each other. Dialtone makes them from
 // counters and random strings, so each example's ids are renamed in order of appearance under its own prefix
 // (tabs-3-1, tabs-3-2…): the same on every run, and unique across the examples a README or card puts together.
-const REF_ATTRS = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant', 'aria-details', 'aria-errormessage', 'aria-flowto', 'list', 'headers', 'form'];
-export function normalizeIds (html, prefix) {
+export const REF_ATTRS = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant', 'aria-details', 'aria-errormessage', 'aria-flowto', 'list', 'headers', 'form'];
+// later: the ids inside these matches are named after the others (an icon's own ids, inside its svg). byClass: an id on
+// an element with a Dialtone class is named by that class, whatever comes before it: its block's element class
+// (banner-d-notice__message) before a class other elements share (d-text).
+export function normalizeIds (html, prefix, later = null, byClass = false) {
   const map = new Map();
+  let n = 0;
   const name = (id) => {
-    if (!map.has(id)) map.set(id, `${prefix}-${map.size + 1}`);
+    if (!map.has(id)) map.set(id, `${prefix}-${++n}`);
     return map.get(id);
   };
-  // Defined ids first, in document order, then references to ids that aren't in the example (a teleported layer).
-  for (const m of html.matchAll(/\sid="([^"]+)"/g)) name(m[1]);
+  const used = new Set();
+  for (const tag of byClass ? html.match(/<[a-zA-Z][^>]*>/g) ?? [] : []) {
+    const id = /\sid="([^"]+)"/.exec(tag)?.[1];
+    const ds = (/\sclass="([^"]*)"/.exec(tag)?.[1] ?? '').split(/\s+/).filter(x => /^d-/.test(x));
+    const cls = ds.find(x => x.includes('__')) ?? ds[0];
+    if (!id || !cls || map.has(id)) continue;
+    let key = `${prefix}-${cls}`;
+    for (let k = 2; used.has(key); k++) key = `${prefix}-${cls}-${k}`;
+    used.add(key);
+    map.set(id, key);
+  }
+  const ids = (s) => [...s.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  const last = new Set(later ? [...html.matchAll(later)].flatMap(m => ids(m[0])) : []);
+  // Defined ids first, in document order, then references to ids that aren't in the example (a teleported layer), then
+  // the later ones.
   const refs = new RegExp(`\\s(${REF_ATTRS.join('|')})="([^"]*)"`, 'g');
+  for (const id of ids(html)) if (!last.has(id)) name(id);
+  for (const m of html.matchAll(refs)) for (const r of m[2].split(/\s+/).filter(Boolean)) if (!last.has(r)) name(r);
+  for (const id of last) name(id);
   let out = html.replace(/\sid="([^"]+)"/g, (m, id) => ` id="${name(id)}"`);
   out = out.replace(refs, (m, a, v) => ` ${a}="${v.split(/\s+/).filter(Boolean).map(name).join(' ')}"`);
   // SVG references: url(#id) in paint and clip attributes or inline styles, and href="#id" / xlink:href="#id".
