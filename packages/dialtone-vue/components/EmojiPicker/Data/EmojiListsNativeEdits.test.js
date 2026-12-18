@@ -84,10 +84,18 @@ const emojiButton = (picker, name) => picker
   .findAll('[data-qa="dt-emoji-picker-group"] [data-qa="dt-emoji-picker-emoji"]')
   .find(button => button.attributes('aria-label') === name);
 
+const shownNames = picker => picker
+  .findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+  .map(button => button.attributes('aria-label'));
+
 // The search is debounced, so type the query under fake timers and advance them past the debounce.
-// The results are read only after that, so this can't pass from a list left by an earlier search,
-// whatever the order of the queries.
+// The list shown before typing is recorded, and the expected list must differ from it: a search can't pass
+// on the list the previous search left, so the test fails if this query's own search didn't run.
 async function searchResults (picker, query, expected) {
+  const before = shownNames(picker);
+
+  expect(expected, `searching '${query}' must change the shown list: search something with a different result first`)
+    .not.toEqual(before);
   vi.useFakeTimers();
   try {
     await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue(query);
@@ -96,8 +104,7 @@ async function searchResults (picker, query, expected) {
   } finally {
     vi.useRealTimers();
   }
-  expect(picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
-    .map(button => button.attributes('aria-label'))).toEqual(expected);
+  expect(shownNames(picker)).toEqual(expected);
 }
 
 // The names the picker found for a query when it searched the package's lists.
@@ -182,12 +189,13 @@ describe('Emoji picker lists with edits to native emoji', () => {
       expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':nerd:'), shift_key: false });
 
       expect(packageSearch('Default', 'unknown')).toEqual([]);
-      await searchResults(picker, 'unknown', []);
-      await searchResults(picker, 'happy face', packageSearch('Default', 'happy face'));
       const football = packageSearch('Default', 'football');
 
       await searchResults(picker, 'football', football);
       expect(football).not.toContain('football');
+      await searchResults(picker, 'unknown', []);
+      await searchResults(picker, 'grinning', packageSearch('Default', 'grinning'));
+      await searchResults(picker, 'happy face', packageSearch('Default', 'happy face'));
     }, 20000);
 
     it('shows, searches and emits the package\'s emoji in a skin tone picked after the edits', async () => {
@@ -200,8 +208,8 @@ describe('Emoji picker lists with edits to native emoji', () => {
       await emojiButton(picker, 'thumbs up: dark skin tone').trigger('click');
       expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':thumbsup_tone5:'), shift_key: false });
 
-      await searchResults(picker, 'zzdark', []);
       await searchResults(picker, 'thumb', packageSearch('Dark', 'thumb'));
+      await searchResults(picker, 'zzdark', []);
     }, 20000);
   });
 });
