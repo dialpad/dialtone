@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-15
+last_updated: 2026-12-18
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -102,6 +102,18 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 **Tool:** Percy (`PERCY_TOKEN` secret). Compares Storybook screenshots against the base branch.
 
 `cancel-in-progress: false` — visual test runs are not cancelled when new commits push. This avoids wasting Percy snapshot quota on partial runs.
+
+---
+
+### `visual_goblin_pilot.yml`
+
+**Trigger:** Maintainer-run `workflow_dispatch` using the trusted `staging` workflow ref and a separate full 40-character `source_sha` already merged into `staging`. Select `staging` in the Run workflow branch selector or use `--ref staging`. The selected workflow definition and the checked-out source are separate trust decisions; a valid source SHA does not validate an unreviewed workflow ref. The job verifies ancestry before executing repository-local setup or code. There are no automatic PR, fork or push triggers. GitHub requires the workflow to exist on the default branch before it can be dispatched.
+
+**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and compares the 11 pilot cases. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
+
+The workflow compares existing baselines and never updates them. Until reviewed native AMD64 PNGs are committed, the comparison fails and retains actual images as review candidates. Reports and renderer metadata are uploaded even on failure and retained for seven days. Private dependencies use an uncached temporary pnpm store; an always-run cleanup removes that store and the harness `node_modules` after upload. The default root pnpm cache is unchanged. Workflow logs follow the repository retention policy.
+
+This is an optional pilot. Percy and the existing required checks remain in place. Private pilot validation of public/fork changes waits until those changes are trusted and merged into `staging`.
 
 ---
 
