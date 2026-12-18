@@ -285,7 +285,7 @@ Exports maps expose subpath entries so consumers can import only what they need 
 pulling entire bundles):
 
 - `@dialpad/dialtone` exposes `./vue/lib/*` map to individual component imports.
-- `@dialpad/dialtone` exposes `./icons/vue/*` for individual icon/illustration imports.
+- `@dialpad/dialtone` exposes `./icons/vue/*` and `./icons/vue3/*` for individual icon/illustration imports.
 - `@dialpad/dialtone-vue` exposes `./lib/*` for individual component imports.
 - `@dialpad/dialtone-icons` exposes `./vue3/*` for individual icon/illustration imports.
 

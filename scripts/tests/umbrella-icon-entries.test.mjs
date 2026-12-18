@@ -20,10 +20,10 @@ function write (file, text) {
 }
 
 // Each component module exports an object naming its file, so a test can tell which file it got.
-function writeComponent (folder, name) {
+function writeComponent (folder, name, componentName) {
   const base = join(icons, 'vue', 'dist', 'components', folder, name);
-  write(`${base}.js`, `export default { file: '${folder}/${name}' };\n`);
-  write(`${base}.cjs`, `module.exports = { file: '${folder}/${name}' };\n`);
+  write(`${base}.js`, `export default { name: "${componentName}", file: '${folder}/${name}' };\n`);
+  write(`${base}.cjs`, `module.exports = { name: "${componentName}", file: '${folder}/${name}' };\n`);
 }
 
 before(() => {
@@ -36,16 +36,27 @@ before(() => {
     name: '@dialpad/dialtone-icons',
     exports: {
       './vue': { import: './vue/dist/index.js', require: './vue/dist/index.cjs' },
-      './vue/*': { import: './vue/dist/components/icons/*.js', require: './vue/dist/components/icons/*.cjs' },
+      // Like the real package: Node uses only the first target of each list.
+      './vue/*': {
+        import: ['./vue/dist/components/icons/*.js', './vue/dist/components/illustrations/*.js'],
+        require: ['./vue/dist/components/icons/*.cjs', './vue/dist/components/illustrations/*.cjs'],
+      },
     },
   }));
-  writeComponent('icons', 'lock');
-  writeComponent('icons', 'dialpad-logo');
-  writeComponent('illustrations', 'dialpad-logo');
-  write(join(icons, 'vue', 'dist', 'index.js'),
-    'export { default as DtIconLock } from \'./components/icons/lock.js\';\n');
-  write(join(icons, 'vue', 'dist', 'index.cjs'),
-    'exports.DtIconLock = require(\'./components/icons/lock.cjs\');\n');
+  writeComponent('icons', 'lock', 'DtIconLock');
+  writeComponent('icons', 'dialpad-logo', 'DtIconDialpadLogo');
+  writeComponent('illustrations', 'dialpad-logo', 'DtIllustrationDialpadLogo');
+  writeComponent('illustrations', 'blank-space', 'DtIllustrationBlankSpace');
+  write(join(icons, 'vue', 'dist', 'index.js'), [
+    'export { default as DtIconLock } from \'./components/icons/lock.js\';',
+    'export { default as DtIllustrationBlankSpace } from \'./components/illustrations/blank-space.js\';',
+    '',
+  ].join('\n'));
+  write(join(icons, 'vue', 'dist', 'index.cjs'), [
+    'exports.DtIconLock = require(\'./components/icons/lock.cjs\');',
+    'exports.DtIllustrationBlankSpace = require(\'./components/illustrations/blank-space.cjs\');',
+    '',
+  ].join('\n'));
 
   const { exports } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   write(join(umbrella, 'package.json'), JSON.stringify({ name: '@dialpad/dialtone', exports }));
@@ -56,7 +67,7 @@ before(() => {
 after(() => rmSync(app, { recursive: true, force: true }));
 
 test('lists each name once, in both component folders', () => {
-  assert.deepEqual(listIconNames(icons), ['dialpad-logo', 'lock']);
+  assert.deepEqual(listIconNames(icons), ['blank-space', 'dialpad-logo', 'lock']);
 });
 
 test('fails clearly when the icons package is not built', () => {
@@ -88,7 +99,21 @@ test('import resolves the icons copy the umbrella depends on', async () => {
 
 test('a name in both folders resolves as the icons package resolves it', () => {
   const appRequire = createRequire(join(app, 'index.cjs'));
-  assert.deepEqual(appRequire('@dialpad/dialtone/icons/vue/dialpad-logo'), { file: 'icons/dialpad-logo' });
+  assert.equal(appRequire('@dialpad/dialtone/icons/vue/dialpad-logo').file, 'icons/dialpad-logo');
+});
+
+test('an illustration resolves in Node through the icons package entry', async () => {
+  const appRequire = createRequire(join(app, 'index.cjs'));
+  const illustration = join(icons, 'vue', 'dist', 'components', 'illustrations', 'blank-space');
+  assert.equal(appRequire('@dialpad/dialtone/icons/vue/blank-space'), require(`${illustration}.cjs`));
+  const entry = join(app, 'illustration.mjs');
+  write(entry, 'export { default } from \'@dialpad/dialtone/icons/vue3/blank-space\';\n');
+  const { default: imported } = await import(pathToFileURL(entry));
+  assert.equal(imported, (await import(pathToFileURL(`${illustration}.js`))).default);
+  assert.equal(
+    readFileSync(join(umbrella, 'dist', 'icons', 'vue', 'blank-space.d.ts'), 'utf8'),
+    'export { DtIllustrationBlankSpace as default } from \'@dialpad/dialtone-icons/vue\';\n',
+  );
 });
 
 test('type entries re-export the icons package', () => {

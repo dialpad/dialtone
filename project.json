@@ -1,7 +1,6 @@
 {
   "name": "dialtone",
   "implicitDependencies": [
-    "dialtone-icons",
     "dialtone-css",
     "dialtone-tokens",
     "dialtone-vue"
@@ -18,7 +17,7 @@
       },
       "inputs": [
         { "dependentTasksOutputFiles": "packages/dialtone-css/lib/dist/**", "transitive": false },
-        "{workspaceRoot}/packages/dialtone-icons/vue/dist",
+        { "dependentTasksOutputFiles": "packages/dialtone-icons/vue/dist/**", "transitive": false },
         "{workspaceRoot}/packages/dialtone-tokens/dist",
         "{workspaceRoot}/packages/dialtone-vue/dist",
         "{workspaceRoot}/entry",
