@@ -11,6 +11,37 @@ export default {
 
   exclusions: [
     {
+      // A glyph avatar (AI agent) takes precedence over every other source.
+      when: { glyph: hasValue },
+      hide: {
+        props: [
+          'fullName', 'imageSrc', 'imageAlt', 'presence', 'presenceProps',
+          'group', 'iconOnly', 'iconAriaLabel', 'iconClass',
+        ],
+        slots: ['icon'],
+      },
+    },
+    {
+      when: { imageSrc: hasValue },
+      disable: { props: ['glyph'] },
+    },
+    {
+      when: { iconOnly: true },
+      disable: { props: ['glyph'] },
+    },
+    {
+      when: { presence: hasValue },
+      disable: { props: ['glyph'] },
+    },
+    {
+      when: { group: v => v > 1 },
+      disable: { props: ['glyph'] },
+    },
+    {
+      whenSlots: { icon: hasValue },
+      disable: { props: ['glyph'] },
+    },
+    {
       when: { imageSrc: hasValue },
       disable: { props: ['variant'] },
     },
@@ -69,6 +100,21 @@ export default {
       },
       imageSrc: { initialValue: '/assets/images/person.png' },
       imageAlt: { initialValue: 'Avatar user' },
+    },
+  },
+
+  'ai agent': {
+    props: {
+      glyph: { initialValue: 'ring-turn' },
+      seed: { initialValue: 'agent-1' },
+    },
+  },
+
+  'ai agent active': {
+    props: {
+      glyph: { initialValue: 'ring-turn' },
+      glyphActive: { initialValue: true },
+      seed: { initialValue: 'agent-1' },
     },
   },
 

@@ -268,6 +268,134 @@
     }
   }
 
+  //  --  GLYPH (AI agent avatars)
+  //  A pattern of dots over the avatar color. The dots follow --avatar-color-text, so they are light
+  //  on dark variants (0-5) and dark on light variants (6-9), exactly like initials.
+  //  Motion only runs while .d-avatar--glyph-active is set, and never under reduced motion.
+  //  The modifier sets the animation custom properties, so every selector stays one class.
+  //
+  //  Groups of dots:   __glyph-turn / __glyph-counter turn a quarter turn twice per loop (2 s),
+  //                    __glyph-fold-turn turns on the 2.4 s fold timeline.
+  //  Dots with motion: __glyph-fold moves out by (--avatar-glyph-dx, --avatar-glyph-dy) and back,
+  //                    __glyph-hand-off-N slides once by the same distance, N beats after the first.
+  //  ------------------------------------------------------------------------
+  // Resting: the dots blink once in a wave from the centre about every 30 s (the idle ripple).
+  &--glyph {
+    // The glyph turns about its centre. These are SVG user units (the 36-unit glyph box), not screen pixels.
+    /* stylelint-disable-next-line meowtec/no-px */
+    --avatar-glyph-centre: 18px;
+    // Motion timing is bespoke to the glyph loop, so it is not taken from the motion tokens.
+    --avatar-glyph-loop-duration: 2s;
+    --avatar-glyph-fold-duration: 2.4s;
+    --avatar-glyph-ripple-animation: d-avatar-glyph-ripple 30s infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      --avatar-glyph-ripple-animation: none;
+    }
+  }
+
+  // Active: the dots move instead, so the ripple stops.
+  &--glyph-active {
+    --avatar-glyph-ripple-animation: none;
+    --avatar-glyph-turn-animation: d-avatar-glyph-turn var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-counter-animation: d-avatar-glyph-counter var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-fold-turn-animation: d-avatar-glyph-fold-turn var(--avatar-glyph-fold-duration) infinite;
+    --avatar-glyph-fold-animation: d-avatar-glyph-fold var(--avatar-glyph-fold-duration) infinite;
+    --avatar-glyph-hand-off-0-animation: d-avatar-glyph-hand-off-0 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-1-animation: d-avatar-glyph-hand-off-1 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-2-animation: d-avatar-glyph-hand-off-2 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-3-animation: d-avatar-glyph-hand-off-3 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-4-animation: d-avatar-glyph-hand-off-4 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-5-animation: d-avatar-glyph-hand-off-5 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-6-animation: d-avatar-glyph-hand-off-6 var(--avatar-glyph-loop-duration) infinite;
+    --avatar-glyph-hand-off-7-animation: d-avatar-glyph-hand-off-7 var(--avatar-glyph-loop-duration) infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      --avatar-glyph-turn-animation: none;
+      --avatar-glyph-counter-animation: none;
+      --avatar-glyph-fold-turn-animation: none;
+      --avatar-glyph-fold-animation: none;
+      --avatar-glyph-hand-off-0-animation: none;
+      --avatar-glyph-hand-off-1-animation: none;
+      --avatar-glyph-hand-off-2-animation: none;
+      --avatar-glyph-hand-off-3-animation: none;
+      --avatar-glyph-hand-off-4-animation: none;
+      --avatar-glyph-hand-off-5-animation: none;
+      --avatar-glyph-hand-off-6-animation: none;
+      --avatar-glyph-hand-off-7-animation: none;
+    }
+  }
+
+  &__glyph {
+    flex: none;
+    user-select: none;
+    fill: var(--avatar-color-text);
+    inline-size: var(--avatar-canvas-size);
+    block-size: var(--avatar-canvas-size);
+  }
+
+  // Glyph units: the turn pivots on the centre of the 36-unit glyph box.
+  // Each dot sits in its own group so the ripple (opacity and scale) and the dot's motion (translate)
+  // don't compete for one animation property. The delay staggers the wave: the avatar's first-ripple
+  // offset (--avatar-glyph-idle-delay) plus the dot's own start in the wave (--avatar-glyph-ripple-delay).
+  &__glyph-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: var(--avatar-glyph-ripple-animation, none);
+    animation-delay: calc(var(--avatar-glyph-idle-delay, 0s) + var(--avatar-glyph-ripple-delay, 0s));
+  }
+
+  &__glyph-turn {
+    transform-origin: var(--avatar-glyph-centre) var(--avatar-glyph-centre);
+    animation: var(--avatar-glyph-turn-animation, none);
+  }
+
+  &__glyph-counter {
+    transform-origin: var(--avatar-glyph-centre) var(--avatar-glyph-centre);
+    animation: var(--avatar-glyph-counter-animation, none);
+  }
+
+  &__glyph-fold-turn {
+    transform-origin: var(--avatar-glyph-centre) var(--avatar-glyph-centre);
+    animation: var(--avatar-glyph-fold-turn-animation, none);
+  }
+
+  &__glyph-fold {
+    animation: var(--avatar-glyph-fold-animation, none);
+  }
+
+  &__glyph-hand-off-0 {
+    animation: var(--avatar-glyph-hand-off-0-animation, none);
+  }
+
+  &__glyph-hand-off-1 {
+    animation: var(--avatar-glyph-hand-off-1-animation, none);
+  }
+
+  &__glyph-hand-off-2 {
+    animation: var(--avatar-glyph-hand-off-2-animation, none);
+  }
+
+  &__glyph-hand-off-3 {
+    animation: var(--avatar-glyph-hand-off-3-animation, none);
+  }
+
+  &__glyph-hand-off-4 {
+    animation: var(--avatar-glyph-hand-off-4-animation, none);
+  }
+
+  &__glyph-hand-off-5 {
+    animation: var(--avatar-glyph-hand-off-5-animation, none);
+  }
+
+  &__glyph-hand-off-6 {
+    animation: var(--avatar-glyph-hand-off-6-animation, none);
+  }
+
+  &__glyph-hand-off-7 {
+    animation: var(--avatar-glyph-hand-off-7-animation, none);
+  }
+
   &__presence {
     position: absolute;
     inset-inline-end: var(--avatar-presence-position-right);
@@ -618,6 +746,152 @@
         }
       }
     }
+  }
+}
+
+//  ----------------------------------------------------------------------------
+//  GLYPH MOTION
+//  A turn: rotate a quarter, hold, rotate another quarter, hold. The glyphs are four-fold symmetric, so the
+//  half turn at the end of the loop looks identical to the start and the loop wraps without a jump.
+//  The counter group turns the other way.
+//  ----------------------------------------------------------------------------
+@keyframes d-avatar-glyph-turn {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.43, 0, 0.47, 1);
+  }
+
+  35%,
+  45% {
+    rotate: 90deg;
+    animation-timing-function: cubic-bezier(0.43, 0, 0.47, 1);
+  }
+
+  80%,
+  100% {
+    rotate: 180deg;
+  }
+}
+
+@keyframes d-avatar-glyph-counter {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.43, 0, 0.47, 1);
+  }
+
+  35%,
+  45% {
+    rotate: -90deg;
+    animation-timing-function: cubic-bezier(0.43, 0, 0.47, 1);
+  }
+
+  80%,
+  100% {
+    rotate: -180deg;
+  }
+}
+
+//  A fold: each dot moves out by its offset and back, twice per 2.4 s loop (out 0.5 s, back 0.5 s,
+//  hold 0.2 s), while the glyph turns a quarter turn per beat. The distance comes from the
+//  --avatar-glyph-dx and --avatar-glyph-dy custom properties set on each dot, in glyph units.
+@keyframes d-avatar-glyph-fold {
+  0% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.84, 0, 0.25, 0.98);
+  }
+
+  20.8333% {
+    translate: var(--avatar-glyph-dx, 0) var(--avatar-glyph-dy, 0);
+    animation-timing-function: cubic-bezier(0.84, 0, 0.25, 0.98);
+  }
+
+  41.6667%,
+  50% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.84, 0, 0.25, 0.98);
+  }
+
+  70.8333% {
+    translate: var(--avatar-glyph-dx, 0) var(--avatar-glyph-dy, 0);
+    animation-timing-function: cubic-bezier(0.84, 0, 0.25, 0.98);
+  }
+
+  91.6667%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes d-avatar-glyph-fold-turn {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.84, 0, 0.25, 0.98);
+  }
+
+  41.6667%,
+  50% {
+    rotate: 90deg;
+    animation-timing-function: cubic-bezier(0.84, 0, 0.25, 0.98);
+  }
+
+  91.6667%,
+  100% {
+    rotate: 180deg;
+  }
+}
+
+//  A hand-off: each dot slides once onto the next slot, then holds. Dot N starts N beats (4 % of the
+//  loop) after the first, so no two dots touch. The ring is symmetric, so the reset at the end of the
+//  loop looks identical to the hold before it.
+.d-avatar-glyph-hand-off(@step) {
+  @start: (@step * 4%);
+  @end: (@start + 20%);
+
+  @keyframes ~"d-avatar-glyph-hand-off-@{step}" {
+    0% {
+      translate: 0 0;
+    }
+
+    @{start} {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.43, 0, 0.47, 1);
+    }
+
+    @{end},
+    100% {
+      translate: var(--avatar-glyph-dx, 0) var(--avatar-glyph-dy, 0);
+    }
+  }
+}
+
+.d-avatar-glyph-hand-off(0);
+.d-avatar-glyph-hand-off(1);
+.d-avatar-glyph-hand-off(2);
+.d-avatar-glyph-hand-off(3);
+.d-avatar-glyph-hand-off(4);
+.d-avatar-glyph-hand-off(5);
+.d-avatar-glyph-hand-off(6);
+.d-avatar-glyph-hand-off(7);
+
+//  The idle ripple: one blink in a 30 s cycle, a 0.12 s dip to 60 % size and zero opacity and a
+//  0.3 s return. Each dot's start in the wave comes from its animation delay.
+@keyframes d-avatar-glyph-ripple {
+  0% {
+    opacity: 1;
+    scale: 1;
+    animation-timing-function: cubic-bezier(0.9, 0, 0.65, 1);
+  }
+
+  0.4% {
+    opacity: 0;
+    scale: 0.6;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.1, 1);
+  }
+
+  1.4%,
+  100% {
+    opacity: 1;
+    scale: 1;
   }
 }
 }

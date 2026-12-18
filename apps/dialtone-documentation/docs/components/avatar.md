@@ -5,7 +5,7 @@ status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-avatar--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=5413-13176
-keywords: ["profile picture", "user image", "profile image", "d-avatar", "DtAvatar", "dt-avatar", "initials", "user icon", "persona"]
+keywords: ["profile picture", "user image", "profile image", "d-avatar", "DtAvatar", "dt-avatar", "initials", "user icon", "persona", "ai agent", "agent avatar", "glyph", "bot"]
 combinator: DtAvatar
 ---
 
@@ -68,6 +68,13 @@ The component prioritizes different sources for content display, sequentially ch
             <th class="d-ta-left"><dt-link href="#group">Group</dt-link></th>
             <td>When reflecting more than 2 participants.</td>
         </tr>
+        <tr>
+            <td>
+                <dt-avatar glyph="ring-turn" seed="agent-1" />
+            </td>
+            <th class="d-ta-left"><dt-link href="#ai-agent">AI agent</dt-link></th>
+            <td>When the participant is an AI agent, never a person.</td>
+        </tr>
     </tbody>
 </table>
 
@@ -108,6 +115,44 @@ If `image-src` is not provided, or if image fails to load, the avatar will fall 
 <dt-stack direction="row" gap="100">
   <dt-avatar image-src="/assets/images/person.png" full-name="Daniel Parker" image-alt="avatar user" />
   <dt-avatar image-src="/assets/images/broken-image.png" full-name="Daniel Parker" image-alt="avatar user" />
+</dt-stack>
+```
+
+### AI agent
+
+Set `glyph` to render an AI agent avatar. It keeps the same sizes and shape as every other avatar and is colored by `seed`, `family` and `variant`. Which glyph an agent gets is up to your app; `DtAvatar` only renders the one you pass. Available glyphs: `plus-fold`, `ring-turn`, `ring-hand-off`, `grid-turn` and `saltire-turn`. Their shapes differ at every size except that `ring-turn` and `ring-hand-off` look alike at sizes 100 to 250, so the shape and the color tell agents apart. At sizes 100 to 250 each glyph simplifies to 3 to 5 dots.
+
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" align="center" gap="200">
+  <dt-avatar glyph="plus-fold" seed="agent-1" />
+  <dt-avatar glyph="ring-turn" seed="agent-2" />
+  <dt-avatar glyph="ring-hand-off" seed="agent-3" />
+  <dt-avatar glyph="grid-turn" seed="agent-4" />
+  <dt-avatar glyph="saltire-turn" seed="agent-5" />
+</dt-stack>
+```
+
+Resting glyphs play an occasional ripple. Set `glyph-active` while the agent is working to play the glyph's full motion instead. Both are disabled under `prefers-reduced-motion`.
+
+<!-- @example {"key":"ai-agent-active"} -->
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" align="center" gap="200">
+  <dt-avatar glyph="ring-turn" seed="agent-1" />
+  <dt-avatar glyph="ring-turn" seed="agent-1" glyph-active />
+</dt-stack>
+```
+
+The glyph takes precedence over `image-src`, `full-name`, the `icon` slot, `icon-only`, `presence` and `group`; those are ignored. Agents can sit next to people.
+
+<!-- @example {"key":"ai-agent-with-people"} -->
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" align="center" gap="200">
+  <dt-avatar full-name="Daniel Parker" seed="user-1" />
+  <dt-avatar glyph="ring-turn" seed="agent-1" />
+  <dt-avatar full-name="Maria Lopez" seed="user-2" />
 </dt-stack>
 ```
 
@@ -238,6 +283,8 @@ Initials avatars use background and text color pairings that meet WCAG AA minimu
 The `deactivated` prop applies a visual desaturation effect that is not conveyed to screen readers. If the deactivated status is meaningful, communicate it through surrounding text or an `aria-label` on a parent element.
 
 The group count badge includes `role="img"` and an `aria-label` (e.g., "3 participants") so screen readers announce the participant count with context rather than reading the raw number.
+
+The AI agent avatar is hidden from screen readers (`aria-hidden`) unless you name it. Show the agent's name beside the avatar, for example "Sarah, AI agent", so the "AI agent" label is conveyed once, in your app's language. If the avatar stands alone, set `aria-label` (or `aria-labelledby`) on it and it is exposed as an image. With `interactive`, `aria-label` is required so the button has a name. Glyph motion stops when the user prefers reduced motion.
 
 For more guidance, see the [WCAG images tutorial](https://www.w3.org/WAI/tutorials/images/decorative/).
 
