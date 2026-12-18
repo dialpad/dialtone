@@ -451,6 +451,15 @@ describe('DtEmojiPicker Tests', () => {
         expect(wrapper.find('[data-qa="filtered-emojis"]').exists()).toBe(true);
       });
 
+      it('Should show only the matching emojis right after the first keystroke', async () => {
+        await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
+        await wrapper.vm.$nextTick();
+
+        const results = wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]');
+        expect(results.length).toBeGreaterThan(0);
+        expect(results.length).toBeLessThan(50);
+      });
+
       it('Search results should not be reactive proxies', async () => {
         const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
 

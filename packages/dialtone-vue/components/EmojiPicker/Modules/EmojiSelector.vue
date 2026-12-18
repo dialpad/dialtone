@@ -352,10 +352,16 @@ const currentEmojis = computed(() => {
  * This will trigger the searchByNameAndKeywords function with debounce of 300 milliseconds
  */
 const debouncedSearch = debounce(() => {
-  // We clean the emojiFilteredRefs to have an updated ref list for the search results
+  runSearch();
+});
+
+/**
+ * Updates the search results, with an updated ref list for them
+ */
+function runSearch () {
   emojiFilteredRefs.value = [];
   searchByNameAndKeywords();
-});
+}
 
 /**
  * handleScroll will be defined when user scroll
@@ -384,7 +390,7 @@ watch(currentEmojis, () => {
  * Will update the filtered emojis list on emojiFilter update
  * @listens emojiFilter
  */
-watch(() => props.emojiFilter, () => {
+watch(() => props.emojiFilter, (filter, previousFilter) => {
   resetScroll();
   if (props.emojiFilter) {
     isFiltering.value = true;
@@ -393,6 +399,11 @@ watch(() => props.emojiFilter, () => {
     // If the emoji filter is empty, emit null to remove the highlighted emoji
     // of the previous search
     highlightEmoji(null);
+  }
+  // The first keystroke searches at once, so the results never show stale or empty for the debounce
+  if (!previousFilter) {
+    runSearch();
+    return;
   }
   debouncedSearch();
 });
@@ -416,15 +427,19 @@ function hoverEmoji (emoji, isFirst = false) {
  */
 function searchByNameAndKeywords () {
   const searchStr = props.emojiFilter.toLowerCase();
+  // An empty search matches nothing. Matching everything would render every emoji in the search results
+  // for the first keystroke's debounce, and the browser would fetch all their images.
+  if (!searchStr) {
+    filteredEmojis.value = [];
+    return;
+  }
   filteredEmojis.value = currentEmojis.value.filter(obj => {
     const nameIncludesSearchStr = obj.name.toLowerCase().includes(searchStr);
     const keywordsIncludeSearchStr = obj.keywords.some(keyword => keyword.toLowerCase().includes(searchStr));
     return nameIncludesSearchStr || keywordsIncludeSearchStr;
   });
   nextTick(() => {
-    if (searchStr) {
-      hoverEmoji(filteredEmojis.value[0], true);
-    }
+    hoverEmoji(filteredEmojis.value[0], true);
   });
 }
 
