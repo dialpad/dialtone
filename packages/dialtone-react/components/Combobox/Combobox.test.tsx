@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { Mock } from 'vitest';
 import { DtListItem } from '../ListItem';
 import { DtListItemGroup } from '../ListItemGroup';
 import { DtCombobox, type DtComboboxInputProps, type DtComboboxProps } from './Combobox';
@@ -607,6 +608,77 @@ describe('DtCombobox Tests', () => {
 
           expect(consoleErrorSpy).not.toHaveBeenCalled();
         });
+      });
+    });
+  });
+
+  describe('Escape inside a container that also handles Escape', () => {
+    let outer: HTMLElement;
+    let containerKeydown: Mock<(event: KeyboardEvent) => void>;
+
+    const LIST_SLOT = <ol id="list"><li role="option">item1</li></ol>;
+
+    // The combobox renders into an inner element, so the outer container's listener is an ancestor of React's root,
+    // as in Vue where the container is the mount point's parent.
+    const mountInContainer = (showList: boolean, list: ReactElement = LIST_SLOT) => {
+      unmount?.();
+      outer = document.createElement('div');
+      containerKeydown = vi.fn<(event: KeyboardEvent) => void>();
+      outer.addEventListener('keydown', containerKeydown);
+      const inner = document.createElement('div');
+      outer.appendChild(inner);
+      document.body.appendChild(outer);
+      ({ container, rerender, unmount } = render(
+        <DtCombobox {...baseProps} showList={showList} {...baseAttrs} list={list} />,
+        { container: inner },
+      ));
+    };
+
+    const pressEscape = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      getRoot().dispatchEvent(event);
+      return event;
+    };
+
+    afterEach(() => {
+      unmount?.();
+      outer.remove();
+    });
+
+    describe('When the list is closed', () => {
+      it('lets the key reach the container, so a surrounding modal can close', () => {
+        mountInContainer(false);
+
+        const event = pressEscape();
+
+        expect(containerKeydown).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(false);
+        expect(MOCK_ESCAPE_STUB).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('When the list is open', () => {
+      it('consumes the key to close the list, so a surrounding modal stays open', () => {
+        mountInContainer(true);
+
+        const event = pressEscape();
+
+        expect(containerKeydown).not.toHaveBeenCalled();
+        // The browser default stays, so a type="search" input still clears.
+        expect(event.defaultPrevented).toBe(false);
+        expect(MOCK_ESCAPE_STUB).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('When the list is open but not rendered yet', () => {
+      it('still consumes the key, so a surrounding modal stays open', () => {
+        mountInContainer(true, <ol></ol>);
+
+        const event = pressEscape();
+
+        expect(containerKeydown).not.toHaveBeenCalled();
+        // The browser default stays, so a type="search" input still clears.
+        expect(event.defaultPrevented).toBe(false);
       });
     });
   });

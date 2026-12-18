@@ -10,7 +10,9 @@ const ID_REF_ATTRS = new Set(['id', 'for', 'href', 'xlink:href', 'headers', 'lis
 const holdsIdRefs = name => ID_REF_ATTRS.has(name) || name.startsWith('data-') || /^(fill|stroke|clip-path|mask|filter|marker-\w+)$/.test(name);
 // Attributes whose whole value is a list of id references, so a reference with no element can be told apart.
 const REF_LIST_ATTRS = new Set(['for', 'headers', 'list', 'form', 'aria-activedescendant', 'aria-controls', 'aria-describedby',
-  'aria-details', 'aria-errormessage', 'aria-flowto', 'aria-labelledby', 'aria-owns']);
+  'aria-details', 'aria-errormessage', 'aria-flowto', 'aria-labelledby', 'aria-owns',
+  // The tooltip directive's id for an anchor: it names a tooltip, not an element, so nothing has it as an `id`.
+  'data-dt-tooltip-id']);
 
 /** The mount container each side renders into; unwrapped from the capture. */
 export const ROOT_ID = 'parity-root';
@@ -24,7 +26,10 @@ export const ROOT_ID = 'parity-root';
 // aria-controls at the wrong name fails.
 const VUE_COUNTER_ID = /^(?:dt|Dt[A-Za-z]+__[A-Za-z]+)\d+$/;
 const REACT_ID_MARKER = /:[rR]\w*:|«[rR]\w*»|_[rR]_\w*_/;
-export const looksGenerated = token => REACT_ID_MARKER.test(token) || token.split('-').some(part => VUE_COUNTER_ID.test(part));
+// The port's tooltip directive counts its own ids (`dt-tooltip-3`), where Vue's is a getUniqueString (`dt8`).
+const TOOLTIP_DIRECTIVE_ID = /^dt-tooltip-\d+$/;
+export const looksGenerated = token => REACT_ID_MARKER.test(token) || TOOLTIP_DIRECTIVE_ID.test(token)
+  || token.split('-').some(part => VUE_COUNTER_ID.test(part));
 
 const unwrapRoot = node => node.nodeType === 1 && (node.id === ROOT_ID || node.hasAttribute('data-v-app'))
   ? [...node.childNodes].flatMap(unwrapRoot)

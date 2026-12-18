@@ -8,6 +8,7 @@ import { getCurrentInstance, h, provide } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import * as dialtone from '@/index.js';
 import { DtScrollbarDirective } from '@/directives/scrollbar_directive';
+import { DtTooltipDirective } from '@/directives/tooltip_directive';
 import * as icons from '@dialpad/dialtone-icons/vue';
 import { capture, capturedIdTokens, cleanHtml, idTokens, isGeneratedIn, maskedHtml, ROOT_ID, slotIdNamer } from '../normalize.mjs';
 import { canonicalScope, casesFrom, jsonSafe, keepIdsOf, pascal, rendered, scopeKey, slotTemplates } from '../cases.mjs';
@@ -26,8 +27,9 @@ const components = Object.fromEntries([
   ...Object.entries(icons).filter(([name, value]) => name.startsWith('DtIcon') && isComponent(value)),
 ]);
 // Directives a component's own template uses resolve only when the app installs them, as dialtone-vue's Storybook does.
-// DtBox's v-dt-scrollbar is the one so far; without it, Vue warns and renders the box with no scrollbar.
-const globalConfig = { components, plugins: [DtScrollbarDirective] };
+// DtBox's v-dt-scrollbar and the v-dt-tooltip on FilterPill's and SplitButton's buttons are the ones so far; without
+// them, Vue logs a development notice and renders the component with no scrollbar or tooltip.
+const globalConfig = { components, plugins: [DtScrollbarDirective, DtTooltipDirective] };
 
 const variantFiles = import.meta.glob('../../../combinator/src/variants/variants_*.js', { import: 'default' });
 
