@@ -1,4 +1,8 @@
-import { getTabbableElements, getFirstFocusCandidate } from './focustrap_utils.js';
+import {
+  getTabbableElements,
+  getFirstFocusCandidate,
+  getNextTabStop,
+} from './focustrap_utils.js';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
 /**
@@ -183,23 +187,18 @@ function handleKeydown (event, el) {
     return;
   }
 
-  // Tab boundaries use DOM order (elements[0] / elements[last]),
-  // NOT getFirstFocusCandidate() — the radio-preference logic is for
-  // initial focus only, not for Tab wrapping.
-  const first = elements[0];
-  const last = elements[elements.length - 1];
+  // If a tab stop is left inside the trap in the key's direction, let the
+  // browser move there. Otherwise wrap: focus the stop that the key reaches
+  // when entering the trap from its start (Tab) or end (Shift+Tab), and cancel
+  // the browser's move. A radio group with a checked radio is one stop, its
+  // checked radio. Tab and Shift+Tab skip the rest of the focused radio's own
+  // group, and an unchecked group is entered at the first radio met in that
+  // direction (see getNextTabStop).
+  const direction = event.shiftKey ? 'backward' : 'forward';
+  if (getNextTabStop(elements, document.activeElement, direction)) return;
 
-  if (event.shiftKey) {
-    if (document.activeElement === first) {
-      last.focus({ preventScroll: true });
-      event.preventDefault();
-    }
-  } else {
-    if (document.activeElement === last) {
-      first.focus({ preventScroll: true });
-      event.preventDefault();
-    }
-  }
+  getNextTabStop(elements, null, direction)?.focus({ preventScroll: true });
+  event.preventDefault();
 }
 
 export default DtFocustrapDirective;
