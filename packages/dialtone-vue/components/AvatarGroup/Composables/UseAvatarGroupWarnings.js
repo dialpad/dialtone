@@ -19,13 +19,19 @@ const FOCUSABLE_SELECTOR = [
   '*[tabindex]',
 ].join(',');
 
+// Module scope, so each message warns once per page and not once per group.
+const warned = new Set();
+
+/** For tests only: forgets what was warned, so each test starts on a fresh page. */
+export function resetAvatarGroupWarnings () {
+  warned.clear();
+}
+
 /**
- * Dev-only warnings, each logged once per instance. Guarded by NODE_ENV like
+ * Dev-only warnings, each message logged once per page. Guarded by NODE_ENV like
  * DtTextList and DtSlider, so consumers' production builds don't log.
  */
 export function useAvatarGroupWarnings (props) {
-  const warned = new Set();
-
   function warn (message) {
     if (!isDevelopment() || warned.has(message)) return;
     warned.add(message);
@@ -69,18 +75,18 @@ export function useAvatarGroupWarnings (props) {
   // With overlap none the whole avatar is the target, so only the 24px target size limits it.
   // The "+N" button alone isn't covered by anything: it is last, so in front, and never cut.
   // It needs the whole-target size whatever the overlap; only avatar buttons use the overlap's.
-  function warnAboutTargetSize () {
-    if (props.interactive) {
-      const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.overlap] ?? AVATAR_GROUP_MIN_INTERACTIVE_SIZE.default;
-      if (Number(props.size) < minSize) {
-        warn(`interactive needs size ${minSize} or larger with overlap="${props.overlap}".`);
-      }
-    } else if (props.overflowInteractive) {
-      const minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE.none;
-      if (Number(props.size) < minSize) {
-        warn(`overflowInteractive needs size ${minSize} or larger.`);
-      }
+  // The threshold follows what renders: avatar buttons if any are shown, else the "+N" button.
+  function warnAboutTargetSize ({ shown, hiddenCount }) {
+    const interactiveTile = hiddenCount > 0 && (props.overflowInteractive || props.interactive);
+    if (props.interactive && shown > 0) {
+      warnIfBelow(AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.overlap], `interactive needs size MIN or larger with overlap="${props.overlap}".`);
+    } else if (interactiveTile) {
+      warnIfBelow(AVATAR_GROUP_MIN_INTERACTIVE_SIZE.none, 'overflowInteractive needs size MIN or larger.');
     }
+  }
+
+  function warnIfBelow (minSize = AVATAR_GROUP_MIN_INTERACTIVE_SIZE.default, message) {
+    if (Number(props.size) < minSize) warn(message.replace('MIN', minSize));
   }
 
   /**

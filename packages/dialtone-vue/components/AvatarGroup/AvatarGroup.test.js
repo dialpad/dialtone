@@ -5,6 +5,7 @@ import { DialtoneLocalization } from '@/localization';
 import enUS from '@/localization/en-US.ftl?raw';
 import { DtAvatar } from '@/components/Avatar';
 import DtAvatarGroup from './AvatarGroup.vue';
+import { resetAvatarGroupWarnings } from './Composables/UseAvatarGroupWarnings';
 import { correctPin, measureItem, pinLeavingItem, whenOwnTransitionsEnd } from './Utils';
 
 // @dialpad/i18n wraps each placeable in Unicode isolation marks.
@@ -61,6 +62,7 @@ describe('DtAvatarGroup Tests', () => {
   const warned = (text) => warnSpy.mock.calls.some(([message]) => String(message).includes(text));
 
   beforeEach(() => {
+    resetAvatarGroupWarnings();
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     updateWrapper();
   });
@@ -1537,6 +1539,65 @@ describe('DtAvatarGroup Tests', () => {
         updateWrapper();
         expect(warned('overflowInteractive needs size 200 or larger.')).toBe(true);
         expect(warned('overlap=')).toBe(false);
+      });
+
+      describe('By what renders', () => {
+        const onlyTile = { max: 0, overlap: 'compact', interactive: true, overflowInteractive: true };
+
+        it('uses the whole-target size when only the "+N" button renders: no warning at 200', () => {
+          mockProps = { ...onlyTile, size: 200 };
+          updateWrapper();
+          expect(avatars()).toHaveLength(0);
+          expect(tile().element.tagName).toBe('BUTTON');
+          expect(warned('needs size')).toBe(false);
+        });
+
+        it('warns with the whole-target size when only the "+N" button renders at 150', () => {
+          mockProps = { ...onlyTile, size: 150 };
+          updateWrapper();
+          expect(warned('needs size 200 or larger.')).toBe(true);
+          expect(warned('size 400')).toBe(false);
+        });
+
+        it('keeps the size 400 warning for a compact group that renders avatar buttons', () => {
+          mockProps = { overlap: 'compact', interactive: true, overflowInteractive: true, total: 10, size: 300 };
+          updateWrapper();
+          expect(warned('interactive needs size 400 or larger with overlap="compact"')).toBe(true);
+        });
+
+        it('does not warn when nothing interactive renders', () => {
+          mockProps = { max: 0, overlap: 'compact', size: 100 };
+          updateWrapper();
+          expect(warned('needs size')).toBe(false);
+        });
+
+        it('warns when the counts change to render avatar buttons', async () => {
+          mockProps = { ...onlyTile, size: 300 };
+          updateWrapper();
+          expect(warned('needs size')).toBe(false);
+          await wrapper.setProps({ max: 3 });
+          expect(warned('interactive needs size 400 or larger with overlap="compact"')).toBe(true);
+        });
+      });
+    });
+
+    describe('Warning once per page', () => {
+      const warnedAboutBoth = () => warnSpy.mock.calls.filter(([message]) => String(message).includes('interactive and expandOnHover'));
+
+      it('logs the same warning once for two groups', () => {
+        mockProps = { interactive: true, expandOnHover: true, size: 400 };
+        updateWrapper();
+        updateWrapper();
+        expect(warnedAboutBoth()).toHaveLength(1);
+      });
+
+      it('still logs a different problem for another group', () => {
+        mockProps = { interactive: true, expandOnHover: true, size: 400 };
+        updateWrapper();
+        mockProps = { expandOnHover: true, overlap: 'none' };
+        updateWrapper();
+        expect(warnedAboutBoth()).toHaveLength(1);
+        expect(warned('expandOnHover has no effect')).toBe(true);
       });
     });
   });

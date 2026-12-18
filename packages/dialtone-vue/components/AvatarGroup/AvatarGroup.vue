@@ -464,7 +464,7 @@ if (isDevelopment()) {
     warnings.warnAboutExpandOnHover();
     if (counts.value.total === 0) return;
     warnings.warnAboutNames(entries.value, structure.value);
-    warnings.warnAboutTargetSize();
+    warnings.warnAboutTargetSize(counts.value);
   });
   onMounted(checkRenderedItems);
   onUpdated(checkRenderedItems);
