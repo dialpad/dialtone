@@ -78,7 +78,8 @@ export interface ResizablePanelControlsOptions {
   containerRef: RefObject<HTMLElement | null>;
   onPanelResize: (panelId: string, pixelSize: number, source: ResizeSource) => void;
   onPanelCollapse: (panelId: string, collapsed: boolean) => void;
-  updateSavedPanel: (panelId: string, updates: Partial<SavedPanelData>) => void;
+  /** `source` is set for a committed size, so a drag or keyboard step can be told from an API resize. */
+  updateSavedPanel: (panelId: string, updates: Partial<SavedPanelData>, source?: ResizeSource) => void;
   /** Whether the panel already has a saved entry. Without it, every panel is taken to have one. */
   hasSavedPanel?: (panelId: string) => boolean;
 }
@@ -344,7 +345,7 @@ export function useResizablePanelControls (options: ResizablePanelControlsOption
     const rounded = Math.round(pixels);
     const cSize = containerSize();
     const ratio = cSize > 0 ? rounded / cSize : undefined;
-    updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio });
+    updateSavedPanel(panelId, { pixelSize: rounded, manualTargetRatio: ratio }, source);
     onPanelResize(panelId, rounded, source);
   }
 
@@ -709,15 +710,27 @@ export function sortCollapseRules (rules: CollapseRule[]): CollapseRule[] {
 // AUTO-COLLAPSE UTILITIES
 // ============================================================================
 
-function getCollapseThreshold (
-  panel: ResizablePanelState,
+/**
+ * The size at or below which a collapse rule collapses its panel: the rule's
+ * own threshold, or the panel's user minimum.
+ */
+export function collapseRuleThreshold (
   rule: CollapseRule,
+  userMinSizePixels: number | undefined,
   containerSize: number,
 ): number | undefined {
   if (rule.minSizeBeforeCollapse !== undefined) {
     return parseSizeToPixels(rule.minSizeBeforeCollapse, containerSize);
   }
-  return panel.userMinSizePixels;
+  return userMinSizePixels;
+}
+
+function getCollapseThreshold (
+  panel: ResizablePanelState,
+  rule: CollapseRule,
+  containerSize: number,
+): number | undefined {
+  return collapseRuleThreshold(rule, panel.userMinSizePixels, containerSize);
 }
 
 function shouldPanelCollapse (

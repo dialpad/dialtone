@@ -1,0 +1,3 @@
+{
+  "DtSegmentedControl Tests › Accessibility Tests › Item name › still takes the deprecated label with a development warning, and aria-label wins over it": "Tests DtSegmentedControlItem's deprecated `label` prop (use ariaLabel) and its warning, which aren't ported: no dialtone-vue component passes label to DtSegmentedControlItem."
+}

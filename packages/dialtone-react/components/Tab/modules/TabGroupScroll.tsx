@@ -27,6 +27,8 @@ export interface DtTabGroupScrollProps {
   orientation?: 'horizontal' | 'vertical';
   /** Returns the selected tab's element, or nothing when no tab is selected. */
   selectedTab: () => HTMLElement | null | undefined;
+  /** What a tab is, for finding the focused one: a navigation group's tabs are links, with no tab role. */
+  tabSelector?: string;
   /** Modifier classes for the host, from the group (borderless). */
   hostClass?: ClassValue;
   children?: ReactNode;
@@ -65,7 +67,7 @@ class ScrollbarGuard extends Component<ScrollbarGuardProps, { failed: boolean }>
 const READER_INPUTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const;
 
 export function DtTabGroupScroll ({
-  orientation = 'horizontal', selectedTab, hostClass = '', children, ref,
+  orientation = 'horizontal', selectedTab, tabSelector = '[role="tab"]', hostClass = '', children, ref,
 }: DtTabGroupScrollProps) {
   const rootEl = useRef<HTMLDivElement>(null);
   const viewportEl = useRef<HTMLDivElement>(null);
@@ -146,7 +148,7 @@ export function DtTabGroupScroll ({
   const focusedTab = (): Element | null => {
     const tablist = viewportEl.current?.firstElementChild;
     const active = (tablist?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
-    return active && tablist?.contains(active) ? active.closest('[role="tab"]') : null;
+    return active && tablist?.contains(active) ? active.closest(tabSelector) : null;
   };
 
   // Which tab has focus, and whether it's whole in view: on every look, and when focus arrives without the group

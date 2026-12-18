@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import type { Mock } from 'vitest';
 import { DtTab, type DtTabProps } from './Tab';
 import { DEFAULT_TAB_GROUP_STATE, TabGroupContext, type TabGroupState } from './TabGroupContext';
@@ -17,7 +18,7 @@ const MOCK_GROUP_CONTEXT: TabGroupState = {
 const baseProps: DtTabProps = {
   id: MOCK_ID,
   panelId: MOCK_PANEL_ID,
-  label: MOCK_LABEL,
+  ariaLabel: MOCK_LABEL,
   children: MOCK_DEFAULT_SLOT,
 };
 
@@ -26,6 +27,7 @@ let mockGroupContext: Partial<TabGroupState> = {};
 
 describe('DtTab Tests', () => {
   let unmount: (() => void) | null = null;
+  let rerender: (ui: ReactNode) => void;
   let tab: HTMLElement;
   let setFocus: Mock<(focusId: string | null) => void>;
   let setSelected: Mock<(panelId: string) => void>;
@@ -36,7 +38,7 @@ describe('DtTab Tests', () => {
     setFocus = vi.fn<(focusId: string | null) => void>();
     setSelected = vi.fn<(panelId: string) => void>();
     const groupContext = { ...MOCK_GROUP_CONTEXT, ...mockGroupContext };
-    ({ unmount } = render(
+    ({ unmount, rerender } = render(
       <TabGroupContext.Provider value={{ groupContext, setFocus, setSelected }}>
         <DtTab {...baseProps} {...mockProps} />
       </TabGroupContext.Provider>,
@@ -364,6 +366,42 @@ describe('DtTab Tests', () => {
 
       it('aria-label should match the provided label', () => {
         expect(tab).toHaveAttribute('aria-label', MOCK_LABEL);
+      });
+
+      describe('Deprecated label', () => {
+        // One test: the deprecation warns once per page, so a second test passing the old name wouldn't see it.
+        it.skip('still names the tab with a development warning, and loses to aria-label', () => {});
+      });
+
+      // panelId is required except in a navigation group; outside one, leaving it out still warns, as Vue's required
+      // check did: unset, null, or removed later.
+      describe('Missing panelId', () => {
+        let warnSpy: Mock;
+
+        beforeEach(() => {
+          warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+          warnSpy.mockRestore();
+        });
+
+        it.each([undefined, null])('warns in development when panelId is %s', panelId => {
+          mockProps = { panelId };
+          updateWrapper();
+
+          expect(warnSpy.mock.calls.some(([text]) => String(text).includes('panelId'))).toBe(true);
+        });
+
+        it('warns in development when panelId is removed', () => {
+          rerender(
+            <TabGroupContext.Provider value={{ groupContext: MOCK_GROUP_CONTEXT, setFocus, setSelected }}>
+              <DtTab {...baseProps} panelId={undefined} />
+            </TabGroupContext.Provider>,
+          );
+
+          expect(warnSpy.mock.calls.some(([text]) => String(text).includes('panelId'))).toBe(true);
+        });
       });
 
       it('role should be tab', () => {

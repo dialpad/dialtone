@@ -135,7 +135,7 @@ function KebabTrigger ({ name }: { name: string }) {
   return (
     <DtTabOverflow
       ref={setEl}
-      label={name}
+      ariaLabel={name}
       startIcon={({ iconSize }) => <DtIcon name="more-vertical" size={asIconSize(iconSize)} />}
     />
   );
@@ -202,7 +202,7 @@ export function TabsOverflowTrigger ({
   // padding, with the same 8px after the chevron as after a tab's badge.
   return (
     <DtTabOverflow
-      label={combinedName}
+      ariaLabel={combinedName}
       trailingClass="d-pie-100"
       trailing={({ iconSize }) => (
         <>
@@ -231,7 +231,7 @@ export function TabsScroll (args: StoryArgs) {
       <DtBox maxInlineSize="800" data-qa="tabs-scroll-horizontal">
         <DtTabGroup
           overflow="scroll"
-          label="Workspace views"
+          ariaLabel="Workspace views"
           size={args.size}
           spread={args.spread}
           selected={horizontalSelected}
@@ -257,7 +257,7 @@ export function TabsScroll (args: StoryArgs) {
           className="d-h100p"
           overflow="scroll"
           orientation="vertical"
-          label="Settings sections"
+          ariaLabel="Settings sections"
           size={args.size}
           selected={verticalSelected}
           onChange={(event) => { setVerticalSelected(event.selected); args.onChange?.(event); }}
@@ -322,7 +322,7 @@ export function TabsMenu (args: StoryArgs) {
             </DtText>
             <DtTabGroup
               overflow="menu"
-              label={example.label}
+              ariaLabel={example.label}
               size={args.size}
               spread={example.spread}
               selected={selected[example.name]}
@@ -379,7 +379,7 @@ export function TabsMenuVertical (args: StoryArgs) {
         className="d-h100p"
         overflow="menu"
         orientation="vertical"
-        label="Settings sections"
+        ariaLabel="Settings sections"
         size={args.size}
         selected={selected}
         onChange={(event) => { setSelected(event.selected); args.onChange?.(event); }}
@@ -459,7 +459,7 @@ export function TabsMenuClipped (args: StoryArgs) {
               overflow="menu"
               orientation={example.orientation}
               className={example.orientation === 'vertical' ? 'd-h100p' : undefined}
-              label={example.label}
+              ariaLabel={example.label}
               size={args.size}
               selected={selected[example.name]}
               overflowMenuProps={example.menuProps}
@@ -527,7 +527,7 @@ export function TabsMenuLong (args: StoryArgs) {
           >
             <DtTabGroup
               overflow="menu"
-              label="Channels"
+              ariaLabel="Channels"
               orientation={example.orientation}
               className={example.orientation === 'vertical' ? 'd-h100p' : undefined}
               size={args.size}
@@ -701,7 +701,7 @@ export function TabsOverflowPlayground (args: StoryArgs) {
       >
         <DtTabGroup
           key={groupKey}
-          label="Workspace views"
+          ariaLabel="Workspace views"
           overflow={mode}
           orientation={orientation}
           size={size}
@@ -763,7 +763,7 @@ export function TabsOverflowPlayground (args: StoryArgs) {
 
 /** The args TabOverflow's story reads: its props, with the icon slots as icon names and the others as HTML strings. */
 export interface TabOverflowStoryArgs extends Pick<DtTabOverflowProps,
-  'label' | 'labelClass' | 'startIconClass' | 'endIconClass' | 'blockStartIconClass' | 'blockEndIconClass'
+  'ariaLabel' | 'labelClass' | 'startIconClass' | 'endIconClass' | 'blockStartIconClass' | 'blockEndIconClass'
   | 'leadingClass' | 'trailingClass'> {
   default?: string;
   startIcon?: IconName;
@@ -789,7 +789,7 @@ export function TabOverflowDefault (args: TabOverflowStoryArgs) {
     <DtBox inlineSize="600" data-qa="tab-overflow-story">
       <DtTabGroup
         overflow="menu"
-        label="Workspace views"
+        ariaLabel="Workspace views"
         selected={selected}
         onChange={(event) => { setSelected(event.selected); }}
         tabs={(
@@ -803,7 +803,7 @@ export function TabOverflowDefault (args: TabOverflowStoryArgs) {
         )}
         overflowTrigger={(
           <DtTabOverflow
-            label={args.label}
+            ariaLabel={args.ariaLabel}
             labelClass={args.labelClass}
             startIconClass={args.startIconClass}
             endIconClass={args.endIconClass}

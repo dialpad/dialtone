@@ -1,6 +1,7 @@
-import { fireEvent, render, type RenderResult } from '@testing-library/react';
+import { act, fireEvent, render, type RenderResult } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DialtoneLocalization } from '../../common/localization';
 import { formatDate, formatMonth } from './Utils';
 import { DtDatepicker, type DtDatepickerProps } from './Datepicker';
 import { INTL_MONTH_FORMAT } from './DatepickerConstants';
@@ -401,6 +402,27 @@ describe('DtDatepicker Tests', () => {
       const weekDays = root.querySelectorAll('[data-qa="dt-datepicker-weekday"]');
 
       expect(weekDays[0].textContent?.trim()).toBe('Sa');
+    });
+  });
+
+  describe('When the locale is switched', () => {
+    afterEach(() => {
+      act(() => { new DialtoneLocalization().currentLocale = 'en-US'; });
+    });
+
+    it('shows the weekday headers and the month heading in the new locale, without remounting', () => {
+      const weekDayNames = () => Array.from(root.querySelectorAll('[data-qa="dt-datepicker-weekday"]'))
+        .map(day => day.textContent?.trim());
+      const heading = datepickerValue;
+
+      expect(weekDayNames()).toEqual(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
+      expect(headingText()).toBe(MOCK_HEADER_SELECTED_DATE);
+
+      act(() => { new DialtoneLocalization().currentLocale = 'fr-FR'; });
+
+      expect(root.querySelector('[data-qa="dt-datepicker-heading"]')).toBe(heading);
+      expect(weekDayNames()).toEqual(['di', 'lu', 'ma', 'me', 'je', 've', 'sa']);
+      expect(headingText()).toBe(`juillet ${MOCK_YEAR}`);
     });
   });
 

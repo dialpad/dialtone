@@ -82,6 +82,9 @@ export const argTypesData = {
   overflowTooltip: {
     control: 'text',
   },
+  maxVisible: {
+    control: { type: 'number', min: 1, step: 1 },
+  },
 
   // Slots
   default: {
@@ -178,17 +181,17 @@ const appearanceItems = (
   <>
     <DtSegmentedControlItem
       value="system"
-      label="System"
+      ariaLabel="System"
       startIcon={({ iconSize }) => <DtIconLaptop2 size={iconSize} />}
     />
     <DtSegmentedControlItem
       value="light"
-      label="Light"
+      ariaLabel="Light"
       startIcon={({ iconSize }) => <DtIconSun size={iconSize} />}
     />
     <DtSegmentedControlItem
       value="dark"
-      label="Dark"
+      ariaLabel="Dark"
       startIcon={({ iconSize }) => <DtIconMoon size={iconSize} />}
     />
   </>
@@ -623,7 +626,7 @@ function SegmentedControlOverflow (args: SegmentedControlStoryArgs) {
                 <DtSegmentedControlItem
                   key={item.value}
                   value={item.value}
-                  label={example.iconOnly ? item.label : undefined}
+                  ariaLabel={example.iconOnly ? item.label : undefined}
                   startIcon={example.iconOnly
                     ? ({ iconSize }) => <DtIcon name={item.icon} size={iconSize} />
                     : undefined}
@@ -713,6 +716,102 @@ function SegmentedControlOverflow (args: SegmentedControlStoryArgs) {
   );
 }
 
+// SegmentedControlMaxVisible.story.vue: maxVisible alone, in a row, a column with no set height, and a column too short
+// for the cap.
+const MAX_VISIBLE_ITEMS = [
+  { value: 'all', label: 'All' },
+  { value: 'favorites', label: 'Favorites' },
+  { value: 'recent', label: 'Recent' },
+  { value: 'groups', label: 'Groups' },
+  { value: 'shared', label: 'Shared with me' },
+  { value: 'archived', label: 'Archived' },
+  { value: 'blocked', label: 'Blocked' },
+  { value: 'spam', label: 'Spam' },
+];
+
+const MAX_VISIBLE_EXAMPLES: {
+  name: string;
+  orientation: 'horizontal' | 'vertical';
+  inlineSize?: DtBoxLayout;
+  blockSize?: DtBoxLayout;
+  description: string;
+}[] = [
+  {
+    name: 'row',
+    orientation: 'horizontal',
+    description: 'A row as wide as the page: the cap decides, or the width when it\'s narrower. The selected item, ' +
+      'far down, takes the last place.',
+  },
+  {
+    name: 'column',
+    orientation: 'vertical',
+    inlineSize: '300',
+    description: 'A column with no set height: the cap decides.',
+  },
+  {
+    name: 'column-short',
+    orientation: 'vertical',
+    inlineSize: '300',
+    blockSize: '250',
+    description: 'A column with a set height too short for the cap: the smaller of the cap and what fits.',
+  },
+];
+
+function SegmentedControlMaxVisible (args: SegmentedControlStoryArgs) {
+  const [selected, setSelected] = useState<Record<string, string>>({
+    row: 'blocked', column: 'blocked', 'column-short': 'all',
+  });
+  const select = (name: string) => (value: string) => setSelected(previous => ({ ...previous, [name]: value }));
+
+  return (
+    <DtStack
+      gap="500"
+      dir={args.rtl ? 'rtl' : undefined}
+    >
+      {MAX_VISIBLE_EXAMPLES.map(example => (
+        <DtStack
+          key={example.name}
+          gap="100"
+          data-qa={`segmented-max-visible-${example.name}`}
+        >
+          <DtText
+            as="p"
+            variant="body-sm"
+            tone="tertiary"
+          >
+            {example.description}
+          </DtText>
+          <DtBox
+            inlineSize={example.inlineSize}
+            blockSize={example.blockSize}
+          >
+            <DtSegmentedControl
+              value={selected[example.name]}
+              onValueChange={select(example.name)}
+              maxVisible={args.maxVisible}
+              orientation={example.orientation}
+              size={args.size}
+              spread={args.spread}
+              activationMode={args.activationMode}
+              disabled={args.disabled}
+              ariaLabel="Contacts filter"
+            >
+              {MAX_VISIBLE_ITEMS.map(item => (
+                <DtSegmentedControlItem
+                  key={item.value}
+                  value={item.value}
+                >
+                  {item.label}
+                </DtSegmentedControlItem>
+              ))}
+            </DtSegmentedControl>
+          </DtBox>
+        </DtStack>
+      ))}
+    </DtStack>
+  );
+}
+
 export const Default: Story = {
   render: SegmentedControlDefault,
   args: {},
@@ -737,4 +836,17 @@ export const OverflowRightToLeft: Story = {
   render: SegmentedControlOverflow,
   args: { rtl: true },
   parameters: { controls: { include: ['size', 'spread', 'activationMode', 'disabled', 'overflowTooltip'] } },
+};
+
+// maxVisible alone: a wide row, a column with no set height, and a column too short for the cap.
+export const OverflowMaxVisible: Story = {
+  render: SegmentedControlMaxVisible,
+  args: { maxVisible: 4 },
+  parameters: { controls: { include: ['maxVisible', 'size', 'spread', 'activationMode', 'disabled'] } },
+};
+
+export const OverflowMaxVisibleRightToLeft: Story = {
+  render: SegmentedControlMaxVisible,
+  args: { maxVisible: 4, rtl: true },
+  parameters: { controls: { include: ['maxVisible', 'size', 'spread', 'activationMode', 'disabled'] } },
 };

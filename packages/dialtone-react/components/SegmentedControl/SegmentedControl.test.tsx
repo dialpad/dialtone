@@ -188,6 +188,15 @@ describe('DtSegmentedControl Tests', () => {
 
       expect(items()[1]).toHaveAttribute('aria-disabled', 'true');
     });
+
+    describe('Item name', () => {
+      // The deprecated label prop and its warning aren't ported (skips.json).
+      it.skip('still takes the deprecated label with a development warning, and aria-label wins over it', () => {
+        _setWrapper();
+
+        expect(items().length).toBe(ITEMS.length);
+      });
+    });
   });
 
   describe('Change Event Tests', () => {
@@ -425,6 +434,17 @@ describe('DtSegmentedControl Tests', () => {
       _setWrapper({ ariaLabel: 'Prop label', 'aria-label': 'Attribute label' });
 
       expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-label', 'Prop label');
+    });
+
+    it('names an item with ariaLabel, or an aria-label given to it, and ariaLabel wins over the attribute', () => {
+      _setWrapper({}, defaultSlot([
+        { ariaLabel: 'All contacts' },
+        { 'aria-label': 'Favorite contacts' },
+        { ariaLabel: 'Recent calls', 'aria-label': 'Ignored' },
+      ]));
+
+      expect(items().map(item => item.getAttribute('aria-label')))
+        .toEqual(['All contacts', 'Favorite contacts', 'Recent calls']);
     });
 
     it('passes the item attributes through to the button', () => {

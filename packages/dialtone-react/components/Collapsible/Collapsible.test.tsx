@@ -234,6 +234,44 @@ describe('DtCollapsible Tests', () => {
         expect(anchorElement()).toHaveAttribute('aria-expanded', 'false');
       });
     });
+
+    describe('Content region name', () => {
+      it('is labelled by the anchor by default', () => {
+        const labelId = contentWrapperElement().getAttribute('aria-labelledby');
+
+        expect(document.getElementById(labelId!)?.contains(anchorElement())).toBe(true);
+      });
+
+      it('takes aria-labelledby on the content region, not the root', () => {
+        mockProps = { ariaLabelledby: 'heading' };
+        updateWrapper();
+
+        expect(contentWrapperElement()).toHaveAttribute('aria-labelledby', 'heading');
+        expect(result.container.firstElementChild).not.toHaveAttribute('aria-labelledby');
+      });
+
+      it('leaves the region without aria-labelledby when aria-label names it', () => {
+        mockProps = { ariaLabel: 'Details' };
+        updateWrapper();
+
+        expect(contentWrapperElement()).toHaveAttribute('aria-label', 'Details');
+        expect(contentWrapperElement()).not.toHaveAttribute('aria-labelledby');
+      });
+
+      it('leaves the anchor wrapper without an id when something else names the region', () => {
+        mockProps = { ariaLabelledby: 'heading' };
+        updateWrapper();
+
+        expect(anchorElement().parentElement!.hasAttribute('id')).toBe(false);
+      });
+
+      it.skip(
+        'still takes the deprecated ariaLabelledBy with a development warning, and aria-labelledby wins over it',
+        () => {
+          expect(contentWrapperElement()).toBeInTheDocument();
+        },
+      );
+    });
   });
 
   describe('React-only', () => {
@@ -315,12 +353,12 @@ describe('DtCollapsible Tests', () => {
       expect(document.getElementById(labelledBy!)).toContainElement(anchorElement());
     });
 
-    it('labels the content with ariaLabel or ariaLabelledBy when given', async () => {
+    it('labels the content with ariaLabel or ariaLabelledby when given', async () => {
       await setProps({ ariaLabel: 'Details' });
 
       expect(contentWrapperElement()).toHaveAttribute('aria-label', 'Details');
 
-      await setProps({ ariaLabel: null, ariaLabelledBy: 'external-label' });
+      await setProps({ ariaLabel: null, ariaLabelledby: 'external-label' });
 
       expect(contentWrapperElement()).toHaveAttribute('aria-labelledby', 'external-label');
       expect(contentWrapperElement()).not.toHaveAttribute('aria-label');

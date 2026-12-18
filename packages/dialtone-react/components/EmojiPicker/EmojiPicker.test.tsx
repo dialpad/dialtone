@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor, type RenderResult } from '@te
 import userEvent from '@testing-library/user-event';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DialtoneLocalization } from '../../common/localization';
 import { DtEmojiPicker, type DtEmojiPickerProps } from './EmojiPicker';
 
 const MOCK_RECENTLY_USED_EMOJIS = [
@@ -294,6 +295,96 @@ describe('DtEmojiPicker Tests', () => {
         expect(lastButton).not.toHaveAttribute('aria-label', MOCK_TAB_SET_LABELS[MOCK_TAB_SET_LABELS.length - 1]);
         expect(lastButton).toHaveAttribute('aria-label', MOCK_TAB_SET_LABELS[MOCK_TAB_SET_LABELS.length - 2]);
       });
+    });
+  });
+
+  describe('When the locale is switched', () => {
+    afterEach(() => {
+      act(() => { new DialtoneLocalization().currentLocale = 'en-US'; });
+    });
+
+    it('shows the search placeholder, the tab labels and the skin tone label in the new locale, without remounting', () => {
+      const input = searchInput();
+      const foodTab = () => tabs()[3];
+
+      expect(input).toHaveAttribute('placeholder', MOCK_SEARCH_PLACEHOLDER_LABEL);
+      expect(foodTab()).toHaveAttribute('aria-label', 'Food');
+
+      act(() => { new DialtoneLocalization().currentLocale = 'fr-FR'; });
+
+      expect(searchInput()).toBe(input);
+      expect(input).toHaveAttribute('placeholder', 'Rechercher...');
+      expect(foodTab()).toHaveAttribute('aria-label', 'Alimentation');
+      expect(skinToneSelectorButton).toHaveAttribute('aria-label', 'Modifier la couleur de peau par défaut');
+    });
+
+    it('shows the last group\'s heading when the heading index runs past the end', () => {
+      let observerCallback: IntersectionObserverCallback | undefined;
+
+      cleanup();
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor (callback: IntersectionObserverCallback) { observerCallback = callback; }
+        observe () {}
+        unobserve () {}
+        disconnect () {}
+      });
+
+      const picker = render(<DtEmojiPicker {...baseProps} />);
+
+      try {
+        const within = (selector: string) => picker.container.querySelector<HTMLElement>(selector);
+        const stickyLabel = () => within('[data-qa="dt-emoji-picker-sticky-label"]')!;
+        const tabLabels = () => Array
+          .from(picker.container.querySelectorAll('[data-qa="dt-emoji-picker-tabset"] [data-qa="dt-tab"]'))
+          .map(tab => tab.getAttribute('aria-label'));
+        const lastIndex = tabLabels().length - 1;
+        const target = within('#d-emoji-picker-list')!.children[lastIndex] as HTMLElement;
+
+        expect(target.dataset.index).toBe(String(lastIndex));
+
+        act(() => {
+          observerCallback!([{
+            target,
+            isIntersecting: false,
+            boundingClientRect: { bottom: 0 },
+          } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+        });
+
+        expect(stickyLabel().textContent?.trim()).toBe(tabLabels().at(-1));
+
+        picker.rerender(<DtEmojiPicker {...baseProps} recentlyUsedEmojis={[]} />);
+
+        expect(tabLabels()).toHaveLength(lastIndex);
+        expect(stickyLabel().textContent?.trim()).toBe(tabLabels().at(-1));
+        expect(stickyLabel().textContent?.trim()).not.toBe(tabLabels()[0]);
+      } finally {
+        picker.unmount();
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('shows the sticky category heading in the new locale', () => {
+      const stickyLabel = () => find('[data-qa="dt-emoji-picker-sticky-label"]')!;
+
+      expect(stickyLabel().textContent?.trim()).toBe(MOCK_TAB_SET_LABELS[0]);
+
+      act(() => { new DialtoneLocalization().currentLocale = 'fr-FR'; });
+
+      expect(stickyLabel().textContent?.trim()).not.toBe(MOCK_TAB_SET_LABELS[0]);
+      expect(stickyLabel().textContent?.trim()).toBe(tabs()[0].getAttribute('aria-label'));
+    });
+
+    it('still scrolls to a group when a tab is selected after the switch', async () => {
+      act(() => { new DialtoneLocalization().currentLocale = 'fr-FR'; });
+
+      const list = find('#d-emoji-picker-list')!;
+
+      list.scrollTop = 500;
+
+      fireEvent.click(tabs()[3]);
+      await act(async () => {});
+
+      expect(list.scrollTop).not.toBe(500);
     });
   });
 
