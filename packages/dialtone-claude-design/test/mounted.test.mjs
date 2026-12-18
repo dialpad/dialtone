@@ -400,13 +400,23 @@ const emptyDocs = [{ name: 'empty-state', examples: [
 ] }];
 const EMPTY = { component: 'DtEmptyState', name: 'EmptyState', tag: 'dt-empty-state', page: 'empty-state', children: 'body', text: ['header-text', 'body-text'] };
 const EMPTY_ICONS = ICONS.replace('[\'phone\', \'video\']', '[\'phone\', \'video\', \'box\']');
-const buildEmpty = (render = emptyState, docs = emptyDocs) => {
-  const items = mountedItems([EMPTY], [emptyApi], docs);
+const buildEmpty = (render = emptyState, docs = emptyDocs, config = EMPTY) => {
+  const items = mountedItems([config], [emptyApi], docs);
   const ids = new Map(items.items.map(i => [i.id, { id: i.id, ...render(i.template) }]));
   const ctx = mountedContexts(items.plan, ids);
   for (const i of ctx.items) ids.set(i.id, { id: i.id, ...render(i.template) });
   return { items, ctx, ids, model: mountedModel(items.plan, ids) };
 };
+
+// needs: a text Dialtone's API no longer marks required (DtTab's panel-id) is still set in every render, so a component that
+// warns without it still renders bare.
+describe('a text a component needs', () => {
+  it('is required in the model though the API leaves it optional', () => {
+    const { items, model } = buildEmpty(emptyState, emptyDocs, { ...EMPTY, needs: ['body-text'] });
+    assert.deepEqual([items.errors, model.errors], [[], []]);
+    assert.deepEqual(model.comps[0].texts.map(t => [t.label, t.required]), [['header-text', true], ['body-text', true]]);
+  });
+});
 
 describe('children in a named slot, text props and markup a component always draws', () => {
   const { items, ctx, ids, model: em } = buildEmpty();
