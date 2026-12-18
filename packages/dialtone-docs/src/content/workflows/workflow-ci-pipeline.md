@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -107,9 +107,9 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 ### `visual_goblin_pilot.yml`
 
-**Trigger:** Maintainer-run `workflow_dispatch` with a reviewed, full 40-character commit SHA from this repository. There are no automatic PR, fork or push triggers. GitHub requires the workflow to exist on the default branch before it can be dispatched.
+**Trigger:** Maintainer-run `workflow_dispatch` with a full 40-character commit SHA already merged into `staging`. The job verifies ancestry before executing repository-local setup or code. There are no automatic PR, fork or push triggers. GitHub requires the workflow to exist on the default branch before it can be dispatched.
 
-**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and compares the 11 pilot cases. Read-only package authentication is scoped to the isolated dependency install.
+**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and compares the 11 pilot cases. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions use the separate disposable maintainer procedure in `tools/visual-tests/README.md`.
 
 The workflow compares existing baselines and never updates them. Until reviewed native AMD64 PNGs are committed, the comparison fails and retains actual images as review candidates. Reports and renderer metadata are uploaded even on failure and retained for seven days.
 

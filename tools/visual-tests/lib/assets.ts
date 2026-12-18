@@ -3,12 +3,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 
-const directory = path.resolve('fixtures');
-const manifestPath = path.join(directory, 'external-assets.json');
 const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com']);
 type Asset = { file: string; contentType: string; sha256: string };
 
-export async function fixtureAssets(page: Page) {
+export async function fixtureAssets(page: Page, directory = path.resolve('fixtures')) {
+  const manifestPath = path.join(directory, 'external-assets.json');
   const manifest: Record<string, Asset> = existsSync(manifestPath)
     ? JSON.parse(readFileSync(manifestPath, 'utf8'))
     : {};
@@ -19,7 +18,7 @@ export async function fixtureAssets(page: Page) {
     if (active >= 8) await new Promise<void>((resolve) => waiting.push(resolve));
     active++;
     try {
-      return await route.fetch({ timeout: 30_000 });
+      return await route.fetch({ timeout: 30_000, maxRedirects: 0 });
     } finally {
       active--;
       waiting.shift()?.();
@@ -35,6 +34,7 @@ export async function fixtureAssets(page: Page) {
     if (
       !asset &&
       process.env.VISUAL_RECORD_ASSETS === '1' &&
+      url.protocol === 'https:' &&
       allowedHosts.has(url.hostname) &&
       ['image', 'font'].includes(request.resourceType())
     ) {

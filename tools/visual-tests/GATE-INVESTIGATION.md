@@ -74,10 +74,13 @@ separate work.
 ## Prepared native validation path
 
 `.github/workflows/visual_goblin_pilot.yml` is a manual-only, unrun workflow.
-It uses an AMD64 Ubuntu runner, accepts a full reviewed repository commit SHA,
-performs native renderer preflight, builds Storybook, verifies asset hashes and
-coverage, and compares baselines. Read-only package authentication is scoped to
-the isolated install and its temporary config is removed afterward.
+It uses an AMD64 Ubuntu runner and accepts a full commit SHA already merged
+into `staging`. An ancestry check runs before repository-local setup or code.
+It performs native renderer preflight, builds Storybook, verifies asset hashes
+and coverage, and compares baselines. Explicit registry authentication is supplied
+to the isolated install and its temporary config is removed afterward, but
+package-read permission lasts for the job. Unmerged public/fork code uses the
+separate disposable maintainer procedure.
 
 The workflow never updates PNG baselines. If none are committed, its initial
 comparison should fail and preserve actual images and reports as review
@@ -131,3 +134,23 @@ against the index at unchanged HEAD
 
 The investigation did not push or dispatch remote workflows, change required
 checks or retire credentials.
+
+## Review follow-up
+
+On December 18, 2026, review identified that the original post-build stamp could
+accept stale cached bundles. The pilot producer now bypasses Nx cache, checks
+source state across the build and hashes the complete output. The standalone
+restamp command is removed. Historical diagnostic screenshots above predate this
+binding and must be regenerated before any baseline promotion.
+
+The manual job now accepts only source already merged into `staging`; its
+job-wide package-read authority is documented explicitly. Local `CI=false`
+works without weakening protection for `CI=1`. Fixture recording refuses
+redirects and cleartext URLs. Existing Percy targets and cache settings remain
+unchanged. Native AMD64 and real CI package-access validation remain pending.
+
+Review-fix validation passed: 18 focused tests, typecheck, JavaScript lint,
+workflow actionlint and shared guidance contracts. A fresh uncached Storybook
+build, ARM64 inventory reconciliation and all 11 diagnostic comparisons passed.
+The 11 diagnostic baseline hashes remained unchanged. These local results do
+not establish native AMD64 or actual workflow authentication.

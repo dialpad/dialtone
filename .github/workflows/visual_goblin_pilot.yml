@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Full commit SHA of reviewed code in this repository
+        description: Full commit SHA already merged into staging
         required: true
         type: string
 
@@ -44,11 +44,18 @@ jobs:
         with:
           ref: ${{ inputs.source_sha }}
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Verify checked-out revision
+      - name: Verify merged source before running repository code
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
-        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/staging; then
+            echo "source_sha must already be merged into staging; validate unmerged PRs separately" >&2
+            exit 1
+          fi
 
       - name: Setup Environment
         uses: ./.github/actions/setup-environment

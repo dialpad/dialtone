@@ -3,6 +3,7 @@ import { test, expect } from '@dialpad/test-goblin/e2e';
 import { storyUrl } from '@dialpad/test-goblin/e2e/visual';
 import { classifyStory, reconcileCoverage, expectedCaptureNames } from '../lib/coverage.mjs';
 import { buildProvenance } from '../lib/provenance.mjs';
+import { isCI } from '../lib/environment.mjs';
 import { loadStory, type VisualStory } from '../lib/storybook.js';
 
 test('reconcile resolved Storybook coverage', async ({ page, baseURL }) => {
@@ -48,7 +49,7 @@ test('reconcile resolved Storybook coverage', async ({ page, baseURL }) => {
   mkdirSync('test-output', { recursive: true });
   writeFileSync('test-output/discovered-coverage.json', JSON.stringify({ ...provenance, stories }, null, 2) + '\n');
   if (process.env.VISUAL_UPDATE_INVENTORY === '1') {
-    if (process.env.CI) throw new Error('Update the inventory locally and review its diff');
+    if (isCI()) throw new Error('Update the inventory locally and review its diff');
     writeFileSync('coverage.json', JSON.stringify({ ...provenance, stories }, null, 2) + '\n');
   }
   const expected = JSON.parse(readFileSync('coverage.json', 'utf8'));

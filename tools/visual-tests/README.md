@@ -22,8 +22,13 @@ pnpm --dir tools/visual-tests assets:fetch
 pnpm nx run dialtone-vue:visual-pilot
 ```
 
-The Nx target builds Storybook and records its source fingerprint. Direct
-harness commands require that build and fail if its recorded sources changed:
+The pilot Nx target invokes the existing Storybook target with
+`--skip-nx-cache`, captures source state before and after the producer, and records
+hashes of the index and complete built output. A source edit during the build
+or a failed build leaves no accepted stamp. Direct harness commands reject old
+stamp formats, changed sources or changed bundles; rebuilding is the only way
+to create new provenance. Existing Percy/build targets keep their cache settings.
+Direct commands require that build:
 
 ```sh
 pnpm --dir tools/visual-tests inventory
@@ -75,7 +80,9 @@ Do not generate canonical baselines with a host browser or another architecture.
 
 Canonical PNGs belong beside `e2e/pilot.visual.spec.ts`. Stable story IDs name
 them. Compare never updates an existing baseline; CI fails on missing baselines.
-The launcher blocks inventory, fixture and baseline update modes when `CI` is set.
+The launcher blocks inventory, fixture and baseline update modes in CI.
+Unset, empty, `false` and `0` are local values; `true`, `1` and other nonempty
+values retain update protection.
 
 The pilot starts with per-pixel threshold 0.2 and zero differing pixels allowed.
 These are provisional settings, not equivalence with the existing AI review.
@@ -122,7 +129,7 @@ this intended open-state difference before extending coverage or cutting over.
 
 To refresh fixtures deliberately, run `visual --record-assets` locally, inspect
 the source URLs and binary changes, then compare again without recording.
-Asset recording permits only the explicitly listed public asset hosts.
+Asset recording permits only HTTPS on the listed public asset hosts and rejects redirects.
 Do not add private content or assets without redistribution rights.
 
 ## Public and fork contributions
@@ -145,8 +152,10 @@ It has no automatic PR/push triggers and does not replace an existing check.
 ## Native AMD64 manual workflow
 
 `.github/workflows/visual_goblin_pilot.yml` is prepared locally but has not run.
-It accepts a full SHA of reviewed code in this repository, uses an AMD64
-`ubuntu-24.04` runner, verifies the renderer before building, reconciles coverage,
+It accepts a full SHA already merged into `staging`, verifies that ancestry
+before executing any repository-local setup or code, and uses an AMD64
+`ubuntu-24.04` runner. For squash merges, use the merged commit SHA rather than
+the PR head SHA. It verifies the renderer before building, reconciles coverage,
 and compares baselines. It preserves reports, actual/diff PNGs, build provenance
 and renderer metadata as a seven-day artifact. It never updates baselines.
 
@@ -155,12 +164,16 @@ GitHub accepts `workflow_dispatch`; see
 [GitHub's manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 No publication or dispatch is performed by the local scripts.
 
-Private dependency access uses the workflow token with `packages: read` only
-during the isolated frozen install, with lifecycle scripts disabled. A temporary
-user config contains a token placeholder and is removed after setup. The root
-registry configuration is unchanged. Cross-repository package read access still
-needs verification on the actual runner; a package owner must resolve a 403
-through normal access management.
+The job has read-only contents and package permissions for its entire lifetime.
+Explicit registry authentication is supplied only to the isolated frozen install,
+with lifecycle scripts disabled and the temporary user config removed afterward;
+this cleanup does not revoke the job's package-read authority. Therefore this
+workflow runs trusted, merged code only. Validate unmerged public/fork revisions
+using the separate disposable maintainer procedure above, not this job.
+
+The root registry configuration is unchanged. Cross-repository package read
+access still needs verification on the actual runner; a package owner must
+resolve a 403 through normal access management.
 
 Until canonical PNGs are reviewed and committed, the first comparison should
 fail on missing baselines and retain actual images as review candidates.

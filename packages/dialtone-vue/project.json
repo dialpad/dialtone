@@ -136,13 +136,10 @@
     },
     "build-visual-pilot": {
       "executor": "nx:run-commands",
-      "dependsOn": [
-        "build-storybook"
-      ],
       "cache": false,
       "options": {
         "cwd": "{workspaceRoot}",
-        "command": "node tools/visual-tests/scripts/stamp-build.mjs"
+        "command": "node tools/visual-tests/scripts/build-storybook.mjs"
       }
     },
     "visual-pilot": {
