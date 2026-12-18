@@ -280,7 +280,9 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        canvas's props into a React element with that markup.
      - `MOUNTED` holds only exceptions, each with its reason: `leave` (Box's `scrollbar`), `with` (DtText reads `size`
        only beside a `variant`) and `samples` for a prop that lists no values (Stack's `as`, ten tags; Text's
-       `max-lines`, checked at 1, 2 and 3). A value whose render fails or that changes what's inside the root is left
+       `max-lines`, checked at 1, 2 and 3), and `needs` for a text prop the API no longer marks required but the
+       component still warns without outside a navigation group (DtTab's `panel-id`), so every render sets it. A value
+       whose render fails or that changes what's inside the root is left
        out of its union, as is a listed `null` (DtLink's `tone`: the prop unset), and `report.json`
        (`counts.mounted.props.*.leftOut`) lists each one.
      - Slot props (Button): a named slot a docs example fills with one icon is an icon prop (typed `IconName`, the
@@ -569,7 +571,7 @@ uses). Nothing drives the Combinator's UI.
   claim there when you edit the text.
 - **Cover:** `templates/cover.html`. Every `var(--dt-…)` is checked.
 - **Mounted components:** `MOUNTED` in `generate.mjs`: one line per component, with only its exceptions (`leave`,
-  `with`, `samples`). A component tried and left out stays out of the list.
+  `with`, `samples`, `needs`). A component tried and left out stays out of the list.
 - **Primitives' map:** `PRIMITIVES` in `generate.mjs`: per primitive, the props to render at every value and the example
   the overview quotes. The classes come from the renders; an example value must be one the prop's API lists.
 
