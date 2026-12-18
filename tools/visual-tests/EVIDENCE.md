@@ -93,4 +93,39 @@ parity; the 11-case diagnostic run is not a full-suite performance comparison.
 
 The existing visual target, Percy configuration/workflow and credentials remain
 in place. Required checks are unchanged. A separate optional manual workflow is
-now prepared locally but unrun; it does not retire any integration.
+now running manually on native AMD64; it does not retire any integration.
+
+## Native AMD64 pilot runs
+
+The [first manual run](https://github.com/dialpad/dialtone/actions/runs/50356913044)
+used merged source `4b88af3bdf0fa97565f29ef5fbd3afc1ed6f54cf` and passed package
+installation, helper tests, type checking, native renderer verification,
+Storybook build and fixture preparation. Coverage reconciliation stopped on six
+Avatar Group stories introduced after the original inventory observation.
+
+After the coverage-only fix in #1929, the
+[follow-up run](https://github.com/dialpad/dialtone/actions/runs/50365869743) used
+merged source `65bd49f5f6520c0a5ba71924b6115231e2356e0b`. All setup, build,
+fixture and coverage gates passed. The inventory reconciled 291 stories:
+11 pilot, 273 pending and seven excluded. All 11 visual cases reached the
+screenshot assertion after their visible-state, argument, font and asset checks.
+Each failed only because its canonical baseline was absent. The visual phase
+took 42.662 seconds; the job ran for 6 minutes 22 seconds. This is not a passing
+baseline comparison or a full-suite performance measurement.
+
+Both jobs uploaded evidence and completed private dependency cleanup. The
+follow-up artifact contains native renderer metadata, reconciled inventory,
+reports and error contexts, but no pilot capture PNGs: the comparison rejects a
+missing baseline before taking its screenshot. The pilot now saves and attaches
+explicit review candidates before making that assertion. Native confirmation
+of this evidence fix remains pending its merge and manual rerun; it creates no
+canonical baselines and does not change comparison thresholds or Percy.
+
+Local ARM64 diagnostic verification of the candidate fallback used `CI=true`:
+with the diagnostic baselines temporarily unavailable, all 11 cases saved a
+candidate PNG and still failed only for the missing baseline. No baseline was
+created. Existing diagnostic baselines were restored with identical hashes.
+A separate Button comparison with its existing baseline passed, produced no
+fallback candidate and left baseline hashes unchanged. All 18 helper tests and
+harness type checking also passed. These are local diagnostics, not native AMD64
+confirmation of the fallback or approval of any canonical PNG.

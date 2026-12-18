@@ -169,7 +169,7 @@ It has no automatic PR/push triggers and does not replace an existing check.
 
 ## Native AMD64 manual workflow
 
-`.github/workflows/visual_goblin_pilot.yml` is prepared locally but has not run.
+`.github/workflows/visual_goblin_pilot.yml` is an opt-in manual workflow.
 It accepts a full SHA already merged into `staging`, verifies that ancestry
 before executing any repository-local setup or code, and uses an AMD64
 `ubuntu-24.04` runner. For squash merges, use the merged commit SHA rather than
@@ -226,11 +226,14 @@ settings; this pilot does not promise zero retained data. It does not commit
 files, update baselines, publish packages or upload to Percy.
 
 The root registry configuration is unchanged. Cross-repository package read
-access still needs verification on the actual runner; a package owner must
-resolve a 403 through normal access management.
+access succeeded on the native pilot runner; any future 403 still needs
+resolution by a package owner through normal access management.
 
 Until canonical PNGs are reviewed and committed, the first comparison should
-fail on missing baselines and retain actual images as review candidates.
+fail on missing baselines. Before that failure, each ready story saves and
+attaches a full-page `*-candidate.png` under ignored test output. Candidate
+capture uses disabled animations and the pilot capture stylesheet, and never
+writes a baseline. These images are review candidates, not accepted baselines.
 Review the full source SHA, native renderer metadata, image content and coverage
 before importing any PNG into `e2e/pilot.visual.spec.ts-snapshots/`. Do not copy
 ARM64 diagnostic images into that directory. On a native AMD64 development host,
