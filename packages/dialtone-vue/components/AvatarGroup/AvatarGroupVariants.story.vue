@@ -115,25 +115,29 @@
     <section>
       <h2>Backgrounds</h2>
       <dt-stack gap="300">
-        <div
+        <dt-box
           data-dt-mode="dark"
-          class="d-bgc-primary d-p-300"
+          class="d-bgc-primary"
+          padding="300"
         >
           <dt-avatar-group
             :items="peopleWithoutPhotos.slice(0, 5)"
             :total="12"
             label="Participants on dark"
           />
-        </div>
+        </dt-box>
         <!-- The gap between avatars is transparent, so the gradient shows through it -->
-        <div class="d-bgg-to-r d-bgg-from-magenta-400 d-bgg-to-purple-600 d-p-300">
+        <dt-box
+          class="d-bgg-to-r d-bgg-from-magenta-400 d-bgg-to-purple-600"
+          padding="300"
+        >
           <dt-avatar-group
             :items="people.slice(0, 5)"
             :size="500"
             :total="12"
             label="Participants on a gradient"
           />
-        </div>
+        </dt-box>
       </dt-stack>
     </section>
 
@@ -161,6 +165,7 @@
 </template>
 
 <script>
+import { DtBox } from '@/components/Box';
 import { DtPopover } from '@/components/Popover';
 import { DtStack } from '@/components/Stack';
 import DtAvatarGroup from './AvatarGroup.vue';
@@ -168,7 +173,7 @@ import { AVATAR_GROUP_OVERLAP, AVATAR_GROUP_SIZES } from './AvatarGroupConstants
 
 export default {
   name: 'DtAvatarGroupVariants',
-  components: { DtAvatarGroup, DtPopover, DtStack },
+  components: { DtAvatarGroup, DtBox, DtPopover, DtStack },
   inheritAttrs: false,
 
   data () {
