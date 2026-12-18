@@ -135,7 +135,7 @@ When Tab is pressed on the **last** tabbable element, focus wraps to the
 **first** tabbable element. When Shift+Tab is pressed on the **first** tabbable
 element, focus wraps to the **last**. The tabbable element list is re-queried on
 every Tab press, so dynamically added or removed elements are handled correctly.
-Tab wraps only when no tab stop is left inside the trap in that direction. A radio group counts as one stop: its checked radio when it has one.
+Tab wraps only when no tab stop is left inside the trap in that direction. A radio group with a checked radio is one stop, its checked radio. Tab and Shift+Tab skip the rest of the focused radio's own group, and an unchecked group is entered at the first radio met in that direction.
 
 ### Initial focus resolution
 

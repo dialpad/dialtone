@@ -190,9 +190,10 @@ function handleKeydown (event, el) {
   // If a tab stop is left inside the trap in the key's direction, let the
   // browser move there. Otherwise wrap: focus the stop that the key reaches
   // when entering the trap from its start (Tab) or end (Shift+Tab), and cancel
-  // the browser's move. A radio group is one stop (its checked radio when it
-  // has one), and Tab never stops on another radio of the focused radio's
-  // group (see getNextTabStop).
+  // the browser's move. A radio group with a checked radio is one stop, its
+  // checked radio. Tab and Shift+Tab skip the rest of the focused radio's own
+  // group, and an unchecked group is entered at the first radio met in that
+  // direction (see getNextTabStop).
   const direction = event.shiftKey ? 'backward' : 'forward';
   if (getNextTabStop(elements, document.activeElement, direction)) return;
 
