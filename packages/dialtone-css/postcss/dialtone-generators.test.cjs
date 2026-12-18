@@ -42,7 +42,7 @@ describe('dialtone-generators', () => {
   ]) {
     it(`registers ${prefix} stops and scopes their resets`, async () => {
       const { root } = await generate();
-      const stops = [1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600];
+      const stops = [0, 1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600];
       const effectVariable = `--d-${property}-blur`;
       const registrations = root.nodes.filter(node => node.name === 'property' && node.params === effectVariable);
       assert.deepEqual(registrations.map(declarations), [

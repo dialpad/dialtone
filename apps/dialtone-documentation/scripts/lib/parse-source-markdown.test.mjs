@@ -71,10 +71,12 @@ test('exports the Blur examples using utility classes and public filter outputs'
   const page = 'docs/utilities/effects/blur.md';
   const source = readFileSync(new URL('../../' + page, import.meta.url), 'utf8');
   setUtilityClassDocs({
+    'd-blur-0': { values: [{ prop: '--d-filter-blur', value: 'blur(var(--dt-blur-0))' }] },
     'd-blur-50': { values: [{ prop: '--d-filter-blur', value: 'blur(var(--dt-blur-50))' }] },
     'd-blur-none': { values: [{ prop: '--d-filter-blur', value: 'initial' }] },
     'd-filter-none': { values: [{ prop: 'filter', value: 'none' }] },
     'd-filter-pill': { values: [] },
+    'd-bd-blur-0': { values: [{ prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-0))' }] },
     'd-bd-blur-50': { values: [{ prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-50))' }] },
     'd-bd-blur-100': { values: [{ prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-100))' }] },
     'd-bd-filter-none': { values: [{ prop: 'backdrop-filter', value: 'none' }] },
@@ -83,12 +85,15 @@ test('exports the Blur examples using utility classes and public filter outputs'
     const markdown = parseSourceMarkdown(source, { filePath: '/' + page, utilitiesDir: '/docs/utilities' });
     assert.match(markdown, /src="\/assets\/images\/puffin\.jpg"/);
     assert.match(markdown, /d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50"/);
+    assert.ok(markdown.includes('| `d-bd-blur-0` | blur(var(--dt-blur-0)) |'));
+    assert.ok(markdown.includes('| `d-blur-0` | blur(var(--dt-blur-0)) |'));
     assert.ok(markdown.includes('| `d-blur-50` | blur(var(--dt-blur-50)) |'));
     assert.ok(markdown.includes('| `d-blur-none` | Clear element blur |'));
     assert.ok(markdown.includes('| `d-filter-none` | filter: none |'));
     const classRows = Array.from(markdown.matchAll(/^\| `(d-[^`]+)` \|/gm), ([, name]) => name);
     assert.deepEqual(classRows, [
-      'd-bd-blur-50', 'd-bd-blur-100', 'd-bd-filter-none', 'd-blur-50', 'd-blur-none', 'd-filter-none',
+      'd-bd-blur-0', 'd-bd-blur-50', 'd-bd-blur-100', 'd-bd-filter-none', 'd-blur-0', 'd-blur-50', 'd-blur-none',
+      'd-filter-none',
     ]);
     assert.doesNotMatch(markdown, /<style\b|\sstyle=/);
     assert.doesNotMatch(markdown, /--d-(?:backdrop-)?filter-blur|d-filter-pill/);

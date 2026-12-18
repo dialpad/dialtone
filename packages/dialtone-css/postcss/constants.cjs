@@ -7,7 +7,7 @@
  */
 
 // @TODO: Move OKLCH_EXCLUDED_COLORS to common/utils to share and sync it with dialtone-tokens/postcss/common.js
-const BLUR_STOPS = [1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600];
+const BLUR_STOPS = [0, 1, 25, 50, 75, 100, 200, 250, 400, 600, 800, 1200, 1600];
 
 module.exports = {
   OKLCH_EXCLUDED_COLORS: ['--dt-color-surface-ai', '--dt-color-gradient-gold-red-magenta-purple', '--dt-color-gradient-magenta-purple', '--dt-color-gradient-orange-red-magenta-purple', '--dt-badge-color-background-ai', '--dt-color-border-ai'],

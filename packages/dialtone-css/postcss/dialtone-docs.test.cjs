@@ -287,10 +287,17 @@ test('a // @deprecated note inside another rule is reported, not read as its own
 });
 
 test('generated blur classes reference public tokens without promoting internal filter slots to tokens', async () => {
-  const generated = await postcss([generator()]).process(':root { --dt-blur-50: 0.4rem; }', { from: undefined });
+  const generated = await postcss([generator()]).process(':root { --dt-blur-0: 0rem; --dt-blur-50: 0.4rem; }', {
+    from: undefined,
+  });
   const outputs = await generateDocumentation(generated.css);
   const utilities = outputs['dialtone-docs.json'];
-  assert.equal(Object.keys(utilities).filter(name => /^d-(?:bd-)?blur-/.test(name)).length, 26);
+  assert.equal(Object.keys(utilities).filter(name => /^d-(?:bd-)?blur-/.test(name)).length, 28);
+  assert.deepEqual(utilities['d-bd-blur-0'].values[0], {
+    prop: '--d-backdrop-filter-blur',
+    value: 'blur(var(--dt-blur-0)) !important',
+    description: 'blur(0rem)',
+  });
   assert.deepEqual(utilities['d-blur-50'].values[0], {
     prop: '--d-filter-blur',
     value: 'blur(var(--dt-blur-50)) !important',
@@ -299,6 +306,7 @@ test('generated blur classes reference public tokens without promoting internal 
   assert.equal(utilities['d-bd-blur-none'].values.length, 1);
   assert.equal(utilities['d-bd-filter-none'].values.at(-1).value, 'none !important');
   const tokens = outputs['tokens-docs.json'];
+  assert.equal(tokens['--dt-blur-0']['base-light'].value, '0rem');
   assert.equal(tokens['--dt-blur-50']['base-light'].value, '0.4rem');
   assert.ok(!Object.keys(tokens).some(name => /^--d-(?:backdrop-)?filter-/.test(name)));
 });

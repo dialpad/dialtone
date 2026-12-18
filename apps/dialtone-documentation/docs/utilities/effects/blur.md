@@ -60,6 +60,8 @@ Use `d-blur-{stop}` to blur an element and its contents. For a decorative backgr
 
 ## Layout and performance
 
+Use `d-bd-blur-0` or `d-blur-0` for a zero-radius blur that keeps the filter active. Use the corresponding `-blur-none` utility to remove blur from the filter list.
+
 Filters create a stacking context and can change the containing block for fixed or absolutely positioned descendants. Put blur on a dedicated visual element when overlays or fixed controls need to stay positioned relative to the viewport. A filtered ancestor can also limit which content a nested backdrop filter sees. Use the smallest radius that achieves the effect when the backdrop is large, moving, or repeated.
 
 ## Classes
