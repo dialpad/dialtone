@@ -247,9 +247,16 @@ export function DtChoiceCardGroup ({
 
   const setRootRef = useCallback((element: HTMLFieldSetElement | null) => {
     rootRef.current = element;
-    if (typeof ref === 'function') return ref(element);
-    if (ref) ref.current = element;
-    return undefined;
+    // React 19 calls the cleanup a callback ref returns on detach instead of calling it with null, so this returns
+    // the consumer's, or detaches the ref itself when there is none.
+    const cleanup = typeof ref === 'function' ? ref(element) : undefined;
+    if (ref && typeof ref !== 'function') ref.current = element;
+    return () => {
+      rootRef.current = null;
+      if (typeof cleanup === 'function') cleanup();
+      else if (typeof ref === 'function') ref(null);
+      else if (ref) ref.current = null;
+    };
   }, [ref]);
 
   const uid = useId();
@@ -456,8 +463,18 @@ export function DtChoiceCardGroup ({
   // The parent's value wins whenever it changes. A new array with the same values isn't a change: a parent passing
   // `saved ?? []` makes one on every render. An array edited in place is one (it's compared with a copy).
   useLayoutEffect(() => {
-    if (value === undefined) return;
     const previous = propSnapshot.current;
+    if (value === undefined) {
+      // The prop was removed: Vue reads an omitted modelValue as null, so the choice clears. A group that never had
+      // `value` is uncontrolled and keeps its own selection.
+      if (previous === undefined) return;
+      propSnapshot.current = undefined;
+      if (selectedValuesOf(valueRef.current, multiple).length) selectionUpdates.current++;
+      valueRef.current = null;
+      setInternalValue(null);
+      if (isPristine.current) resetBaseline.current = null;
+      return;
+    }
     const changed = Array.isArray(value) && Array.isArray(previous) ? !sameValues(value, previous) : value !== previous;
     if (!changed) return;
     propSnapshot.current = cloneValue(value);

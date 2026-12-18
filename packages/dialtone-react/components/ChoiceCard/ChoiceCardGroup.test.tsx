@@ -1435,6 +1435,30 @@ describe('DtChoiceCardGroup Tests', () => {
       expect(checkedStates()).toEqual([false, false, false]);
     });
 
+    it('clears the selection when `value` is removed', () => {
+      const { rerender } = render(<DtChoiceCardGroup value="team" legend="Plan">{PLANS}</DtChoiceCardGroup>);
+      expect(checkedStates()).toEqual([false, true, false]);
+
+      rerender(<DtChoiceCardGroup legend="Plan">{PLANS}</DtChoiceCardGroup>);
+      expect(checkedStates()).toEqual([false, false, false]);
+
+      rerender(<DtChoiceCardGroup value="business" legend="Plan">{PLANS}</DtChoiceCardGroup>);
+      expect(checkedStates()).toEqual([false, false, true]);
+    });
+
+    it('clears the group\'s own ref when it detaches, with or without a consumer cleanup', () => {
+      const objectRef = { current: null as HTMLFieldSetElement | null };
+      const { rerender, unmount } = render(<DtChoiceCardGroup value={null} legend="Plan" ref={objectRef}>{PLANS}</DtChoiceCardGroup>);
+      expect(objectRef.current?.tagName).toBe('FIELDSET');
+
+      const refCalls: unknown[] = [];
+      rerender(<DtChoiceCardGroup value={null} legend="Plan" ref={node => { refCalls.push(node); }}>{PLANS}</DtChoiceCardGroup>);
+      expect(objectRef.current).toBeNull();
+      unmount();
+
+      expect(refCalls.at(-1)).toBeNull();
+    });
+
     it('refuses a selection past maxSelected in the group itself', () => {
       let select: (value: string, checked: boolean) => void = () => {};
       function Probe () {

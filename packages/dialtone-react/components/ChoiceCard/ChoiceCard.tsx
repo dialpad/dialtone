@@ -171,9 +171,16 @@ export function DtChoiceCard ({
 
   const setInputRef = useCallback((element: HTMLInputElement | null) => {
     inputRef.current = element;
-    if (typeof ref === 'function') return ref(element);
-    if (ref) ref.current = element;
-    return undefined;
+    // React 19 calls the cleanup a callback ref returns on detach instead of calling it with null, so this returns
+    // the consumer's, or detaches the ref itself when there is none.
+    const cleanup = typeof ref === 'function' ? ref(element) : undefined;
+    if (ref && typeof ref !== 'function') ref.current = element;
+    return () => {
+      inputRef.current = null;
+      if (typeof cleanup === 'function') cleanup();
+      else if (typeof ref === 'function') ref(null);
+      else if (ref) ref.current = null;
+    };
   }, [ref]);
 
   const uid = useId();
