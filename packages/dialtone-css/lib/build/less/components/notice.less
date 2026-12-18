@@ -95,6 +95,46 @@
     }
 }
 
+//  $$  SINGLE TEXT BLOCK
+//  ----------------------------------------------------------------------------
+// Keep the icon and controls on one row while a single text block can wrap below it.
+// Title-and-message notices use the base flex layout.
+// The content class adds the specificity needed to override Toast's later flex rule.
+:is(.d-notice, .d-toast__dialog):has(
+    > .d-notice__content
+    > :where(.d-notice__title:only-child, .d-notice__message:only-child)
+):where(:has(
+    > .d-notice__icon:first-child
+    + .d-notice__content
+    + .d-notice__actions:last-child
+)) {
+    display: grid;
+    grid-template-areas:
+        'icon copy actions'
+        '. copy .';
+    grid-template-rows: max-content minmax(0, 1fr);
+    grid-template-columns: max-content minmax(auto, 1fr) minmax(min-content, max-content);
+
+    > :where(.d-notice__icon) {
+        grid-area: icon;
+        align-self: center;
+        margin-block: calc(var(--notice-icon-block-offset, var(--dt-spacing-25)) / 2);
+
+        &:where(.d-notice__icon--has-title) {
+            margin-block: var(--dt-spacing-0);
+        }
+    }
+
+    > :where(.d-notice__content) {
+        grid-area: copy;
+    }
+
+    > :where(.d-notice__actions) {
+        grid-area: actions;
+        align-self: var(--notice-actions-align, center);
+    }
+}
+
 //  ============================================================================
 //  $   COPY STYLES
 //  ============================================================================
