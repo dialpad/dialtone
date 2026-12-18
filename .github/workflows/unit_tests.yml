@@ -446,6 +446,9 @@ jobs:
           scripts/tests/vue-deprecated-values.test.mjs
           scripts/tests/vue-accessible-name-props.test.mjs
 
+      - name: Test umbrella icon entry points
+        run: node --test scripts/tests/umbrella-icon-entries.test.mjs
+
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs
 
