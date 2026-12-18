@@ -204,12 +204,34 @@ export const cases = [
     ],
     { limit: 1 },
   ),
+  // The stop whose light value equals a semantic token maps to that token: green-700 is positive, green-800 positive-strong
+  // (the helper had them one stop off). The strong class contains the plain name, so the plain case also forbids the strong one.
+  ...[
+    ['d-fc-green-700', 'd-fc-positive', 'd-fc-positive-strong'],
+    ['d-fc-green-800', 'd-fc-positive-strong'],
+    ['d-fc-gold-700', 'd-fc-warning', 'd-fc-warning-strong'],
+    ['d-fc-gold-800', 'd-fc-warning-strong'],
+    ['d-bgc-green-600', 'd-bgc-positive-strong'],
+    ['d-bgc-gold-500', 'd-bgc-warning-strong'],
+  ].map(([name, alternative, wrong]) =>
+    baseline(
+      `utility-base-color-exact-${name.slice(2)}`,
+      'utilities',
+      name,
+      [
+        order([name]),
+        contains('exact-alternative', alternative),
+        ...(wrong ? [{ id: 'not-the-strong-class', kind: 'absent', value: wrong }] : []),
+      ],
+      { limit: 1 },
+    ),
+  ),
   baseline(
     'utility-base-color-unmapped-has-no-mapping',
     'utilities',
-    'd-fc-green-700',
+    'd-fc-green-500',
     [
-      order(['d-fc-green-700']),
+      order(['d-fc-green-500']),
       contains('no-mapping', 'No automatic mapping'),
       { id: 'not-exact', kind: 'absent', value: 'No exact semantic equivalent' },
     ],

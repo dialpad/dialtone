@@ -345,16 +345,18 @@ test('success color classes point at the positive twin, except -inverted ones, w
 test('a base color reason says the replacement is the closest class, or that there is no automatic mapping', async () => {
   const outputs = await generateDocumentation(`
       .d-fc-green-800 { color: var(--dt-color-green-800) !important; }
-      .d-fc-green-700 { color: var(--dt-color-green-700) !important; }
+      .d-fc-green-500 { color: var(--dt-color-green-500) !important; }
       .d-fc-positive { color: var(--dt-color-foreground-positive) !important; }
+      .d-fc-positive-strong { color: var(--dt-color-foreground-positive-strong) !important; }
     `);
   const utilities = outputs['dialtone-docs.json'];
-  assert.deepEqual(utilities['d-fc-green-800'].metadata.alternatives, ['d-fc-positive']);
+  // green-800 has the same value as foreground-positive-strong (green-700 is positive); the earlier map was one stop off.
+  assert.deepEqual(utilities['d-fc-green-800'].metadata.alternatives, ['d-fc-positive-strong']);
   assert.match(utilities['d-fc-green-800'].metadata.reason, /closest/);
   assert.doesNotMatch(utilities['d-fc-green-800'].metadata.reason, /exact/i);
-  assert.deepEqual(utilities['d-fc-green-700'].metadata.alternatives, []);
-  assert.match(utilities['d-fc-green-700'].metadata.reason, /no automatic mapping/i);
-  assert.doesNotMatch(utilities['d-fc-green-700'].metadata.reason, /no exact semantic equivalent/i);
+  assert.deepEqual(utilities['d-fc-green-500'].metadata.alternatives, []);
+  assert.match(utilities['d-fc-green-500'].metadata.reason, /no automatic mapping/i);
+  assert.doesNotMatch(utilities['d-fc-green-500'].metadata.reason, /no exact semantic equivalent/i);
 });
 
 test('d-label--* stays findable as deprecated with a pointer to DtText and the typography guide', async () => {
