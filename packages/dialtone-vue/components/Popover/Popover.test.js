@@ -3,6 +3,7 @@ import { DtListItem } from '@/components/ListItem';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { DtPopover } from '@/components/Popover';
+import ModalMixin from '@/common/mixins/modal';
 import { DtTooltip } from '@/components/Tooltip';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises } from '@/common/utils';
@@ -596,6 +597,37 @@ describe('DtPopover Tests', () => {
       });
     });
 
+    describe('When initialFocusElement is "first"', () => {
+      const openWith = async (content) => {
+        mockProps = { showCloseButton: false, initialFocusElement: 'first' };
+        mockSlots = { content };
+        updateWrapper();
+        await wrapper.setProps({ open: true });
+        await flushPromises();
+      };
+
+      it('focuses the first enabled, visible element, skipping disabled and hidden ones', async () => {
+        await openWith(
+          '<button disabled data-qa="off">Off</button>' +
+          '<button style="display: none" data-qa="hidden">Hidden</button>' +
+          '<button data-qa="target">Target</button>',
+        );
+        expect(document.activeElement).toBe(popoverWindow.get('[data-qa="target"]').element);
+      });
+
+      it('focuses an element with tabindex="-1" when it comes first', async () => {
+        await openWith('<div tabindex="-1" data-qa="target">Programmatic</div><button>Later</button>');
+        expect(document.activeElement).toBe(popoverWindow.get('[data-qa="target"]').element);
+      });
+
+      it('focuses the checked radio of the group when the first radio is unchecked', async () => {
+        await openWith(
+          '<input type="radio" name="g" value="a"><input type="radio" name="g" value="b" checked data-qa="target">',
+        );
+        expect(document.activeElement).toBe(popoverWindow.get('[data-qa="target"]').element);
+      });
+    });
+
     describe('When there are no focusable elements and the content ref is unset (DLT-3550)', () => {
       beforeEach(async () => {
         mockProps = { showCloseButton: false, initialFocusElement: 'first' };
@@ -612,6 +644,78 @@ describe('DtPopover Tests', () => {
 
         expect(() => wrapper.vm.focusFirstElementIfNeeded(domEl)).not.toThrow();
       });
+    });
+  });
+
+  describe('deprecated modal mixin methods', () => {
+    let container;
+    let mixin;
+    const get = qa => container.querySelector(`[data-qa="${qa}"]`);
+
+    beforeEach(() => {
+      container = document.createElement('div');
+      container.innerHTML = '<p>text</p><div tabindex="-1" data-qa="programmatic">Programmatic</div>' +
+        '<button data-qa="first">One</button><button data-qa="last">Two</button>';
+      document.body.appendChild(container);
+      // The mixin's own methods on the same root element, as a reference for the delegates.
+      mixin = { $el: wrapper.vm.$el, $nextTick: nextTick };
+      Object.entries(ModalMixin.methods).forEach(([name, method]) => { mixin[name] = method.bind(mixin); });
+    });
+
+    afterEach(() => {
+      container.remove();
+    });
+
+    it('focusFirstElement focuses the first focusable element', async () => {
+      // Reference call first, then move focus away so the delegate's own focus is observed.
+      const expected = await mixin.focusFirstElement(container);
+      expect(document.activeElement).toBe(get('programmatic'));
+      document.activeElement.blur();
+      expect(document.activeElement).not.toBe(get('programmatic'));
+
+      await expect(wrapper.vm.focusFirstElement(container)).resolves.toBe(expected);
+      expect(document.activeElement).toBe(get('programmatic'));
+    });
+
+    it('getFirstFocusableElement with no argument searches the popover root, as the mixin does', async () => {
+      const expected = await mixin.getFirstFocusableElement();
+      expect(expected).toBe(button.element);
+
+      await expect(wrapper.vm.getFirstFocusableElement()).resolves.toBe(expected);
+    });
+
+    it('focusElementById focuses the matching element in the popover root', async () => {
+      const expected = await mixin.focusElementById('[data-qa="dt-button"]');
+      expect(document.activeElement).toBe(button.element);
+      document.activeElement.blur();
+      expect(document.activeElement).not.toBe(button.element);
+
+      await expect(wrapper.vm.focusElementById('[data-qa="dt-button"]')).resolves.toBe(expected);
+      expect(document.activeElement).toBe(button.element);
+    });
+
+    it('_getFirstFocusElement returns what the mixin returns', () => {
+      // An unnamed unchecked radio followed by a checked control: the mixin's rule, unlike the focustrap utils.
+      const radio = Object.assign(document.createElement('input'), { type: 'radio' });
+      const checkbox = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+      const result = wrapper.vm._getFirstFocusElement([radio, checkbox]);
+      expect(result).toBe(mixin._getFirstFocusElement([radio, checkbox]));
+      expect(result).toBe(checkbox);
+    });
+
+    it('_getFocusableElements returns what the mixin returns', () => {
+      expect(wrapper.vm._getFocusableElements()).toEqual(mixin._getFocusableElements());
+      expect(wrapper.vm._getFocusableElements(container, true)).toEqual(mixin._getFocusableElements(container, true));
+      expect(wrapper.vm._getFocusableElements(container, true).map(el => el.dataset.qa))
+        .toEqual(['programmatic', 'first', 'last']);
+    });
+
+    it('focusTrappedTabPress wraps Tab from the last element to the first', () => {
+      const event = { key: 'Tab', shiftKey: false, preventDefault: vi.fn() };
+      get('last').focus();
+      wrapper.vm.focusTrappedTabPress(event, container);
+      expect(document.activeElement).toBe(get('first'));
+      expect(event.preventDefault).toHaveBeenCalled();
     });
   });
 
