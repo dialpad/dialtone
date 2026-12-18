@@ -20,6 +20,24 @@ test('an option with no value attribute has its text as its value, as its select
     canonical('<select><option value="A">A</option></select>'));
 });
 
+test('a tooltip directive id compares equal whether it is Vue\'s counter id or the port\'s', () => {
+  const vue = canonical('<button data-dt-tooltip-id="dt8">A</button><button data-dt-tooltip-id="dt9">B</button>');
+  const react = canonical('<button data-dt-tooltip-id="dt-tooltip-1">A</button><button data-dt-tooltip-id="dt-tooltip-2">B</button>');
+  assert.equal(react, vue);
+  assert.match(vue, /<button data-dt-tooltip-id="ref-1">A<\/button><button data-dt-tooltip-id="ref-2">B<\/button>/);
+});
+
+test('tooltip directive ids still tell apart anchors that share a tooltip from ones that don\'t', () => {
+  assert.notEqual(
+    canonical('<button data-dt-tooltip-id="dt-tooltip-1">A</button><button data-dt-tooltip-id="dt-tooltip-2">B</button>'),
+    canonical('<button data-dt-tooltip-id="dt-tooltip-1">A</button><button data-dt-tooltip-id="dt-tooltip-1">B</button>'));
+});
+
+test('a tooltip id the case passed in stays as it is', () => {
+  const nodes = [...body('<button data-dt-tooltip-id="dt-tooltip-1">A</button>').childNodes];
+  assert.match(normalize(nodes, { keepIds: ['dt-tooltip-1'] }), /data-dt-tooltip-id="dt-tooltip-1"/);
+});
+
 test('selection is live state: the selected attribute and the select\'s value property serialize the same', () => {
   const byProperty = body('<select><option value="1">A</option><option value="2">B</option></select>');
   byProperty.querySelector('select').value = '2';
