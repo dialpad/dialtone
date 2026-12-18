@@ -70,7 +70,9 @@ jobs:
           # Preserve the placeholder for pnpm; do not write the token value to disk.
           # shellcheck disable=SC2016
           printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
-          pnpm --dir tools/visual-tests install --frozen-lockfile --ignore-scripts
+          # Keep private content out of setup-node's shared pnpm cache.
+          pnpm --dir tools/visual-tests install --frozen-lockfile --ignore-scripts \
+            --store-dir "${RUNNER_TEMP:?}/test-goblin-pilot-store"
 
       - name: Test visual harness helpers
         run: pnpm --dir tools/visual-tests test
@@ -101,3 +103,9 @@ jobs:
           path: tools/visual-tests/test-output/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Remove private pilot dependency files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- tools/visual-tests/node_modules "${RUNNER_TEMP:?}/test-goblin-pilot-store"

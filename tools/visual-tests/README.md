@@ -197,6 +197,18 @@ workflow runs trusted, merged code only. Keep unmerged public/fork validation
 on the existing public checks; do not install the private harness alongside
 contributor-controlled code.
 
+The private install uses a separate store under `RUNNER_TEMP`, outside the
+default pnpm store cached by the shared setup action. Do not put private pilot
+packages in the shared cache. An always-run cleanup removes the harness
+`node_modules` and temporary store after evidence upload. Normal completion
+cleans up the renderer container and loopback server; the GitHub-hosted runner
+is disposable even if the job is interrupted.
+
+Reports and images are retained as the explicitly configured seven-day artifact.
+Workflow logs and ordinary root dependency caching follow existing repository
+settings; this pilot does not promise zero retained data. It does not commit
+files, update baselines, publish packages or upload to Percy.
+
 The root registry configuration is unchanged. Cross-repository package read
 access still needs verification on the actual runner; a package owner must
 resolve a 403 through normal access management.
