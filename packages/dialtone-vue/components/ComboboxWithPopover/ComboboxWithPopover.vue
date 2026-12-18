@@ -444,12 +444,16 @@ export default {
 
     isListShown (val) {
       if (val) {
-        window.addEventListener('mousedown', this.onFocusOut);
+        this.addOutsideListeners();
       } else {
-        window.removeEventListener('mousedown', this.onFocusOut);
+        this.removeOutsideListeners();
       }
       this.onOpened(val);
     },
+  },
+
+  beforeUnmount () {
+    this.removeOutsideListeners();
   },
 
   methods: {
@@ -501,7 +505,19 @@ export default {
       }
     },
 
-    onFocusOut (e) {
+    // A click outside closes the list, and so does focus landing outside: Tab, Shift+Tab or
+    // a programmatic focus(). Focus moving into the teleported popover stays inside.
+    addOutsideListeners () {
+      window.addEventListener('mousedown', this.onOutsideInteraction);
+      window.addEventListener('focusin', this.onOutsideInteraction);
+    },
+
+    removeOutsideListeners () {
+      window.removeEventListener('mousedown', this.onOutsideInteraction);
+      window.removeEventListener('focusin', this.onOutsideInteraction);
+    },
+
+    onOutsideInteraction (e) {
       // Check if the focus change was to another target within the combobox component
       const popoverEl = this.$refs.popover?.tip?.popper;
       const comboboxEl = this.$refs.input;
