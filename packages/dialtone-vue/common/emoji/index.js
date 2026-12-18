@@ -1,6 +1,6 @@
 import { emojiPattern } from 'regex-combined-emojis';
 import emojiJsonLocal from 'emoji-toolkit/emoji_strategy.json' with { type: 'json' };
-import { recordNativeEmojiFields } from './native-emoji-fields';
+import { recordNativeEmojiFields, recordNativeEmojiKeys } from './native-emoji-fields';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -16,6 +16,9 @@ export let emojiImageUrlLarge = defaultEmojiAssetUrl;
 export let emojiFileExtensionLarge = '.png';
 
 export const emojiJson = emojiJsonLocal;
+
+// Before any custom emoji json: the picker takes only these keys for native emoji.
+recordNativeEmojiKeys(Object.keys(emojiJsonLocal));
 
 export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
 
@@ -88,6 +91,12 @@ export function validateCustomEmojiJson (json) {
     }
   };
 
+  // Cleared before the loop, not after: if an entry throws partway, the entries before it have already changed
+  // the emoji data, and a lookup built before them would be wrong. Nothing reads the lookup during the loop.
+  // Cleared before the loop, not after: if an entry throws partway, the entries before it have already changed
+  // the emoji data, and a lookup built before them would be wrong. Nothing reads the lookup during the loop.
+  shortcodeKeys = null;
+
   Object.entries(json).forEach((item) => {
     const [customEmojiKey, customEmojiValue] = item;
 
@@ -119,8 +128,6 @@ export function validateCustomEmojiJson (json) {
       }
     }
   });
-
-  shortcodeKeys = null;
 }
 
 // Each shortcode's key in the emoji data, built on first use.

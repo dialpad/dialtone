@@ -5,6 +5,35 @@
 // Internal: index.js doesn't re-export this module, so it isn't part of the package's API.
 const nativeEmojiFields = new Map();
 
+// The keys the toolkit's emoji data has, set by index.js when it loads the data, before custom emoji json can add or
+// edit anything. Custom emoji json never adds or removes a native key, so this tells native emoji from custom ones.
+const nativeEmojiKeys = new Set();
+
+/**
+ * Keeps the keys of the toolkit's emoji data. Called once, by index.js, as it loads the data.
+ * @param {String[]} keys
+ */
+export function recordNativeEmojiKeys (keys) {
+  keys.forEach(key => nativeEmojiKeys.add(key));
+}
+
+/**
+ * Whether the installed emoji-toolkit has an emoji with this key, whatever custom emoji json added or edited since.
+ * @param {String} key - The emoji's key in the emoji data, for example `1f600`
+ * @returns {Boolean}
+ */
+export function isNativeEmojiKey (key) {
+  return nativeEmojiKeys.has(key);
+}
+
+/**
+ * Every key the installed emoji-toolkit has.
+ * @returns {String[]}
+ */
+export function getNativeEmojiKeys () {
+  return [...nativeEmojiKeys];
+}
+
 /**
  * Keeps a native emoji's fields before custom emoji json first edits it. Later calls for the same key do nothing.
  * @param {String} key - The emoji's key in the emoji data, for example `1f600`

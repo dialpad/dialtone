@@ -1,8 +1,12 @@
 import { markRaw } from 'vue';
 import { emojiJson } from '@/common/emoji';
-import { getNativeEmojiFields } from '@/common/emoji/native-emoji-fields';
+import { getNativeEmojiFields, getNativeEmojiKeys, isNativeEmojiKey } from '@/common/emoji/native-emoji-fields';
 import { EMOJI_ORDER, SKIN_TONE_KEEPS_BASE, SKIN_TONE_HIDES } from './EmojiOrder';
 import { SKIN_TONE_CODEPOINTS, skinToneKeys } from './EmojiSkinTones';
+
+// The keys the toolkit has, for choosing skin tone variants: only its keys are read, so a custom emoji,
+// which setCustomEmojiJson adds to the shared emoji data, is never taken for a variant.
+const NATIVE_EMOJI_KEYS = Object.fromEntries(getNativeEmojiKeys().map(key => [key, true]));
 
 /**
  * The picker's emoji categories, in display order.
@@ -31,7 +35,8 @@ const lists = new Map();
  */
 function getEmoji (key) {
   if (!emojis.has(key)) {
-    const emoji = getNativeEmojiFields(key) ?? emojiJson[key];
+    // A custom emoji is never in a native list, so only the toolkit's keys are looked up.
+    const emoji = isNativeEmojiKey(key) ? (getNativeEmojiFields(key) ?? emojiJson[key]) : undefined;
 
     if (!emoji) return undefined;
 
@@ -68,7 +73,7 @@ export function getEmojiList (category, skinTone) {
 
   return memoise(`${category}:${codepoint ?? ''}`, () => {
     // An emoji the installed emoji-toolkit lacks is left out, so an older toolkit doesn't break the picker.
-    return skinToneKeys(EMOJI_ORDER[category], emojiJson, codepoint, SKIN_TONE_EXCEPTIONS)
+    return skinToneKeys(EMOJI_ORDER[category], NATIVE_EMOJI_KEYS, codepoint, SKIN_TONE_EXCEPTIONS)
       .map(getEmoji)
       .filter(Boolean);
   });

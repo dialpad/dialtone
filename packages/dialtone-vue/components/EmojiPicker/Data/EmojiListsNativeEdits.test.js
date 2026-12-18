@@ -214,6 +214,34 @@ describe('Emoji picker lists with edits to native emoji', () => {
   });
 });
 
+describe('Emoji picker lists with custom emoji', () => {
+  // The toolkit has no 1f600-1f3ff (grinning face, dark skin tone), so the picker's Dark list can't use a variant key
+  // that is only in the shared data because a custom emoji took it. This custom emoji has no keywords, which is valid.
+  it('keeps a custom emoji out of the native lists, even under a key the picker tries as a variant', async () => {
+    const before = await freshModules();
+
+    expect(before.getEmojiData()).not.toHaveProperty(['1f600-1f3ff']);
+
+    const expected = {
+      people: before.getEmojiList('People', 'Dark'),
+      all: before.getAllEmojis('Dark'),
+    };
+    const modules = await freshModules();
+
+    modules.setCustomEmojiJson({ '1f600-1f3ff': NATIVE_EDITS.blinkingguy });
+    expect(modules.getEmojiData()).toHaveProperty(['1f600-1f3ff']);
+
+    const people = modules.getEmojiList('People', 'Dark');
+    const all = modules.getAllEmojis('Dark');
+
+    expect(people).toStrictEqual(expected.people);
+    expect(all).toStrictEqual(expected.all);
+    expect(all.map(emoji => emoji.unicode_character)).not.toContain('1f600-1f3ff');
+    expect(all.map(emoji => emoji.shortname)).not.toContain(':blinkingguy:');
+    expectPackageLists(modules);
+  });
+});
+
 describe('Emoji picker lists with an emoji missing from the toolkit', () => {
   it('leaves out an emoji the installed toolkit doesn\'t have, instead of failing', async () => {
     const modules = await freshModules();

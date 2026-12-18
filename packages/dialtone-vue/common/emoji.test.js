@@ -60,6 +60,23 @@ describe('Emoji Tests', () => {
       });
     });
 
+    it('finds shortcodes as the data is after an update that throws partway', () => {
+      const data = getEmojiData();
+      const original = data['1f604'].shortname;
+
+      shortcodeToEmojiData(':smile:'); // builds the lookup before the update
+      try {
+        expect(() => validateCustomEmojiJson({ '1f604': { shortname: ':renamed_smile:' }, broken: null })).toThrow();
+        expect(data['1f604'].shortname).toBe(':renamed_smile:');
+        expect(shortcodeToEmojiData(':renamed_smile:').key).toBe('1f604');
+        expect(shortcodeToEmojiData(':smile:')).toBeUndefined();
+      } finally {
+        data['1f604'].shortname = original;
+        validateCustomEmojiJson({}); // clears the lookup, which the restore above made stale
+      }
+      expect(shortcodeToEmojiData(':smile:').key).toBe('1f604');
+    });
+
     describe('after custom emoji are set', () => {
       beforeAll(() => {
         shortcodeToEmojiData(':smile:'); // builds the lookup before the data changes
