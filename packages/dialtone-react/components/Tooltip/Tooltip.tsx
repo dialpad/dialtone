@@ -650,7 +650,16 @@ export function DtTooltip ({
     // The tooltip closes with the old anchor, and a controlled parent hears onOpenChange(false) when tippy destroys it.
     // Only a change away from an external anchor a tippy instance was bound to is a swap: an external anchor that
     // arrives after the first render (a ref callback, an effect) is the first one, so defaultOpen still opens on it.
-    const swapped = lastExternalAnchor.current !== externalAnchorElement && hadInstance.current;
+    const anchorChanged = lastExternalAnchor.current !== externalAnchorElement;
+    const swapped = anchorChanged && hadInstance.current;
+    // The first external anchor to arrive: a hover on the rendered anchor that is still waiting was never a hover on
+    // this one, so drop it. The open request (defaultOpen) stays, so it still opens on the new anchor.
+    if (anchorChanged && !hadInstance.current) {
+      clearTimer(inTimer);
+      stopWaiting(closeNow);
+      cancelHandOff(closeNow);
+      clearTimer(outTimer);
+    }
     lastExternalAnchor.current = externalAnchorElement;
     if (swapped && live.current.open === null) closeNow();
     // As in Vue, an external anchor that is taken away leaves the tooltip with no anchor at all, not the rendered one.

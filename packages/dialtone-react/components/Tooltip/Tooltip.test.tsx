@@ -1910,6 +1910,26 @@ describe('DtTooltip when its external anchor changes', () => {
     expect(describedText(first)).toBe('Mute');
   });
 
+  it('should not show on the first external anchor for a hover the rendered anchor was still waiting on', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const ui = (anchorEl: HTMLElement | null) => (
+        <DtTooltip appendTo={document.body} transition={false} delay externalAnchorElement={anchorEl}
+          anchor={<button>Rendered</button>}>Mute</DtTooltip>
+      );
+      const view = render(ui(null));
+      const rendered = view.container.querySelector<HTMLElement>('[data-qa="dt-tooltip-anchor"]')!;
+      dispatch(rendered, new MouseEvent('mouseenter'));
+
+      view.rerender(ui(first));
+      await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS + 100);
+
+      expect(tippyRoots()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should close when its anchor is removed while open', async () => {
     await mountTooltip({ externalAnchorElement: first });
     await hover(first);
