@@ -2,7 +2,8 @@ import { mount } from '@vue/test-utils';
 import { isProxy, nextTick } from 'vue';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { DialtoneLocalization } from '@/localization';
-import { getEmojiData } from '@/common/emoji';
+import { getEmojiData, loadEmojiKeywords } from '@/common/emoji';
+import { loadEmojiListKeywords } from './Data/EmojiLists';
 import DtEmojiPicker from './EmojiPicker.vue';
 
 const MOCK_RECENTLY_USED_EMOJIS = [
@@ -97,6 +98,9 @@ const baseProps = {
 let mockProps = {};
 
 describe('DtEmojiPicker Tests', () => {
+  // Loaded up front, so emitted emoji can be compared with their keywords.
+  beforeAll(() => Promise.all([loadEmojiKeywords(), loadEmojiListKeywords()]));
+
   let wrapper;
   let skinToneSelectorButton, skinToneSelectorImg, skinToneMediumLightButton;
 

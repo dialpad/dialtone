@@ -3,6 +3,8 @@
 // The picker shows the toolkit's emoji whatever the edits, as it did with @dialpad/dialtone-emojis;
 // the renderers read the edited data.
 // Internal: index.js doesn't re-export this module, so it isn't part of the package's API.
+import { importEmojiKeywords } from '@dialpad/dialtone-emojis';
+
 const nativeEmojiFields = new Map();
 
 // The keys the toolkit's emoji data has, set by index.js when it loads the data, before custom emoji json can add or
@@ -47,9 +49,23 @@ export function recordNativeEmojiFields (key, emojiData) {
     category: emojiData.category,
     shortname: emojiData.shortname,
     shortname_alternates: [...(emojiData.shortname_alternates || [])],
-    keywords: [...(emojiData.keywords || [])],
     unicode_output: emojiData.unicode_output,
   });
+}
+
+let nativeKeywords = null;
+
+/**
+ * Loads the toolkit's search keywords, a separate chunk, once. A failed load is tried again on the next call.
+ * The keywords are the toolkit's, whatever custom emoji json added since.
+ * @returns {Promise<Object<String, String[]>>} The keywords of each native emoji, by key
+ */
+export function loadNativeEmojiKeywords () {
+  nativeKeywords ??= importEmojiKeywords().catch((error) => {
+    nativeKeywords = null;
+    throw error;
+  });
+  return nativeKeywords;
 }
 
 /**

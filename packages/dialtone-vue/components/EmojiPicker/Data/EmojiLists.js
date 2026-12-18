@@ -1,6 +1,11 @@
 import { markRaw } from 'vue';
 import { emojiJson } from '@/common/emoji';
-import { getNativeEmojiFields, getNativeEmojiKeys, isNativeEmojiKey } from '@/common/emoji/native-emoji-fields';
+import {
+  getNativeEmojiFields,
+  getNativeEmojiKeys,
+  isNativeEmojiKey,
+  loadNativeEmojiKeywords,
+} from '@/common/emoji/native-emoji-fields';
 import { EMOJI_ORDER, SKIN_TONE_KEEPS_BASE, SKIN_TONE_HIDES } from './EmojiOrder';
 import { SKIN_TONE_CODEPOINTS, skinToneKeys } from './EmojiSkinTones';
 
@@ -25,6 +30,11 @@ const emojis = new Map();
 const lists = new Map();
 
 /**
+ * The toolkit's keywords of each emoji, by key, once loadEmojiListKeywords has loaded them.
+ */
+let keywords = null;
+
+/**
  * The picker's object for an emoji, in the shape @dialpad/dialtone-emojis had, or undefined if the installed
  * emoji-toolkit doesn't have it.
  * The fields come from the toolkit: where setCustomEmojiJson edited a native emoji, from its fields before the edit,
@@ -45,13 +55,37 @@ function getEmoji (key) {
       category: emoji.category,
       shortname: emoji.shortname,
       shortname_alternates: [...emoji.shortname_alternates],
-      keywords: [...emoji.keywords],
+      keywords: [...(keywords?.[key] ?? [])],
       unicode_output: emoji.unicode_output,
       unicode_character: key,
     });
   }
 
   return emojis.get(key);
+}
+
+/**
+ * Loads the search keywords, a separate chunk, and adds them to the picker's emoji. Until then each has no keywords.
+ * A failed load is tried again on the next call.
+ * @returns {Promise<void>}
+ */
+export function loadEmojiListKeywords () {
+  return loadNativeEmojiKeywords().then((loaded) => {
+    if (keywords) return;
+
+    keywords = loaded;
+    emojis.forEach((emoji, key) => {
+      emoji.keywords = [...(keywords[key] ?? [])];
+    });
+  });
+}
+
+/**
+ * Whether loadEmojiListKeywords has added the keywords to the picker's emoji.
+ * @returns {Boolean}
+ */
+export function hasEmojiListKeywords () {
+  return keywords !== null;
 }
 
 function memoise (cacheKey, build) {

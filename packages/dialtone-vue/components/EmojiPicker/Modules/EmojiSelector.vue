@@ -60,6 +60,7 @@
               :aria-label="emoji.name"
               :title="emoji.name"
               :src="getImgSrc(emoji)"
+              loading="lazy"
               @error="handleImageError"
             >
           </button>
@@ -96,6 +97,7 @@
               :aria-label="emoji.name"
               :title="emoji.name"
               :src="`${CDN_URL + emoji.unicode_character}.png`"
+              loading="lazy"
             >
           </button>
         </div>
@@ -109,7 +111,12 @@
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch, nextTick } from 'vue';
 import { CDN_URL, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { useKeyboardNavigation } from '@/components/EmojiPicker/Composables/UseKeyboardNavigation';
-import { getEmojiList, getAllEmojis } from '@/components/EmojiPicker/Data/EmojiLists';
+import {
+  getEmojiList,
+  getAllEmojis,
+  hasEmojiListKeywords,
+  loadEmojiListKeywords,
+} from '@/components/EmojiPicker/Data/EmojiLists';
 
 const props = defineProps({
   /**
@@ -399,6 +406,22 @@ function hoverEmoji (emoji, isFirst = false) {
  */
 function searchByNameAndKeywords () {
   const searchStr = props.emojiFilter.toLowerCase();
+  filterEmojis(searchStr);
+
+  if (searchStr && !hasEmojiListKeywords()) {
+    // Until the keywords load, the search matches names only; then it searches again, unless the filter changed.
+    // If they fail to load, it keeps matching names only.
+    loadEmojiListKeywords().then(() => {
+      if (props.emojiFilter.toLowerCase() === searchStr) filterEmojis(searchStr);
+    }, () => {});
+  }
+}
+
+/**
+ * Shows the emojis whose name or keywords include the search string.
+ * @param {String} searchStr - The lowercase search string
+ */
+function filterEmojis (searchStr) {
   filteredEmojis.value = currentEmojis.value.filter(obj => {
     const nameIncludesSearchStr = obj.name.toLowerCase().includes(searchStr);
     const keywordsIncludeSearchStr = obj.keywords.some(keyword => keyword.toLowerCase().includes(searchStr));
@@ -592,6 +615,8 @@ function focusLastEmoji () {
 }
 
 onMounted(() => {
+  // Loaded ahead of the first search, which tries again if this fails.
+  loadEmojiListKeywords().catch(() => {});
   setTabLabelObserver();
   setBottomScrollListener();
 });

@@ -53,7 +53,9 @@ const NATIVE_EDITS = {
   },
 };
 
-function expectPackageLists ({ EMOJI_CATEGORIES, getEmojiList, getAllEmojis }) {
+// The keywords are loaded first, as the picker loads them when it opens.
+async function expectPackageLists ({ EMOJI_CATEGORIES, getEmojiList, getAllEmojis, loadEmojiListKeywords }) {
+  await loadEmojiListKeywords();
   SKIN_TONES.forEach((skinTone) => {
     EMOJI_CATEGORIES.forEach((category) => {
       expect(getEmojiList(category, skinTone), `${category} in ${skinTone}`).toStrictEqual(packageList(category, skinTone));
@@ -132,7 +134,7 @@ describe('Emoji picker lists with edits to native emoji', () => {
 
     modules.setCustomEmojiJson(NATIVE_EDITS);
 
-    expectPackageLists(modules);
+    await expectPackageLists(modules);
     expectRenderersSeeEdits(modules);
   });
 
@@ -142,7 +144,7 @@ describe('Emoji picker lists with edits to native emoji', () => {
     modules.getEmojiList('People', 'Default');
     modules.setCustomEmojiJson(NATIVE_EDITS);
 
-    expectPackageLists(modules);
+    await expectPackageLists(modules);
     expectRenderersSeeEdits(modules);
   });
 
@@ -153,7 +155,7 @@ describe('Emoji picker lists with edits to native emoji', () => {
     modules.setCustomEmojiJson(NATIVE_EDITS);
     modules.getAllEmojis('Dark');
 
-    expectPackageLists(modules);
+    await expectPackageLists(modules);
     expectRenderersSeeEdits(modules);
   });
 
@@ -164,7 +166,7 @@ describe('Emoji picker lists with edits to native emoji', () => {
     modules.setCustomEmojiJson(NATIVE_EDITS);
 
     expect(modules.getEmojiData()['1f615'].keywords.filter(keyword => keyword === 'unknown')).toHaveLength(2);
-    expectPackageLists(modules);
+    await expectPackageLists(modules);
   });
 
   describe('in a mounted picker', () => {
@@ -185,6 +187,8 @@ describe('Emoji picker lists with edits to native emoji', () => {
       expect(emojiButton(picker, 'grinning face')).toBeDefined();
       expect(emojiButton(picker, 'happy face')).toBeUndefined();
 
+      // The picker started loading the keywords when it opened.
+      await modules.loadEmojiListKeywords();
       await emojiButton(picker, 'nerd face').trigger('click');
       expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':nerd:'), shift_key: false });
 
@@ -205,6 +209,8 @@ describe('Emoji picker lists with edits to native emoji', () => {
       modules.setCustomEmojiJson(NATIVE_EDITS);
       await picker.setProps({ skinTone: 'Dark' });
 
+      // The picker started loading the keywords when it opened.
+      await modules.loadEmojiListKeywords();
       await emojiButton(picker, 'thumbs up: dark skin tone').trigger('click');
       expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':thumbsup_tone5:'), shift_key: false });
 
@@ -222,6 +228,7 @@ describe('Emoji picker lists with custom emoji', () => {
 
     expect(before.getEmojiData()).not.toHaveProperty(['1f600-1f3ff']);
 
+    await before.loadEmojiListKeywords();
     const expected = {
       people: before.getEmojiList('People', 'Dark'),
       all: before.getAllEmojis('Dark'),
@@ -229,6 +236,7 @@ describe('Emoji picker lists with custom emoji', () => {
     const modules = await freshModules();
 
     modules.setCustomEmojiJson({ '1f600-1f3ff': NATIVE_EDITS.blinkingguy });
+    await modules.loadEmojiListKeywords();
     expect(modules.getEmojiData()).toHaveProperty(['1f600-1f3ff']);
 
     const people = modules.getEmojiList('People', 'Dark');
@@ -238,7 +246,7 @@ describe('Emoji picker lists with custom emoji', () => {
     expect(all).toStrictEqual(expected.all);
     expect(all.map(emoji => emoji.unicode_character)).not.toContain('1f600-1f3ff');
     expect(all.map(emoji => emoji.shortname)).not.toContain(':blinkingguy:');
-    expectPackageLists(modules);
+    await expectPackageLists(modules);
   });
 });
 
@@ -251,6 +259,7 @@ describe('Emoji picker lists with an emoji missing from the toolkit', () => {
     delete data['1f600'];
 
     try {
+      await modules.loadEmojiListKeywords();
       const expected = packageList('People', 'Default').filter(emoji => emoji.unicode_character !== '1f600');
 
       expect(modules.getEmojiList('People', 'Default')).toStrictEqual(expected);
@@ -264,16 +273,19 @@ describe('Emoji picker lists with an emoji missing from the toolkit', () => {
     // An older toolkit: the key is gone before the emoji module loads, so it isn't recorded as a native key.
     vi.resetModules();
 
-    const { default: toolkit } = await import('emoji-toolkit/emoji_strategy.json');
-    const olderToolkit = Object.fromEntries(Object.entries(toolkit).filter(([key]) => key !== '1f600'));
+    vi.doMock('@dialpad/dialtone-emojis', async (importOriginal) => {
+      const original = await importOriginal();
+      const emojis = Object.fromEntries(Object.entries(original.emojis).filter(([key]) => key !== '1f600'));
 
-    vi.doMock('emoji-toolkit/emoji_strategy.json', () => ({ default: olderToolkit }));
+      return { ...original, emojis };
+    });
 
     try {
       const modules = await freshModules();
 
       modules.setCustomEmojiJson({ '1f600': NATIVE_EDITS.blinkingguy });
       expect(modules.getEmojiData()).toHaveProperty(['1f600']);
+      await modules.loadEmojiListKeywords();
 
       const expected = packageList('People', 'Default').filter(emoji => emoji.unicode_character !== '1f600');
       const people = modules.getEmojiList('People', 'Default');
@@ -283,7 +295,7 @@ describe('Emoji picker lists with an emoji missing from the toolkit', () => {
       expect(all.map(emoji => emoji.unicode_character)).not.toContain('1f600');
       expect(all.map(emoji => emoji.shortname)).not.toContain(':blinkingguy:');
     } finally {
-      vi.doUnmock('emoji-toolkit/emoji_strategy.json');
+      vi.doUnmock('@dialpad/dialtone-emojis');
       vi.resetModules();
     }
   });

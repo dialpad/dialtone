@@ -1,6 +1,6 @@
 import { emojiPattern } from 'regex-combined-emojis';
-import emojiJsonLocal from 'emoji-toolkit/emoji_strategy.json' with { type: 'json' };
-import { recordNativeEmojiFields, recordNativeEmojiKeys } from './native-emoji-fields';
+import { emojis as emojiJsonLocal } from '@dialpad/dialtone-emojis';
+import { loadNativeEmojiKeywords, recordNativeEmojiFields, recordNativeEmojiKeys } from './native-emoji-fields';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -19,6 +19,28 @@ export const emojiJson = emojiJsonLocal;
 
 // Before any custom emoji json: the picker takes only these keys for native emoji.
 recordNativeEmojiKeys(Object.keys(emojiJsonLocal));
+
+let keywordsLoaded = null;
+
+/**
+ * Loads the search keywords, a separate chunk, and adds them to the native emoji in the emoji data.
+ * Native emoji have no `keywords` until this resolves; keywords custom emoji json added come after the toolkit's.
+ * Safe to call more than once: the keywords are loaded and added once, and a failed load is tried again.
+ * @returns {Promise<Object>} The emoji data, as getEmojiData returns it
+ */
+export function loadEmojiKeywords () {
+  keywordsLoaded ??= loadNativeEmojiKeywords().then((keywords) => {
+    Object.entries(keywords).forEach(([key, nativeKeywords]) => {
+      const emojiData = emojiJson[key];
+      if (emojiData) emojiData.keywords = nativeKeywords.concat(emojiData.keywords ?? []);
+    });
+    return emojiJson;
+  }, (error) => {
+    keywordsLoaded = null;
+    throw error;
+  });
+  return keywordsLoaded;
+}
 
 export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
 
@@ -58,6 +80,8 @@ export function validateCustomEmojiJson (json) {
     'custom',
     'date_added',
     'image',
+    // Native emoji have no keywords until loadEmojiKeywords adds them, after these.
+    'keywords',
   ];
   const customEmojiRequiredProps = [
     'date_added',

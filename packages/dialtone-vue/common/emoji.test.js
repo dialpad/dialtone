@@ -5,6 +5,7 @@ import {
   shortcodeToEmojiData,
   codeToEmojiData,
   findShortCodes,
+  loadEmojiKeywords,
 } from './emoji';
 import { withValidCustomEmojis, withNotAllRequiredProps, withValidUnicodeEmojis } from './custom-emoji.test.js';
 
@@ -166,7 +167,9 @@ describe('Emoji Tests', () => {
 
     describe('When a custom emoji json is provided with valid Unicode emojis', () => {
       beforeAll(async () => {
+        // The custom keywords are added before the toolkit's load, and go after them.
         await validateCustomEmojiJson(withValidUnicodeEmojis);
+        await loadEmojiKeywords();
       });
       afterAll(() => {
         validateCustomEmojiJson('');

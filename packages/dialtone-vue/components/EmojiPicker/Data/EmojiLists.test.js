@@ -2,7 +2,7 @@ import { isProxy } from 'vue';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { emojiJson } from '@/common/emoji';
-import { EMOJI_CATEGORIES, getEmojiList, getAllEmojis } from './EmojiLists';
+import { EMOJI_CATEGORIES, getEmojiList, getAllEmojis, loadEmojiListKeywords } from './EmojiLists';
 
 // The picker's lists used to come from @dialpad/dialtone-emojis.
 // These tests compare the lists built from emoji_strategy.json with that package, so it can be dropped later.
@@ -14,6 +14,9 @@ const packageList = (category, skinTone) => emojisGrouped[category + skinTone] ?
 const cases = EMOJI_CATEGORIES.flatMap(category => SKIN_TONES.map(skinTone => [category, skinTone]));
 
 describe('Emoji picker lists', () => {
+  // The picker loads the keywords when it opens.
+  beforeAll(() => loadEmojiListKeywords());
+
   it('has the package\'s categories, in the picker\'s display order', () => {
     expect(EMOJI_CATEGORIES).toEqual(['People', 'Nature', 'Food', 'Activity', 'Travel', 'Objects', 'Symbols', 'Flags']);
   });

@@ -1,7 +1,7 @@
 {
   "name": "@dialpad/dialtone-emojis",
   "version": "1.3.1",
-  "description": "Dialpad's emojis JSON data",
+  "description": "Dialpad's emoji data",
   "keywords": [
     "Dialpad",
     "Dialtone",
@@ -36,11 +36,25 @@
     }
   ],
   "files": [
-    "src",
-    "index.js"
+    "dist",
+    "src"
   ],
-  "main": "index.cjs",
-  "module": "index.js",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./src/*": "./src/*"
+  },
   "type": "module",
-  "sideEffects": false
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/generate.mjs && vite build",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "emoji-toolkit": "9.0.1"
+  }
 }

@@ -132,6 +132,7 @@ jobs:
       claude_design: ${{ steps.filter.outputs.claude_design }}
       combinator: ${{ steps.filter.outputs.combinator }}
       icons: ${{ steps.filter.outputs.icons }}
+      emojis: ${{ steps.filter.outputs.emojis }}
       cli: ${{ steps.filter.outputs.cli }}
       lookup_release: ${{ steps.filter.outputs.lookup_release }}
       lint_plugins: ${{ steps.filter.outputs.lint_plugins }}
@@ -143,8 +144,10 @@ jobs:
         id: filter
         with:
           filters: |
+            # dialtone-vue reads all of its emoji data from dialtone-emojis.
             vue:
               - 'packages/dialtone-vue/**'
+              - 'packages/dialtone-emojis/**'
             tokens:
               - 'packages/dialtone-tokens/**'
             # Imports dialtone-tokens' sync-scripts and reads its token data
@@ -167,6 +170,10 @@ jobs:
             combinator:
               - 'packages/combinator/**'
             # The icon build and its checks, plus the toolchain that runs them.
+            emojis:
+              - 'packages/dialtone-emojis/**'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/unit_tests.yml'
             icons:
               - 'packages/dialtone-icons/**'
               - 'pnpm-lock.yaml'
@@ -383,6 +390,25 @@ jobs:
 
       - name: Run dialtone-combinator tests
         run: pnpm nx run dialtone-combinator:test
+
+  test-emojis:
+    needs: changes
+    if: needs.changes.outputs.emojis == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      # Builds the emoji data from emoji-toolkit first, then tests the ESM and CommonJS builds.
+      - name: Test emojis
+        run: pnpm nx run dialtone-emojis:test
 
   test-icons:
     needs: changes

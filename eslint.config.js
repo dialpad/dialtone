@@ -58,6 +58,8 @@ export default [
       '**/components/icon/icon_constants.js',
       '**/components/illustration/illustration_constants.js',
       'packages/language-server/sample/*',
+      // dialtone-emojis build output: the generated data and the package build.
+      'packages/dialtone-emojis/{data,dist}/**',
       // The Claude Design generator's output and work folders.
       'packages/dialtone-claude-design/{out,.work,render/.build}/**',
     ],

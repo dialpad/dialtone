@@ -1,4 +1,4 @@
-import { getEmojiData } from '@/common/emoji';
+import { getEmojiData, loadEmojiKeywords } from '@/common/emoji';
 
 import { createSuggestionRenderer } from '../Utils/SuggestionUtils';
 import EmojiSuggestion from './EmojiSuggestion.vue';
@@ -20,10 +20,13 @@ const sortEmojis = (a, b, query) => {
 };
 
 export default {
-  items: ({ query }) => {
+  items: async ({ query }) => {
     if (query.length < 2) {
       return [];
     }
+    await loadEmojiKeywords().catch((error) => {
+      console.error('Emoji suggestions: the emoji keywords failed to load, so suggestions match names only.', error);
+    });
     const emojiList = Object.values(getEmojiData());
     query = query.toLowerCase();
 
