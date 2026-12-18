@@ -1446,6 +1446,17 @@ describe('DtChoiceCardGroup Tests', () => {
       expect(checkedStates()).toEqual([false, false, true]);
     });
 
+    it('clears a local selection when `value` comes back as null after being removed', () => {
+      const { rerender } = render(<DtChoiceCardGroup value={null} legend="Plan">{PLANS}</DtChoiceCardGroup>);
+      rerender(<DtChoiceCardGroup legend="Plan">{PLANS}</DtChoiceCardGroup>);
+
+      click(inputs()[1]);
+      expect(checkedStates()).toEqual([false, true, false]);
+
+      rerender(<DtChoiceCardGroup value={null} legend="Plan">{PLANS}</DtChoiceCardGroup>);
+      expect(checkedStates()).toEqual([false, false, false]);
+    });
+
     it('clears the group\'s own ref when it detaches, with or without a consumer cleanup', () => {
       const objectRef = { current: null as HTMLFieldSetElement | null };
       const { rerender, unmount } = render(<DtChoiceCardGroup value={null} legend="Plan" ref={objectRef}>{PLANS}</DtChoiceCardGroup>);
