@@ -83,16 +83,14 @@ const emojiButton = (picker, name) => picker
   .findAll('[data-qa="dt-emoji-picker-group"] [data-qa="dt-emoji-picker-emoji"]')
   .find(button => button.attributes('aria-label') === name);
 
-async function search (picker, query) {
+// The search is debounced, so poll until the results are the expected ones, as EmojiPicker.test.js does.
+// Every expected list here differs from what the picker shows before the search has run.
+async function searchResults (picker, query, expected) {
   await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue(query);
   await vi.waitFor(() => {
-    expect(picker.find('[data-qa="dt-emoji-picker-search-results-label"]').exists()).toBe(true);
+    expect(picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+      .map(button => button.attributes('aria-label'))).toEqual(expected);
   });
-  // the search is debounced
-  await new Promise(resolve => setTimeout(resolve, 350));
-
-  return picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
-    .map(button => button.attributes('aria-label'));
 }
 
 // The names the picker found for a query when it searched the package's lists.
@@ -159,6 +157,7 @@ describe('Emoji picker lists with edits to native emoji', () => {
     let picker;
 
     afterEach(() => {
+      // the picker is attached to document.body and teleports its tooltips, so unmount it (allowed by vue-tests.md)
       picker?.unmount();
       picker = undefined;
     });
@@ -176,11 +175,11 @@ describe('Emoji picker lists with edits to native emoji', () => {
       expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':nerd:'), shift_key: false });
 
       expect(packageSearch('Default', 'unknown')).toEqual([]);
-      expect(await search(picker, 'unknown')).toEqual([]);
-      expect(await search(picker, 'happy face')).toEqual(packageSearch('Default', 'happy face'));
-      const football = await search(picker, 'football');
+      await searchResults(picker, 'unknown', []);
+      await searchResults(picker, 'happy face', packageSearch('Default', 'happy face'));
+      const football = packageSearch('Default', 'football');
 
-      expect(football).toEqual(packageSearch('Default', 'football'));
+      await searchResults(picker, 'football', football);
       expect(football).not.toContain('football');
     }, 20000);
 
@@ -194,8 +193,8 @@ describe('Emoji picker lists with edits to native emoji', () => {
       await emojiButton(picker, 'thumbs up: dark skin tone').trigger('click');
       expect(picker.emitted('selected-emoji').at(-1)[0]).toStrictEqual({ ...packageEmoji(':thumbsup_tone5:'), shift_key: false });
 
-      expect(await search(picker, 'zzdark')).toEqual([]);
-      expect(await search(picker, 'thumb')).toEqual(packageSearch('Dark', 'thumb'));
+      await searchResults(picker, 'zzdark', []);
+      await searchResults(picker, 'thumb', packageSearch('Dark', 'thumb'));
     }, 20000);
   });
 });
