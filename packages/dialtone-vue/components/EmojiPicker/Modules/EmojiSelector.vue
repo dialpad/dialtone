@@ -338,6 +338,10 @@ const tabEmojis = computed(() => {
  */
 const currentEmojis = computed(() => getAllEmojis(props.skinTone));
 
+// Set once the picker unmounts, so a search that waited for the keywords doesn't run after it.
+let isUnmounted = false;
+let keywordsErrorLogged = false;
+
 /**
  * This will trigger the searchByNameAndKeywords function with debounce of 300 milliseconds
  */
@@ -412,23 +416,36 @@ function searchByNameAndKeywords () {
     // Until the keywords load, the search matches names only; then it searches again, unless the filter changed.
     // If they fail to load, it keeps matching names only.
     loadEmojiListKeywords().then(() => {
-      if (props.emojiFilter.toLowerCase() === searchStr) filterEmojis(searchStr);
-    }, () => {});
+      if (!isUnmounted && props.emojiFilter.toLowerCase() === searchStr) filterEmojis(searchStr, { refine: true });
+    }, logKeywordsError);
   }
+}
+
+/**
+ * Logs a failed keywords load once per picker. The search then matches names only.
+ * @param {Error} error
+ */
+function logKeywordsError (error) {
+  if (keywordsErrorLogged) return;
+  keywordsErrorLogged = true;
+  console.error('Emoji picker: the emoji keywords failed to load, so the search matches names only.', error);
 }
 
 /**
  * Shows the emojis whose name or keywords include the search string.
  * @param {String} searchStr - The lowercase search string
+ * @param {Object} [options]
+ * @param {Boolean} [options.refine] - Searching again once the keywords loaded: highlights the first result only if
+ * the user hasn't highlighted another emoji since
  */
-function filterEmojis (searchStr) {
+function filterEmojis (searchStr, { refine = false } = {}) {
   filteredEmojis.value = currentEmojis.value.filter(obj => {
     const nameIncludesSearchStr = obj.name.toLowerCase().includes(searchStr);
     const keywordsIncludeSearchStr = obj.keywords.some(keyword => keyword.toLowerCase().includes(searchStr));
     return nameIncludesSearchStr || keywordsIncludeSearchStr;
   });
   nextTick(() => {
-    if (searchStr) {
+    if (searchStr && (!refine || hoverFirstEmoji.value)) {
       hoverEmoji(filteredEmojis.value[0], true);
     }
   });
@@ -616,12 +633,13 @@ function focusLastEmoji () {
 
 onMounted(() => {
   // Loaded ahead of the first search, which tries again if this fails.
-  loadEmojiListKeywords().catch(() => {});
+  loadEmojiListKeywords().catch(logKeywordsError);
   setTabLabelObserver();
   setBottomScrollListener();
 });
 
 onBeforeUnmount(() => {
+  isUnmounted = true;
   tabLabelObserver.value.disconnect();
   listRef.value.removeEventListener('scroll', handleScroll);
 });

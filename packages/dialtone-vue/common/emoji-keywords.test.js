@@ -48,6 +48,15 @@ describe('Emoji keywords', () => {
     expect(data['1f600'].keywords).toBe(keywords);
   });
 
+  it('adds keywords custom emoji json gives after they load to the toolkit\'s', async () => {
+    const { getEmojiData, loadEmojiKeywords, setCustomEmojiJson } = await freshModules();
+    const keywords = (await loadEmojiKeywords())['1f615'].keywords;
+
+    setCustomEmojiJson({ '1f615': { keywords: ['unknown'] } });
+
+    expect(getEmojiData()['1f615'].keywords).toEqual([...keywords, 'unknown']);
+  });
+
   it('adds the keywords to the picker\'s emoji, built before and after they load', async () => {
     const { getEmojiList, hasEmojiListKeywords, loadEmojiListKeywords } = await freshModules();
     const people = getEmojiList('People', 'Default');
@@ -91,7 +100,7 @@ describe('Emoji suggestions', () => {
     try {
       expect(await suggestion.items({ query: 'geek' })).toEqual([]);
       expect(await suggestion.items({ query: 'nerd' })).toContainEqual({ code: ':nerd:' });
-      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('match names only'), expect.any(Error));
     } finally {
       consoleError.mockRestore();
     }
@@ -99,24 +108,35 @@ describe('Emoji suggestions', () => {
 });
 
 describe('Emoji picker search', () => {
+  let picker;
+  let consoleError;
+
+  beforeEach(() => {
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    // the picker is attached to document.body and teleports its tooltips, so unmount it (allowed by vue-tests.md)
+    picker?.unmount();
+    picker = undefined;
+    consoleError.mockRestore();
+  });
+
   it('matches names until the keywords load, then searches again with them', async () => {
     await freshModules({ failFirstLoad: true });
     const { default: DtEmojiPicker } = await import('@/components/EmojiPicker/EmojiPicker.vue');
-    const picker = mount(DtEmojiPicker, {
+
+    picker = mount(DtEmojiPicker, {
       props: { skinTone: 'Default', recentlyUsedEmojis: [], customEmojis: [] },
       attachTo: document.body,
     });
     const shownNames = () => picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
       .map(button => button.attributes('aria-label'));
 
-    try {
-      // The load the picker started when it opened failed, so this search tries again.
-      await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('geek');
+    // The load the picker started when it opened failed, and is logged; this search tries again.
+    await vi.waitFor(() => expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('names only'), expect.any(Error)));
+    await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('geek');
 
-      await vi.waitFor(() => expect(shownNames()).toContain('nerd face'));
-    } finally {
-      // the picker is attached to document.body and teleports its tooltips, so unmount it
-      picker.unmount();
-    }
+    await vi.waitFor(() => expect(shownNames()).toContain('nerd face'));
   });
 });

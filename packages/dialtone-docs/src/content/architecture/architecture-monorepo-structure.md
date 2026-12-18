@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [monorepo, pnpm, nx, packages, apps, dialtone-vue, dialtone-css, dialtone-tokens, dialtone-icons, workspace]
 ai_summary: Overview of the Dialtone pnpm and Nx workspace layout, package roles, and relationships; current membership and versions are defined in source.
-last_updated: 2026-12-14
+last_updated: 2026-12-18
 related_packages: [dialtone-vue, dialtone-css, dialtone-tokens, dialtone-icons, dialtone-emojis, dialtone-mcp-server]
 ---
 

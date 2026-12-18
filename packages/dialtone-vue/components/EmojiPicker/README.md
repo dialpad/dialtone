@@ -1,12 +1,13 @@
-The picker builds its lists from emoji-toolkit's `emoji_strategy.json`, the data DtEmoji, DtEmojiTextWrapper and the rich text editor use.
+The picker builds its lists from `@dialpad/dialtone-emojis`, the data DtEmoji, DtEmojiTextWrapper and the rich text editor use, generated from emoji-toolkit's `emoji_strategy.json`.
+The search keywords are a separate chunk: the picker starts loading them when it opens, and searches names only until they arrive.
 `Data/EmojiOrder.js` lists each category's emoji in display order; the picker finds skin-toned variants by codepoint (`Data/EmojiSkinTones.js`).
 `scripts/generate-emoji-order.mjs` generates `Data/EmojiOrder.js` by the rules below, which `@dialpad/dialtone-emojis`'s JSON files were built with.
 After upgrading emoji-toolkit, run `node packages/dialtone-vue/scripts/generate-emoji-order.mjs` from the repository root: `Data/EmojiOrder.test.js` fails until you do.
 
 ## Where the picker's data comes from
 
-The picker uses `Data/EmojiOrder.js`, generated from emoji-toolkit's `emoji_strategy.json` by `scripts/generate-emoji-order.mjs`.
-The per-category, per-skin-tone JSON files (`activity-default.json`, `activity-light.json` and so on) were the inputs of the former `@dialpad/dialtone-emojis` package.
+The picker uses `Data/EmojiOrder.js`, generated from emoji-toolkit's `emoji_strategy.json` by `scripts/generate-emoji-order.mjs`, and each emoji's fields from `@dialpad/dialtone-emojis`.
+The per-category, per-skin-tone JSON files in `@dialpad/dialtone-emojis/src` (`activity-default.json`, `activity-light.json` and so on) back its deprecated `emojisGrouped` export.
 The picker no longer reads them.
 
 ## Rules the generator implements

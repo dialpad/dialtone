@@ -68,6 +68,7 @@
     },
     "build-functions": {
       "executor": "nx:run-commands",
+      "dependsOn": [ "dialtone-emojis:build" ],
       "inputs": [
         "{projectRoot}/common/**/*"
       ],

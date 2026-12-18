@@ -37,7 +37,9 @@
   ],
   "files": [
     "dist",
-    "src"
+    "src",
+    "legacy.js",
+    "legacy.cjs"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -46,7 +48,10 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./src/*": "./src/*"
+    "./index.js": "./dist/index.js",
+    "./index.cjs": "./dist/index.cjs",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
   },
   "type": "module",
   "sideEffects": false,

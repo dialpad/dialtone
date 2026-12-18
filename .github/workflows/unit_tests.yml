@@ -169,11 +169,12 @@ jobs:
               - '.github/actions/setup-environment/**'
             combinator:
               - 'packages/combinator/**'
-            # The icon build and its checks, plus the toolchain that runs them.
+            # The emoji data build and its tests.
             emojis:
               - 'packages/dialtone-emojis/**'
               - 'pnpm-lock.yaml'
               - '.github/workflows/unit_tests.yml'
+            # The icon build and its checks, plus the toolchain that runs them.
             icons:
               - 'packages/dialtone-icons/**'
               - 'pnpm-lock.yaml'
