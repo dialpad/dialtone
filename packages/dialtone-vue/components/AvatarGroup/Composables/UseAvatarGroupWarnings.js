@@ -77,7 +77,7 @@ export function useAvatarGroupWarnings (props) {
   // It needs the whole-target size whatever the overlap; only avatar buttons use the overlap's.
   // The threshold follows what renders: avatar buttons if any are shown, else the "+N" button.
   function warnAboutTargetSize ({ shown, hiddenCount }) {
-    const interactiveTile = hiddenCount > 0 && (props.overflowInteractive || props.interactive);
+    const interactiveTile = hiddenCount > 0 && props.overflowInteractive;
     if (props.interactive && shown > 0) {
       warnIfBelow(AVATAR_GROUP_MIN_INTERACTIVE_SIZE[props.overlap], `interactive needs size MIN or larger with overlap="${props.overlap}".`);
     } else if (interactiveTile) {

@@ -1565,9 +1565,17 @@ describe('DtAvatarGroup Tests', () => {
           expect(warned('interactive needs size 400 or larger with overlap="compact"')).toBe(true);
         });
 
-        it('does not warn when nothing interactive renders', () => {
-          mockProps = { max: 0, overlap: 'compact', size: 100 };
+        it('does not warn when interactive is set but every avatar is hidden and the "+N" is no button', () => {
+          mockProps = { max: 0, overlap: 'compact', interactive: true, size: 100 };
           updateWrapper();
+          expect(wrapper.findAll('button')).toHaveLength(0);
+          expect(warned('needs size')).toBe(false);
+        });
+
+        it('does not warn when overflowInteractive is set but nothing is hidden', () => {
+          mockProps = { max: 99, overlap: 'compact', overflowInteractive: true, size: 100 };
+          updateWrapper();
+          expect(wrapper.findAll('button')).toHaveLength(0);
           expect(warned('needs size')).toBe(false);
         });
 
