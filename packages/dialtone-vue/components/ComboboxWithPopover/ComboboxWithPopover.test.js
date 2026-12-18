@@ -148,7 +148,7 @@ describe('DtComboboxWithPopover Tests', () => {
     let otherWrappers;
     let mountedAt;
 
-    const _mountFocusCombobox = (extraProps = {}) => {
+    const _mountFocusCombobox = (extraProps = {}, extraSlots = {}) => {
       const combobox = mount(DtComboboxWithPopover, {
         props: { label: 'Choose', ...extraProps },
         slots: {
@@ -156,6 +156,7 @@ describe('DtComboboxWithPopover Tests', () => {
           list: ({ listProps }) => h('ul', listProps, [
             h(DtListItem, { role: 'option', navigationType: 'arrow-keys' }, () => 'Alpha'),
           ]),
+          ...extraSlots,
         },
         global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
         attachTo: document.body,
@@ -225,6 +226,81 @@ describe('DtComboboxWithPopover Tests', () => {
       outsideButton.focus();
       await flushPromises();
       expect(_isExpanded(wrapper)).toBe(true);
+    });
+
+    describe('When the popover footer has actions', () => {
+      let nextField;
+
+      const _footerAction = (qa) => document.querySelector(`[data-qa="${qa}"]`);
+
+      const _pressTab = async (element, shiftKey = false) => {
+        const event = new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', shiftKey, bubbles: true, cancelable: true });
+        element.dispatchEvent(event);
+        await flushPromises();
+        return event;
+      };
+
+      beforeEach(async () => {
+        wrapper = _mountFocusCombobox({}, {
+          footer: () => [
+            h('button', { 'data-qa': 'footer-first' }, 'Add new'),
+            h('button', { 'data-qa': 'footer-last' }, 'Manage'),
+          ],
+        });
+        nextField = document.createElement('input');
+        nextField.dataset.qa = 'next-field';
+        document.body.appendChild(nextField);
+        await _focusInput(wrapper);
+        await vi.waitFor(() => expect(_footerAction('footer-first')).not.toBeNull());
+      });
+
+      afterEach(() => {
+        nextField.remove();
+      });
+
+      it('moves focus from the input to the first footer action on Tab', async () => {
+        await _pressTab(wrapper.get(INPUT_SELECTOR).element);
+        expect(document.activeElement).toBe(_footerAction('footer-first'));
+      });
+
+      it('keeps the list open while a footer action has focus', async () => {
+        await _pressTab(wrapper.get(INPUT_SELECTOR).element);
+        expect(_isExpanded(wrapper)).toBe(true);
+      });
+
+      it('moves focus from the first footer action back to the input on Shift+Tab', async () => {
+        _footerAction('footer-first').focus();
+        await _pressTab(_footerAction('footer-first'), true);
+        expect(document.activeElement).toBe(wrapper.get(INPUT_SELECTOR).element);
+      });
+
+      it('moves focus from the last footer action to the next field on Tab', async () => {
+        _footerAction('footer-last').focus();
+        await _pressTab(_footerAction('footer-last'));
+        expect(document.activeElement).toBe(nextField);
+      });
+
+      it('closes the list when Tab leaves the last footer action', async () => {
+        _footerAction('footer-last').focus();
+        await _pressTab(_footerAction('footer-last'));
+        expect(_isExpanded(wrapper)).toBe(false);
+      });
+
+      it('closes the list and lets the browser move focus when nothing follows the input', async () => {
+        nextField.remove();
+        outsideButton.remove();
+        _footerAction('footer-last').focus();
+        const event = await _pressTab(_footerAction('footer-last'));
+        expect([event.defaultPrevented, _isExpanded(wrapper)]).toEqual([false, false]);
+      });
+    });
+
+    it('lets the browser handle Tab from the input when the popover has no actions', async () => {
+      wrapper = _mountFocusCombobox();
+      await _focusInput(wrapper);
+      const event = new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', bubbles: true, cancelable: true });
+      wrapper.get(INPUT_SELECTOR).element.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
     });
   });
 

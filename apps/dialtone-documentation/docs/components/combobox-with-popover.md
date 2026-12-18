@@ -163,6 +163,8 @@ A screen reader visible only close button is added by default.
 
 The list closes when focus moves outside the input and the list, by keyboard or by a click. When `showList` is set, you control when the list closes.
 
+When the header or footer has controls, `TAB` from the input moves focus to the first one and `SHIFT+TAB` from it returns to the input. `TAB` from the last control moves on to the next field on the page and closes the list.
+
 <script setup>
 import { ref } from 'vue';
 
