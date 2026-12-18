@@ -8,10 +8,15 @@ The Storybook source revision is
 `85b5aebbef5230344e44658f0bb6d1a7bb5e0e5b`.
 `coverage.json` also records the source fingerprint and built-index hash.
 
-Runtime preview extraction and the built index agree on 285 stories:
-11 pilot captures, 205 pending migrations, and 69 existing exclusions/skips.
-The 216 selected stories at this revision are not a reconciliation against
-historical service builds at other revisions. Full coverage parity remains open.
+Runtime preview extraction and the built index agree on 285 stories.
+The initial inventory incorrectly applied 62 configured exclusions that were
+inactive in the running integration. An existing successful run confirms 278
+captures and seven effective story-level skips. The corrected inventory contains
+11 pilot captures, 267 pending migrations, and seven skips. See
+[GATE-INVESTIGATION.md](GATE-INVESTIGATION.md) and `selection-policy.json`.
+
+Configured patterns remain visible for review but do not silently drop captures.
+Image/content parity and full-suite migration remain open.
 
 The pilot checks ordinary and long variants, seeded avatars, bounded icon
 variants, an open native Modal, ten visible Popovers including a nested one,
@@ -82,9 +87,10 @@ coexistence policy. No new client workflow or approval policy was introduced.
 Generate and review canonical PNGs on native AMD64, verify local/CI agreement
 and contributor/CI package access, reconcile the complete selected suite, and
 validate CI artifacts, event gating and cancellation before cutover.
-Runtime and storage comparisons against the existing service still need that
-complete coverage reconciliation.
+The selected story names are now reconciled with an existing service run.
+Runtime and storage comparisons still need full-suite migration and image/content
+parity; the 11-case diagnostic run is not a full-suite performance comparison.
 
 The existing visual target, Percy configuration/workflow and credentials remain
-in place. Required checks are unchanged. This local slice creates no CI workflow
-and does not retire any integration.
+in place. Required checks are unchanged. A separate optional manual workflow is
+now prepared locally but unrun; it does not retire any integration.

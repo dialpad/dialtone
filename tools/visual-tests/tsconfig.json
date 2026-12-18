@@ -15,6 +15,7 @@
   "include": [
     "*.ts",
     "e2e/**/*.ts",
-    "lib/**/*.ts"
+    "lib/**/*.ts",
+    "renderer/**/*.ts"
   ]
 }

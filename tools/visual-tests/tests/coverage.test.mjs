@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyStory, reconcileCoverage } from '../lib/coverage.mjs';
+import { classifyStory, reconcileCoverage, expectedCaptureNames } from '../lib/coverage.mjs';
 
 const story = {
   id: 'components-button--variants',
@@ -15,8 +15,11 @@ test('preserves resolved capture metadata and distinguishes pilot from pending c
   assert.equal(classifyStory(story, []).decision, 'pending');
   assert.deepEqual(classifyStory(story, []).args, { seed: 'seed' });
 });
-test('preserves whole-component regex exclusions and explicit skips', () => {
-  assert.equal(classifyStory({ ...story, title: 'Components/Datepicker' }, []).decision, 'excluded');
+test('records inactive config exclusions without dropping observed captures, and preserves actual skips', () => {
+  const result = classifyStory({ ...story, title: 'Components/Datepicker' }, []);
+  assert.equal(result.decision, 'pending');
+  assert.equal(result.configuredExclusion, 'Components/Datepicker');
+  assert.equal(result.exclusionStatus, 'inactive-in-observed-run');
   assert.equal(classifyStory({ ...story, percy: { skip: true } }, [story.id]).decision, 'excluded');
 });
 test('rejects unsupported snapshot metadata rather than silently losing captures', () => {
@@ -35,5 +38,28 @@ test('reports added, removed, changed and duplicate stories', () => {
 
 test('matches exclusions against the adapter name instead of a reconstructed title', () => {
   const adapted = { ...story, title: 'Other/Title', percyName: 'Components/Button: Default' };
-  assert.equal(classifyStory(adapted, []).decision, 'excluded');
+  assert.equal(classifyStory(adapted, []).configuredExclusion, 'Components/Button: Default');
+  assert.equal(classifyStory(adapted, []).decision, 'pending');
+});
+
+test('requires reviewed decisions for changes from the observed capture inventory', () => {
+  assert.equal(expectedCaptureNames().length, 278);
+  assert.deepEqual(
+    expectedCaptureNames({
+      capturedNames: ['kept', 'removed'],
+      intentionalDifferences: [
+        { name: 'removed', action: 'exclude', reason: 'Reviewed intentional reduction' },
+        { name: 'new', action: 'include', reason: 'New component' },
+      ],
+    }),
+    ['kept', 'new'],
+  );
+  assert.throws(
+    () =>
+      expectedCaptureNames({
+        capturedNames: [],
+        intentionalDifferences: [{ name: 'new', action: 'include', reason: '' }],
+      }),
+    /review reason/,
+  );
 });

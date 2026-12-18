@@ -17,6 +17,7 @@ applies only here. Then, from the repository root:
 
 ```sh
 pnpm --dir tools/visual-tests install --frozen-lockfile
+pnpm --dir tools/visual-tests renderer:check
 pnpm --dir tools/visual-tests assets:fetch
 pnpm nx run dialtone-vue:visual-pilot
 ```
@@ -34,12 +35,22 @@ pnpm --dir tools/visual-tests report
 ## Coverage decisions
 
 `coverage.json` records the complete resolved Storybook inventory at its source
-revision. `pilot` identifies the selected captures, `pending` means migration
-has not happened, and `excluded` preserves an existing exclusion or skip.
+revision. `pilot` identifies selected captures, `pending` means migration
+has not happened, and `excluded` records effective skips.
 Pending stories are visible work, not replacement coverage.
 
-The inventory resolves inherited story parameters and checks the existing
-exclusion expressions. It rejects unsupported screenshot metadata. Compare
+The inventory resolves inherited parameters and reconciles actual capture names.
+`selection-policy.json` records a successful existing service run and pins the
+current configuration hash. That run rejects `storybook` as an unknown config
+property: its 62 configured exclusions are inactive, and only seven story-level
+skips take effect. The current inventory therefore accounts for all 278 selected
+stories: 11 pilot and 267 pending. Seven other stories remain skipped. Inactive configured patterns remain
+visible on their affected entries rather than silently reducing coverage.
+
+Before changing the observed selection, record a reviewed `include` or `exclude`
+entry with a reason in `intentionalDifferences`, or refresh the evidence from an
+existing successful run. Configuration changes require policy review. This pilot
+does not repair or change the existing service configuration. It rejects unsupported screenshot metadata. Compare
 with `inventory`; deliberately regenerate with
 `inventory --update-inventory` and review added, changed and removed entries.
 Keep `pilot.json` state assertions in sync with the resolved screenshot args.
@@ -71,11 +82,19 @@ These are provisional settings, not equivalence with the existing AI review.
 Review real text, icons, images, overlays and long variants in every initial PNG.
 Change thresholds only with repeatability evidence and deliberate-regression tests.
 
+Canonical capture and preflight now require a matching AMD64 Docker engine.
+The preflight needs no Storybook build: `renderer:check` starts the pinned browser,
+renders a small control, and writes environment/browser metadata and a PNG to
+`test-output/renderer-check/amd64/`. It creates no screenshot baselines.
+The isolated container investigation reproduced an AMD64 QEMU crash even on an
+empty page, while native ARM64 succeeded; see [gate investigation](GATE-INVESTIGATION.md).
+
 Some ARM laptops cannot run the AMD64 browser under emulation. Use
 `--diagnostic-arm64` explicitly for investigation. Diagnostic baselines and
 reports live under ignored `test-output/arm64/`, separate from canonical PNGs:
 
 ```sh
+pnpm --dir tools/visual-tests renderer:check --diagnostic-arm64
 pnpm --dir tools/visual-tests visual:update --diagnostic-arm64
 pnpm --dir tools/visual-tests visual --diagnostic-arm64
 pnpm --dir tools/visual-tests inventory --diagnostic-arm64
@@ -120,8 +139,39 @@ contents or tokens in artifacts, and do not use an elevated
 
 Record the tested source revision, renderer, comparison result and report
 location in the review. Baseline changes require image review. This local slice
-does not introduce a CI workflow; artifact publication and CI authentication
-remain follow-up work.
+prepares an optional manually triggered workflow for native AMD64 evidence.
+It has no automatic PR/push triggers and does not replace an existing check.
+
+## Native AMD64 manual workflow
+
+`.github/workflows/visual_goblin_pilot.yml` is prepared locally but has not run.
+It accepts a full SHA of reviewed code in this repository, uses an AMD64
+`ubuntu-24.04` runner, verifies the renderer before building, reconciles coverage,
+and compares baselines. It preserves reports, actual/diff PNGs, build provenance
+and renderer metadata as a seven-day artifact. It never updates baselines.
+
+The workflow file must first reach the repository's default branch before
+GitHub accepts `workflow_dispatch`; see
+[GitHub's manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+No publication or dispatch is performed by the local scripts.
+
+Private dependency access uses the workflow token with `packages: read` only
+during the isolated frozen install, with lifecycle scripts disabled. A temporary
+user config contains a token placeholder and is removed after setup. The root
+registry configuration is unchanged. Cross-repository package read access still
+needs verification on the actual runner; a package owner must resolve a 403
+through normal access management.
+
+Until canonical PNGs are reviewed and committed, the first comparison should
+fail on missing baselines and retain actual images as review candidates.
+Review the full source SHA, native renderer metadata, image content and coverage
+before importing any PNG into `e2e/pilot.visual.spec.ts-snapshots/`. Do not copy
+ARM64 diagnostic images into that directory. On a native AMD64 development host,
+`visual:update` remains the explicit update command.
+
+The workflow is not a required check. Public/fork PRs still require maintainer
+review and validation; no elevated fork event runs were added. Do not retire the
+existing integration until all cutover gates pass.
 
 ## Validation and cutover gates
 

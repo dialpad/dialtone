@@ -91,7 +91,10 @@ pnpm --dir packages/dialtone-css exec stylelint --config "$cfg" 'lib/build/less/
 
 For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
 `pnpm --dir tools/visual-tests typecheck`. Lint its JavaScript with the root ESLint
-configuration. `pnpm nx run dialtone-vue:visual-pilot` builds Storybook and runs
+configuration. Run `renderer:check` on native AMD64, or
+`renderer:check --diagnostic-arm64` for the separate native ARM64 control.
+Lint `.github/workflows/visual_goblin_pilot.yml` with actionlint; dispatch remains
+a separate maintainer action after normal publication. `pnpm nx run dialtone-vue:visual-pilot` builds Storybook and runs
 the opt-in Docker captures; it writes ignored reports and uses committed PNG
 baselines. Updating baselines is an explicit separate command. See
 `tools/visual-tests/README.md` for package access, inventory review, the ARM64

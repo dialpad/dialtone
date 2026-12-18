@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { test, expect } from '@dialpad/test-goblin/e2e';
 import { storyUrl } from '@dialpad/test-goblin/e2e/visual';
-import { classifyStory, reconcileCoverage } from '../lib/coverage.mjs';
+import { classifyStory, reconcileCoverage, expectedCaptureNames } from '../lib/coverage.mjs';
 import { buildProvenance } from '../lib/provenance.mjs';
 import { loadStory, type VisualStory } from '../lib/storybook.js';
 
@@ -38,6 +38,12 @@ test('reconcile resolved Storybook coverage', async ({ page, baseURL }) => {
   expect(extracted.map((story) => classifyStory(story, pilot)).sort((a, b) => a.id.localeCompare(b.id))).toEqual(
     stories,
   );
+  expect(
+    stories
+      .filter((story) => story.decision !== 'excluded')
+      .map((story) => story.name)
+      .sort(),
+  ).toEqual(expectedCaptureNames());
   const provenance = buildProvenance();
   mkdirSync('test-output', { recursive: true });
   writeFileSync('test-output/discovered-coverage.json', JSON.stringify({ ...provenance, stories }, null, 2) + '\n');

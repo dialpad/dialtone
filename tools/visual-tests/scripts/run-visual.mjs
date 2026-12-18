@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { assertNativeRenderer, inspectRenderer } from '../lib/renderer.mjs';
 import { buildProvenance, storybookRoot } from '../lib/provenance.mjs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -23,6 +24,7 @@ const actual = buildProvenance();
 if (recorded.sourceFingerprint !== actual.sourceFingerprint || recorded.indexHash !== actual.indexHash) {
   throw new Error('Storybook sources changed: rebuild with pnpm nx run dialtone-vue:build-visual-pilot');
 }
+assertNativeRenderer(inspectRenderer(), diagnostic ? 'arm64' : 'amd64');
 const result = spawnSync(
   process.execPath,
   [cli, ...args.filter((arg) => !['--record-assets', '--update-inventory', '--diagnostic-arm64'].includes(arg))],
