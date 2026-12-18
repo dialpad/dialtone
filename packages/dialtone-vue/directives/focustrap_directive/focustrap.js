@@ -1,8 +1,7 @@
 import {
   getTabbableElements,
   getFirstFocusCandidate,
-  getBoundaryStops,
-  isSameRadioGroup,
+  getNextTabStop,
 } from './focustrap_utils.js';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
@@ -188,25 +187,17 @@ function handleKeydown (event, el) {
     return;
   }
 
-  // Boundaries are the first and last effective tab stops: each radio group
-  // collapses to one stop (see getBoundaryStops). Focus on any radio in the same
-  // group as a boundary stop counts as being on that boundary; a radio whose
-  // group's stop is elsewhere is left to the browser. When wrapping into a
-  // radio group, land on the group's tab stop (its checked radio, if any).
-  const { first, last, firstTarget, lastTarget } = getBoundaryStops(elements);
-  const active = document.activeElement;
+  // If a tab stop is left inside the trap in the key's direction, let the
+  // browser move there. Otherwise wrap: focus the stop that the key reaches
+  // when entering the trap from its start (Tab) or end (Shift+Tab), and cancel
+  // the browser's move. A radio group is one stop (its checked radio when it
+  // has one), and Tab never stops on another radio of the focused radio's
+  // group (see getNextTabStop).
+  const direction = event.shiftKey ? 'backward' : 'forward';
+  if (getNextTabStop(elements, document.activeElement, direction)) return;
 
-  if (event.shiftKey) {
-    if (isSameRadioGroup(active, first)) {
-      lastTarget.focus({ preventScroll: true });
-      event.preventDefault();
-    }
-  } else {
-    if (isSameRadioGroup(active, last)) {
-      firstTarget.focus({ preventScroll: true });
-      event.preventDefault();
-    }
-  }
+  getNextTabStop(elements, null, direction)?.focus({ preventScroll: true });
+  event.preventDefault();
 }
 
 export default DtFocustrapDirective;

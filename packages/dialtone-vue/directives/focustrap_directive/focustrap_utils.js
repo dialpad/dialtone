@@ -47,19 +47,6 @@ export function getFirstFocusCandidate (elements) {
 }
 
 /**
- * Returns the last tabbable element, or the checked radio of its group when the
- * last element is an unchecked radio and the group has a checked radio.
- * Mirrors getFirstFocusCandidate for the end of the list.
- *
- * @param {HTMLElement[]} elements - List of focusable elements
- * @returns {HTMLElement|undefined}
- */
-export function getLastFocusCandidate (elements) {
-  if (!elements.length) return undefined;
-  return getGroupTabStop(elements, elements[elements.length - 1]);
-}
-
-/**
  * Whether `a` and `b` are the same element (radio or not), or both radios in
  * the same group, following the browser's rule: same non-empty name, same form
  * owner. An unnamed radio is its own group.
@@ -68,7 +55,7 @@ export function getLastFocusCandidate (elements) {
  * @param {HTMLElement|null} b
  * @returns {boolean}
  */
-export function isSameRadioGroup (a, b) {
+function isSameRadioGroup (a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
   if (!isRadio(a) || !isRadio(b)) return false;
@@ -76,37 +63,49 @@ export function isSameRadioGroup (a, b) {
 }
 
 /**
- * Finds the first and last tab stops of a list of tabbable elements, in the
- * order the browser tabs through them, and where to land when wrapping to them.
+ * Returns the element that sequential focus navigation (Tab or Shift+Tab) reaches
+ * next among `elements`, walking in DOM order from `active` in `direction`, or
+ * `undefined` when no tab stop is left in that direction.
  *
- * A named radio group with a checked radio counts as ONE stop: its checked radio
- * at that radio's position; its unchecked members are not stops. A named group
- * with no checked radio keeps every member as a stop. Unnamed radios are their
- * own group.
+ * Follows the browser's radio group rules (a group is the radios with the same
+ * non-empty name and form owner, see `isSameRadioGroup`; an unnamed radio is
+ * its own group). An element met on the walk is a tab stop unless it is a named
+ * radio and either:
+ * - it is in `active`'s own group: Tab leaves a radio group, arrow keys move
+ *   within it; or
+ * - its group has a checked radio among `elements` and it is not that radio.
+ * The members of a group with nothing checked are all stops; the walk stops at
+ * the first one it meets.
  *
- * `first` / `last` are the boundary stops, to be compared with
- * `isSameRadioGroup`. `firstTarget` / `lastTarget` are where focus lands on
- * wrap: the stop itself, except that an unchecked group at the end lands on its
- * last member in DOM order (where Shift+Tab enters a group with no checked radio).
+ * With `active` null the walk starts from the edge of the list (its start going
+ * forward, its end going backward) and no group is skipped as "own". That is
+ * where focus lands when it re-enters the list from outside, which is how the
+ * focus trap wraps: when Tab leaves the page and comes back, focus is no longer
+ * on a radio, so no group is the focused one. A trap with one radio group lands
+ * on its checked radio, or on its first (forward) or last (backward) member
+ * when nothing is checked.
  *
- * @param {HTMLElement[]} elements - Tabbable elements in DOM order (non-empty)
- * @returns {{first: HTMLElement, last: HTMLElement, firstTarget: HTMLElement, lastTarget: HTMLElement}}
+ * `active` need not be one of `elements` (for example the container itself):
+ * the walk starts from its position in the document.
+ *
+ * @param {HTMLElement[]} elements - Tabbable elements in DOM order
+ * @param {HTMLElement|null} active - Element to start from, or null to start from the edge
+ * @param {'forward'|'backward'} [direction='forward'] - 'forward' for Tab, 'backward' for Shift+Tab
+ * @returns {HTMLElement|undefined}
  */
-export function getBoundaryStops (elements) {
-  const stops = elements.filter((el) => {
-    if (!isRadio(el) || !el.name) return true;
-    const checked = elements.find(other => other.checked && isSameRadioGroup(other, el));
-    return !checked || el === checked;
-  });
-  const first = stops[0];
-  const last = stops[stops.length - 1];
-  const lastGroup = elements.filter(other => isSameRadioGroup(other, last));
-  return {
-    first,
-    last,
-    firstTarget: first,
-    lastTarget: lastGroup.find(other => other.checked) || lastGroup[lastGroup.length - 1],
-  };
+export function getNextTabStop (elements, active, direction = 'forward') {
+  const backward = direction === 'backward';
+  const ordered = backward ? [...elements].reverse() : elements;
+  const ahead = backward ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+  const isAhead = el => !active || (el !== active && Boolean(active.compareDocumentPosition(el) & ahead));
+  return ordered.find(el => isAhead(el) && isTabStop(elements, el, active));
+}
+
+function isTabStop (elements, el, active) {
+  if (!isRadio(el) || !el.name) return true;
+  if (isSameRadioGroup(el, active)) return false;
+  const checked = elements.find(other => other.checked && isSameRadioGroup(other, el));
+  return !checked || el === checked;
 }
 
 function isRadio (el) {

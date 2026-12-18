@@ -212,26 +212,6 @@ describe('DtFocustrapDirective', () => {
       expect(document.activeElement).toBe(el('h-b'));
     });
 
-    it('should keep every radio of an unchecked group as a tab stop when it is interleaved with other stops', async () => {
-      await mountTrap(`
-        <input type="radio" name="g" value="a" data-qa="g-a" />
-        <button data-qa="a">A</button>
-        <input type="radio" name="g" value="b" data-qa="g-b" />
-      `);
-
-      // Stops: [g-a, A, g-b]. A is in the middle, so Tab from it is not trapped.
-      const middle = await press('a');
-      expect(middle.defaultPrevented).toBe(false);
-
-      const forward = await press('g-b');
-      expect(forward.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(el('g-a'));
-
-      const back = await press('g-a', true);
-      expect(back.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(el('g-b'));
-    });
-
     it('should not count a same-named radio in a different form as the same group', async () => {
       await mountTrap(`
         <form><input type="radio" name="lead" value="a" data-qa="f1-a" /></form>
@@ -252,63 +232,6 @@ describe('DtFocustrapDirective', () => {
       expect(document.activeElement).toBe(el('f1-a'));
     });
 
-    it('should not trap Shift+Tab from a checked radio when an earlier unchecked radio of its group is the first element, and wrap Tab to the first stop (the button)', async () => {
-      await mountTrap(`
-        <input type="radio" name="g" value="a" data-qa="g-a" />
-        <button data-qa="a">A</button>
-        <input type="radio" name="g" value="b" data-qa="g-b" checked />
-      `);
-
-      // Effective stops: [button A, checked g-b]. A is first, g-b is last.
-      const back = await press('g-b', true);
-      expect(back.defaultPrevented).toBe(false);
-      expect(document.activeElement).toBe(el('g-b'));
-
-      const forward = await press('g-b');
-      expect(forward.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(el('a'));
-    });
-
-    describe('with a checked radio between two buttons and unchecked group members at both ends', () => {
-      const INTERLEAVED = `
-        <input type="radio" name="g" value="a" data-qa="g-a" />
-        <button data-qa="a">A</button>
-        <input type="radio" name="g" value="b" data-qa="g-b" checked />
-        <button data-qa="b">B</button>
-        <input type="radio" name="g" value="c" data-qa="g-c" />
-      `;
-
-      it('should not trap Tab or Shift+Tab from the checked radio', async () => {
-        await mountTrap(INTERLEAVED);
-
-        const back = await press('g-b', true);
-        expect(back.defaultPrevented).toBe(false);
-        expect(document.activeElement).toBe(el('g-b'));
-
-        const forward = await press('g-b');
-        expect(forward.defaultPrevented).toBe(false);
-        expect(document.activeElement).toBe(el('g-b'));
-      });
-
-      it('should wrap Tab from the last stop (button B) to the first stop (button A)', async () => {
-        await mountTrap(INTERLEAVED);
-
-        const event = await press('b');
-
-        expect(event.defaultPrevented).toBe(true);
-        expect(document.activeElement).toBe(el('a'));
-      });
-
-      it('should wrap Shift+Tab from the first stop (button A) to the last stop (button B)', async () => {
-        await mountTrap(INTERLEAVED);
-
-        const event = await press('a', true);
-
-        expect(event.defaultPrevented).toBe(true);
-        expect(document.activeElement).toBe(el('b'));
-      });
-    });
-
     it('should not count a same-named radio outside the container', async () => {
       const outside = document.createElement('input');
       outside.type = 'radio';
@@ -327,6 +250,186 @@ describe('DtFocustrapDirective', () => {
       } finally {
         outside.remove();
       }
+    });
+
+    // Every layout, Tab and Shift+Tab from every element. A row either is not
+    // trapped (no preventDefault, focus left for the browser to move) or wraps
+    // (preventDefault, focus moved to `wrapsTo`). In layout names, `*` marks a
+    // checked radio; g-…, h-…, lead-…, trail-…, r-… are radios named g, h, lead,
+    // trail, r; a, b, start, end are buttons; f1-… and f2-… are radios named
+    // `lead` in two different forms; u-… are unnamed radios.
+    describe('Tab and Shift+Tab from every element', () => {
+      const radio = (qa, name, checked = false) =>
+        `<input type="radio"${name ? ` name="${name}"` : ''} value="${qa}" data-qa="${qa}"${checked ? ' checked' : ''} />`;
+      const button = qa => `<button data-qa="${qa}">${qa}</button>`;
+
+      const CODEX = 'Codex [g-a, a, g-b*]';
+      const CODERABBIT = 'CodeRabbit [g-1, a, g-2*, b, g-3]';
+      const UNCHECKED_SPLIT = 'unchecked split group [g-a, a, g-b]';
+      const LEADING_CHECKED = 'leading checked group [lead-a, lead-b*, lead-c, end]';
+      const TRAILING_CHECKED = 'trailing checked group [start, trail-a, trail-b*, trail-c]';
+      const LEADING_UNCHECKED = 'leading unchecked group [lead-a, lead-b, end]';
+      const TRAILING_UNCHECKED = 'trailing unchecked group [start, trail-a, trail-b]';
+      const ONLY_CHECKED = 'only one checked group [r-a, r-b*, r-c]';
+      const ONLY_UNCHECKED = 'only one unchecked group [r-a, r-b, r-c]';
+      const UNNAMED = 'unnamed radios [u-a, u-b*, u-c]';
+      const FORMS = 'same name in two forms [f1-a | f2-a, f2-b* | end]';
+      const TWO_SPLIT = 'two unchecked split groups [g-a, h-a, a, g-b, h-b]';
+      const RADIOS_ONLY = 'radios only [g-a, g-b*, h-a, h-b]';
+
+      const LAYOUTS = {
+        [CODEX]: radio('g-a', 'g') + button('a') + radio('g-b', 'g', true),
+        [CODERABBIT]: radio('g-1', 'g') + button('a') + radio('g-2', 'g', true) + button('b') + radio('g-3', 'g'),
+        [UNCHECKED_SPLIT]: radio('g-a', 'g') + button('a') + radio('g-b', 'g'),
+        [LEADING_CHECKED]: radio('lead-a', 'lead') + radio('lead-b', 'lead', true) + radio('lead-c', 'lead') +
+          button('end'),
+        [TRAILING_CHECKED]: button('start') + radio('trail-a', 'trail') + radio('trail-b', 'trail', true) +
+          radio('trail-c', 'trail'),
+        [LEADING_UNCHECKED]: radio('lead-a', 'lead') + radio('lead-b', 'lead') + button('end'),
+        [TRAILING_UNCHECKED]: button('start') + radio('trail-a', 'trail') + radio('trail-b', 'trail'),
+        [ONLY_CHECKED]: radio('r-a', 'r') + radio('r-b', 'r', true) + radio('r-c', 'r'),
+        [ONLY_UNCHECKED]: radio('r-a', 'r') + radio('r-b', 'r') + radio('r-c', 'r'),
+        [UNNAMED]: radio('u-a') + radio('u-b', null, true) + radio('u-c'),
+        [FORMS]: `<form>${radio('f1-a', 'lead')}</form>` +
+          `<form>${radio('f2-a', 'lead')}${radio('f2-b', 'lead', true)}</form>` + button('end'),
+        [TWO_SPLIT]: radio('g-a', 'g') + radio('h-a', 'h') + button('a') + radio('g-b', 'g') + radio('h-b', 'h'),
+        [RADIOS_ONLY]: radio('g-a', 'g') + radio('g-b', 'g', true) + radio('h-a', 'h') + radio('h-b', 'h'),
+      };
+
+      const TAB = 'Tab';
+      const SHIFT_TAB = 'Shift+Tab';
+      const row = (layout, from, key, wrapsTo = null) => ({
+        layout,
+        from,
+        key,
+        wrapsTo,
+        outcome: wrapsTo ? `wraps to ${wrapsTo}` : 'is not trapped',
+      });
+
+      const ROWS = [
+        row(CODEX, 'g-a', TAB),
+        row(CODEX, 'g-a', SHIFT_TAB, 'g-b'),
+        row(CODEX, 'a', TAB),
+        row(CODEX, 'a', SHIFT_TAB, 'g-b'),
+        row(CODEX, 'g-b', TAB, 'a'),
+        row(CODEX, 'g-b', SHIFT_TAB),
+
+        row(CODERABBIT, 'g-1', TAB),
+        row(CODERABBIT, 'g-1', SHIFT_TAB, 'b'),
+        row(CODERABBIT, 'a', TAB),
+        row(CODERABBIT, 'a', SHIFT_TAB, 'b'),
+        row(CODERABBIT, 'g-2', TAB),
+        row(CODERABBIT, 'g-2', SHIFT_TAB),
+        row(CODERABBIT, 'b', TAB, 'a'),
+        row(CODERABBIT, 'b', SHIFT_TAB),
+        row(CODERABBIT, 'g-3', TAB, 'a'),
+        row(CODERABBIT, 'g-3', SHIFT_TAB),
+
+        row(UNCHECKED_SPLIT, 'g-a', TAB),
+        row(UNCHECKED_SPLIT, 'g-a', SHIFT_TAB, 'g-b'),
+        row(UNCHECKED_SPLIT, 'a', TAB),
+        row(UNCHECKED_SPLIT, 'a', SHIFT_TAB),
+        row(UNCHECKED_SPLIT, 'g-b', TAB, 'g-a'),
+        row(UNCHECKED_SPLIT, 'g-b', SHIFT_TAB),
+
+        row(LEADING_CHECKED, 'lead-a', TAB),
+        row(LEADING_CHECKED, 'lead-a', SHIFT_TAB, 'end'),
+        row(LEADING_CHECKED, 'lead-b', TAB),
+        row(LEADING_CHECKED, 'lead-b', SHIFT_TAB, 'end'),
+        row(LEADING_CHECKED, 'lead-c', TAB),
+        row(LEADING_CHECKED, 'lead-c', SHIFT_TAB, 'end'),
+        row(LEADING_CHECKED, 'end', TAB, 'lead-b'),
+        row(LEADING_CHECKED, 'end', SHIFT_TAB),
+
+        row(TRAILING_CHECKED, 'start', TAB),
+        row(TRAILING_CHECKED, 'start', SHIFT_TAB, 'trail-b'),
+        row(TRAILING_CHECKED, 'trail-a', TAB, 'start'),
+        row(TRAILING_CHECKED, 'trail-a', SHIFT_TAB),
+        row(TRAILING_CHECKED, 'trail-b', TAB, 'start'),
+        row(TRAILING_CHECKED, 'trail-b', SHIFT_TAB),
+        row(TRAILING_CHECKED, 'trail-c', TAB, 'start'),
+        row(TRAILING_CHECKED, 'trail-c', SHIFT_TAB),
+
+        row(LEADING_UNCHECKED, 'lead-a', TAB),
+        row(LEADING_UNCHECKED, 'lead-a', SHIFT_TAB, 'end'),
+        row(LEADING_UNCHECKED, 'lead-b', TAB),
+        row(LEADING_UNCHECKED, 'lead-b', SHIFT_TAB, 'end'),
+        row(LEADING_UNCHECKED, 'end', TAB, 'lead-a'),
+        row(LEADING_UNCHECKED, 'end', SHIFT_TAB),
+
+        row(TRAILING_UNCHECKED, 'start', TAB),
+        row(TRAILING_UNCHECKED, 'start', SHIFT_TAB, 'trail-b'),
+        row(TRAILING_UNCHECKED, 'trail-a', TAB, 'start'),
+        row(TRAILING_UNCHECKED, 'trail-a', SHIFT_TAB),
+        row(TRAILING_UNCHECKED, 'trail-b', TAB, 'start'),
+        row(TRAILING_UNCHECKED, 'trail-b', SHIFT_TAB),
+
+        row(ONLY_CHECKED, 'r-a', TAB, 'r-b'),
+        row(ONLY_CHECKED, 'r-a', SHIFT_TAB, 'r-b'),
+        row(ONLY_CHECKED, 'r-b', TAB, 'r-b'),
+        row(ONLY_CHECKED, 'r-b', SHIFT_TAB, 'r-b'),
+        row(ONLY_CHECKED, 'r-c', TAB, 'r-b'),
+        row(ONLY_CHECKED, 'r-c', SHIFT_TAB, 'r-b'),
+
+        row(ONLY_UNCHECKED, 'r-a', TAB, 'r-a'),
+        row(ONLY_UNCHECKED, 'r-a', SHIFT_TAB, 'r-c'),
+        row(ONLY_UNCHECKED, 'r-b', TAB, 'r-a'),
+        row(ONLY_UNCHECKED, 'r-b', SHIFT_TAB, 'r-c'),
+        row(ONLY_UNCHECKED, 'r-c', TAB, 'r-a'),
+        row(ONLY_UNCHECKED, 'r-c', SHIFT_TAB, 'r-c'),
+
+        row(UNNAMED, 'u-a', TAB),
+        row(UNNAMED, 'u-a', SHIFT_TAB, 'u-c'),
+        row(UNNAMED, 'u-b', TAB),
+        row(UNNAMED, 'u-b', SHIFT_TAB),
+        row(UNNAMED, 'u-c', TAB, 'u-a'),
+        row(UNNAMED, 'u-c', SHIFT_TAB),
+
+        row(FORMS, 'f1-a', TAB),
+        row(FORMS, 'f1-a', SHIFT_TAB, 'end'),
+        row(FORMS, 'f2-a', TAB),
+        row(FORMS, 'f2-a', SHIFT_TAB),
+        row(FORMS, 'f2-b', TAB),
+        row(FORMS, 'f2-b', SHIFT_TAB),
+        row(FORMS, 'end', TAB, 'f1-a'),
+        row(FORMS, 'end', SHIFT_TAB),
+
+        row(TWO_SPLIT, 'g-a', TAB),
+        row(TWO_SPLIT, 'g-a', SHIFT_TAB, 'h-b'),
+        row(TWO_SPLIT, 'h-a', TAB),
+        row(TWO_SPLIT, 'h-a', SHIFT_TAB),
+        row(TWO_SPLIT, 'a', TAB),
+        row(TWO_SPLIT, 'a', SHIFT_TAB),
+        row(TWO_SPLIT, 'g-b', TAB),
+        row(TWO_SPLIT, 'g-b', SHIFT_TAB),
+        row(TWO_SPLIT, 'h-b', TAB, 'g-a'),
+        row(TWO_SPLIT, 'h-b', SHIFT_TAB),
+
+        row(RADIOS_ONLY, 'g-a', TAB),
+        row(RADIOS_ONLY, 'g-a', SHIFT_TAB, 'h-b'),
+        row(RADIOS_ONLY, 'g-b', TAB),
+        row(RADIOS_ONLY, 'g-b', SHIFT_TAB, 'h-b'),
+        row(RADIOS_ONLY, 'h-a', TAB, 'g-b'),
+        row(RADIOS_ONLY, 'h-a', SHIFT_TAB),
+        row(RADIOS_ONLY, 'h-b', TAB, 'g-b'),
+        row(RADIOS_ONLY, 'h-b', SHIFT_TAB),
+      ];
+
+      // One describe per layout, so test titles carry the full layout name.
+      Object.entries(LAYOUTS).forEach(([layout, template]) => {
+        describe(layout, () => {
+          const rows = ROWS.filter(r => r.layout === layout).map(r => [r.from, r.key, r.outcome, r.wrapsTo]);
+
+          it.each(rows)('from %s, %s %s', async (from, key, _outcome, wrapsTo) => {
+            await mountTrap(template);
+
+            const event = await press(from, key === SHIFT_TAB);
+
+            expect(event.defaultPrevented).toBe(Boolean(wrapsTo));
+            expect(document.activeElement).toBe(el(wrapsTo ?? from));
+          });
+        });
+      });
     });
   });
 
