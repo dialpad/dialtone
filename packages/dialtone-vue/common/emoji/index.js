@@ -93,8 +93,6 @@ export function validateCustomEmojiJson (json) {
 
   // Cleared before the loop, not after: if an entry throws partway, the entries before it have already changed
   // the emoji data, and a lookup built before them would be wrong. Nothing reads the lookup during the loop.
-  // Cleared before the loop, not after: if an entry throws partway, the entries before it have already changed
-  // the emoji data, and a lookup built before them would be wrong. Nothing reads the lookup during the loop.
   shortcodeKeys = null;
 
   Object.entries(json).forEach((item) => {

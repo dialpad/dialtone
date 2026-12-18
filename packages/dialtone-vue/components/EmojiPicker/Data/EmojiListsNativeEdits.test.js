@@ -259,4 +259,32 @@ describe('Emoji picker lists with an emoji missing from the toolkit', () => {
       data['1f600'] = removed;
     }
   });
+
+  it('leaves out a custom emoji registered under the key of an emoji the toolkit doesn\'t have', async () => {
+    // An older toolkit: the key is gone before the emoji module loads, so it isn't recorded as a native key.
+    vi.resetModules();
+
+    const { default: toolkit } = await import('emoji-toolkit/emoji_strategy.json');
+    const olderToolkit = Object.fromEntries(Object.entries(toolkit).filter(([key]) => key !== '1f600'));
+
+    vi.doMock('emoji-toolkit/emoji_strategy.json', () => ({ default: olderToolkit }));
+
+    try {
+      const modules = await freshModules();
+
+      modules.setCustomEmojiJson({ '1f600': NATIVE_EDITS.blinkingguy });
+      expect(modules.getEmojiData()).toHaveProperty(['1f600']);
+
+      const expected = packageList('People', 'Default').filter(emoji => emoji.unicode_character !== '1f600');
+      const people = modules.getEmojiList('People', 'Default');
+      const all = modules.getAllEmojis('Default');
+
+      expect(people).toStrictEqual(expected);
+      expect(all.map(emoji => emoji.unicode_character)).not.toContain('1f600');
+      expect(all.map(emoji => emoji.shortname)).not.toContain(':blinkingguy:');
+    } finally {
+      vi.doUnmock('emoji-toolkit/emoji_strategy.json');
+      vi.resetModules();
+    }
+  });
 });
