@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [design-tokens, style-dictionary, figma, dialtone-tokens, css-custom-properties, less, themes, token-pipeline, rem, runtime-theming]
 ai_summary: How Dialtone tokens flow from Tokens Studio JSON through Style Dictionary into CSS, LESS, JS, Vue, Figma variables, and the runtime theming API.
-last_updated: 2026-12-05
+last_updated: 2026-12-17
 related_packages: [dialtone-tokens, dialtone-css, dialtone-vue]
 ---
 
@@ -257,6 +257,7 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-spacing-100                  # spacing scale
 --dt-size-radius-400              # border radius (8px)
 --dt-shadow-card-3-color          # shadow system
+--dt-blur-50                      # element and backdrop blur (4px)
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps, insets), `layout` (heights, widths, sizes and percentages such as `layout.100-percent`), `size` (border widths and radii under `size.border.*` and `size.radius.*`; the direct numeric stops such as `size.400` and the percentages such as `size.100-percent` are legacy), `opacity`, `shadow`, `text` (composite text styles; most `typography` composites are deprecated).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps, insets), `layout` (heights, widths, sizes and percentages such as `layout.100-percent`), `size` (border widths and radii under `size.border.*` and `size.radius.*`; the direct numeric stops such as `size.400` and the percentages such as `size.100-percent` are legacy), `opacity`, `shadow`, `blur` (radii for element and backdrop filters), `text` (composite text styles; most `typography` composites are deprecated).

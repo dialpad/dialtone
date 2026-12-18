@@ -739,6 +739,73 @@
       }
     }
   },
+  "blur": {
+    "0": {
+      "value": "0px",
+      "type": "dimension",
+      "description": "0px blur radius."
+    },
+    "1": {
+      "value": "1px",
+      "type": "dimension",
+      "description": "1px blur radius."
+    },
+    "25": {
+      "value": "2px",
+      "type": "dimension",
+      "description": "2px blur radius."
+    },
+    "50": {
+      "value": "4px",
+      "type": "dimension",
+      "description": "4px blur radius."
+    },
+    "75": {
+      "value": "6px",
+      "type": "dimension",
+      "description": "6px blur radius."
+    },
+    "100": {
+      "value": "8px",
+      "type": "dimension",
+      "description": "8px blur radius."
+    },
+    "200": {
+      "value": "16px",
+      "type": "dimension",
+      "description": "16px blur radius."
+    },
+    "250": {
+      "value": "20px",
+      "type": "dimension",
+      "description": "20px blur radius."
+    },
+    "400": {
+      "value": "32px",
+      "type": "dimension",
+      "description": "32px blur radius."
+    },
+    "600": {
+      "value": "48px",
+      "type": "dimension",
+      "description": "48px blur radius."
+    },
+    "800": {
+      "value": "64px",
+      "type": "dimension",
+      "description": "64px blur radius."
+    },
+    "1200": {
+      "value": "96px",
+      "type": "dimension",
+      "description": "96px blur radius."
+    },
+    "1600": {
+      "value": "128px",
+      "type": "dimension",
+      "description": "128px blur radius."
+    }
+  },
   "opacity": {
     "0": {
       "value": "0",

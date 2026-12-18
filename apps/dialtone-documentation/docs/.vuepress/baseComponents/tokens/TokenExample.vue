@@ -33,6 +33,11 @@
     class="d-bar-300 d-hmn-50"
     :style="getShadowStyle"
   />
+  <div v-if="category === 'blur'" class="d-of-hidden d-ta-center" aria-hidden="true">
+    <dt-text :style="{ filter: `blur(${value})` }">
+      Ag
+    </dt-text>
+  </div>
   <div
     v-if="category === 'size' || category === 'layout'"
     class="sizeRectangle"

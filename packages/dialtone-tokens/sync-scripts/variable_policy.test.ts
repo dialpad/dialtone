@@ -221,6 +221,12 @@ describe('scope inference', () => {
     expect(scopesFor(token('text.body.md.fontFamily', 'fontFamily'))).toEqual(['FONT_FAMILY'])
   })
 
+  it('scopes the blur scale to effect controls', () => {
+    const { emit, unscoped } = classify([token('blur.50', 'dimension'), token('blur.1600', 'dimension')])
+    expect(unscoped).toEqual([])
+    expect(emit.map(variable => variable.scopes)).toEqual([['EFFECT_FLOAT'], ['EFFECT_FLOAT']])
+  })
+
   it('leaves the raw palettes unconstrained', () => {
     expect(scopesFor(token('color.purple.500'))).toEqual(['ALL_SCOPES'])
     expect(scopesFor(token('color.chart.categorical.01'))).toEqual(['ALL_SCOPES'])

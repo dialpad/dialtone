@@ -455,11 +455,12 @@ jobs:
       - name: Run bounded cross-adapter retrieval regressions
         run: node scripts/retrieval/run.mjs
 
-      - name: Test generated utility metadata and recommendations
+      - name: Test utility generation, metadata, and recommendations
         run: >-
           node --test
           scripts/tests/dialtone-recommendations.test.mjs
           packages/dialtone-css/postcss/dialtone-docs.test.cjs
+          packages/dialtone-css/postcss/dialtone-generators.test.cjs
 
       - name: Test MCP query protocol contracts
         run: pnpm --dir packages/dialtone-mcp-server test:protocol
