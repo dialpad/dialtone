@@ -62,9 +62,11 @@ The inventory resolves inherited parameters and reconciles actual capture names.
 `selection-policy.json` records a successful existing service run and pins the
 current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
-skips take effect. The current inventory therefore accounts for all 278 selected
-stories: 11 pilot and 267 pending. Seven other stories remain skipped. Inactive configured patterns remain
-visible on their affected entries rather than silently reducing coverage.
+skips take effect. That observed run selected 278 stories. Six Avatar Group stories
+added in PR #1746 are recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 284 selected stories: 11 pilot and
+273 pending. Seven other stories remain skipped. Inactive configured patterns
+remain visible on their affected entries rather than silently reducing coverage.
 
 Before changing the observed selection, record a reviewed `include` or `exclude`
 entry with a reason in `intentionalDifferences`, or refresh the evidence from an

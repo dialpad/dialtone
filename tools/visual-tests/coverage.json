@@ -1,7 +1,10 @@
 {
-  "sourceCommit": "6fa9acd04d0f31c0522eed026530bcb9d06ac92a",
-  "sourceFingerprint": "90b0cfaaaf8aeaf3d265330bb42b58e96a69c577b0efdba5807135f973fa13c4",
-  "indexHash": "3231c13f1f37cc5301d700994ee48cad08fc0e4772fa508453f0be9f4142e9e8",
+  "version": 2,
+  "sourceCommit": "4b88af3bdf0fa97565f29ef5fbd3afc1ed6f54cf",
+  "sourceFingerprint": "fd3ff25f8f9882f06102c9882ff02755898e0e38b7f178566944aba7d7659970",
+  "indexHash": "a0d5468d156e06f45624307751e305efacec2fc201b04809ddefdf5e21cb3fce",
+  "outputHash": "9583a8ed0abad7a75699d27b0ad014d5a36a91f9ccec1b8cf1a303a17fe9616a",
+  "captureCommit": "4b88af3bdf0fa97565f29ef5fbd3afc1ed6f54cf",
   "stories": [
     {
       "id": "components-avatar--default",
@@ -23,6 +26,60 @@
       "args": {
         "seed": "seed"
       },
+      "globals": {}
+    },
+    {
+      "id": "components-avatar-group--custom-avatar",
+      "name": "Components/Avatar Group: Custom Avatar",
+      "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-avatar-group--default",
+      "name": "Components/Avatar Group: Default",
+      "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-avatar-group--device-icon",
+      "name": "Components/Avatar Group: Device Icon",
+      "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-avatar-group--expand",
+      "name": "Components/Avatar Group: Expand",
+      "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-avatar-group--live",
+      "name": "Components/Avatar Group: Live",
+      "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-avatar-group--variants",
+      "name": "Components/Avatar Group: Variants",
+      "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
       "globals": {}
     },
     {
