@@ -232,6 +232,63 @@ describe('DtFocustrapDirective', () => {
       expect(document.activeElement).toBe(el('f1-a'));
     });
 
+    it('should not trap Shift+Tab from a checked radio when an earlier unchecked radio of its group is the first element, and wrap Tab to the first stop (the button)', async () => {
+      await mountTrap(`
+        <input type="radio" name="g" value="a" data-qa="g-a" />
+        <button data-qa="a">A</button>
+        <input type="radio" name="g" value="b" data-qa="g-b" checked />
+      `);
+
+      // Effective stops: [button A, checked g-b]. A is first, g-b is last.
+      const back = await press('g-b', true);
+      expect(back.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(el('g-b'));
+
+      const forward = await press('g-b');
+      expect(forward.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(el('a'));
+    });
+
+    describe('with a checked radio between two buttons and unchecked group members at both ends', () => {
+      const INTERLEAVED = `
+        <input type="radio" name="g" value="a" data-qa="g-a" />
+        <button data-qa="a">A</button>
+        <input type="radio" name="g" value="b" data-qa="g-b" checked />
+        <button data-qa="b">B</button>
+        <input type="radio" name="g" value="c" data-qa="g-c" />
+      `;
+
+      it('should not trap Tab or Shift+Tab from the checked radio', async () => {
+        await mountTrap(INTERLEAVED);
+
+        const back = await press('g-b', true);
+        expect(back.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(el('g-b'));
+
+        const forward = await press('g-b');
+        expect(forward.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(el('g-b'));
+      });
+
+      it('should wrap Tab from the last stop (button B) to the first stop (button A)', async () => {
+        await mountTrap(INTERLEAVED);
+
+        const event = await press('b');
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(el('a'));
+      });
+
+      it('should wrap Shift+Tab from the first stop (button A) to the last stop (button B)', async () => {
+        await mountTrap(INTERLEAVED);
+
+        const event = await press('a', true);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(el('b'));
+      });
+    });
+
     it('should not count a same-named radio outside the container', async () => {
       const outside = document.createElement('input');
       outside.type = 'radio';

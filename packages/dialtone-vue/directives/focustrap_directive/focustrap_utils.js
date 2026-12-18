@@ -75,6 +75,40 @@ export function isSameRadioGroup (a, b) {
   return Boolean(a.name) && a.name === b.name && a.form === b.form;
 }
 
+/**
+ * Finds the first and last tab stops of a list of tabbable elements, in the
+ * order the browser tabs through them, and where to land when wrapping to them.
+ *
+ * Each named radio group counts as ONE stop: its checked radio at that radio's
+ * position, or, when no radio is checked, its first member in DOM order.
+ * Unchecked members of a checked group are not stops. Unnamed radios are their
+ * own group.
+ *
+ * `first` / `last` are the boundary stops, to be compared with
+ * `isSameRadioGroup`. `firstTarget` / `lastTarget` are where focus lands on
+ * wrap: the stop itself, except that an unchecked group at the end lands on its
+ * last member in DOM order (where Shift+Tab enters a group with no checked radio).
+ *
+ * @param {HTMLElement[]} elements - Tabbable elements in DOM order (non-empty)
+ * @returns {{first: HTMLElement, last: HTMLElement, firstTarget: HTMLElement, lastTarget: HTMLElement}}
+ */
+export function getBoundaryStops (elements) {
+  const stops = elements.filter((el) => {
+    if (!isRadio(el) || !el.name) return true;
+    const group = elements.filter(other => isSameRadioGroup(other, el));
+    return el === (group.find(other => other.checked) || group[0]);
+  });
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  const lastGroup = elements.filter(other => isSameRadioGroup(other, last));
+  return {
+    first,
+    last,
+    firstTarget: first,
+    lastTarget: lastGroup.find(other => other.checked) || lastGroup[lastGroup.length - 1],
+  };
+}
+
 function isRadio (el) {
   return el.matches('input[type="radio"]');
 }
