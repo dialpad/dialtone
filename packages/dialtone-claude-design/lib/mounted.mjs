@@ -556,7 +556,9 @@ export function mountedItems (config, apis, docs) {
     for (const k of Object.keys(c.set ?? {})) if (!api.props.some(p => p.label === k)) errors.push(`mounted: ${c.component} has no prop ${k} to set`);
     // Text props (text: [labels]): a string prop that lists no values and that the component draws as text
     // (DtEmptyState's header-text), drawn where its stand-in lands in the renders. A required one is set in every
-    // render; an optional one is filled or not, as a slot is.
+    // render; an optional one is filled or not, as a slot is. needs: [labels], a text Dialtone's API no longer marks
+    // required but that the component still warns without, except in a navigation group (DtTab's panel-id), so every
+    // render sets it, as when it was required.
     const texts = [];
     // initials: { text, by, samples }: a string prop Dialtone draws as its initials (DtAvatar's full-name), how many
     // set by another prop (by: size), rendered with each sample name; the first is its stand-in.
@@ -566,7 +568,7 @@ export function mountedItems (config, apis, docs) {
       if (!p || p.values?.length || !(p.types ?? []).includes('string')) { errors.push(`mounted: ${c.component} has no string prop ${label} that lists no values, to draw as text`); continue; }
       const n = p.name ?? camel(label);
       // stands: { <label>: <stand-in> }, for a text the renders must load (DtAvatar's image-src: a picture).
-      texts.push({ key: `text:${n}`, label, n, required: !!p.required, ...(ini?.text === label ? { stand: ini.samples[0], f: 'initials' } : { stand: c.stands?.[label] ?? `«${label}»` }) });
+      texts.push({ key: `text:${n}`, label, n, required: !!p.required || !!c.needs?.includes(label), ...(ini?.text === label ? { stand: ini.samples[0], f: 'initials' } : { stand: c.stands?.[label] ?? `«${label}»` }) });
     }
     if (ini && !api.props.some(p => p.label === ini.by)) errors.push(`mounted: ${c.component} has no prop ${ini.by} its initials depend on`);
     for (const p of api.props) {
@@ -628,7 +630,7 @@ export function mountedItems (config, apis, docs) {
       const gapi = gc && apis.find(a => a.name === gc.component)?.api;
       if (!gapi) errors.push(`mounted: ${c.component} takes from ${c.from.group}, which isn't a mounted component`);
       if (!c.inside?.tpl.includes('%g')) errors.push(`mounted: ${c.component} takes from its group, so its inside template needs %g for the group's attributes`);
-      from = { g: c.from.group, m: [] };
+      from = { g: c.from.group, m: [], ...(c.from.slot ? { slot: c.from.slot } : {}) };
       for (const [ip, gs] of Object.entries(gapi ? c.from.take : {})) {
         const gl = Array.isArray(gs) ? gs[0] : gs;
         if (!(gc.provide ?? []).includes(gl)) { errors.push(`mounted: ${c.component} takes ${gl} from ${c.from.group}, which doesn't hand it on (provide)`); continue; }
@@ -646,8 +648,11 @@ export function mountedItems (config, apis, docs) {
           continue;
         }
         const gp = gapi.props.find(p => p.label === gl);
-        if (!gp?.values?.length) { errors.push(`mounted: ${c.component} takes ${gl} from ${c.from.group}, which lists no values for it`); continue; }
-        props.push({ name: camel(ip), label: ip, kind: 'enum', bound: false, sampled: false, default: gp.default, ctx: null, ctxId: null, g: { to: gl }, values: gp.values.map(String).map((v, i) => ({ value: v, id: `${MOUNTED_PREFIX}${c.name}/${ip}/${i}` })) });
+        // A Boolean of the group's (DtTabGroup's outlined) is a toggle of the item's.
+        const bool = (gp?.types ?? []).length === 1 && gp.types[0] === 'boolean';
+        const gvals = bool ? ['true', 'false'] : (gp?.values ?? []).map(String);
+        if (!gvals.length) { errors.push(`mounted: ${c.component} takes ${gl} from ${c.from.group}, which lists no values for it`); continue; }
+        props.push({ name: camel(ip), label: ip, kind: bool ? 'boolean' : 'enum', bound: false, sampled: false, default: bool ? String(gp.default ?? 'false') : gp.default, ctx: null, ctxId: null, g: { to: gl }, values: gvals.map((v, i) => ({ value: v, id: `${MOUNTED_PREFIX}${c.name}/${ip}/${i}` })) });
         from.m.push([camel(ip), camel(gl), 's']);
       }
     }
@@ -700,7 +705,8 @@ export function mountedItems (config, apis, docs) {
       });
       const all = [...mine, ...setAttrs(mine), ...textAttrs(fill, given)];
       const own = `<${c.tag}${all.length ? ` ${all.join(' ')}` : ''}>${fillTemplates(fill, given)}</${c.tag}>`;
-      const ga = Object.entries(group).map(([k, v]) => `${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join(' ');
+      // true and false as the build writes a toggle (outlined, :outlined="false"): Vue takes no string for a Boolean.
+      const ga = Object.entries(group).map(([k, v]) => (v === 'true' || v === 'false' ? setting(k, v) : `${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`)).join(' ');
       return c.inside ? c.inside.tpl.replace('%g', () => ga).replace('%', () => own) : own;
     };
     const fillOf = (bits) => new Set(keys.filter((k, i) => bits[i] === '1'));
@@ -737,7 +743,9 @@ export function mountedItems (config, apis, docs) {
     if (gapi) {
       const eq = from.m.find(x => x[2] === 'e');
       const eqLabel = eq ? c.from.take[props.find(p => p.name === eq[0]).label][0] : null;
-      const sets = [{ ...(eqLabel ? { [eqLabel]: 'b' } : {}) }];
+      // Values a stand-in marks («b»): the renames keep an id made from one (DtTab's aria-controls="dt-panel-«b»").
+      const vals = ['«a»', '«b»', '«c»'];
+      const sets = [{ ...(eqLabel ? { [eqLabel]: vals[1] } : {}) }];
       for (const gs of Object.values(c.from.take)) {
         if (Array.isArray(gs)) continue;
         const gp = gapi.props.find(p => p.label === gs);
@@ -746,13 +754,15 @@ export function mountedItems (config, apis, docs) {
       }
       const tx = eq && texts.find(t => t.n === eq[3]);
       const itemOf = (v) => `<${c.tag} ${texts.filter(t => t.required || t === tx).map(t => `${t.label}="${t === tx ? v : t.stand}"`).join(' ')}>${v.toUpperCase()}</${c.tag}>`;
+      // In the group's slot the items go in (from.slot: DtTabGroup's tabs, its List part), else its children.
+      const inSlot = (h) => (c.from.slot ? `<template #${c.from.slot}>${h}</template>` : h);
       sets.forEach((s, i) => {
         const groupSet = Object.fromEntries(Object.entries(gc.set ?? {})
           .map(([k, a]) => [k, /="([^"]*)"/.exec(a)?.[1]]));
         const gattrs = Object.entries({ ...groupSet, ...s }).map(([k, v]) => setting(k, v));
         const id = `${MOUNTED_PREFIX}${gc.name}/items/${c.name}/${i}`;
-        entry.groupChecks.push({ id, group: s, values: ['a', 'b', 'c'] });
-        items.push({ id, template: `<${gc.tag} ${gattrs.join(' ')}>${['a', 'b', 'c'].map(itemOf).join('')}</${gc.tag}>` });
+        entry.groupChecks.push({ id, group: s, values: vals });
+        items.push({ id, template: `<${gc.tag}${gattrs.length ? ` ${gattrs.join(' ')}` : ''}>${inSlot(vals.map(itemOf).join(''))}</${gc.tag}>` });
       });
     }
     items.push({ id: entry.baseId, template: tpl([], fillOf(baseBits)) });
@@ -854,12 +864,25 @@ function slotModel (c, byId) {
   // (DtSegmentedControlItem's value as data-value, its label as aria-label): the runtime sets that attribute from it.
   const full0 = get(maskId('1'.repeat(c.keys.length))) ?? base;
   const rootTexts = {};
-  for (const t of c.texts ?? []) for (const r of [base, full0]) for (const [k, v] of Object.entries(r.attrs)) if (k !== 'class' && v === t.stand) rootTexts[k] = t.n;
+  // Or inside one, with text around it (DtTabPanel's id in id="dt-panel-«id»"): [<its name>, before, after].
+  for (const t of c.texts ?? []) {
+    for (const r of [base, full0]) {
+      for (const [k, v] of Object.entries(r.attrs)) {
+        if (k === 'class' || !v.includes(t.stand)) continue;
+        const at = v.indexOf(t.stand);
+        // Drawn in the bare render without the text (DtTab's label: aria-label=""): kept as drawn when it's unset.
+        const keep = base.attrs[k] !== undefined && !base.attrs[k].includes(t.stand);
+        rootTexts[k] = v === t.stand && !keep ? t.n
+          : [t.n, v.slice(0, at), v.slice(at + t.stand.length), ...(keep ? [1] : [])];
+      }
+    }
+  }
   if (Object.keys(rootTexts).length) out.rootTexts = rootTexts;
   const withoutRootTexts = (x) => (out.rootTexts
     ? { ...x, attrs: Object.fromEntries(Object.entries(x.attrs).filter(([k]) => !rootTexts[k])) }
     : x);
-  const texts = (c.texts ?? []).filter(t => !Object.values(rootTexts).includes(t.n));
+  const rootTextNames = Object.values(rootTexts).map(x => (Array.isArray(x) ? x[0] : x));
+  const texts = (c.texts ?? []).filter(t => !rootTextNames.includes(t.n));
   let children = null;
   const bitsWith = (names) => c.keys.map(k => (names.includes(k) ? '1' : '0')).join('');
   // What it draws whatever is filled (DtEmptyState's content block): the bare render's nodes besides its children, one
@@ -1132,19 +1155,24 @@ function treeModel (c, byId, get, base) {
     return null;
   };
   const parts = runs.filter(r => r.p);
+  // A plain default slot beside the parts (DtTabGroup's panels after its tablist part): its hole sits among the
+  // blocks, so it counts in finding their element, and its children are drawn at its place (out.pd).
+  const plain = parts.length && !parts.some(r => r.key === 'default') ? runs.find(r => r.key === 'default' && r.k === 'c') : null;
+  const anchors = plain ? [...parts, plain] : parts;
   if (parts.length) {
-    const paths = parts.map(r => pathOf(h, r.key));
+    const paths = anchors.map(r => pathOf(h, r.key));
     let depth = 0;
     while (depth < Math.min(...paths.map(p => p.length)) - 1 && paths.every(p => p[depth] === paths[0][depth])) depth++;
     const pc = paths[0].slice(0, depth);
     const inside = pc.reduce((ns, i) => ns[i].h, h);
-    parts.forEach((r, j) => { r.sec = paths[j][depth]; });
-    const firstSec = Math.min(...parts.map(r => r.sec));
-    if (new Set(parts.map(r => r.sec)).size < parts.length || parts.length !== inside.length - firstSec) {
+    const secs = paths.map(p => p[depth]);
+    parts.forEach((r, j) => { r.sec = secs[j]; });
+    if (new Set(secs).size < anchors.length || anchors.length !== inside.length - Math.min(...secs)) {
       errors.push(`mounted: ${c.component} draws markup between or after its parts, or two parts in one block`);
       return out;
     }
     if (pc.length) out.pc = pc.join('.');
+    if (plain) out.pd = secs.at(-1);
   }
   out.slots = [{ key: '#fixed', k: 'f', w: [], h }, ...runs.map(({ nodes, ...r }) => { void nodes; return { ...r, in: 1 }; })];
   const textsOn = (bits) => texts.filter(t => !t.required && bits[c.keys.indexOf(t.key)] === '1');
@@ -1286,7 +1314,9 @@ export function mountedContexts (plan, byId) {
         const ctx = { key, mask: sm.reps[s], modes: on, baseId: `${MOUNTED_PREFIX}${c.name}/ctx/${key}`, ids: {}, bases: {} };
         items.push({ id: ctx.baseId, template: c.tpl(modeAttr(), fill) });
         for (const p of measured) {
-          if (modes.includes(p.name) && mb !== 0) continue;
+          // A mode is read with the other modes on, never with itself on (DtTab's selected draws otherwise in an
+          // outlined group): the runtime applies each mode with those before it as they are.
+          if (on.includes(p.name)) continue;
           for (const [i, v] of p.values.entries()) {
             const id = `${ctx.baseId}/${p.label}/${i}`;
             ctx.ids[`${p.name}=${v}`] = id;
@@ -1471,12 +1501,18 @@ export function mountedModel (plan, byId) {
     // A docs instance that sets a value the component doesn't take is left out with that reason.
     const docs = [];
     const docsSkipped = [...(c.docsSkipped ?? [])];
+    // A text drawn in an id or a reference to one (DtTabPanel's id and tab-id): an instance that sets it has its ids
+    // renamed in the renders, so it can't be compared.
+    const idTexts = Object.entries(sm?.rootTexts ?? {}).filter(([k]) => k === 'id' || REF_ATTRS.includes(k)).map(([, x]) => (Array.isArray(x) ? x[0] : x));
     for (const d of c.docs ?? []) {
       const off = Object.entries(d.set).find(([k, v]) => {
         const ap = c.props.find(x => x.label === k);
         return ap && !props.some(p => p.label === k && p.values.includes(v));
       });
+      const idSet = (c.texts ?? []).find(t => idTexts.includes(t.n)
+        && d.set[t.label] !== undefined && d.set[t.label] !== t.stand);
       if (off) docsSkipped.push(`${d.heading || '(untitled)'}: ${off[0]}="${off[1]}" isn't a value it takes`);
+      else if (idSet) docsSkipped.push(`${d.heading || '(untitled)'}: sets ${idSet.label}, drawn in an id or a reference to one, which the renders rename`);
       else docs.push(d);
     }
     comps.push({
@@ -1484,7 +1520,7 @@ export function mountedModel (plan, byId) {
       root: { tag: base.tag, classes: classesOf(base), attrs: Object.fromEntries(Object.entries(base.attrs).filter(([k]) => k !== 'class')) },
       props, leftOut, notRead, modes: kept,
       slots: order.map(o => (o.k === 'f' ? { key: o.key, k: o.k, w: [], h: o.h } : { key: o.key, k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.always ? { al: 1 } : {}), ...(o.in ? { in: 1 } : {}), ...(o.p ? { p: o.p, sec: o.sec } : {}), ...(o.k !== 'c' ? { label: c.slots.find(s => s.name === o.key).label, sample: c.slots.find(s => s.name === o.key).sample, other: c.slots.find(s => s.name === o.key).other ?? [] } : {}) })),
-      ...(sm?.tree ? { tree: 1 } : {}), ...(sm?.pc ? { pc: sm.pc } : {}), ...(c.content ? { content: c.content } : {}), ...(c.initialsItems?.length ? { initials: { by: c.initials.by, items: c.initialsItems } } : {}), keys: c.keys ?? ['default'], baseBits: c.baseBits ?? '1', masks: sm?.masks ?? {}, masksIds: Object.fromEntries((c.masks ?? []).map(m => [m.bits, m.id])),
+      ...(sm?.tree ? { tree: 1 } : {}), ...(sm?.pc ? { pc: sm.pc } : {}), ...(sm?.pd !== undefined ? { pd: sm.pd } : {}), ...(c.content ? { content: c.content } : {}), ...(c.initialsItems?.length ? { initials: { by: c.initials.by, items: c.initialsItems } } : {}), keys: c.keys ?? ['default'], baseBits: c.baseBits ?? '1', masks: sm?.masks ?? {}, masksIds: Object.fromEntries((c.masks ?? []).map(m => [m.bits, m.id])),
       hasDefault: c.hasDefault ?? true, slotsLeftOut: c.slotsLeftOut ?? [], contexts: c.contexts ?? [],
       texts: c.texts ?? [], children: c.children ?? null, childFills: c.childFills ?? [], refused: sm?.refused ?? [],
       docs, docsSkipped,
@@ -1498,7 +1534,7 @@ export function mountedModel (plan, byId) {
       // what it takes from its group (fr) and the composed renders to check it by.
       keyProps: c.keyProps ?? [],
       ...(c.provide ? { pv: Object.fromEntries(c.provide.map(l => { const k = (c.keyProps ?? []).find(x => x.label === l); const p = props.find(x => x.label === l); return [k?.name ?? p?.name ?? camel(l), String(k ? (k.default === undefined || k.default === 'undefined' ? '' : k.default) : p?.default ?? '')]; })) } : {}),
-      ...(c.fr ? { fr: { g: c.fr.g, m: c.fr.m.filter(x => x[2] !== 's' || props.some(p => p.name === x[0])) } } : {}),
+      ...(c.fr ? { fr: { g: c.fr.g, m: c.fr.m.filter(x => x[2] !== 's' || props.some(p => p.name === x[0])), ...(c.fr.slot ? { slot: c.fr.slot } : {}) } } : {}),
       groupChecks: c.groupChecks ?? [],
     });
   }
@@ -1563,6 +1599,8 @@ function specOf (c) {
   spec.s = c.slots.map(o => (o.k === 'f' ? { k: 'f', h: holed(o.h) } : { k: o.k, ...(o.n ? { n: o.n } : {}), w: o.w, ...(o.z ? { z: o.z } : {}), ...(o.al ? { al: 1 } : {}), ...(o.in ? { in: 1 } : {}), ...(o.p ? { p: o.p, sec: o.sec, ...(o.key === 'default' ? { ch: 1 } : {}) } : {}) }));
   if (Object.keys(q).length) spec.q = q;
   if (c.pc) spec.pc = c.pc;
+  // A plain default slot beside the parts: its place among their blocks, where its children are drawn.
+  if (c.pd !== undefined) spec.pd = c.pd;
   return spec;
 }
 
@@ -1575,8 +1613,10 @@ export const andList = (a) => (a.length <= 1 ? a.join('') : `${a.slice(0, -1).jo
 export const ticked = (a) => andList(a.map(x => `\`${x}\``));
 // What an item takes from its group: "shows selected when its `value` is the group's `model-value`, and takes the
 // group's `size` and `disabled`".
+// The state an item's key gives it: "shows selected", but "is shown" (DtTabPanel).
+const shows = (state) => (state === 'shown' ? 'is shown' : `shows ${state}`);
 const itemTakes = (c) => {
-  const eq = c.fr.m.filter(m => m[2] === 'e').map(m => `shows ${m[0]} when its \`${c.texts.find(t => t.n === m[3]).label}\` is the group's \`${kebab(m[1])}\``);
+  const eq = c.fr.m.filter(m => m[2] === 'e').map(m => `${shows(m[0])} when its \`${c.texts.find(t => t.n === m[3]).label}\` is the group's \`${kebab(m[1])}\``);
   const own = c.fr.m.filter(m => m[2] !== 'e').map(m => kebab(m[1]));
   return [...eq, own.length ? `takes the group's ${ticked(own)}` : ''].filter(Boolean).join(', and ');
 };
@@ -1586,7 +1626,7 @@ const groupSentence = (c) => `Inside a ${c.fr.g} it ${itemTakes(c)}.`;
 export function textsLine (c) {
   const texts = c.texts ?? [];
   if (!texts.length) return '';
-  const attrOf = (t) => Object.entries(c.ra ?? {}).find(([, n]) => n === t.n)?.[0];
+  const attrOf = (t) => Object.entries(c.ra ?? {}).find(([, n]) => (Array.isArray(n) ? n[0] : n) === t.n)?.[0];
   const drawn = texts.filter(t => !attrOf(t));
   const attrs = texts.filter(attrOf);
   const required = texts.filter(t => t.required).map(t => t.label);
@@ -1601,7 +1641,7 @@ export function textsLine (c) {
 export function groupLine (c, comps) {
   if (c.fr) return ` Put it inside a ${c.fr.g}: it ${itemTakes(c)}.`;
   return comps.filter(x => x.fr?.g === c.name).map(x => {
-    const eq = x.fr.m.filter(m => m[2] === 'e').map(m => `Its \`${kebab(m[1])}\` picks the ${x.name} inside it whose \`${x.texts.find(t => t.n === m[3]).label}\` it is: that one shows ${m[0]}`);
+    const eq = x.fr.m.filter(m => m[2] === 'e').map(m => `Its \`${kebab(m[1])}\` picks the ${x.name} inside it whose \`${x.texts.find(t => t.n === m[3]).label}\` it is: that one ${shows(m[0])}`);
     const own = x.fr.m.filter(m => m[2] !== 'e').map(m => kebab(m[1]));
     const takes = own.length ? `every ${x.name} inside takes its ${ticked(own)}` : '';
     return ` ${[...eq, takes].filter(Boolean).join(', and ')}.`;
@@ -1797,11 +1837,18 @@ export function mountedBundle (model, namespace, iconNames = []) {
       }
       var modes = spec.m || [], off = '', on = '';
       modes.forEach(function () { off += '0'; });
-      modes.forEach(function (mk) { on += pick(mk, state + '|' + off) === 'true' ? '1' : '0'; });
+      // Each mode in the context of the modes before it, as they are, and those after it off.
+      modes.forEach(function (mk, i) { on += pick(mk, state + '|' + on + off.slice(i)) === 'true' ? '1' : '0'; });
       for (k in spec.p) if (modes.indexOf(k) < 0) pick(k, state + '|' + on);
       if (props.className) root.c.push(props.className);
       // A text prop that is a whole root attribute (DtSegmentedControlItem's value as data-value): as the prop gives it.
-      for (k in spec.ra || {}) { if (props[spec.ra[k]] === undefined || props[spec.ra[k]] === null) delete root.a[k]; else root.a[k] = text(props[spec.ra[k]]); }
+      // Or inside one, with text around it (DtTabPanel's id: dt-panel-<id>): [its name, before, after].
+      for (k in spec.ra || {}) {
+        var ra = spec.ra[k], rn = typeof ra === 'string' ? ra : ra[0];
+        // Unset: gone, unless the bare render draws it without the text (ra[3]: DtTab's aria-label="").
+        if (props[rn] === undefined || props[rn] === null) { if (typeof ra === 'string' || !ra[3]) delete root.a[k]; }
+        else root.a[k] = typeof ra === 'string' ? text(props[rn]) : ra[1] + text(props[rn]) + ra[2];
+      }
       var out = reactAttrs(root.c, root.a, root.t);
       // An attribute it takes as a prop is drawn where Dialtone draws it (DtNotice's role), not passed to the root.
       for (k in props) if (PASS.test(k) && !own.call(spec.p, k) && (spec.k || []).indexOf(k) < 0) out[k] = props[k];
@@ -1850,7 +1897,8 @@ export function mountedBundle (model, namespace, iconNames = []) {
         function block (sec) { partKids = looseIn && sec === slots[dsi].sec ? loose : null; partCls = null; return part(inside, pc, sec); }
         all.forEach(function (k) {
           var si = partOf(k);
-          if (si < 0) { if (!looseIn) out.push(k); return; }
+          // A child that isn't a part, beside a plain default slot (DtTabGroup's panels): after the blocks before it.
+          if (si < 0) { if (!looseIn) { if (spec.pd !== undefined) while (left.length && left[0] < spec.pd) out.push.apply(out, block(left.shift())); out.push(k); } return; }
           while (left.length && left[0] < slots[si].sec) out.push.apply(out, block(left.shift()));
           out.push(k);
         });
@@ -1931,12 +1979,15 @@ export function mountedBundle (model, namespace, iconNames = []) {
     });
     // A text prop is drawn as text, or as a whole attribute of the root (ra: DtSegmentedControlItem's value as data-value).
     for (const t of c.texts ?? []) {
-      const attr = Object.entries(c.ra ?? {}).find(([, n]) => n === t.n)?.[0];
-      lines.push(`  /** ${c.component} \`${t.label}\`: ${attr ? `drawn as its \`${attr}\`` : 'its text'}${t.required ? `, which ${c.component} requires` : ''}. */\n  ${t.n}?: string;`);
+      const ra = Object.entries(c.ra ?? {}).find(([, n]) => (Array.isArray(n) ? n[0] : n) === t.n);
+      const attr = ra?.[0];
+      // Inside the attribute with text around it (DtTabPanel's id: id="dt-panel-<id>").
+      const shape = Array.isArray(ra?.[1]) ? ` (\`${attr}="${ra[1][1]}<${t.label}>${ra[1][2]}"\`)` : '';
+      lines.push(`  /** ${c.component} \`${t.label}\`: ${attr ? `drawn ${shape ? 'in' : 'as'} its \`${attr}\`${shape}` : 'its text'}${t.required ? `, which ${c.component} requires` : ''}. */\n  ${t.n}?: string;`);
     }
     // A key prop a group hands its items: which item it marks (DtSegmentedControl's model-value: the selected one's value).
     for (const k of c.keyProps ?? []) {
-      const marks = model.comps.filter(x => x.fr?.g === c.name).flatMap(x => x.fr.m.filter(m => m[2] === 'e' && m[1] === k.name).map(m => `the ${x.name} whose \`${x.texts.find(t => t.n === m[3]).label}\` it is shows ${m[0]}`));
+      const marks = model.comps.filter(x => x.fr?.g === c.name).flatMap(x => x.fr.m.filter(m => m[2] === 'e' && m[1] === k.name).map(m => `the ${x.name} whose \`${x.texts.find(t => t.n === m[3]).label}\` it is ${shows(m[0])}`));
       lines.push(`  /** ${c.component} \`${k.label}\`${marks.length ? `: ${marks.join('; ')}` : ''}. */\n  ${k.name}?: string;`);
     }
     for (const o of c.slots.filter(x => x.k === 'i' || x.k === 't')) {
@@ -2232,10 +2283,12 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
     // Its parts, in their blocks' order, each filled one with the stand-in; a block Dialtone draws empty (DtCard's
     // content) is the component's to draw. The bare render's children have no part: the default part's.
     const parts = (c.slots ?? []).filter(o => o.p).sort((a, b) => a.sec - b.sec);
-    const kids = !parts.length ? (set.children ? content(c) : []) : parts.flatMap(o => {
+    // A default slot that isn't a part (DtTabGroup's panels, after its tablist part): its children after the parts.
+    const plainDefault = parts.length && c.hasDefault && !parts.some(o => o.key === 'default');
+    const kids = !parts.length ? (set.children ? content(c) : []) : [...parts.flatMap(o => {
       if (!(o.key === 'default' ? set.children : set[`#${o.key}`])) return [];
       return o.key === 'default' && id === c.baseId ? content(c) : [React.createElement(ns[c.name][o.p], null, ...content(c))];
-    });
+    }), ...(plainDefault && set.children ? content(c) : [])];
     const html = collapseSpace(server.renderToStaticMarkup(React.createElement(ns[c.name], props, ...kids)));
     const got = parseRoot(html);
     checked++;
@@ -2318,9 +2371,13 @@ export function checkMounted ({ js, namespace, model, byId, React, server, keep 
       const gp = Object.fromEntries(Object.entries(g.group).map(([k, v]) => [camel(k), v]));
       const tx = (c.texts ?? []).find(t => t.n === c.fr.m.find(x => x[2] === 'e')?.[3]);
       const reqT = Object.fromEntries((c.texts ?? []).filter(t => t.required && t !== tx).map(t => [t.n, t.stand]));
-      const kids = g.values.map(v => React.createElement(
+      const items = g.values.map(v => React.createElement(
         ns[c.name], { key: v, ...reqT, ...(tx ? { [tx.n]: v } : {}) }, v.toUpperCase(),
       ));
+      // In the group's part for that slot (DtTabGroup.List), when the items go in one.
+      const gm = model.comps.find(x => x.name === c.fr.g);
+      const slotPart = c.fr.slot && gm?.slots.find(o => o.key === c.fr.slot)?.p;
+      const kids = slotPart ? [React.createElement(ns[c.fr.g][slotPart], { key: 'p' }, ...items)] : items;
       const got = collapseSpace(server.renderToStaticMarkup(React.createElement(ns[c.fr.g], gp, ...kids)));
       const want = collapseSpace(r.html);
       checked++;

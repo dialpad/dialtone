@@ -19,12 +19,22 @@ export default {
   defaults: {
     props: {
       gap: { tokenCategory: 'spacing' },
-      // multiple changes the shape of modelValue, so a lone toggle would leave the wrong one: the presets,
-      // which set both, switch modes. Locked, not disabled: a disabled member drops out of the bindings.
-      multiple: { lockControl: true },
+      // A multiple preset's initial array isn't a valid default for the single-mode text editor.
+      modelValue: { controlDefaultValue: '' },
     },
     metadata: {
+      // Convert the live selection before the new group mounts and the code sample updates.
+      onControlEdit (props, previous) {
+        const { multiple, modelValue } = props;
+        if (multiple === previous.multiple) return;
+        if (multiple && !Array.isArray(modelValue)) {
+          props.modelValue = modelValue == null ? [] : [modelValue];
+        } else if (!multiple && Array.isArray(modelValue)) {
+          props.modelValue = modelValue[0] ?? null;
+        }
+      },
       // multiple is fixed for a group's life (the v-model changes shape), so switching it remounts the preview.
+      retainSlotsOnRemount: true,
       previewIdentity: bindings => [Boolean(bindings.multiple)],
     },
   },

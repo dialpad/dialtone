@@ -37,6 +37,13 @@ browser, so it depends on the machine's fonts; CI's `ubuntu-24.04` is a label wh
 | `out/report.json` | `counts`, `skipped` (deprecated tokens, gradients, negative spacing) and `errors`, which must be empty: the generator exits 1 otherwise |
 | `out/role-data.json` | The role check's data for this build only |
 
+`node release.mjs [--tag dialtone/vX.Y.Z]` is what CI runs after a release is published: two builds from empty work
+folders (into `out` and `out-b`, which generate.mjs replaces only if they're earlier outputs), compared byte for byte, then every check, then the asset in `release/` (`claude-design.tar.gz` and
+`claude-design-manifest.json`, with each file's ownership class from `lib/ownership.mjs`). The archive is written by
+`lib/tar.mjs` with fixed metadata, so both builds' archives are compared too. With `--tag`, the tag must point at
+`HEAD`, name the root package's version, and the package folder must have no uncommitted changes. Without `--tag` it's
+a dry run on `HEAD`. The release workflow and the asset format are on the workflow page.
+
 `--index <design-system.json>` carries a published system's `createdOnFiles` and `convertedFrom` into the new index.
 `--out` is replaced on each run, so the generator refuses a folder that has files and no `.dialtone-claude-design-output`
 marker (which every output gets).
@@ -58,6 +65,8 @@ marker (which every output gets).
 - **Render harness** (`test/browser/render.test.mjs`): mounts a few templates in the render page and checks that a
   Dialtone warning passing its component doesn't stop the warnings after it from being caught. It runs here and not
   with the unit tests: it needs Playwright's Chromium and the published packages `generate.mjs` fetches.
+- **Mounted bundle** (`test/browser/mounted.test.mjs`): renders the generated React components with the canvas's
+  React version. It checks tab selection, panel visibility and focus order, item labels and indeterminate progress.
 - **Canvas wrapper** (`host-check.mjs`, after the cards): the Design canvas draws each mounted component inside a host
   wrapper (`<div class="sc-host-x" style="display: contents">`). Groups with their items, components with their parts,
   and mounted items in markup lists are drawn twice, as written and wrapped, and every element and its `::before`,
@@ -259,11 +268,11 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        stand-in RouterLink (`linksWithTo`).
    - `components/bundle.js`, `components/index.d.ts` and `components/Icon/*` (`lib/icons.mjs`): the icons of the
      published `@dialpad/dialtone-icons`, as `DialtoneProduct.Icon`.
-   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`), 35 of them: Box, Stack, Text, Button,
+   - Mounted components (`lib/mounted.mjs`, `MOUNTED` in `generate.mjs`), 38 of them: Box, Stack, Text, Button,
      EmptyState, Badge, Link, Skeleton, ButtonGroup, Loader, Input, ListItem, ListItemGroup, Checkbox, Toggle, Chip,
      Notice, Banner, Card, Toast, Avatar, RadioGroup, Radio, CheckboxGroup, Breadcrumbs, BreadcrumbItem, TextList,
-     TextListItem, ProgressBar, Presence, Prose, ItemLayout, SplitButton, SegmentedControl and SegmentedControlItem,
-     as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
+     TextListItem, ProgressBar, Presence, Prose, ItemLayout, SplitButton, SegmentedControl, SegmentedControlItem,
+     TabGroup, Tab and TabPanel as `DialtoneProduct.Box` and the rest in `bundle.js`, after Icon, with
      `BoxProps` and the rest in `index.d.ts`, so a canvas's properties panel edits their props. Nothing is hand-written:
      - Each is rendered in the browser (a pass of its own) bare, at every value of each prop that lists values, both
        values of each boolean, and each static instance in its own docs page's examples. The data is the bare render
@@ -271,7 +280,9 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        canvas's props into a React element with that markup.
      - `MOUNTED` holds only exceptions, each with its reason: `leave` (Box's `scrollbar`), `with` (DtText reads `size`
        only beside a `variant`) and `samples` for a prop that lists no values (Stack's `as`, ten tags; Text's
-       `max-lines`, checked at 1, 2 and 3). A value whose render fails or that changes what's inside the root is left
+       `max-lines`, checked at 1, 2 and 3), and `needs` for a text prop the API no longer marks required but the
+       component still warns without outside a navigation group (DtTab's `panel-id`), so every render sets it. A value
+       whose render fails or that changes what's inside the root is left
        out of its union, as is a listed `null` (DtLink's `tone`: the prop unset), and `report.json`
        (`counts.mounted.props.*.leftOut`) lists each one.
      - Slot props (Button): a named slot a docs example fills with one icon is an icon prop (typed `IconName`, the
@@ -293,13 +304,22 @@ the role check flags a removed class (`unknown-class`) and a mounted component g
        SegmentedControlItem); `content` gives a list its children (TextList). SegmentedControlItem takes from its
        group what Dialtone hands on by inject (`provide`, `from`: size, disabled, and selected when its value is the
        group's `model-value`), and each item in a group is checked composed, inside the group's runtime.
+     - TabGroup puts its tabs in `TabGroup.List` (`from.slot` names the `tabs` slot). TabPanel children follow the
+       list, even when the list is empty. The group's `selected` matches a Tab's `panel-id` and a TabPanel's `id`.
+       The selected tab's classes depend on both `kind` and `outlined`, so each mode is measured with the other
+       modes on and off. Each panel keeps the `tabindex` Dialtone sets after mounting.
+     - Tab and SegmentedControlItem take `aria-label` as text. An unset Tab label stays empty. For ids and their
+       references, `normalizeIds` preserves stand-ins such as `dt-panel-«id»` so the runtime can add the prefix.
+       A docs instance with a literal id or reference goes in `docsSkipped` with its reason because the renderer
+       renames those ids. The example can still appear in the README.
      - Avatar: an image, else its icon, else the initials of `full-name` (`choice`). The initials are Dialtone's own
        function, copied as written (`INITIALS_SOURCE`); the build stops when Dialtone's changes. Unset, `family` and
        `variant` are picked from `full-name` by the system's own function (the same name, the same color), unless it
        shows a picture (`pickFrom`); `image-src` renders with a 1×1 PNG every render can load (`stands`).
-     - ProgressBar's `value` is offered at the steps Dialtone draws differently (`steps`: 0 to 100), SplitButton draws
-       its end icon in place of its chevron (`choice`), and a prop or value it can't follow is left out with its reason
-       (`leave`). Each component's render ids are named under one prefix (`stableIds`): its renders compare.
+     - ProgressBar's `value` is offered at the steps Dialtone draws differently (`steps`: 0 to 100).
+       The `indeterminate` mode removes `aria-valuenow`, the value style and the completion class at every step.
+       SplitButton draws its end icon in place of its chevron (`choice`). The generator records a reason for each
+       prop or value it omits (`leave`). Each component's render ids share a prefix (`stableIds`).
      - The canvas draws each mounted component inside a host wrapper (`<div class="sc-host-x" style="display:
        contents">`): an item is no longer its group's child. The served `bundle.css` repeats each dialtone-css rule
        that walks from a group to its items through the wrapper, at the same specificity (`lib/host.mjs`); a way in it
@@ -551,7 +571,7 @@ uses). Nothing drives the Combinator's UI.
   claim there when you edit the text.
 - **Cover:** `templates/cover.html`. Every `var(--dt-…)` is checked.
 - **Mounted components:** `MOUNTED` in `generate.mjs`: one line per component, with only its exceptions (`leave`,
-  `with`, `samples`). A component tried and left out stays out of the list.
+  `with`, `samples`, `needs`). A component tried and left out stays out of the list.
 - **Primitives' map:** `PRIMITIVES` in `generate.mjs`: per primitive, the props to render at every value and the example
   the overview quotes. The classes come from the renders; an example value must be one the prop's API lists.
 
@@ -565,7 +585,7 @@ Dialpad hosts other than the public ones) and credential formats (GitHub, npm, G
 finding prints the file, line and kind, never the matched text; a file whose name is itself a finding is shown by
 number. The generator turns the email addresses in docs examples' sample data into `name@example.com` (`copyable()`).
 
-- **At commit:** lint-staged runs it on staged files under the package and the guide page.
+- **At commit:** lint-staged runs it on staged files under the package, the guide page and the release workflow.
 - **In CI:** the package's tests run it on the tree.
 - **On the build:** `check` runs it on `out/project` and `out/manifest.json`.
 
@@ -637,6 +657,8 @@ those hits against the source.
   mounted item through the canvas's wrapper (`lib/host.mjs`), or a part that draws twice or not at all (`lib/mounted.mjs`).
 - **theme-check fails:** read `out/check/theme.json`. The theme re-scoping in `lib/build-css.mjs` no longer reaches
   the checkbox, the switch or the tokens inside a nested `data-theme`.
+- **test/browser/mounted.test.mjs fails:** compare the generated component with its Vue render for the failing
+  combination. Check the component's `MOUNTED` entry, then the mode and slot handling in `lib/mounted.mjs`.
 - **test/browser/render.test.mjs fails:** the render page stopped catching a warning, or one of the two kept warnings
   changed its wording. Read the failing assertion; fix the capture in `render/browser-page.js`, or the pattern in
   `NOT_FAILURES` (`render/browser-render.mjs`) when Dialtone reworded the warning. Never loosen the test.

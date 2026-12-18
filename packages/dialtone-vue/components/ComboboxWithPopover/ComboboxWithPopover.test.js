@@ -143,6 +143,91 @@ describe('DtComboboxWithPopover Tests', () => {
     expect(input.attributes('aria-activedescendant')).toBe('focus-option');
   });
 
+  describe('When keyboard focus leaves the combobox', () => {
+    let outsideButton;
+    let otherWrappers;
+    let mountedAt;
+
+    const _mountFocusCombobox = (extraProps = {}) => {
+      const combobox = mount(DtComboboxWithPopover, {
+        props: { label: 'Choose', ...extraProps },
+        slots: {
+          input: ({ inputProps }) => h(DtInput, inputProps),
+          list: ({ listProps }) => h('ul', listProps, [
+            h(DtListItem, { role: 'option', navigationType: 'arrow-keys' }, () => 'Alpha'),
+          ]),
+        },
+        global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
+        attachTo: document.body,
+      });
+      mountedAt = Date.now();
+      return combobox;
+    };
+
+    const INPUT_SELECTOR = '[data-qa="dt-input-input"]';
+
+    const _isExpanded = (comboboxWrapper) => comboboxWrapper.get(INPUT_SELECTOR).attributes('aria-expanded') === 'true';
+
+    const _focusInput = async (comboboxWrapper) => {
+      // Vue drops an event stamped in the same millisecond its listener was attached,
+      // so wait for the clock to move past mount before focusing.
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(mountedAt));
+      comboboxWrapper.get(INPUT_SELECTOR).element.focus();
+      await vi.waitFor(() => expect(_isExpanded(comboboxWrapper)).toBe(true));
+    };
+
+    beforeEach(() => {
+      wrapper.unmount();
+      otherWrappers = [];
+      outsideButton = document.createElement('button');
+      document.body.appendChild(outsideButton);
+    });
+
+    afterEach(() => {
+      otherWrappers.forEach(other => other.unmount());
+      outsideButton.remove();
+    });
+
+    it('closes the list when focus moves to an element outside the combobox', async () => {
+      wrapper = _mountFocusCombobox();
+      await _focusInput(wrapper);
+      outsideButton.focus();
+      await flushPromises();
+      expect(_isExpanded(wrapper)).toBe(false);
+    });
+
+    it('keeps the list open when focus moves into the popover', async () => {
+      wrapper = _mountFocusCombobox();
+      await _focusInput(wrapper);
+      const closeButton = await vi.waitFor(() => {
+        const button = document.querySelector('[data-qa="dt-sr-only-close-button"]');
+        expect(button).not.toBeNull();
+        return button;
+      });
+      closeButton.focus();
+      await flushPromises();
+      expect(_isExpanded(wrapper)).toBe(true);
+    });
+
+    it('shows only the focused combobox list when focus moves to the next combobox', async () => {
+      wrapper = _mountFocusCombobox();
+      const nextCombobox = _mountFocusCombobox();
+      otherWrappers.push(nextCombobox);
+      await _focusInput(wrapper);
+      await _focusInput(nextCombobox);
+      expect([_isExpanded(wrapper), _isExpanded(nextCombobox)]).toEqual([false, true]);
+    });
+
+    it('leaves a list controlled by showList open', async () => {
+      wrapper = _mountFocusCombobox({ showList: false });
+      await wrapper.setProps({ showList: true });
+      await vi.waitFor(() => expect(_isExpanded(wrapper)).toBe(true));
+      outsideButton.focus();
+      await flushPromises();
+      expect(_isExpanded(wrapper)).toBe(true);
+    });
+  });
+
   describe('Presentation Tests', () => {
     it('should render the component', () => {
       expect(wrapper.exists()).toBe(true);

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "components-button--variants",
+    "visible": ".d-btn"
+  },
+  {
+    "id": "components-avatar--variants",
+    "visible": ".d-avatar",
+    "args": {
+      "seed": "seed"
+    }
+  },
+  {
+    "id": "components-icon--variants",
+    "visible": "svg",
+    "args": {
+      "limit": 10,
+      "showSkeleton": false
+    }
+  },
+  {
+    "id": "components-modal--with-footer",
+    "visible": "[data-qa=\"dt-modal\"]",
+    "args": {
+      "open": true
+    },
+    "clock": "native",
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+  },
+  {
+    "id": "components-popover--variants",
+    "visible": "[data-qa=\"dt-popover\"]:visible",
+    "args": {
+      "open": true
+    },
+    "clock": "native",
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation.",
+    "visibleCount": 10
+  },
+  {
+    "id": "components-tooltip--variants",
+    "visible": "[data-qa=\"dt-tooltip\"]",
+    "args": {
+      "showTooltip": true
+    },
+    "clock": "native",
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+  },
+  {
+    "id": "components-combobox-multi-select--with-max-select-validation",
+    "visible": "[role=\"listbox\"]",
+    "args": {
+      "showList": true
+    },
+    "clock": "native",
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+  },
+  {
+    "id": "components-combobox-with-popover--default",
+    "visible": "[role=\"listbox\"]",
+    "args": {
+      "showList": true
+    },
+    "clock": "native",
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+  },
+  {
+    "id": "components-emoji-picker--with-popover",
+    "visible": "[data-qa=\"dt-emoji-picker\"]",
+    "args": {
+      "showPopover": true
+    },
+    "clickButton": "Choose an emoji",
+    "difference": "The legacy showPopover arg is not consumed by the current template; explicitly open the picker.",
+    "clock": "native",
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+  },
+  {
+    "id": "components-progress-bar--variants",
+    "visible": ".d-progress-bar"
+  },
+  {
+    "id": "components-progress-circle--indeterminate",
+    "visible": ".d-progress-circle"
+  }
+]

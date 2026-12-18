@@ -14,6 +14,7 @@ on:
       - 'packages/figma-styles-sync/**'
       - 'packages/dialtone-claude-design/**'
       - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.github/workflows/claude-design.yml'
       - '.lintstagedrc.js'
       - 'eslint.config.js'
       - 'packages/combinator/**'
@@ -70,6 +71,7 @@ on:
       - 'packages/figma-styles-sync/**'
       - 'packages/dialtone-claude-design/**'
       - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.github/workflows/claude-design.yml'
       - '.lintstagedrc.js'
       - 'eslint.config.js'
       - 'packages/combinator/**'
@@ -153,11 +155,12 @@ jobs:
             figma_styles_sync:
               - 'packages/figma-styles-sync/**'
               - 'packages/dialtone-tokens/**'
-            # Its tests include the scrub check over the package and its guide page; the lint-staged and ESLint configs
-            # run the same scrub and lint.
+            # Its tests include the scrub check over the package, its guide page and its release workflow; the
+            # lint-staged and ESLint configs run the same scrub and lint.
             claude_design:
               - 'packages/dialtone-claude-design/**'
               - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+              - '.github/workflows/claude-design.yml'
               - '.lintstagedrc.js'
               - 'eslint.config.js'
               - 'pnpm-lock.yaml'
@@ -442,6 +445,9 @@ jobs:
           scripts/tests/vue-doc-data.test.mjs
           scripts/tests/vue-deprecated-values.test.mjs
           scripts/tests/vue-accessible-name-props.test.mjs
+
+      - name: Test umbrella icon entry points
+        run: node --test scripts/tests/umbrella-icon-entries.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs

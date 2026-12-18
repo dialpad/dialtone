@@ -646,7 +646,8 @@ const MOUNTED = [
   // Components with no new mechanism. Illustration stays markup.
   // ProgressBar's steps: its value is a number Dialtone clamps to 0-100 and marks at 100 (--complete), so it's offered as these
   // values, each checked as Dialtone draws it.
-  { component: 'DtProgressBar', name: 'ProgressBar', tag: 'dt-progress-bar', page: 'progress-bar', steps: { value: ['0', '10', '25', '50', '75', '90', '100'] } },
+  // Its indeterminate is a mode: with it on, Dialtone draws no value (no aria-valuenow, value style or complete class).
+  { component: 'DtProgressBar', name: 'ProgressBar', tag: 'dt-progress-bar', page: 'progress-bar', steps: { value: ['0', '10', '25', '50', '75', '90', '100'] }, modes: ['indeterminate'] },
   { component: 'DtPresence', name: 'Presence', tag: 'dt-presence', page: 'presence' },
   { component: 'DtProse', name: 'Prose', tag: 'dt-prose', page: 'prose' },
   { component: 'DtItemLayout', name: 'ItemLayout', tag: 'dt-item-layout', page: 'item-layout',
@@ -668,6 +669,14 @@ const MOUNTED = [
   { component: 'DtSegmentedControlItem', name: 'SegmentedControlItem', tag: 'dt-segmented-control-item', page: 'segmented-control', text: ['value', 'aria-label'], modes: ['disabled'],
     inside: { tpl: '<dt-segmented-control %g><dt-segmented-control-item value="z">Z</dt-segmented-control-item>%</dt-segmented-control>', at: [1] },
     from: { group: 'SegmentedControl', unset: { 'model-value': 'z' }, take: { size: 'size', selected: ['model-value', 'value'], disabled: 'disabled' } } },
+  // TabGroup.List holds the tabs. Panels follow as ordinary children. The group selects both by panel id.
+  { component: 'DtTabGroup', name: 'TabGroup', tag: 'dt-tab-group', page: 'tabs', parts: { tabs: 'List' }, provide: ['selected', 'size', 'kind', 'outlined', 'disabled', 'orientation'] },
+  { component: 'DtTab', name: 'Tab', tag: 'dt-tab', page: 'tabs', text: ['id', 'panel-id', 'aria-label'], needs: ['panel-id'], modes: ['disabled', 'outlined'], leave: { selected: 'writes its group\'s selection; a tab is selected by its group\'s selected' },
+    inside: { tpl: '<dt-tab-group %g><template #tabs><dt-tab id="z" panel-id="z">Z</dt-tab>%</template></dt-tab-group>', at: [0, 1] },
+    from: { group: 'TabGroup', slot: 'tabs', unset: { selected: 'z' }, take: { selected: ['selected', 'panel-id'], size: 'size', kind: 'kind', outlined: 'outlined', orientation: 'orientation', disabled: 'disabled' } } },
+  { component: 'DtTabPanel', name: 'TabPanel', tag: 'dt-tab-panel', page: 'tabs', text: ['id', 'tab-id'],
+    inside: { tpl: '<dt-tab-group %g><dt-tab-panel id="z" tab-id="z">Z</dt-tab-panel>%</dt-tab-group>', at: [2] },
+    from: { group: 'TabGroup', unset: { selected: 'z' }, take: { shown: ['selected', 'id'] } } },
 ];
 // The runtime and its data in bundle.js: a budget the build holds it to (stored size). The build caps bundle.js at
 // 6 MB as a whole.
@@ -1401,4 +1410,6 @@ walkOut(proj);
 fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify({ source: roleData.source, files: manifestFiles }, null, 1)}\n`);
 
 console.log(JSON.stringify({ source: `${source.shortSha} (${source.commitDate}) dialtone ${source.dialtoneVersion}`, counts: report.counts, errors: report.errors }, null, 2));
-if (report.errors.length) process.exit(1);
+// Set the exit code and return rather than process.exit(): exiting right after a large write to a piped stdout (CI) can
+// cut the report off before the errors array above is flushed.
+if (report.errors.length) process.exitCode = 1;

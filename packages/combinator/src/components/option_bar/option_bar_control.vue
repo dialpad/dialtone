@@ -257,6 +257,12 @@ const showRawToggle = computed(() => {
 
 const rawMode = ref(false);
 const rawText = ref('');
+
+// A value change can replace the array editor and remove the only way out of RAW.
+watch(showRawToggle, available => {
+  if (!available) rawMode.value = false;
+});
+
 let rawEditInProgress = false;
 // Set right before rawText is assigned programmatically (entering raw mode,
 // or the props.value watcher below reformatting it) — the rawText watcher

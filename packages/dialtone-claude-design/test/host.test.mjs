@@ -66,6 +66,10 @@ describe('hostRules', () => {
     const show = hostRules('.d-segmented-control>:where(.d-segmented-control__item:not(:first-child)):before{opacity:1}', r);
     assert.deepEqual(show.added, ['.d-segmented-control>:where(.sc-host-x:not(:first-child))>:where(.d-segmented-control__item):before']);
   });
+  it('wraps a root before a :where() list only once per selector', () => {
+    assert.deepEqual(hostRules('.d-breadcrumbs__item:first-child>:where(.d-list-item,.d-x){margin:0}', roots).added, [':where(.sc-host-x):first-child>.d-breadcrumbs__item>:where(.sc-host-x)>:where(.d-list-item),:where(.sc-host-x):first-child>.d-breadcrumbs__item>:where(.d-x)']);
+    assert.deepEqual(hostRules('.d-x>.d-list-item>:where(.d-list-item,.d-y){margin:0}', roots).added, ['.d-x>:where(.sc-host-x)>.d-list-item>:where(.sc-host-x)>:where(.d-list-item),.d-x>:where(.sc-host-x)>.d-list-item>:where(.d-y)']);
+  });
   it('keeps a rule that only walks down to an item, and names one it can\'t repeat', () => {
     assert.deepEqual(hostRules('.d-prose li{margin:0}.d-x li>p:first-child{margin:0}', roots).added, []);
     assert.deepEqual(hostRules('.d-x+.d-list-item{margin:0}', roots).unhandled, ['.d-x+.d-list-item']);

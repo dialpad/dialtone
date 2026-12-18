@@ -23,3 +23,13 @@ Apply to `packages/dialtone-vue/components/**/*.stories.js`, `*.story.vue`, and 
 - Do not add placeholder stories.
 - Do not document behavior that does not exist in the source component.
 - Do not rely on private Dialpad context in examples.
+
+## Opt-in visual pilot
+
+The isolated harness in `tools/visual-tests/README.md` runs alongside Percy.
+Keep existing `parameters.percy.args`, inherited parameters and skip decisions
+during the pilot. New or removed stories need an explicit inventory decision;
+`pending` is visible migration work, not screenshot coverage. Pre-merge public
+and fork PRs keep the existing checks; maintainers run the private pilot only on
+trusted, merged code. Do not replace the existing visual target, required checks
+or credentials as part of pilot authoring.

@@ -99,11 +99,34 @@
       ]
     },
     {
+      "id": "visual-pilot",
+      "prefixes": ["tools/visual-tests/"]
+    },
+    {
       "id": "generator",
       "prefixes": ["generator-dialtone/"]
     }
   ],
   "mappings": [
+    {
+      "id": "visual-pilot",
+      "prefixes": [
+        "tools/visual-tests/"
+      ],
+      "paths": [],
+      "targets": [
+        {
+          "path": "tools/visual-tests/README.md",
+          "section": "Validation and cutover gates",
+          "reason": "Keep isolated pilot commands, renderer limitations and contributor validation guidance aligned."
+        },
+        {
+          "path": ".agents/resources/validation.md",
+          "section": "Isolated visual pilot",
+          "reason": "Keep the owning checks and public/fork validation route current."
+        }
+      ]
+    },
     {
       "id": "vue",
       "prefixes": ["packages/dialtone-vue/"],

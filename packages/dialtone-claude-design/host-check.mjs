@@ -52,6 +52,8 @@ const CASES = {
   // Its dividers: hidden beside the selected item, through the wrapper too (lib/host.mjs splits the :where() list).
   'SegmentedControl, the second selected': (h) => h('SegmentedControl', { modelValue: 'b' }, h('SegmentedControlItem', { value: 'a' }, 'Day'), h('SegmentedControlItem', { value: 'b' }, 'Week'), h('SegmentedControlItem', { value: 'c' }, 'Month')),
   'SegmentedControl, vertical, size 300, disabled': (h) => h('SegmentedControl', { modelValue: 'a', orientation: 'vertical', size: '300', disabled: true }, h('SegmentedControlItem', { value: 'a' }, 'Day'), h('SegmentedControlItem', { value: 'b' }, 'Week')),
+  'TabGroup, the second selected': (h) => h('TabGroup', { selected: 'b' }, h('TabGroup.List', null, h('Tab', { id: 'ta', panelId: 'a' }, 'Calls'), h('Tab', { id: 'tb', panelId: 'b' }, 'Texts'), h('Tab', { id: 'tc', panelId: 'c' }, 'Voicemail')), h('TabPanel', { id: 'a', tabId: 'ta' }, 'A'), h('TabPanel', { id: 'b', tabId: 'tb' }, 'B')),
+  'TabGroup, outlined, vertical, size 200': (h) => h('TabGroup', { selected: 'a', outlined: true, orientation: 'vertical', size: '200' }, h('TabGroup.List', null, h('Tab', { id: 'ta', panelId: 'a' }, 'Calls'), h('Tab', { id: 'tb', panelId: 'b' }, 'Texts')), h('TabPanel', { id: 'a', tabId: 'ta' }, 'A')),
 };
 
 const findings = [];

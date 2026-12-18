@@ -7,7 +7,7 @@
 //   role-check.mjs          the cards pass (Dialtone's known issues listed as upstream), and each fixture still fails
 //                           with exactly the findings it was written to produce
 //   scrub.mjs               nothing private in the system (out/project) or its manifest (out/manifest.json)
-//   test/browser/           the render harness in its browser, with the published packages generate.mjs fetched
+//   test/browser/           the mounted bundle and the render harness in its browser, with the published packages generate.mjs fetched
 //   coverage floor          the build has at least as many cards, docs examples, presets, state frames, API tables,
 //                           class maps, colors and text styles as COVERAGE_FLOOR
 //   coverage gate           every docs example, state pair and card grid coverage.json lists is still there
@@ -71,6 +71,7 @@ const steps = [
   ['host-check.mjs'],
   ['role-check.mjs', '--upstream', 'out/project/components'],
   ['scrub.mjs', 'out/project', 'out/manifest.json'],
+  ['--test', 'test/browser/mounted.test.mjs'],
   ['--test', 'test/browser/render.test.mjs'],
 ];
 // The browser test renders with the packages generate.mjs fetched for this build, in .work/published, whatever the
