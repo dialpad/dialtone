@@ -61,7 +61,7 @@
               :title="emoji.name"
               :src="getImgSrc(emoji)"
               loading="lazy"
-              @error="handleImageError"
+              @error="event => handleImageError(event, emoji)"
             >
           </button>
         </div>
@@ -447,9 +447,12 @@ function getImgSrc (emoji) {
 }
 
 /**
- * Handle image error - We hide the entire button if the image is not found
+ * Hide the button of a custom emoji whose image is not found.
+ * A standard emoji stays: its image comes from the CDN, so a failure there is a network error,
+ * and images load as they scroll into view, so hiding it would collapse the list while scrolling.
  */
-function handleImageError (event) {
+function handleImageError (event, emoji) {
+  if (!emoji.date_added) return;
   event.target.parentNode.style.display = 'none';
 }
 

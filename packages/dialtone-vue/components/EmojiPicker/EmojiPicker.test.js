@@ -133,6 +133,18 @@ describe('DtEmojiPicker Tests', () => {
       expect(wrapper.find('[data-qa="dt-emoji-picker-selector"]').exists()).toBe(true);
     });
 
+    it('Should hide a custom emoji whose image fails to load', async () => {
+      const image = wrapper.find('[data-qa="dt-emoji-picker-selector"] img[alt="shipit"]');
+      await image.trigger('error');
+      expect(image.element.parentNode.style.display).toBe('none');
+    });
+
+    it('Should keep a standard emoji whose image fails to load', async () => {
+      const image = wrapper.find('[data-qa="dt-emoji-picker-selector"] img[src$="/1f600.png"]');
+      await image.trigger('error');
+      expect(image.element.parentNode.style.display).not.toBe('none');
+    });
+
     it('Should load the emoji images only as they scroll into view', () => {
       const images = wrapper.findAll('[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji"] img');
 
