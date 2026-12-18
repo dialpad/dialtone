@@ -1900,6 +1900,16 @@ describe('DtTooltip when its external anchor changes', () => {
     detached.remove();
   });
 
+  it('should open a defaultOpen tooltip whose external anchor arrives after the first render', async () => {
+    const view = await mountTooltip({ externalAnchorElement: null, defaultOpen: true });
+
+    view.setProps({ externalAnchorElement: first });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(1);
+    expect(describedText(first)).toBe('Mute');
+  });
+
   it('should close when its anchor is removed while open', async () => {
     await mountTooltip({ externalAnchorElement: first });
     await hover(first);

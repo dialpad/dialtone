@@ -641,12 +641,16 @@ export function DtTooltip ({
   const [tipEpoch, setTipEpoch] = useState(0);
   // The external anchor the last instance effect ran for, to tell a swap from the first run.
   const lastExternalAnchor = useRef(externalAnchorElement);
+  // Whether a tippy instance has been bound to an external anchor yet (the rendered anchor doesn't count).
+  const hadInstance = useRef(false);
 
   // One tippy instance per anchor element, created once the anchor is in the DOM. It reads `show` and the helpers as
   // they are when the anchor changes, and not on their own: a new instance for each of them would drop the old one.
   useLayoutEffect(() => {
     // The tooltip closes with the old anchor, and a controlled parent hears onOpenChange(false) when tippy destroys it.
-    const swapped = lastExternalAnchor.current !== externalAnchorElement;
+    // Only a change away from an external anchor a tippy instance was bound to is a swap: an external anchor that
+    // arrives after the first render (a ref callback, an effect) is the first one, so defaultOpen still opens on it.
+    const swapped = lastExternalAnchor.current !== externalAnchorElement && hadInstance.current;
     lastExternalAnchor.current = externalAnchorElement;
     if (swapped && live.current.open === null) closeNow();
     // As in Vue, an external anchor that is taken away leaves the tooltip with no anchor at all, not the rendered one.
@@ -657,6 +661,7 @@ export function DtTooltip ({
     const showOnCreate = show && !swapped && !anchorRemoved;
     const tip = createTip(anchorEl, contentEl, showOnCreate);
     tipRef.current = tip;
+    if (externalAnchorElement) hadInstance.current = true;
     // An uncontrolled open request (defaultOpen) that the detached anchor suppressed ends here, so the first hover or
     // focus once the anchor is inserted isn't taken for a tooltip that is already open.
     const dropRequest = show && anchorRemoved && !swapped && live.current.open === null;
