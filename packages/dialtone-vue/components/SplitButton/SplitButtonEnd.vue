@@ -27,6 +27,7 @@ import { SPLIT_BUTTON_ICON_SIZES } from './SplitButtonConstants';
 import { DtButton } from '@/components/Button';
 import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 import { getUniqueString } from '@/common/utils';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 
 export default {
   name: 'SplitButtonEnd',
@@ -100,6 +101,10 @@ export default {
       type: String,
       default: '',
     },
+  },
+
+  setup (props) {
+    useDirectiveWarning('DtSplitButton', 'dt-tooltip', () => props.tooltipText);
   },
 
   data () {

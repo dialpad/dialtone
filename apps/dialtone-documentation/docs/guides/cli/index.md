@@ -186,11 +186,12 @@ Data installed from a Dialtone that does not mark the slot deprecated prints not
 
 ### Find a design token
 
-Use `token` to search by a token name, category, semantic purpose, or value:
+Use `token` to search by a token name, category, semantic purpose, value, or a CSS property and value:
 
 ```bash
 dialtone token "color foreground primary"
 dialtone token "spacing 400"
+dialtone token "padding 16px"
 ```
 
 Use `--name` for a canonical CSS token identifier that begins with `--`. It takes precedence when both a name and a positional query are supplied:
@@ -334,7 +335,7 @@ For programmatic use, prefer `--format json` instead of parsing the default term
 
 ## Data sources
 
-MCP uses [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its environment settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
+MCP uses bundled data unless it's started with `--installed` (or `DIALTONE_DATA=installed`) or given [explicit project configuration](/guides/mcp-server/#select-installed-project-data). Its settings do not configure CLI commands, which resolve from their working directory or use `--bundled`.
 
 The CLI looks for installed packages the way Node does, in the `node_modules` folders in and above the directory you run it from:
 

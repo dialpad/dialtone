@@ -116,8 +116,8 @@ Use keyword utilities to set width using CSS keyword values.
       </tbody>
       <tbody>
         <tr v-for="i in viewport.width">
-          <th scope="row" class="d-code--sm d-docsite-code">.d-w{{ i.includes('vw') ? i : `-${i}` }}</th>
-          <td class="d-code--sm">inline-size: {{ i.includes('vw') ? i : `100${i}` }} !important;</td>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-w{{ i.startsWith('100') ? i : `-${i}` }}</th>
+          <td class="d-code--sm">inline-size: {{ i.startsWith('100') ? i : `100${i}` }} !important;</td>
         </tr>
       </tbody>
       <tbody>

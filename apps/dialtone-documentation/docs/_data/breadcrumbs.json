@@ -28,7 +28,8 @@
     {
       "class": "d-breadcrumbs--inverted",
       "applies": ".d-breadcrumbs",
-      "description": "Inverts all child styles to work on dark backgrounds."
+      "description": "Legacy. Inverts all child styles to work on dark backgrounds. Deprecated in Dialtone 10: for inverted styling, put the breadcrumbs in a theme boundary instead, the v-dt-mode directive or DtModeIsland.",
+      "legacy": true
     }
   ],
   "accessible": [

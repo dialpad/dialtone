@@ -215,11 +215,11 @@ In `Backbone` we are not using `border-box` by default. Because Dialtone expects
 
 Use the [Dialtone CLI](/guides/cli/) for explicit terminal lookups, or connect the [Dialtone MCP server](/guides/mcp-server/#installation) to Claude Code or Codex. Follow the Dialtone MCP Server guide's installation and client configuration steps; installing a package alone does not connect an assistant or load its instructions.
 
-MCP uses bundled references unless you configure an absolute application data root. Check the selected source/version after connecting, and restart the server after configuration or dependency changes. Keep your project's existing assistant guidance and permission controls.
+MCP uses bundled references unless you start it with `--installed` (or `DIALTONE_DATA=installed`) or configure an absolute application data root. Check the selected source/version after connecting, and restart the server after configuration or dependency changes. Keep your project's existing assistant guidance and permission controls.
 
 ### Add the use-dialtone skill
 
-When your assistant uses it, the `use-dialtone` skill tells it to look Dialtone up before choosing or changing components, tokens, CSS utilities, icons or usage patterns, to prefer what Dialtone already has over custom CSS, and to say when a lookup failed. It covers MCP and CLI-only access.
+When your assistant uses it, the `use-dialtone` skill tells it to look Dialtone up before choosing or changing components, tokens, CSS utilities, icons or usage patterns, to read the content guides before writing UI text, to prefer what Dialtone already has over custom CSS, and to say when a lookup failed. It covers MCP and CLI-only access.
 
 The skill ships in `@dialpad/dialtone-mcp-server`. From the directory where you start your assistant, run `npx -y @dialpad/dialtone-mcp-server install-skill`. It copies the skill into the folders Claude Code (`.claude/skills/`) and Codex (`.agents/skills/`) read, whether or not the project installs the package (see the [MCP server README](https://www.npmjs.com/package/@dialpad/dialtone-mcp-server#skills)). If it prints `Dialtone MCP Server running on stdio` instead of `Wrote` lines, an older install of the package answered: update it, or run `npx -y @dialpad/dialtone-mcp-server@latest install-skill`. Commit the copies and start a new session. Unlike text in `CLAUDE.md` or `AGENTS.md`, a skill is loaded when the assistant judges it relevant, so ask for it by name if a session skips it.
 

@@ -112,7 +112,6 @@
     "dropdown: Persistent menu choices",
     "dropdown: With sections and headings",
     "dropdown: With the Dialtone scrollbar",
-    "emoji-picker: With popover",
     "empty-state: Large with icon",
     "empty-state: Large with illustration",
     "empty-state: Medium with icon",
@@ -229,12 +228,6 @@
     "radio: With slotted description",
     "radio: With slotted label",
     "radio: With validation states",
-    "root-layout: Base style",
-    "root-layout: Header sticky",
-    "root-layout: Root layout",
-    "scroller: Direction",
-    "scroller: Fixed height items",
-    "scroller: Variable height items",
     "segmented-control: Borderless",
     "segmented-control: Default",
     "segmented-control: Disabled",
@@ -291,6 +284,7 @@
     "split-button: Dual icons on start button",
     "split-button: External link",
     "split-button: Icon and label",
+    "split-button: Leading & trailing",
     "split-button: Loading",
     "split-button: Muted",
     "split-button: No divider",
@@ -429,9 +423,12 @@
   "exclusions": {
     "stack: Profile card": "Its demo is the docs site's own ExampleProfileCard component, which doesn't exist outside the docs. The markup the system showed before was the fence's code tab, which the docs page doesn't render.",
     "text: Profile card": "Its demo is the docs site's own ExampleProfileCard component, which doesn't exist outside the docs. The markup the system showed before was the fence's code tab, which the docs page doesn't render.",
-    "tabs: Long menu": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
-    "tabs: Icon-only More": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
-    "tabs: Vertical": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link.",
-    "tabs: Vertical (2)": "The 64 KB file cap: the Tabs overflow examples render every tab and their More menu, and fill the README. Its closing line names this one, with the docs link."
+    "tabs: Long menu": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "tabs: Icon-only More": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "tabs: Vertical": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "tabs: Vertical (2)": "Left out by decision (README_LEAVE): the Tabs overflow examples render every tab and their More menu, and would fill the README's 64 KB. Its closing line names this one, with the docs link.",
+    "progress-bar: Small and nearly complete values": "Not rendered (README_UNRENDERED): its demo passes -10 and 110 to show they are clamped, which DtProgressBar's value validator warns on. Its README's closing line names it.",
+    "radio: With description text": "Not rendered (README_UNRENDERED): its radios each set a name of their own inside a group with none, which Dialtone warns about. Its README's closing line names it.",
+    "split-button: Leading & trailing": "Left out by the size cap: with Router link rendering and the Mounted line, SplitButton's README fills its 64 KB before it. Its closing line names it, with the docs link."
   }
 }

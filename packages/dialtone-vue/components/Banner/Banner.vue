@@ -53,6 +53,7 @@
 <script>
 import { DtNoticeIcon, DtNoticeContent, DtNoticeAction, NOTICE_KINDS } from '@/components/Notice';
 import utils from '@/common/utils';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 
 /**
  * Banners are a type of notice, delivering system and engagement messaging.
@@ -223,6 +224,10 @@ export default {
      */
     'close',
   ],
+
+  setup (props) {
+    useDirectiveWarning('DtBanner', 'dt-focustrap', () => props.important);
+  },
 
   computed: {
     role () {

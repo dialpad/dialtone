@@ -1,3 +1,20 @@
+# [1.14.0](https://github.com/dialpad/dialtone/compare/combinator/v1.13.0...combinator/v1.14.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-4187 enable Multiple in the Choice Card playground ([#1914](https://github.com/dialpad/dialtone/issues/1914)) ([d4f580e](https://github.com/dialpad/dialtone/commit/d4f580ed43ba8289ca803d5a7ddee387b3685ba5))
+
+
+### Documentation
+
+* **Stack:** DLT-4119 use the wrap prop instead of d-fw-wrap on Dialtone's own Stacks ([#1867](https://github.com/dialpad/dialtone/issues/1867)) ([22e3bab](https://github.com/dialpad/dialtone/commit/22e3bab846d557606532e167c429c9d481ae7bbd))
+
+
+### Features
+
+* **Tab:** DLT-4133 add navigation to DtTabGroup for tabs that switch pages ([#1880](https://github.com/dialpad/dialtone/issues/1880)) ([439bd99](https://github.com/dialpad/dialtone/commit/439bd99e4f276af18f71b1abec76d1351d19abfb))
+
 # [1.13.0](https://github.com/dialpad/dialtone/compare/combinator/v1.12.0...combinator/v1.13.0) (2026-12-15)
 
 

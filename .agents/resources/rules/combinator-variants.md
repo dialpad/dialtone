@@ -124,8 +124,23 @@ Include only changes that require a new instance. For example, Filter Pill keys
 the legacy/controlled contract, controlled single/multiple pattern, and legacy
 model array reference. Controlled selected values, option replacements, labels
 and counts must remain ordinary updates so an open overlay keeps its focus.
-Keep pattern selectors locked where changing one alone would invalidate a
-selection's scalar/array shape; provide correctly shaped presets instead.
+
+Keep a mode selector locked unless the bank can convert the live selection
+in the same edit. For example, Choice Card Group uses
+`defaults.metadata.onControlEdit(props, previousProps)` to wrap the selected
+value in an array when Multiple turns on and keep the first emitted value
+when it turns off. An empty selection maps to `[]` or `null`. The hook runs
+after a control edit, before Combinator records the new values. Update only
+the dependent prop when the mode changes. Presets still need valid initial
+values for their mode.
+
+- Set `defaults.metadata.retainSlotsOnRemount` to `true` when a mode switch
+  should keep showing the last valid slot while the user edits an incomplete
+  template. Clearing the slot, choosing a preset or resetting clears that history.
+- Set a member's `controlDefaultValue` when its editor needs a different
+  fallback from the preset value. For example, the single-mode text editor
+  needs a string even when the preset starts with an array. This leaves the
+  preset and copied defaults unchanged.
 
 An optional string `copyNotice` explains setup responsibilities for a copied
 configuration snapshot. It appears in the code panel, a template comment in

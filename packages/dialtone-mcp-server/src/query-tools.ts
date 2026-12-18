@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import pkg from '../package.json' with { type: 'json' };
 import type { ProjectData, ResolvedData } from '@dialpad/dialtone-query-core/node';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
@@ -31,6 +32,7 @@ import {
   createRetrievalEnvelope,
   paginate,
   formatRetrievalEnvelope,
+  bundledDataLine,
 } from '@dialpad/dialtone-query-core';
 import type {
   BundledProvenance,
@@ -316,14 +318,20 @@ export function queryToolDefinitions() {
     },
   ];
 }
+// Bundled documentation ships with this server release; its own package is never released.
+const RELEASE = `${pkg.name}@${pkg.version}`;
 function reply(envelope: RetrievalEnvelope, isError = false) {
   return {
     content: [
-      { type: 'text' as const, text: formatRetrievalEnvelope(envelope) },
+      { type: 'text' as const, text: formatRetrievalEnvelope(envelope, RELEASE) },
     ],
     structuredContent: envelope as unknown as Record<string, unknown>,
     ...(isError ? { isError: true } : {}),
   };
+}
+function searchReply(domain: string, provenance: BundledProvenance, text: string) {
+  const lead = bundledDataLine({ [domain]: provenance.domains[domain] }, RELEASE);
+  return readableReply(lead ? `${lead}\n\n${text}` : text);
 }
 function readableReply(text: string, isError = false) {
   return {
@@ -507,7 +515,9 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
             page,
           )
         : `No exact token source name matched "${pageArgs.query}". Use ${callText(name, { query: pageArgs.query, projection: 'summary' })} and select a returned name.`;
-      return readableReply(
+      return searchReply(
+        spec.domain,
+        provenance,
         output +
           searchFooter(name, pageArgs, pagination, provenance, data.warnings),
       );
@@ -540,7 +550,9 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
     if (page.length && spec.followUp)
       output +=
         spec.followUp.heading + page.map(spec.followUp.line).join('\n');
-    return readableReply(
+    return searchReply(
+      spec.domain,
+      provenance,
       output + searchFooter(name, pageArgs, pagination, provenance, data.warnings),
     );
   } catch (error) {

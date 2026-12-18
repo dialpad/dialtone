@@ -69,7 +69,7 @@ keywords: ["theme island","mode island","mode override","v-dt-mode","directive",
             <dt-text as="p" variant="body-xs" tone="critical">Critical</dt-text>
             <dt-text as="p" variant="body-xs"><dt-link>Link</dt-link></dt-text>
           </dt-stack>
-          <dt-stack direction="row" gap="100" class="d-100p">
+          <dt-stack direction="row" gap="100" class="d-w100p">
             <dt-button :size="100" class="d-fl1">Button</dt-button>
             <dt-button :size="100" class="d-fl1" kind="critical">Button</dt-button>
           </dt-stack>
@@ -87,7 +87,7 @@ keywords: ["theme island","mode island","mode override","v-dt-mode","directive",
             <dt-text as="p" variant="body-xs" tone="critical">Critical</dt-text>
             <dt-text as="p" variant="body-xs"><dt-link>Link</dt-link></dt-text>
           </dt-stack>
-          <dt-stack direction="row" gap="100" class="d-100p">
+          <dt-stack direction="row" gap="100" class="d-w100p">
             <dt-button :size="100" class="d-fl1">Button</dt-button>
             <dt-button :size="100" class="d-fl1" kind="critical">Button</dt-button>
           </dt-stack>
@@ -105,7 +105,7 @@ keywords: ["theme island","mode island","mode override","v-dt-mode","directive",
             <dt-text as="p" variant="body-xs" tone="critical">Critical</dt-text>
             <dt-text as="p" variant="body-xs"><dt-link>Link</dt-link></dt-text>
           </dt-stack>
-          <dt-stack direction="row" gap="100" class="d-100p">
+          <dt-stack direction="row" gap="100" class="d-w100p">
             <dt-button :size="100" class="d-fl1">Button</dt-button>
             <dt-button :size="100" class="d-fl1" kind="critical">Button</dt-button>
           </dt-stack>

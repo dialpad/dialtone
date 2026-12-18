@@ -28,9 +28,9 @@ Use `d-wmn-{stop}` to set a fixed minimum width for an element using layout toke
 Use `d-wmn{n}p` to set a minimum width percentage for an element. No hyphen before the number, `p` suffix indicates a literal percentage value. Note: `d-wmn33p` = 33.333% and `d-wmn66p` = 66.667%.
 
 ```vue demo code-only
-<div class="d-wmn-50p">1</div>
-<div class="d-wmn-75p">2</div>
-<div class="d-wmn-100p">3</div>
+<div class="d-wmn50p">1</div>
+<div class="d-wmn75p">2</div>
+<div class="d-wmn100p">3</div>
 ```
 
 ## Character width

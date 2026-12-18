@@ -39,12 +39,14 @@ test('mandatory required, forbidden, order, negative and budget assertions fail 
     evaluateAssertions('case', { text: 'required', names: ['A', 'B'] }, [
       ...checks,
       { id: 'order', kind: 'order', value: ['A', 'B'] },
+      { id: 'includes', kind: 'includes', value: 'B' },
       { id: 'budget', kind: 'bytes', value: 20 },
     ]).status,
     'pass',
   );
   for (const check of [
     { id: 'order', kind: 'order', value: ['B', 'A'] },
+    { id: 'includes', kind: 'includes', value: 'C' },
     { id: 'negative', kind: 'empty' },
     { id: 'budget', kind: 'bytes', value: 2 },
   ])

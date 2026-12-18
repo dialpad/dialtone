@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-02
+last_updated: 2026-12-15
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -49,7 +49,7 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test`            | `packages/dialtone-vue/**`                                                                                          | `pnpm nx run dialtone-vue:test:coverage`                                                                                                                                                              |
 | `test-tokens`     | `packages/dialtone-tokens/**`                                                                                       | `pnpm nx run dialtone-tokens:test`                                                                                                                                                                    |
-| `test-claude-design` | `packages/dialtone-claude-design/**`, its guide page (`workflow-claude-design.md`), `.lintstagedrc.js` and `eslint.config.js` | `pnpm nx run dialtone-claude-design:lint`, then `pnpm nx run dialtone-claude-design:test` (includes the scrub check over the package and the guide page) |
+| `test-claude-design` | `packages/dialtone-claude-design/**`, its guide page (`workflow-claude-design.md`), its release workflow (`.github/workflows/claude-design.yml`), `.lintstagedrc.js`, `eslint.config.js`, `pnpm-lock.yaml`, `unit_tests.yml` and the setup action | `pnpm nx run dialtone-claude-design:lint`, then `pnpm nx run dialtone-claude-design:test` (includes the scrub check over the package, the guide page and the release workflow) |
 | `test-combinator` | `packages/combinator/**`                                                                                            | `pnpm nx run dialtone-combinator:test`                                                                                                                                                                |
 | `test-icons` | `packages/dialtone-icons/**`, root `nx.json`/`package.json`/`pnpm-lock.yaml`/`pnpm-workspace.yaml`, `.nvmrc`, the setup-environment action and this workflow | `pnpm nx run dialtone-icons:test`, then `pnpm --dir packages/dialtone-icons exec gulp` (the icon build and its checks, run without the Nx cache so failures print as file annotations). Advisory, not a required check |
 | `test-lint-plugins` | Lint packages, every migration script under `packages/dialtone-css/lib/build/js/**` and the source files its tests read (dialtone-css `package.json`, DtText's `TextConstants.js`), `pnpm-lock.yaml`, canonical migration guidance, its generator and tests, the shared reference parser and its generated copies, the query-core command projection, the token source, hand-written copies of the pinned migration command (documentation guides, contributor docs and agent guidance) and this workflow | Guidance generation check (including the token deprecation records, the lint projections and the command projection), the token deprecation, generator and lint-projection tests, every migration script `node:test` suite (`pnpm --dir packages/dialtone-css test`: each `test.mjs` and `*.test.mjs` under `lib/build/js`), and Stylelint package tests |
@@ -82,9 +82,9 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 ### `dialtone-documentation-tests.yml`
 
-**Trigger:** Push to `staging` and pull requests touching `apps/dialtone-documentation/**`, the Vue docs generator, `scripts/lib/**/*.mjs`, `scripts/tests/**`, `scripts/retrieval/profiles.mjs`, the imported common helper, this workflow, or `pnpm-lock.yaml`.
+**Trigger:** Push to `staging` and pull requests touching `apps/dialtone-documentation/**`, `.agents/evals/deprecated-names.mjs`, the Vue docs generator, `scripts/lib/**/*.mjs`, `scripts/tests/**`, `scripts/retrieval/profiles.mjs`, the imported common helper, `packages/dialtone-css/**`, `packages/dialtone-tokens/tokens/**`, this workflow, or `pnpm-lock.yaml`. The dialtone-css and token paths are there so a change that removes a class a docs class table names fails `class-tables.test.mjs` on its own PR.
 
-**What it does:** On pull requests, first checks page frontmatter against the PR base, including that a new component page starts at `new` or `beta` (`lint-frontmatter.mjs --base HEAD^1`). Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip the new-page part. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the new-page rule) with `pnpm nx run dialtone-documentation:build`, and verifies that `llms.txt` and `llms-full.txt` exist and are nonempty. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
+**What it does:** Checks Markdown pages and Vue examples under `apps/dialtone-documentation/docs` and the site's `postcss.config.mjs` for deprecated pixel utility names and selector patterns. Migration guides, What's New posts, and test fixtures are exempt. The check fails if the scan finds no Markdown pages or Vue examples, or if the PostCSS config is missing. On pull requests, it also checks page frontmatter against the PR base, including that a new component page starts at `new` or `beta` (`lint-frontmatter.mjs --base HEAD^1`). Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip the new-page part. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the new-page rule) with `pnpm nx run dialtone-documentation:build`, and verifies that `llms.txt` and `llms-full.txt` exist and are nonempty. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
 
 ---
 
@@ -286,6 +286,19 @@ It uses `pull_request` rather than `pull_request_target`, which GitHub blocks by
 
 **What it does:**
 Runs test coverage, extracts stats via `scripts/extract-coverage.sh`, and uploads a JSON snapshot to `gs://dialtone-adoption-data/test-coverage/test-coverage-{timestamp}.json` for historical tracking.
+
+---
+
+### `claude-design.yml`
+
+**Trigger:** `workflow_run` after every completed Publish Web run on `production`, whatever its conclusion; `workflow_dispatch` with a `tag`, which builds and checks but never attaches
+
+**What it does:**
+- `find-release` (`actions: read`): builds only when that run's `publish (dialtone, npm)` job passed (any other run stops with one line); takes the release from the root `package.json` version at the published commit and finds its tag, requires that run's qualification receipt, and waits for the version on npm
+- `build` (read-only, no secrets): renders the Claude Design system twice from the published packages and the repo at the tag, fails on any byte difference in the files or the archive, runs every check and the scrub (`packages/dialtone-claude-design/release.mjs`), and requires the render to have used the receipt's umbrella; doesn't rebuild Dialtone
+- `attach` (`contents: write`, `id-token: write`, `attestations: write`; `workflow_run` on `staging` only; actions pinned by commit): checks the tag still names the built commit, creates a GitHub build attestation for the asset and uploads whichever of `claude-design.tar.gz` and `claude-design-manifest.json` the release lacks, the manifest last; never replaces a different file already attached
+
+See the [Claude Design workflow](./workflow-claude-design.md).
 
 ---
 

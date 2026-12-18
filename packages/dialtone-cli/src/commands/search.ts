@@ -10,7 +10,9 @@ function searchAll(query: string): { results: SearchResult[]; notes: string[] } 
   const { utilityClasses, tokens, components, icons, documentation } = getContext();
 
   const classResults = searchUtilityClasses(query, utilityClasses);
-  const tokenResults = searchTokens(query, tokens as TokensData);
+  // Property words such as "padding" would list whole token families ahead of
+  // the utilities this mixed search puts first; `dialtone token` keeps them.
+  const tokenResults = searchTokens(query, tokens as TokensData, { propertyWords: false });
   const componentResults = searchComponents(query, components, componentDocumentation);
   const iconResults = searchIcons(query, icons as IconsData);
   const docResults = searchDocumentation(query, documentation);

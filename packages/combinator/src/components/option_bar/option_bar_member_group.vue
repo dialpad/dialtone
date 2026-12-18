@@ -21,7 +21,7 @@
         :locked="member.lockControl"
         :disabled="member.disableControl"
         :args="{
-          defaultValue: member.defaultValue ?? member.initialValue,
+          defaultValue: member.controlDefaultValue ?? member.defaultValue ?? member.initialValue,
           validValues: member.values,
           validTypes: member.types,
           tags: member.tags,

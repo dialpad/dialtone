@@ -1,7 +1,7 @@
 <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
 <template>
   <div
-    @keydown.esc.stop="onKeyValidation($event, 'onEscapeKey')"
+    @keydown.esc="onEscapeKeydown"
     @keydown.enter.exact="onKeyValidation($event, 'onEnterKey')"
     @keydown.up.stop.prevent="onKeyValidation($event, 'onUpKey')"
     @keydown.down.stop.prevent="onKeyValidation($event, 'onDownKey')"
@@ -372,6 +372,16 @@ export default {
           this.activeItemEl?.click();
         }
       }
+    },
+
+    // Only an open list stops Escape, even while it is still rendering, so a
+    // surrounding non-modal DtModal stays open. Stopping it unconditionally kept
+    // that modal from ever closing on Escape. The default is left alone so a
+    // type="search" input still clears.
+    onEscapeKeydown (e) {
+      if (!this.showList) return;
+      e.stopPropagation();
+      this.onKeyValidation(e, 'onEscapeKey');
     },
 
     onEscapeKey () {

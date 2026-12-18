@@ -8,6 +8,8 @@ keywords: ["lightbox", "image modal", "photo viewer", "d-image-viewer", "DtImage
 combinator: DtImageViewer
 ---
 
+The open viewer traps focus, which needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves the viewer, and in development the console says so.
+
 ## Examples
 
 ### JPG image

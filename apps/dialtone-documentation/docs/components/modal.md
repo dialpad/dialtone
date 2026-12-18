@@ -58,6 +58,7 @@ Although highly versatile, this doesn't mean modal dialogs are fit for all purpo
 - Check out the "Focus management" section of the following [MDN Dialog document](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/dialog_role#focus_management) if you'd like to know more.
 - Use `aria-labelledby` on its root element to associate a title to the modal to announce its to accessible technology. The value of aria-labelledby is to the `id` value of its heading element (e.g. `h2`).
 - Dismissing Modal returns focus to the originating element that spawned the modal's display.
+- The focus trap needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves the modal, and in development the console says so.
 
 <component-accessible-table component-name="modal"></component-accessible-table>
 
