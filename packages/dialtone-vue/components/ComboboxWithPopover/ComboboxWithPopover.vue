@@ -24,7 +24,6 @@
         :id="externalAnchor"
         ref="input"
         @focusin="onFocusIn"
-        @keydown.tab.exact="onInputTab"
         @keydown.up="openOnArrowKeyPress($event)"
         @keydown.down="openOnArrowKeyPress($event)"
       >
@@ -64,11 +63,9 @@
           v-if="hasSlotContent($slots.header)"
           #headerContent
         >
-          <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- only routes Tab -->
           <div
             ref="header"
             :class="headerClass"
-            @keydown.tab="onPopoverActionTab"
           >
             <slot name="header" />
           </div>
@@ -107,11 +104,9 @@
           v-if="hasSlotContent($slots.footer)"
           #footerContent
         >
-          <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- only routes Tab -->
           <div
             ref="footer"
             :class="footerClass"
-            @keydown.tab="onPopoverActionTab"
           >
             <slot name="footer" />
           </div>
@@ -131,7 +126,6 @@ import { COMPONENT_SIZES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import { ordinalSizeValidator } from '@/common/validators';
 import { DROPDOWN_PADDING_CLASSES } from '@/components/Dropdown';
 import { CONTENT_MODE_PROP } from '@/common/mode_constants';
-import ModalMixin from '@/common/mixins/modal';
 
 export default {
   name: 'DtComboboxWithPopover',
@@ -142,8 +136,6 @@ export default {
     ComboboxLoadingList,
     ComboboxEmptyList,
   },
-
-  mixins: [ModalMixin],
 
   props: {
     /**
@@ -534,54 +526,6 @@ export default {
 
       // If outside the combobox then close
       this.closeComboboxList();
-    },
-
-    getInputElement () {
-      return this.$refs.input?.querySelector('input');
-    },
-
-    // Header and footer controls render in the popover, which is appended elsewhere in the
-    // page (the body by default), so the browser's Tab order would skip them.
-    getPopoverActions () {
-      return [this.$refs.header, this.$refs.footer]
-        .filter(Boolean)
-        .flatMap(el => this._getFocusableElements(el));
-    },
-
-    // The first tabbable element after the input in page order, outside the popover.
-    getNextTabbableAfterInput () {
-      const popoverEl = this.$refs.popover?.tip?.popper;
-      const inputWrapper = this.$refs.input;
-      return this._getFocusableElements(document.body).find(el =>
-        !popoverEl?.contains(el) &&
-        !inputWrapper.contains(el) &&
-        (inputWrapper.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING),
-      );
-    },
-
-    onInputTab (e) {
-      if (!this.isListShown || e.target !== this.getInputElement()) return;
-      const [firstAction] = this.getPopoverActions();
-      if (!firstAction) return;
-      e.preventDefault();
-      firstAction.focus();
-    },
-
-    onPopoverActionTab (e) {
-      const actions = this.getPopoverActions();
-      if (e.shiftKey && e.target === actions[0]) {
-        e.preventDefault();
-        this.getInputElement()?.focus();
-      } else if (!e.shiftKey && e.target === actions[actions.length - 1]) {
-        const next = this.getNextTabbableAfterInput();
-        if (!next) {
-          // Nothing follows the input: let the browser move focus on and close the list.
-          this.closeComboboxList();
-          return;
-        }
-        e.preventDefault();
-        next.focus();
-      }
     },
 
     openOnArrowKeyPress () {
