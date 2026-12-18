@@ -7189,5 +7189,66 @@
         "type": "dimension"
       }
     }
+  },
+  "motion": {
+    "duration": {
+      "0": {
+        "value": "0ms",
+        "type": "duration",
+        "description": "0ms - No motion"
+      },
+      "50": {
+        "value": "50ms",
+        "type": "duration",
+        "description": "50ms"
+      },
+      "100": {
+        "value": "100ms",
+        "type": "duration",
+        "description": "100ms"
+      },
+      "150": {
+        "value": "150ms",
+        "type": "duration",
+        "description": "150ms"
+      },
+      "200": {
+        "value": "200ms",
+        "type": "duration",
+        "description": "200ms"
+      },
+      "250": {
+        "value": "250ms",
+        "type": "duration",
+        "description": "250ms"
+      },
+      "300": {
+        "value": "300ms",
+        "type": "duration",
+        "description": "300ms"
+      },
+      "400": {
+        "value": "400ms",
+        "type": "duration",
+        "description": "400ms"
+      },
+      "500": {
+        "value": "500ms",
+        "type": "duration",
+        "description": "500ms"
+      }
+    },
+    "easing": {
+      "out": {
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "type": "cubicBezier",
+        "description": "Default ease-out (Quint). Fast start, long settle."
+      },
+      "in-out": {
+        "value": "cubic-bezier(0.43, 0, 0.47, 1)",
+        "type": "cubicBezier",
+        "description": "Default in-out (Glide). Symmetric and soft."
+      }
+    }
   }
 }

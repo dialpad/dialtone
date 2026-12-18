@@ -1,5 +1,6 @@
 const contains = (id, value) => ({ id, kind: 'contains', value });
 const order = (value) => ({ id: 'top-results', kind: 'order', value });
+const includes = (value) => ({ id: 'top-results', kind: 'includes', value });
 const baseline = (id, domain, query, checks, options = {}) => ({
   id,
   domain,
@@ -9,12 +10,30 @@ const baseline = (id, domain, query, checks, options = {}) => ({
   checks,
   ...options,
 });
+const topThree = (id, domain, query, name, options) =>
+  baseline(id, domain, query, [includes(name)], options);
+const leads = (id, domain, query, name, options) =>
+  baseline(id, domain, query, [order([name])], options);
+// The CLI and query-core return records; MCP returns headed Markdown sections.
+const docPageInTopThree = (id, query, docId, title) =>
+  baseline(id, 'documentation', query, [], {
+    checksByAdapter: {
+      core: [contains('source-page', `"docId":"${docId}"`)],
+      cli: [contains('source-page', `"docId":"${docId}"`)],
+      mcp: [contains('subject-heading', `### ${title} —`)],
+    },
+  });
 const missing = (id, domain, query, diagnostic) =>
   baseline(id, domain, query, [{ id: 'negative', kind: 'empty' }], {
     checksByAdapter: {
       mcp: [contains('meaningful-negative', diagnostic)],
     },
   });
+const typographyNotice = 'Individual typography utilities are discouraged';
+const absentNotice = { id: 'typography-notice', kind: 'absent', value: typographyNotice };
+// One exact class at the top, its own property present, and a check on the typography notice.
+const utilityNotice = (id, name, property, checks) =>
+  baseline(id, 'utilities', name, [order([name]), contains('declaration', property), ...checks], { limit: 1 });
 export const cases = [
   baseline('button-exact', 'components', 'DtButton', [
     order(['DtButton']),
@@ -161,6 +180,21 @@ export const cases = [
   baseline('icon-keyword-order', 'icons', 'notification', [
     order(['bell-off', 'bell-plus', 'bell-ring']),
   ]),
+  baseline('icon-synonym-spinner', 'icons', 'spinner', [order(['loading'])]),
+  baseline('icon-synonym-recording', 'icons', 'recording', [
+    order(['record-filled', 'record', 'video']),
+  ]),
+  // CLI search also returns every documentation match for "screen", which exceeds its output budget.
+  baseline(
+    'icon-synonym-screen-sharing',
+    'icons',
+    'screen sharing',
+    [order(['screen-share-off', 'share-screen'])],
+    { adapters: ['core', 'mcp'] },
+  ),
+  baseline('icon-synonym-celebrate', 'icons', 'celebrate party joy happy', [
+    order(['party-popper']),
+  ]),
   missing(
     'icon-missing',
     'icons',
@@ -248,6 +282,61 @@ export const cases = [
     'DLT3652MissingDocument',
     'No documentation',
   ),
+  // DLT-4027: phrasings people type for a need, each expected in the top 3. Expected
+  // tokens come from the token source and the layout and spacing token guide: layout
+  // tokens for widths and heights, spacing tokens for padding, margin and gap.
+  // Token cases check query-core and MCP: the CLI's mixed search keeps utilities
+  // first and leaves property words to `dialtone token`. Each token leads.
+  ...[
+    ['natural-height-32px', '32px height', '--dt-layout-50'],
+    ['natural-layout-height-24px', 'layout 24px height', '--dt-layout-24px'],
+    ['natural-padding-16px', 'padding 16px', '--dt-spacing-200'],
+    ['natural-gap-8px', 'gap 8px', '--dt-spacing-100'],
+    ['natural-muted-text', 'muted text', '--dt-color-foreground-muted'],
+    ['natural-card-shadow', 'card shadow', '--dt-shadow-card'],
+    ['natural-radius-8px', '8px radius', '--dt-size-radius-400'],
+  ].map(([id, query, token]) => leads(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
+  topThree('natural-icon-button', 'components', 'icon button', 'DtButton'),
+  docPageInTopThree('natural-touch-target-docs', 'touch target', 'guides/accessibility/index', 'Accessibility and inclusive design'),
+  docPageInTopThree('natural-card-shadow-docs', 'card shadow', 'components/card', 'Card'),
+  // Controls: phrasings that already led with the right result before DLT-4027.
+  leads('control-spacing-16px', 'tokens', 'spacing 16px', '--dt-spacing-200'),
+  leads('control-foreground-muted', 'tokens', 'foreground muted', '--dt-color-foreground-muted'),
+  leads('control-radius-8px', 'tokens', 'radius 8px', '--dt-size-radius-400'),
+  // With "height" as a property word, line-height tokens still lead: no layout
+  // token's text says "line". A property word on its own keeps its literal
+  // matches. The CLI's mixed search lists documentation first for these.
+  ...[
+    ['control-line-height', 'line height', '--dt-font-line-height-100'],
+    ['control-width', 'width', '--dt-checkbox-size-width'],
+    ['control-text', 'text', '--dt-font-text-case-uppercase'],
+  ].map(([id, query, token]) => leads(id, 'tokens', query, token, { adapters: ['core', 'mcp'] })),
+  leads('control-toggle-switch', 'components', 'toggle switch', 'DtToggle'),
+  leads('control-progress-bar', 'components', 'progress bar', 'DtProgressBar'),
+  leads('control-user-avatar', 'components', 'user avatar', 'DtAvatar'),
+  leads('control-confirmation-dialog', 'components', 'confirmation dialog', 'DtModal'),
+  // Lookups mined from real sessions that returned nothing, or put a generic word's
+  // page first. Each long query is an expected failure (see minedMisses below) with a
+  // control on the same adapter that passes today. Token cases skip the CLI, as above.
+  // d-g-cols1 leads the template-columns family, which is the best partial match for the
+  // words that work; the d-gc* span classes are the rest of the query.
+  topThree('mined-grid-columns-span', 'utilities', 'grid template columns column span', 'd-g-cols1'),
+  leads('control-grid-template-columns', 'utilities', 'grid template columns', 'd-g-cols1'),
+  leads('mined-width-class', 'utilities', 'width d-w464', 'd-w464'),
+  leads('control-width-class', 'utilities', 'd-w464', 'd-w464'),
+  topThree('mined-flex-grow-value', 'utilities', 'flex grow 1 flex: 1', 'd-fl-grow1'),
+  leads('control-flex-grow', 'utilities', 'flex grow 1', 'd-fl-grow1'),
+  topThree('mined-margin-left-class', 'utilities', 'margin left 8px spacing d-ml8', 'd-ml8'),
+  leads('control-margin-left-class', 'utilities', 'd-ml8', 'd-ml8'),
+  // CLI search also returns every documentation match for "hand", which exceeds its output budget.
+  topThree('mined-hand-raised-icon', 'icons', 'hand raised', 'hand', { adapters: ['core', 'mcp'] }),
+  leads('control-hand-icon', 'icons', 'hand', 'hand', { adapters: ['core', 'mcp'] }),
+  topThree('mined-foreground-status', 'tokens', 'foreground positive warning critical', '--dt-color-foreground-positive', { adapters: ['core', 'mcp'] }),
+  leads('control-foreground-positive', 'tokens', 'foreground positive', '--dt-color-foreground-positive', { adapters: ['core', 'mcp'] }),
+  topThree('mined-space-300-padding', 'tokens', 'space 300 padding', '--dt-spacing-300', { adapters: ['core', 'mcp'] }),
+  leads('control-spacing-300', 'tokens', 'spacing 300', '--dt-spacing-300', { adapters: ['core', 'mcp'] }),
+  docPageInTopThree('mined-error-message-text', 'error message text', 'guides/content/error-messages/index', 'Error messages'),
+  docPageInTopThree('control-validation-messages', 'form validation error message', 'components/validation-messages', 'Validation messages'),
   baseline(
     'legacy-import-qualification',
     'components',
@@ -287,6 +376,51 @@ export const cases = [
     ],
     { adapters: ['cli'], fixture: 'legacy-cli', limit: 1 },
   ),
+  // Among classes with the d-fw, d-ff, d-fs and d-lh prefixes, only those that set font-weight,
+  // font-size or line-height carry the typography notice. Flex, font-family and font-style classes do not.
+  ...[
+    ['d-ff-mono', 'font-family'],
+    ['d-ff-sans', 'font-family'],
+    ['d-ff-custom', 'font-family'],
+    ['d-ff-unset', 'font-family'],
+    ['d-fw-wrap', 'flex-wrap'],
+    ['d-fw-wrap-reverse', 'flex-wrap'],
+    ['d-fw-nowrap', 'flex-wrap'],
+    ['d-ff-row-wrap', 'flex-flow'],
+    ['d-ff-column-reverse-nowrap', 'flex-flow'],
+    ['d-fs-italic', 'font-style'],
+    ['d-fs-normal', 'font-style'],
+  ].map(([name, property]) =>
+    utilityNotice(`typography-unflagged-${name}`, name, property, [absentNotice]),
+  ),
+  ...[
+    ['d-fw-bold', 'font-weight'],
+    ['d-fw-normal', 'font-weight'],
+    ['d-fw-medium', 'font-weight'],
+    ['d-fw-semibold', 'font-weight'],
+    ['d-fw-unset', 'font-weight'],
+    ['d-fs-100', 'font-size'],
+    ['d-fs-200', 'font-size'],
+    ['d-fs-200-mobile', 'font-size'],
+    ['d-lh-300', 'line-height'],
+    ['d-lh-100', 'line-height'],
+  ].map(([name, property]) =>
+    utilityNotice(`typography-flagged-${name}`, name, property, [
+      contains('typography-notice', typographyNotice),
+      contains('typography-alternative', 'd-headline-*'),
+    ]),
+  ),
+  ...[
+    ['d-fd-row', 'flex-direction'],
+    ['d-fl-grow1', 'flex-grow'],
+    ['d-ol-focusring', 'outline'],
+    ['d-bgc-critical', 'background-color'],
+    ['d-mis-100', 'margin-inline-start'],
+    ['d-headline-small', 'var(--dt-typography-headline-sm)'],
+    ['d-body-base', 'var(--dt-typography-body-md)'],
+  ].map(([name, property]) =>
+    utilityNotice(`typography-untouched-${name}`, name, property, [absentNotice]),
+  ),
 ];
 // The checks one adapter must satisfy, including its transmitted-size budget.
 export const checksFor = (testCase, adapter) => [
@@ -298,4 +432,37 @@ export const checksFor = (testCase, adapter) => [
     value: adapter === 'mcp' ? 16000 : 100000,
   },
 ];
-export const expectedFailures = {};
+// Owned failures for the mined lookup misses. The ticket id appears only here.
+const minedIssue = 'DLT-4182';
+const minedOwner = 'lookup search owners';
+const extraWordFix =
+  'a query with an unknown extra word returns the best partial match';
+const genericWordFix = 'a generic word does not outrank the topic page';
+const docAssertion = { core: 'source-page', cli: 'source-page', mcp: 'subject-heading' };
+// [case, control on the same adapter, assertion that fails, removal condition]
+const minedMisses = [
+  ['mined-grid-columns-span', 'control-grid-template-columns', 'top-results', extraWordFix],
+  ['mined-width-class', 'control-width-class', 'top-results', extraWordFix],
+  ['mined-flex-grow-value', 'control-flex-grow', 'top-results', extraWordFix],
+  ['mined-margin-left-class', 'control-margin-left-class', 'top-results', extraWordFix],
+  ['mined-hand-raised-icon', 'control-hand-icon', 'top-results', extraWordFix],
+  ['mined-foreground-status', 'control-foreground-positive', 'top-results', extraWordFix],
+  ['mined-space-300-padding', 'control-spacing-300', 'top-results', extraWordFix],
+  ['mined-error-message-text', 'control-validation-messages', docAssertion, genericWordFix],
+];
+export const expectedFailures = Object.fromEntries(
+  minedMisses.flatMap(([id, control, assertion, removeWhen]) =>
+    cases
+      .find((value) => value.id === id)
+      .adapters.map((adapter) => [
+        `${id}/${adapter}`,
+        {
+          issue: minedIssue,
+          owner: minedOwner,
+          removeWhen,
+          control,
+          assertion: typeof assertion === 'string' ? assertion : assertion[adapter],
+        },
+      ]),
+  ),
+);

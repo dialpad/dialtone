@@ -326,6 +326,8 @@ The `z-index` prop maps to Dialtone's semantic z-index tokens. Stacking order de
 
 Integrates the `v-dt-scrollbar` directive. An inner viewport wrapper is inserted automatically, solving the [Custom Scrollbar's](/components/scrollbar.html) single-child constraint.
 
+It needs the [scrollbar setup](/components/scrollbar.html#usage) once in your app: `app.use(DtScrollbarDirective)` and the overlayscrollbars stylesheet. Without the directive, the box keeps the native scrollbar, and in development the console says so.
+
 ```vue demo
 <dt-box
   padding="200"

@@ -26,11 +26,6 @@
       "description": "Allows stack items to wrap onto additional lines."
     },
     {
-      "class": "d-stack--align-normal",
-      "applies": ".d-stack",
-      "description": "Aligns stack items with browser default behavior along the cross-axis (default)."
-    },
-    {
       "class": "d-stack--align-start",
       "applies": ".d-stack",
       "description": "Aligns stack items to the start along the cross-axis."
@@ -171,11 +166,6 @@
       "description": "Styles stack with gap 600 between elements."
     },
     {
-      "class": "d-stack--gap-625",
-      "applies": ".d-stack",
-      "description": "Styles stack with gap 625 between elements."
-    },
-    {
       "class": "d-stack--gap-650",
       "applies": ".d-stack",
       "description": "Styles stack with gap 650 between elements."
@@ -204,11 +194,6 @@
       "class": "d-stack--sm-row-reverse",
       "applies": ".d-stack",
       "description": "Styles stack in small screen with row reverse direction."
-    },
-    {
-      "class": "d-stack--sm-align-normal",
-      "applies": ".d-stack",
-      "description": "Aligns stack items with browser default behavior on small screens and larger."
     },
     {
       "class": "d-stack--sm-align-start",
@@ -351,11 +336,6 @@
       "description": "Styles stack with gap 600 on small screens and larger."
     },
     {
-      "class": "d-stack--sm-gap-625",
-      "applies": ".d-stack",
-      "description": "Styles stack with gap 625 on small screens and larger."
-    },
-    {
       "class": "d-stack--sm-gap-650",
       "applies": ".d-stack",
       "description": "Styles stack with gap 650 on small screens and larger."
@@ -384,11 +364,6 @@
       "class": "d-stack--md-row-reverse",
       "applies": ".d-stack",
       "description": "Styles stack in medium screen with row reverse direction."
-    },
-    {
-      "class": "d-stack--md-align-normal",
-      "applies": ".d-stack",
-      "description": "Aligns stack items with browser default behavior on medium screens and larger."
     },
     {
       "class": "d-stack--md-align-start",
@@ -531,11 +506,6 @@
       "description": "Styles stack with gap 600 on medium screens and larger."
     },
     {
-      "class": "d-stack--md-gap-625",
-      "applies": ".d-stack",
-      "description": "Styles stack with gap 625 on medium screens and larger."
-    },
-    {
       "class": "d-stack--md-gap-650",
       "applies": ".d-stack",
       "description": "Styles stack with gap 650 on medium screens and larger."
@@ -564,11 +534,6 @@
       "class": "d-stack--lg-row-reverse",
       "applies": ".d-stack",
       "description": "Styles stack in large screen with row reverse direction."
-    },
-    {
-      "class": "d-stack--lg-align-normal",
-      "applies": ".d-stack",
-      "description": "Aligns stack items with browser default behavior on large screens and larger."
     },
     {
       "class": "d-stack--lg-align-start",
@@ -711,11 +676,6 @@
       "description": "Styles stack with gap 600 on large screens and larger."
     },
     {
-      "class": "d-stack--lg-gap-625",
-      "applies": ".d-stack",
-      "description": "Styles stack with gap 625 on large screens and larger."
-    },
-    {
       "class": "d-stack--lg-gap-650",
       "applies": ".d-stack",
       "description": "Styles stack with gap 650 on large screens and larger."
@@ -744,11 +704,6 @@
       "class": "d-stack--xl-row-reverse",
       "applies": ".d-stack",
       "description": "Styles stack in extra large screen with row reverse direction."
-    },
-    {
-      "class": "d-stack--xl-align-normal",
-      "applies": ".d-stack",
-      "description": "Aligns stack items with browser default behavior on extra large screens and larger."
     },
     {
       "class": "d-stack--xl-align-start",
@@ -889,11 +844,6 @@
       "class": "d-stack--xl-gap-600",
       "applies": ".d-stack",
       "description": "Styles stack with gap 600 on extra large screens and larger."
-    },
-    {
-      "class": "d-stack--xl-gap-625",
-      "applies": ".d-stack",
-      "description": "Styles stack with gap 625 on extra large screens and larger."
     },
     {
       "class": "d-stack--xl-gap-650",

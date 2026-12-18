@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: mounted Box, Stack, Text and Button (role-check must flag exactly the marked ones: 6 errors, 1 warning)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+<script src="ds/dialtoneproduct/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<div data-theme="light" class="d-text-body--md d-box d-box--surface-primary d-box--p-400" style="width: 720px; height: 640px; box-sizing: border-box; color: var(--dt-color-foreground-primary);">
+<x-import component-from-global-scope="DialtoneProduct.Stack" direction="row" gap="200" align="center" wrap="{{ true }}">
+<x-import component-from-global-scope="DialtoneProduct.Text" as="p" variant="body-md" tone="secondary">fine: listed values and a boolean hole</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Box" padding="300" surface="secondary" border-radius="400" aria-label="Summary">fine: an attribute the root takes as given</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Icon" name="phone" size="300"></x-import>
+<x-import component-from-global-scope="DialtoneProduct.Stack" gap="{{ gap }}">fine: a renderVals value isn't read</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Button" importance="outlined" start-icon="phone" end-icon="arrow-right">fine: icon slot props at icon names</x-import>
+</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Button" start-icon="Phone">error: an icon name Dialtone doesn't have</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px">error: a value Stack doesn't list</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Box" spacing="300">error: a prop Box doesn't have</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Text" italic="yes">error: a boolean written as a word</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Tooltip">error: not in the bundle</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Text" variant="body-md" tone="loud">error: a tone Text doesn't list</x-import>
+<x-import component-from-global-scope="DialtoneProduct.Box" padding="200" style="width: var(--dt-layout-300)">warning: inline style</x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic { renderVals() { return { gap: '300' }; } }
+</script>
+</body>
+</html>

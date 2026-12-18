@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture: inline spacing over Stack and Box classes, as the properties panel writes it (role-check must warn on exactly these)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/dialtoneproduct/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<div data-theme="light" class="d-text-body--md" style="width: 720px; height: 640px; box-sizing: border-box; padding: var(--dt-spacing-400); background: var(--dt-color-surface-primary); color: var(--dt-color-foreground-primary);">
+<div class="d-stack d-stack--row d-stack--gap-200 d-stack--align-center" style="gap: 12px"><span>the panel's gap: d-stack--gap-150 in place of d-stack--gap-200 (and raw-size)</span></div>
+<div class="d-stack" style="gap: var(--dt-spacing-300)"><span>a token gap: d-stack--gap-300</span></div>
+<div class="d-stack" style="gap: 13px"><span>between stops: d-stack--gap-150, the nearest (and raw-size)</span></div>
+<div class="d-box d-box--p-200" style="padding: 8px"><span>the panel's padding: d-box--p-100 in place of d-box--p-200 (and raw-size)</span></div>
+<div class="d-box" style="padding: var(--dt-spacing-100) var(--dt-spacing-200)"><span>block and inline: d-box--pbl-100 and d-box--pi-200</span></div>
+<div class="d-box" style="padding-inline: var(--dt-spacing-300)"><span>inline padding: d-box--pi-300</span></div>
+<div class="d-stack" style="flex-direction: row"><span>a direction: d-stack--row</span></div>
+<div class="d-stack d-stack--row" style="justify-content: space-between"><span>a justification: d-stack--justify-between</span></div>
+<div class="d-box" style="padding: 8px 16px 4px"><span>three values: no fold (raw-size only)</span></div>
+<div class="d-stack" style="width: 200px"><span>not a spacing prop: no fold (raw-size only)</span></div>
+<div style="gap: var(--dt-spacing-200)"><span>not a Stack or Box: no fold</span></div>
+<div class="d-stack" style="align-items: last baseline"><span>an alignment Stack has no class for: no fold</span></div>
+<div class="d-box" style="padding: 1.5rem"><span>not px or a token: no fold (raw-size only)</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

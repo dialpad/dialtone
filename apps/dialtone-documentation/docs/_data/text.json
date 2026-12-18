@@ -221,7 +221,7 @@
       "description": "Applies italic font style."
     },
     {
-      "class": "d-text--truncate",
+      "class": "d-truncate",
       "applies": ".d-text",
       "description": "Truncates text with ellipsis."
     },
@@ -231,7 +231,7 @@
       "description": "Set by the slide prop: clips single-line text and fades its edges while it slides. Tune with the --dt-text-slide-* CSS variables."
     },
     {
-      "class": "d-text--line-clamp",
+      "class": "d-text--clamp",
       "applies": ".d-text",
       "description": "Enables multi-line truncation. Use with --dt-text-line-clamp CSS variable."
     },

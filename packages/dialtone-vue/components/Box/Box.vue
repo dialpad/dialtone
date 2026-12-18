@@ -44,6 +44,7 @@ import {
   overflowValidator,
   scrollbarValidator,
 } from './Validators.js';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 
 defineOptions({
   name: 'DtBox',
@@ -299,6 +300,8 @@ const scrollbarMode = computed(() => {
   if (props.scrollbar === true) return 'leave';
   return props.scrollbar ?? undefined;
 });
+
+useDirectiveWarning('DtBox', 'dt-scrollbar', () => props.scrollbar);
 
 onMounted(() => {
   if (props.scrollbar && SCROLLBAR_INCOMPATIBLE_ELEMENTS.includes(props.as)) {

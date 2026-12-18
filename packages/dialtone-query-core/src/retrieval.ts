@@ -177,9 +177,32 @@ export function createRetrievalEnvelope(
   return envelope;
 }
 
+/**
+ * Always-bundled reference domains. Their package is never released on its own,
+ * so a stamp version identifies nothing a reader can check.
+ */
+export const DOCUMENTATION_DOMAINS: ReadonlySet<string> = new Set(['documentation', 'componentDocumentation']);
+
+/**
+ * One plain line naming the bundled versions behind an answer, or null.
+ * Data answers name each bundled package version once; installed data needs no line.
+ * A documentation-only answer names `release`, the adapter release that bundles it.
+ */
+export function bundledDataLine(domains: Record<string, DomainStamp | undefined>, release?: string): string | null {
+  const entries = Object.entries(domains).filter((entry): entry is [string, DomainStamp] => Boolean(entry[1]));
+  if (entries.length && entries.every(([domain]) => DOCUMENTATION_DOMAINS.has(domain)))
+    return release ? `Bundled documentation: ${release}. Latest reference, not checked against your installed Dialtone.` : null;
+  const bundled = [...new Set(entries
+    .filter(([domain, stamp]) => !DOCUMENTATION_DOMAINS.has(domain) && stamp.selection !== 'installed')
+    .map(([, stamp]) => `${stamp.package}@${stamp.version}`))];
+  return bundled.length ? `Bundled data: ${bundled.join(', ')}. Not checked against your installed Dialtone.` : null;
+}
+
 /** JSON text retains every fact clients can read in structuredContent. */
-export function formatRetrievalEnvelope(result: RetrievalEnvelope): string {
+export function formatRetrievalEnvelope(result: RetrievalEnvelope, release?: string): string {
   const qualification =
     `Source: ${result.source.selection} data; installed compatibility not checked. Documentation links are latest references.`;
-  return `${result.mode === 'detail' ? 'Selected detail' : 'Discovery'}: ${result.match}. ${qualification}\n${JSON.stringify(result)}`;
+  // The version line joins the first line, so the JSON stays on the second.
+  const lead = bundledDataLine(result.source.domains, release);
+  return `${lead ? `${lead} ` : ''}${result.mode === 'detail' ? 'Selected detail' : 'Discovery'}: ${result.match}. ${qualification}\n${JSON.stringify(result)}`;
 }
