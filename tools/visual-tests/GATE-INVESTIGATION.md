@@ -79,8 +79,10 @@ into `staging`. An ancestry check runs before repository-local setup or code.
 It performs native renderer preflight, builds Storybook, verifies asset hashes
 and coverage, and compares baselines. Explicit registry authentication is supplied
 to the isolated install and its temporary config is removed afterward, but
-package-read permission lasts for the job. Unmerged public/fork code uses the
-separate disposable maintainer procedure.
+package-read permission lasts for the job. Unmerged public/fork code keeps the
+existing checks; private-package validation waits until the code is trusted
+and merged into `staging`. Removing credentials does not isolate installed
+private package contents from contributor-controlled execution.
 
 The workflow never updates PNG baselines. If none are committed, its initial
 comparison should fail and preserve actual images and reports as review

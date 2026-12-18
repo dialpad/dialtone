@@ -148,15 +148,17 @@ Do not add private content or assets without redistribution rights.
 
 ## Public and fork contributions
 
-Maintainers run this pilot for public/fork PRs for now. Contributors can use the
-ordinary repository install, tests and Storybook without package-registry access.
+Public and fork PRs keep the existing repository checks and maintainer visual
+review during this pilot. Contributors can use the ordinary repository install,
+tests and Storybook without private package-registry access. Percy remains the
+authoritative visual check under its existing workflow policy.
 
-A maintainer reviews the code and exact commit first, runs it in a disposable
-environment without credentials, and installs the harness using an approved
-read credential only during dependency setup. Remove that credential from the
-environment and disposable filesystem before executing contributor code. Do not expose private package
-contents or tokens in artifacts, and do not use an elevated
-`pull_request_target` checkout of contributor code.
+Do not install or run the private harness in an environment that executes
+unmerged public/fork contributor code. Removing registry credentials does not
+remove the installed private package, which that code could read or export.
+Defer the private pilot for those revisions until the changes are reviewed,
+merged into `staging` and trusted. Do not expose private package contents in
+artifacts or use an elevated `pull_request_target` checkout of contributor code.
 
 Record the tested source revision, renderer, comparison result and report
 location in the review. Baseline changes require image review. This local slice
@@ -191,8 +193,9 @@ The job has read-only contents and package permissions for its entire lifetime.
 Explicit registry authentication is supplied only to the isolated frozen install,
 with lifecycle scripts disabled and the temporary user config removed afterward;
 this cleanup does not revoke the job's package-read authority. Therefore this
-workflow runs trusted, merged code only. Validate unmerged public/fork revisions
-using the separate disposable maintainer procedure above, not this job.
+workflow runs trusted, merged code only. Keep unmerged public/fork validation
+on the existing public checks; do not install the private harness alongside
+contributor-controlled code.
 
 The root registry configuration is unchanged. Cross-repository package read
 access still needs verification on the actual runner; a package owner must

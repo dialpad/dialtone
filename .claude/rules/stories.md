@@ -215,6 +215,7 @@ Reference stories via `<Canvas of={ComponentStories.StoryName} />` — never dup
 The isolated harness in `tools/visual-tests/README.md` runs alongside Percy.
 Keep existing `parameters.percy.args`, inherited parameters and skip decisions
 during the pilot. New or removed stories need an explicit inventory decision;
-`pending` is visible migration work, not screenshot coverage. Public and fork
-PRs use maintainer-run validation. Do not replace the existing visual target,
-required checks or credentials as part of pilot authoring.
+`pending` is visible migration work, not screenshot coverage. Pre-merge public
+and fork PRs keep the existing checks; maintainers run the private pilot only on
+trusted, merged code. Do not replace the existing visual target, required checks
+or credentials as part of pilot authoring.

@@ -113,8 +113,8 @@ the opt-in Docker captures with committed PNG baselines. Its reports are ignored
 but the build has the source-file effects classified above. Updating baselines
 is an explicit separate command. See
 `tools/visual-tests/README.md` for package access, inventory review, the ARM64
-diagnostic limitation and maintainer-run public/fork validation. The existing
-Percy target remains authoritative during this pilot.
+diagnostic limitation and post-merge private-pilot policy. Public/fork PRs keep
+the existing checks. Percy remains authoritative during this pilot.
 
 ## Done when
 

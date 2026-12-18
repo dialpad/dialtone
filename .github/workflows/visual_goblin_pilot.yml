@@ -72,6 +72,12 @@ jobs:
           printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
           pnpm --dir tools/visual-tests install --frozen-lockfile --ignore-scripts
 
+      - name: Test visual harness helpers
+        run: pnpm --dir tools/visual-tests test
+
+      - name: Type-check visual harness
+        run: pnpm --dir tools/visual-tests typecheck
+
       - name: Verify native renderer
         run: pnpm --dir tools/visual-tests renderer:check
 
