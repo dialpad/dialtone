@@ -283,7 +283,10 @@ export function DtTooltip ({
   // rendered yet, like Vue's field. So a timer firing after such a leave can't show the tooltip.
   const [internalShow, setInternalShowState] = useState(() => enabled && defaultOpen);
   const internalShowRef = useRef(internalShow);
+  // Whether the tooltip is open only because of an uncontrolled defaultOpen nobody has interacted with since.
+  const untouchedDefaultOpen = useRef(internalShow);
   function setInternalShow (value: boolean) {
+    untouchedDefaultOpen.current = false;
     internalShowRef.current = value;
     setInternalShowState(value);
   }
@@ -325,6 +328,7 @@ export function DtTooltip ({
     stopWaiting(closeNow);
     cancelHandOff(closeNow);
     clearTimer(outTimer);
+    untouchedDefaultOpen.current = false;
     internalShowRef.current = false;
     setInternalShowState(false);
   });
@@ -507,6 +511,7 @@ export function DtTooltip ({
     if (type === 'focusin' && !hasVisibleFocus()) return;
     clearHideTimer();
     markStaying(closeNow);
+    untouchedDefaultOpen.current = false;
     if (internalShowRef.current) return;
     setInstantShow(pointerMovesAlong(type));
     // As in Vue, with `delay` the first pointer enter starts the timer, and any other enter until the next leave shows
@@ -651,17 +656,12 @@ export function DtTooltip ({
     // Only a change away from an external anchor a tippy instance was bound to is a swap: an external anchor that
     // arrives after the first render (a ref callback, an effect) is the first one, so defaultOpen still opens on it.
     const anchorChanged = lastExternalAnchor.current !== externalAnchorElement;
-    const swapped = anchorChanged && hadInstance.current;
-    // The first external anchor to arrive: a hover on the rendered anchor that is still waiting was never a hover on
-    // this one, so drop it. The open request (defaultOpen) stays, so it still opens on the new anchor.
-    if (anchorChanged && !hadInstance.current) {
-      clearTimer(inTimer);
-      stopWaiting(closeNow);
-      cancelHandOff(closeNow);
-      clearTimer(outTimer);
-    }
+    // Vue's rebindAnchor also treats the first external anchor as a rebind: the instance bound to the rendered anchor is
+    // replaced, and the new one shows on the next tick (so the empty-content check runs), not on creation.
+    const swapped = anchorChanged && (hadInstance.current || !!externalAnchorElement);
     lastExternalAnchor.current = externalAnchorElement;
-    if (swapped && live.current.open === null) closeNow();
+    // A defaultOpen request nobody has touched still opens on the new anchor, so it isn't closed with the old one.
+    if (swapped && live.current.open === null && !untouchedDefaultOpen.current) closeNow();
     // As in Vue, an external anchor that is taken away leaves the tooltip with no anchor at all, not the rendered one.
     const anchorEl = swapped && !externalAnchorElement ? undefined : resolveAnchor();
     if (!anchorEl || !contentEl) return undefined;
