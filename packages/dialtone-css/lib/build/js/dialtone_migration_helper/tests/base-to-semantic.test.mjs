@@ -75,6 +75,9 @@ describe('base-to-semantic config', () => {
     ['md:d-bc-red-600', 'md:d-bc-critical', 'md responsive prefix'],
     // Already-semantic (no digit suffix → regex doesn't match)
     ['d-fc-critical', 'd-fc-critical', 'already semantic foreground'],
+    ['d-fc-green-700-custom', 'd-fc-green-700-custom', 'custom class that extends a mapped name'],
+    ['legacy-d-fc-green-700', 'legacy-d-fc-green-700', 'custom class that ends in a mapped name'],
+    ['a d-fc-green-700 b', 'a d-fc-positive b', 'mapped class between other classes'],
     ['d-bgc-primary', 'd-bgc-primary', 'already semantic surface'],
     ['d-bc-success', 'd-bc-success', 'already semantic border'],
   ];

@@ -67,7 +67,9 @@ const BORDER_MAP = {
 
 function utilityExpr (prefix, map) {
   return {
-    from: new RegExp(`d-${prefix}-(\\w+)-(\\d+)`, 'g'),
+    // Start only at a class-name boundary, so legacy-d-fc-green-700 is unchanged.
+    // Stop only at a class-name boundary, so d-fc-green-700-custom is unchanged.
+    from: new RegExp(`(?<![\\w-])d-${prefix}-(\\w+)-(\\d+)(?![\\w-])`, 'g'),
     to: (match, color, stop) => {
       const s = map[`${color}-${stop}`];
       return s ? `d-${prefix}-${s}` : match;
