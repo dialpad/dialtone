@@ -314,13 +314,17 @@ export function DtCombobox ({
     keyHandlers[eventHandler]();
   };
 
-  // Vue's @keydown.esc.stop, .enter.exact, and .up/.down/.home/.end.stop.prevent.
+  // Vue's @keydown.esc (onEscapeKeydown), .enter.exact, and .up/.down/.home/.end.stop.prevent.
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     switch (event.key) {
       case 'Escape':
       case 'Esc':
-        event.stopPropagation();
-        onKeyValidation('onEscapeKey');
+        // Only an open list stops Escape, even while it is still rendering, so a surrounding non-modal DtModal
+        // stays closable. The default is left alone so a type="search" input still clears.
+        if (showList) {
+          event.stopPropagation();
+          onKeyValidation('onEscapeKey');
+        }
         break;
       case 'Enter':
         if (!event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {
