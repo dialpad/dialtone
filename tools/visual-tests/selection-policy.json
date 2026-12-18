@@ -288,5 +288,36 @@
     "Utilities/Lazy Show: Default",
     "Utilities/Localization: Default"
   ],
-  "intentionalDifferences": []
+  "intentionalDifferences": [
+    {
+      "name": "Components/Avatar Group: Custom Avatar",
+      "action": "include",
+      "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Avatar Group: Default",
+      "action": "include",
+      "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Avatar Group: Device Icon",
+      "action": "include",
+      "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Avatar Group: Expand",
+      "action": "include",
+      "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Avatar Group: Live",
+      "action": "include",
+      "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Avatar Group: Variants",
+      "action": "include",
+      "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    }
+  ]
 }
