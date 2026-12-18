@@ -106,10 +106,10 @@
 
 <script setup>
 /* eslint-disable max-lines */
-import { emojisGrouped as emojis } from '@dialpad/dialtone-emojis';
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch, nextTick } from 'vue';
 import { CDN_URL, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { useKeyboardNavigation } from '@/components/EmojiPicker/Composables/UseKeyboardNavigation';
+import { getEmojiList, getAllEmojis } from '@/components/EmojiPicker/Data/EmojiLists';
 
 const props = defineProps({
   /**
@@ -312,20 +312,16 @@ const tabs = computed(() => {
 const filteredEmojis = shallowRef([]);
 
 /**
- * This picker's own emoji lists: the shared categories plus its own recently used and custom lists.
- * Built as a new object so the shared export is never written to.
- */
-const pickerEmojis = computed(() => ({
-  ...emojis,
-  'Recently used': props.recentlyUsedEmojis,
-  Custom: props.customEmojis,
-}));
-
-/**
- * The emojis of each displayed tab, in tab order, with the skin tone applied where the category has one
+ * The emojis of each displayed tab, in tab order, with the skin tone applied where the category has one.
+ * The categories' lists are shared by every picker and never written to;
+ * the recently used and custom lists are this picker's own.
  */
 const tabEmojis = computed(() => {
-  return tabs.value.map((tab) => pickerEmojis.value[tab + props.skinTone] ?? pickerEmojis.value[tab]);
+  return tabs.value.map((tab) => {
+    if (tab === 'Recently used') return props.recentlyUsedEmojis;
+    if (tab === 'Custom') return props.customEmojis;
+    return getEmojiList(tab, props.skinTone);
+  });
 });
 
 /**
@@ -333,18 +329,7 @@ const tabEmojis = computed(() => {
  * This will be updated when the skin tone changes
  * The difference between this and the emojis list is that this one will have only the skin tone applied
  */
-const currentEmojis = computed(() => {
-  return [
-    ...emojis[`People${props.skinTone}`],
-    ...emojis.Nature,
-    ...emojis.Food,
-    ...emojis[`Activity${props.skinTone}`],
-    ...emojis.Travel,
-    ...emojis[`Objects${props.skinTone}`],
-    ...emojis.Symbols,
-    ...emojis.Flags,
-  ];
-});
+const currentEmojis = computed(() => getAllEmojis(props.skinTone));
 
 /**
  * This will trigger the searchByNameAndKeywords function with debounce of 300 milliseconds
