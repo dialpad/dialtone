@@ -28,6 +28,20 @@ hashes of the index and complete built output. A source edit during the build
 or a failed build leaves no accepted stamp. Direct harness commands reject old
 stamp formats, changed sources or changed bundles; rebuilding is the only way
 to create new provenance. Existing Percy/build targets keep their cache settings.
+
+Use a dedicated checkout exclusively from the start of the build until the
+last inventory, comparison or baseline-update command exits. Do not switch
+branches or run another Storybook build, watcher or Percy build in that checkout
+during this interval. The launch-time hash check does not make the shared output
+directory immutable. If another build overlaps or sources/output change during
+capture, discard the affected reports and candidate PNGs, then rebuild and
+recapture exclusively.
+
+The uncached dependency chain also cleans untracked/ignored token theme files
+and regenerates tracked icon keyword files. Preserve local work before running
+the build, or use a disposable checkout. These build commands are not report-only
+validation; see the validation map's write classifications.
+
 Direct commands require that build:
 
 ```sh
@@ -163,6 +177,15 @@ The workflow file must first reach the repository's default branch before
 GitHub accepts `workflow_dispatch`; see
 [GitHub's manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 No publication or dispatch is performed by the local scripts.
+
+Select `staging` in the Actions **Run workflow** branch selector, or pass
+`--ref staging` to `gh workflow run`. This selects the trusted workflow definition;
+the separate `source_sha` input selects the merged code it checks out. Verify
+both before dispatch. Never select an unreviewed branch's workflow definition,
+even when its `source_sha` points to trusted code. The SHA/ancestry checks run
+inside the selected definition and cannot establish trust in that definition.
+This pilot establishes no independent repository restriction on dispatch refs;
+confirm such controls separately with repository owners before relying on them.
 
 The job has read-only contents and package permissions for its entire lifetime.
 Explicit registry authentication is supplied only to the isolated frozen install,

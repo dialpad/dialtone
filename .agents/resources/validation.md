@@ -89,6 +89,18 @@ pnpm --dir packages/dialtone-css exec stylelint --config "$cfg" 'lib/build/less/
 
 ## Isolated visual pilot
 
+| Command                                       | Writes                   |
+| --------------------------------------------- | ------------------------ |
+| `pnpm nx run dialtone-vue:build-visual-pilot` | themes, keywords, output |
+| `pnpm nx run dialtone-vue:visual-pilot`       | themes, keywords, output |
+| `pnpm nx run dialtone-vue:visual-inventory`   | themes, keywords, output |
+
+Report-only runs must skip these three commands. Their uncached dependency chain
+runs the token build's `git clean -fx themes/` and regenerates tracked icon keyword
+files. Before an author run, preserve untracked/ignored theme files and existing
+keyword edits, or use a disposable checkout. Baseline updates and fixture
+recording are deliberate author operations, never report-only gates.
+
 For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
 `pnpm --dir tools/visual-tests typecheck`. Lint its JavaScript with the root ESLint
 configuration. Run `renderer:check` on native AMD64, or
@@ -96,9 +108,10 @@ configuration. Run `renderer:check` on native AMD64, or
 Lint `.github/workflows/visual_goblin_pilot.yml` with actionlint; dispatch remains
 a separate maintainer action for commits already merged into `staging`. The
 pilot producer bypasses Nx cache and binds source/output hashes; it does not
-change the existing Percy build target. `pnpm nx run dialtone-vue:visual-pilot` builds Storybook and runs
-the opt-in Docker captures; it writes ignored reports and uses committed PNG
-baselines. Updating baselines is an explicit separate command. See
+change the existing Percy build target. The pilot builds Storybook and runs
+the opt-in Docker captures with committed PNG baselines. Its reports are ignored,
+but the build has the source-file effects classified above. Updating baselines
+is an explicit separate command. See
 `tools/visual-tests/README.md` for package access, inventory review, the ARM64
 diagnostic limitation and maintainer-run public/fork validation. The existing
 Percy target remains authoritative during this pilot.
