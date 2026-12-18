@@ -60,6 +60,7 @@
               :aria-label="emoji.name"
               :title="emoji.name"
               :src="getImgSrc(emoji)"
+              loading="lazy"
               @error="handleImageError"
             >
           </button>
@@ -96,6 +97,7 @@
               :aria-label="emoji.name"
               :title="emoji.name"
               :src="`${CDN_URL + emoji.unicode_character}.png`"
+              loading="lazy"
             >
           </button>
         </div>

@@ -133,6 +133,13 @@ describe('DtEmojiPicker Tests', () => {
       expect(wrapper.find('[data-qa="dt-emoji-picker-selector"]').exists()).toBe(true);
     });
 
+    it('Should load the emoji images only as they scroll into view', () => {
+      const images = wrapper.findAll('[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji"] img');
+
+      expect(images.length).toBeGreaterThan(0);
+      expect(images.every(image => image.attributes('loading') === 'lazy')).toBe(true);
+    });
+
     it('Should render the skin selector', () => {
       expect(wrapper.find('[data-qa="skin-selector"]').exists()).toBe(true);
     });
@@ -451,6 +458,20 @@ describe('DtEmojiPicker Tests', () => {
 
         expect(Array.isArray(payload.keywords)).toBe(true);
         expect(isProxy(payload.keywords)).toBe(false);
+      });
+
+      it('Should load the search result images only as they scroll into view', async () => {
+        await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
+
+        await vi.waitFor(() => {
+          expect(wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length)
+            .toBeLessThan(50);
+        });
+
+        const images = wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"] img');
+
+        expect(images.length).toBeGreaterThan(0);
+        expect(images.every(image => image.attributes('loading') === 'lazy')).toBe(true);
       });
     });
 
