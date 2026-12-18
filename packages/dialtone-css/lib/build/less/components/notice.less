@@ -101,10 +101,13 @@
 // Title-and-message notices use the base flex layout.
 // The content class adds the specificity needed to override Toast's later flex rule.
 :is(.d-notice, .d-toast__dialog):has(
-    > :where(.d-notice__icon:first-child)
+    > .d-notice__content
+    > :where(.d-notice__title:only-child, .d-notice__message:only-child)
+):where(:has(
+    > .d-notice__icon:first-child
     + .d-notice__content
-    + :where(.d-notice__actions:last-child)
-):where(:has(> .d-notice__content > :is(.d-notice__title, .d-notice__message):only-child)) {
+    + .d-notice__actions:last-child
+)) {
     display: grid;
     grid-template-areas:
         'icon copy actions'
