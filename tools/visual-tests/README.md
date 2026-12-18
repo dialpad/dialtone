@@ -96,6 +96,29 @@ Do not generate canonical baselines with a host browser or another architecture.
 
 Canonical PNGs belong beside `e2e/pilot.visual.spec.ts`. Stable story IDs name
 them. Compare never updates an existing baseline; CI fails on missing baselines.
+The [initial visual review](baseline-review.json) prepares nine native AMD64
+references. Popover/Tooltip variants now have 30 individually framed captures
+awaiting native image review. All 11 stories remain selected: nine retain one
+full-page capture, Popover has 11 states and Tooltip has 19 states, for 39 visual
+tests. The full pilot stays red on missing baselines until the new images are
+captured and reviewed. Initial references do not establish repeatability,
+existing-service image parity or cutover readiness.
+
+Each overlay state reloads the unchanged story with its existing source args.
+The pilot scrolls the selected anchor into view and dismisses sibling overlays
+through Tippy v6's documented `hide()`/`unmount()` methods. It never forces the
+selected overlay to show or changes component styles. A nested capture retains
+its parent, and the click-open Tooltip is clicked only if it is not already open.
+After layout settles, assertions require the selected overlay and its parent,
+when present, to be nonempty, visible and fully within the 1280 by 720 viewport.
+The number of visible popup roots must match the selected state. Viewport PNGs
+include the anchor context; the other nine captures remain full-page.
+
+This deliberate isolation replaces the overlapping all-open sheets; it does not
+claim image parity with the existing service. No CSS masks, source-story edits,
+argument changes or relaxed comparison thresholds are used. Canonical PNGs for
+the 30 revised states must come from a subsequent native AMD64 run, never ARM64
+diagnostics.
 The launcher blocks inventory, fixture and baseline update modes in CI.
 Unset, empty, `false` and `0` are local values; `true`, `1` and other nonempty
 values retain update protection.
@@ -231,7 +254,8 @@ resolution by a package owner through normal access management.
 
 Until canonical PNGs are reviewed and committed, the first comparison should
 fail on missing baselines. Before that failure, each ready story saves and
-attaches a full-page `*-candidate.png` under ignored test output. Candidate
+attaches a `*-candidate.png` under ignored test output (full-page for the nine
+original cases, viewport-sized for isolated overlays). Candidate
 capture uses disabled animations and the pilot capture stylesheet, and never
 writes a baseline. These images are review candidates, not accepted baselines.
 Review the full source SHA, native renderer metadata, image content and coverage
