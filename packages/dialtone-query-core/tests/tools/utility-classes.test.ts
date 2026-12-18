@@ -88,6 +88,18 @@ test('the pointer reads the components passed in: a component the installation l
   expect(searchUtilityClasses('d-card', withFontStack, lacking).results[0].metadata?.alternatives).toEqual(['DtCard']);
 });
 
+test('the pointer skips a deprecated component and one the package does not export', () => {
+  const list: Component[] = [
+    { displayName: 'DtIcon', metadata: { deprecated: true, reason: 'Replaced by Dialtone Vue component' } },
+    { displayName: 'DtDropdownList', identity: { kind: 'internal' } as Component['identity'] },
+    { displayName: 'DtLink', identity: { kind: 'public' } as Component['identity'] },
+  ];
+  for (const query of ['d-icon', 'd-dropdown-list']) {
+    expect(searchUtilityClasses(query, withFontStack, list).results.every(result => result.metadata?.category !== 'component-class')).toBe(true);
+  }
+  expect(searchUtilityClasses('d-link', withFontStack, list).results[0].metadata?.alternatives).toEqual(['DtLink']);
+});
+
 test('a pointer built from the bundled component list says so, so it is not presented as installed', () => {
   const metadata = searchUtilityClasses('d-link', withFontStack).results[0].metadata;
   expect(metadata?.alternatives).toEqual(['DtLink']);

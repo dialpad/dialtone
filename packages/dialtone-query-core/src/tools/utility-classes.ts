@@ -201,8 +201,10 @@ const kebab = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLow
  */
 function componentClassPointer(exactName: string, data: UtilityClassesData, components: Component[], bundled: boolean): SearchResult | null {
   if (data[exactName] || !COMPONENT_CLASS_NAME.test(exactName)) return null;
-  const component = components.find(({ displayName }) =>
-    displayName.startsWith('Dt') && kebab(displayName.slice(2)) === exactName.slice(2));
+  // A deprecated component (DtIcon) and one the package does not export (DtDropdownList) are not an answer to give.
+  const component = components.find(({ displayName, metadata, identity }) =>
+    displayName.startsWith('Dt') && kebab(displayName.slice(2)) === exactName.slice(2)
+    && !metadata?.deprecated && identity?.kind !== 'internal');
   if (!component) return null;
   const source = bundled ? ' It comes from the bundled component catalog, not an installed one.' : '';
   return {
