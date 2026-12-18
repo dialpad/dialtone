@@ -660,8 +660,9 @@ export function DtTooltip ({
     // replaced, and the new one shows on the next tick (so the empty-content check runs), not on creation.
     const swapped = anchorChanged && (hadInstance.current || !!externalAnchorElement);
     lastExternalAnchor.current = externalAnchorElement;
-    // A defaultOpen request nobody has touched still opens on the new anchor, so it isn't closed with the old one.
-    if (swapped && live.current.open === null && !untouchedDefaultOpen.current) closeNow();
+    // An untouched defaultOpen request still opens on the first external anchor, so it isn't closed with the rendered
+    // one. Every later swap closes an uncontrolled tooltip, as Vue's rebindAnchor does.
+    if (swapped && live.current.open === null && !(untouchedDefaultOpen.current && !hadInstance.current)) closeNow();
     // As in Vue, an external anchor that is taken away leaves the tooltip with no anchor at all, not the rendered one.
     const anchorEl = swapped && !externalAnchorElement ? undefined : resolveAnchor();
     if (!anchorEl || !contentEl) return undefined;

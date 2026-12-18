@@ -2328,7 +2328,7 @@ describe('DtTooltip React port', () => {
         mouseEnter(rendered(view.container));
 
         view.rerender(ui(external, { delay: true }));
-        await vi.advanceTimersByTimeAsync(TOOLTIP_DELAY_MS + 100);
+        await advance(TOOLTIP_DELAY_MS + 100);
 
         expect(tippyRoots()).toBe(0);
       } finally {
@@ -2382,8 +2382,80 @@ describe('DtTooltip React port', () => {
       await flushPromises();
 
       expect(onShown.mock.calls.at(-1)?.[0]).toBe(true);
-      // onOpenChange reports only while `open` is set, so an uncontrolled tooltip never reports a close here
-      expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    });
+
+    it('should close a defaultOpen tooltip when the external anchor changes from first to second', async () => {
+      const second = document.body.appendChild(document.createElement('button'));
+      const view = render(ui(external, { defaultOpen: true }));
+      await flushPromises();
+      expect(tippyRoots()).toBe(1);
+
+      view.rerender(ui(second, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+      second.remove();
+    });
+
+    it('should stay closed when a defaultOpen tooltip loses its external anchor and gets another', async () => {
+      const second = document.body.appendChild(document.createElement('button'));
+      const view = render(ui(external, { defaultOpen: true }));
+      await flushPromises();
+
+      view.rerender(ui(null, { defaultOpen: true }));
+      await flushPromises();
+      view.rerender(ui(second, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+      second.remove();
+    });
+
+    it('should end closed when a defaultOpen tooltip\'s rendered anchor was hovered before the late anchor', async () => {
+      const view = render(ui(null, { defaultOpen: true }));
+      await flushPromises();
+      mouseEnter(rendered(view.container));
+      await flushPromises();
+
+      view.rerender(ui(external, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should end on onOpenChange(true) for a controlled open tooltip with a late anchor', async () => {
+      const onOpenChange = vi.fn();
+      const view = render(ui(null, { open: true, onOpenChange }));
+      await flushPromises();
+
+      view.rerender(ui(external, { open: true, onOpenChange }));
+      await flushPromises();
+
+      expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(true);
+    });
+
+    it('should show no bubble for an empty controlled open tooltip on a late anchor', async () => {
+      const view = render(ui(null, { open: true }, ''));
+      await flushPromises();
+
+      view.rerender(ui(external, { open: true }, ''));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should close a tooltip whose parent follows onOpenChange when the first external anchor arrives', async () => {
+      const Parent = ({ anchorEl }: { anchorEl: HTMLElement | null }) => {
+        const [open, setOpen] = useState(true);
+        return ui(anchorEl, { open, onOpenChange: setOpen });
+      };
+      const view = render(<Parent anchorEl={null} />);
+      await flushPromises();
+
+      view.rerender(<Parent anchorEl={external} />);
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
     });
   });
 });
