@@ -1888,6 +1888,18 @@ describe('DtTooltip when its external anchor changes', () => {
     second.remove();
   });
 
+  it('should show on hover once a defaultOpen tooltip\'s detached anchor is inserted', async () => {
+    const detached = document.createElement('button');
+    await mountTooltip({ externalAnchorElement: detached, defaultOpen: true });
+    expect(tippyRoots()).toBe(0);
+
+    document.body.appendChild(detached);
+    await hover(detached);
+
+    expect(tippyRoots()).toBe(1);
+    detached.remove();
+  });
+
   it('should close when its anchor is removed while open', async () => {
     await mountTooltip({ externalAnchorElement: first });
     await hover(first);

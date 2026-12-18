@@ -657,7 +657,11 @@ export function DtTooltip ({
     const showOnCreate = show && !swapped && !anchorRemoved;
     const tip = createTip(anchorEl, contentEl, showOnCreate);
     tipRef.current = tip;
-    appliedShow.current = swapped ? false : show;
+    // An uncontrolled open request (defaultOpen) that the detached anchor suppressed ends here, so the first hover or
+    // focus once the anchor is inserted isn't taken for a tooltip that is already open.
+    const dropRequest = show && anchorRemoved && !swapped && live.current.open === null;
+    if (dropRequest) closeNow();
+    appliedShow.current = swapped || dropRequest ? false : show;
     if (swapped && show) setTipEpoch(epoch => epoch + 1);
     return () => {
       tipRef.current = null;
