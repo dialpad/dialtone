@@ -1,3 +1,4 @@
+import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
@@ -83,14 +84,20 @@ const emojiButton = (picker, name) => picker
   .findAll('[data-qa="dt-emoji-picker-group"] [data-qa="dt-emoji-picker-emoji"]')
   .find(button => button.attributes('aria-label') === name);
 
-// The search is debounced, so poll until the results are the expected ones, as EmojiPicker.test.js does.
-// Every expected list here differs from what the picker shows before the search has run.
+// The search is debounced, so type the query under fake timers and advance them past the debounce.
+// The results are read only after that, so this can't pass from a list left by an earlier search,
+// whatever the order of the queries.
 async function searchResults (picker, query, expected) {
-  await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue(query);
-  await vi.waitFor(() => {
-    expect(picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
-      .map(button => button.attributes('aria-label'))).toEqual(expected);
-  });
+  vi.useFakeTimers();
+  try {
+    await picker.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue(query);
+    vi.advanceTimersByTime(300);
+    await nextTick();
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(picker.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+    .map(button => button.attributes('aria-label'))).toEqual(expected);
 }
 
 // The names the picker found for a query when it searched the package's lists.
