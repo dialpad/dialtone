@@ -129,3 +129,75 @@ A separate Button comparison with its existing baseline passed, produced no
 fallback candidate and left baseline hashes unchanged. All 18 helper tests and
 harness type checking also passed. These are local diagnostics, not native AMD64
 confirmation of the fallback or approval of any canonical PNG.
+
+## Native candidate review
+
+The [candidate-retention run](https://github.com/dialpad/dialtone/actions/runs/50374156316)
+used merged source `f46ad570b57cbcef408afa9193dca3a4d5cec0dd`. Setup, renderer,
+build, fixtures and coverage passed. All 11 cases saved a full-page candidate
+and attached identical PNG bytes to their reports, then failed only for absent
+baselines. Evidence upload and private dependency cleanup succeeded.
+
+All 11 original AMD64 PNGs were inspected. Nine are selected as initial pilot
+references: Avatar, Button, both Combobox captures, Emoji Picker, Icon, Modal,
+Progress Bar and Progress Circle. Their bytes are copied without alteration;
+[the review record](baseline-review.json) pins each candidate hash, source,
+renderer, dimensions, visible state and decision.
+
+Popover variants remain held because forced-open overlays obscure other
+examples. Tooltip variants remain held because overlapping overlays obscure
+examples and not all configured open states are visible. Neither has a baseline
+file, and all 11 tests remain selected. Do not reduce selection or change
+comparison tolerance to make these cases green. The Emoji Picker's explicit
+open interaction remains the previously documented intentional difference.
+
+These references prepare the first canonical comparisons; they do not prove
+native repeatability or visual equivalence with the existing service. Resolve
+and review the held captures, then collect native comparisons and deliberate
+regression evidence before expanding or replacing coverage. No existing visual
+workflow, service configuration, credentials or required checks change.
+
+## Overlay capture follow-up
+
+The Popover and Tooltip all-open sheets were not accepted as baselines. The
+pilot now captures their variant states individually: nine Popover panels,
+the nested Dropdown and nested Tooltip, plus 19 Tooltip states covering all
+12 placements, circle and link anchors, arrowless, click-open, custom theme,
+inverted and external-anchor examples. The same 11 stories now produce 39 visual
+tests. Nine original native PNGs are retained byte-for-byte as initial references;
+all 30 new overlay baseline paths remain empty pending native capture and review.
+
+Each test gets a fresh page and preserves the story's source args. Sibling
+popups are dismissed using Tippy's public instance methods, without CSS masks
+or component/story changes. The selected popup must already be requested open;
+only the click-open example may need its existing button clicked. Headless
+Popover DOM cleanup uses `unmount()` after `hide()`. Nested Dropdown resolution
+uses the Tippy reference when its legacy anchor omits `aria-controls`.
+
+After sibling cleanup and layout settling, the active anchor is centered and
+all selected popup bounds must fit in the screenshot viewport. Nested states
+retain and check their parent. This fixes the earlier offscreen inverted tooltip
+and avoids accepting a clipped nested popup after asynchronous repositioning.
+The missing-baseline candidate path and comparison failure remain in place.
+Native AMD64 confirmation and image review of these revised states are pending.
+
+Local validation of the revised captures used the separate ARM64 diagnostic
+renderer. With `CI=true` and the new baseline paths absent, all nine unchanged
+comparisons passed; all 30 revised states passed their state, asset and framing
+checks, saved candidates, and failed only for missing baselines. Preparing the
+30 diagnostic baselines left all 11 previous diagnostic PNG hashes unchanged.
+
+A temporary red outline on the inverted tooltip was detected and produced
+expected/actual/diff evidence. After the original capture CSS was restored,
+`visual --diagnostic-arm64 --repeat-each=3 --retries=0` passed 117 of 117
+comparisons (three complete 39-capture passes), with no retries, flakes or
+baseline writes. The comparisons took 262.691 seconds in total. All nine native
+baseline hashes remained unchanged. Helper tests (18), type checking, JSON and
+Markdown lint, and skill contract checks also passed.
+
+These results validate local fixture behavior and stability, not native AMD64
+image parity. No ARM64 image was copied to a canonical baseline path. After this
+change is merged, the manual native run should compare the nine existing
+references and save 30 new overlay candidates for image review; missing baselines
+must continue to fail until those images are reviewed. The owning pilot guide
+was updated; validation commands and general contributor policies remain valid.

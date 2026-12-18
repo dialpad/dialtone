@@ -35,7 +35,67 @@
     },
     "clock": "native",
     "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation.",
-    "visibleCount": 10
+    "visibleCount": 10,
+    "overlays": [
+      {
+        "name": "bottom-end",
+        "anchor": "bottom-end placement",
+        "kind": "popover"
+      },
+      {
+        "name": "bottom-start",
+        "anchor": "bottom-start placement",
+        "kind": "popover"
+      },
+      {
+        "name": "no-padding",
+        "anchor": "No padding",
+        "kind": "popover"
+      },
+      {
+        "name": "non-modal",
+        "anchor": "Non-Modal",
+        "kind": "popover"
+      },
+      {
+        "name": "header",
+        "anchor": "Popover with header and anchor tooltip",
+        "kind": "popover"
+      },
+      {
+        "name": "close-button",
+        "anchor": "Popover with close",
+        "kind": "popover"
+      },
+      {
+        "name": "footer",
+        "anchor": "Popover with footer",
+        "kind": "popover"
+      },
+      {
+        "name": "dropdown-parent",
+        "anchor": "Popover with dropdown",
+        "kind": "popover"
+      },
+      {
+        "name": "tooltip-parent",
+        "anchor": "Popover with tooltip",
+        "kind": "popover"
+      },
+      {
+        "name": "nested-dropdown",
+        "anchor": "Open dropdown",
+        "kind": "popover",
+        "parentAnchor": "Popover with dropdown"
+      },
+      {
+        "name": "nested-tooltip",
+        "anchor": "Hover me",
+        "kind": "tooltip",
+        "parentAnchor": "Popover with tooltip"
+      }
+    ],
+    "difference": "Capture each overlay separately in the original viewport, dismissing sibling overlays through Tippy hide()/unmount(). The nested captures retain their parent. Source args and stories remain unchanged."
   },
   {
     "id": "components-tooltip--variants",
@@ -44,7 +104,106 @@
       "showTooltip": true
     },
     "clock": "native",
-    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation.",
+    "overlays": [
+      {
+        "name": "bottom",
+        "anchor": "bottom",
+        "kind": "tooltip"
+      },
+      {
+        "name": "bottom-start",
+        "anchor": "bottom-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "bottom-end",
+        "anchor": "bottom-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "right",
+        "anchor": "right",
+        "kind": "tooltip"
+      },
+      {
+        "name": "right-start",
+        "anchor": "right-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "right-end",
+        "anchor": "right-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "left",
+        "anchor": "left",
+        "kind": "tooltip"
+      },
+      {
+        "name": "left-start",
+        "anchor": "left-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "left-end",
+        "anchor": "left-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "top",
+        "anchor": "top",
+        "kind": "tooltip"
+      },
+      {
+        "name": "top-start",
+        "anchor": "top-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "top-end",
+        "anchor": "top-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "circle-button",
+        "anchor": "Circle button tooltip",
+        "kind": "tooltip"
+      },
+      {
+        "name": "link",
+        "anchor": "Link Tooltip",
+        "kind": "tooltip"
+      },
+      {
+        "name": "without-arrow",
+        "anchor": "Without Arrow + Open",
+        "kind": "tooltip"
+      },
+      {
+        "name": "click-open",
+        "anchor": "Open on click",
+        "kind": "tooltip",
+        "clickToOpen": true
+      },
+      {
+        "name": "custom-theme",
+        "anchor": "Custom Theme",
+        "kind": "tooltip"
+      },
+      {
+        "name": "inverted",
+        "anchor": "Inverted",
+        "kind": "tooltip"
+      },
+      {
+        "name": "external-anchor",
+        "anchor": "External anchor",
+        "kind": "tooltip"
+      }
+    ],
+    "difference": "Capture each configured open tooltip separately. Scroll its anchor into view, dismiss sibling overlays and assert the selected tooltip is fully visible; explicitly open the click example if needed."
   },
   {
     "id": "components-combobox-multi-select--with-max-select-validation",

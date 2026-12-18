@@ -1,0 +1,170 @@
+{
+  "reviewed_on": "2026-12-18",
+  "review": "Assistant visual inspection of all 11 original native PNGs; not a complete cutover approval or proof of repeatability.",
+  "readiness": "partial: nine original native references prepared; 30 revised overlay snapshots await native capture and image review",
+  "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
+  "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
+  "renderer": {
+    "architecture": "amd64",
+    "serverVersion": "28.0.4",
+    "playwright": "1.64.1",
+    "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+    "targetArchitecture": "amd64",
+    "native": true
+  },
+  "browser": {
+    "browserVersion": "156.0.8078.80",
+    "width": 1280,
+    "height": 720
+  },
+  "build_provenance": {
+    "version": 2,
+    "sourceCommit": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
+    "sourceFingerprint": "fd3ff25f8f9882f06102c9882ff02755898e0e38b7f178566944aba7d7659970",
+    "indexHash": "a0d5468d156e06f45624307751e305efacec2fc201b04809ddefdf5e21cb3fce",
+    "outputHash": "5c0e49d953716c610b6efdaccf0ef0bef223f4ecc63fa7b9079bf5e78616e9c8",
+    "captureCommit": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd"
+  },
+  "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
+  "remaining_gates": [
+    "Capture and review the 30 revised overlay snapshots on native AMD64; retain all 11 selected stories.",
+    "Run native AMD64 comparisons against the prepared baselines.",
+    "Prove three same-revision comparisons and a deliberate regression/update cycle on the canonical renderer.",
+    "Reconcile the 273 pending migrations and visual content before any cutover."
+  ],
+  "stories": [
+    {
+      "story": "components-avatar--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Image, seeded initials, icons, presence, overlays and group counts render across the full long page. Enlarged image softness is present in the source fixture, not a missing asset.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar--variants-chromium.png",
+      "candidate_sha256": "83926953c267bf255a37c66600d8aca23aac74f947570b4ed9c70463a0fd4cd6",
+      "width": 1280,
+      "height": 1858
+    },
+    {
+      "story": "components-button--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Variant and disabled tables, sizes, icon positions, links and active states are fully present without clipping.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--variants-chromium.png",
+      "candidate_sha256": "64315c955a06ef5479d75cc61ffb65339613e3f649b6c08e12412c1284bc7152",
+      "width": 1280,
+      "height": 1399
+    },
+    {
+      "story": "components-combobox-multi-select--with-max-select-validation",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The list is open; three selected chips intentionally exceed the two-option limit and the expected validation message is visible.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-combobox-multi-select--with-max-select-validation-chromium.png",
+      "candidate_sha256": "743d1999f1534fcd8d935edc5ceabba04e79ed882ad07f32548742b6a28ff8db",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-combobox-with-popover--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The list, number options and footer checkbox are open and readable.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-combobox-with-popover--default-chromium.png",
+      "candidate_sha256": "e697e8ea3786813eec8ba236ac4a943b73bf0ac73a6356fb363f75cf56d80928",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-emoji-picker--with-popover",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Picker, search, tabs, recent items and emoji grid are visible. Opening it via a button click is the existing intentional pilot difference; this is not a claim of matching the existing service state.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-emoji-picker--with-popover-chromium.png",
+      "candidate_sha256": "f41aa6bb8432a495e5dc81f28adbcf53347851ca75c940ad76404c9ccf3ddc9d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-icon--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Ten bounded examples per category render; no skeletons or missing SVGs are apparent.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-icon--variants-chromium.png",
+      "candidate_sha256": "981a9065b1529b8d65269e5fc680b83af3a598ebd5a93d51d9df9b37c0ccca53",
+      "width": 1280,
+      "height": 1706
+    },
+    {
+      "story": "components-modal--with-footer",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Open dialog, backdrop, title, close icon, text and footer actions are visible and not clipped.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-modal--with-footer-chromium.png",
+      "candidate_sha256": "b87f1c6a76002b264448ae6d76441b89854fb5dba91c7691e61c3aa1afd0ab40",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-popover--variants",
+      "decision": "capture-revised-awaiting-native-review",
+      "reason": "The rejected all-open sheet is replaced by individually framed overlay states. Local diagnostics do not authorize AMD64 baselines.",
+      "baseline": null,
+      "candidate_sha256": "eac1caf1e47e242b9d7e10bb5c166fcdf259bb63a1b6ed298c75e2aa75a749ab",
+      "width": 1280,
+      "height": 923,
+      "planned_snapshots": [
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--bottom-end-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--bottom-start-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--no-padding-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--non-modal-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--header-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--close-button-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--footer-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--dropdown-parent-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--tooltip-parent-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--nested-dropdown-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--nested-tooltip-chromium.png"
+      ]
+    },
+    {
+      "story": "components-progress-bar--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Value and semantic-kind rows and frozen indeterminate segments are visible through the bottom of the full page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-progress-bar--variants-chromium.png",
+      "candidate_sha256": "92d02281541e83fb4bf22017e41b3fae056fb401b4ae85592a56926dd034cfc1",
+      "width": 1280,
+      "height": 731
+    },
+    {
+      "story": "components-progress-circle--indeterminate",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Size, kind, speed, motion and direction examples are visible with frozen arcs through the bottom of the full page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-progress-circle--indeterminate-chromium.png",
+      "candidate_sha256": "f7b4ab3144c6ef3213c5f78bb85ee952ae06ef60a6bb7d422c60d748d34e1009",
+      "width": 1280,
+      "height": 955
+    },
+    {
+      "story": "components-tooltip--variants",
+      "decision": "capture-revised-awaiting-native-review",
+      "reason": "The rejected all-open sheet is replaced by individually framed overlay states. Local diagnostics do not authorize AMD64 baselines.",
+      "baseline": null,
+      "candidate_sha256": "20aef255cc4df6a4661fa7235c85979682fd39f798b3c55b931b4e25baca8ae5",
+      "width": 1280,
+      "height": 844,
+      "planned_snapshots": [
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--bottom-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--bottom-start-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--bottom-end-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--right-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--right-start-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--right-end-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--left-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--left-start-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--left-end-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--top-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--top-start-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--top-end-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--circle-button-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--link-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--without-arrow-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--click-open-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--custom-theme-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--inverted-chromium.png",
+        "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--external-anchor-chromium.png"
+      ]
+    }
+  ]
+}
