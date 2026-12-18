@@ -127,14 +127,14 @@ In case the property is a string, it will overwrite the property of the native e
 You may access the full list of supported native emojis and all emoji metadata by importing the following function and executing it:
 
 ```javascript
-import { getEmojiData } from 'dialtone-vue'
+import { getEmojiData } from '@dialpad/dialtone/vue'
 const emojiData = getEmojiData();
 ```
 
 Native emojis have no `keywords` until the search keywords are loaded. They are a separate chunk, so apps that only render emojis don't download them. Load them before reading `keywords`:
 
 ```javascript
-import { loadEmojiKeywords } from 'dialtone-vue'
+import { loadEmojiKeywords } from '@dialpad/dialtone/vue'
 const emojiData = await loadEmojiKeywords(); // the same object getEmojiData() returns, now with keywords
 ```
 
@@ -152,7 +152,7 @@ emojiData['1f482-1f3fb'].shortname // returns ":guard_tone1:"
 If you have setup a custom emoji json, you can get the resulting json (from the native and custom emojis) with:
 
 ```javascript
-import { getEmojiData } from 'dialtone-vue'
+import { getEmojiData } from '@dialpad/dialtone/vue'
 const emojiData = getEmojiData();
 ```
 
