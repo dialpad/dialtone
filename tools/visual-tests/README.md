@@ -186,8 +186,22 @@ the separate `source_sha` input selects the merged code it checks out. Verify
 both before dispatch. Never select an unreviewed branch's workflow definition,
 even when its `source_sha` points to trusted code. The SHA/ancestry checks run
 inside the selected definition and cannot establish trust in that definition.
-This pilot establishes no independent repository restriction on dispatch refs;
-confirm such controls separately with repository owners before relying on them.
+This pilot establishes no independent repository restriction on dispatch refs.
+Before the first run, repository and package owners must confirm the access model:
+
+- Who can edit workflow-bearing branches and dispatch workflows, including any
+  bypass of branch protection or environment approval.
+- Which repositories have Actions access to the private package, and whether
+  repository writers or fork workflows could obtain that access.
+- Whether that repository-wide package grant is acceptable, rather than assuming
+  the selected-ref procedure is an enforced security boundary.
+
+Until that confirmation is recorded, do not dispatch this pilot or expand package
+access to make an install succeed. If repository-wide access is unacceptable, use
+a separately approved maintainer AMD64 environment instead. GitHub's
+[package access guidance](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+warns that granting a public repository private-package access may also expose
+that access to fork workflows.
 
 The job has read-only contents and package permissions for its entire lifetime.
 Explicit registry authentication is supplied only to the isolated frozen install,
