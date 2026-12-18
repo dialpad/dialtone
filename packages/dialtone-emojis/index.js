@@ -12,4 +12,9 @@ export { emojis };
  */
 export const importEmojiKeywords = () => import('./data/keywords.js').then((module) => module.default);
 
-export { emojisGrouped, emojisIndexed } from './legacy.js';
+/**
+ * The emoji picker's former lists, by category and skin tone, with keywords, and the same emojis keyed by
+ * `unicode_character`. Importing them loads all of that up front.
+ * @deprecated Use `emojis` and `importEmojiKeywords`.
+ */
+export { emojisGrouped, emojisIndexed } from './data/legacy.js';

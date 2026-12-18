@@ -37,9 +37,7 @@
   ],
   "files": [
     "dist",
-    "src",
-    "legacy.js",
-    "legacy.cjs"
+    "src"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",

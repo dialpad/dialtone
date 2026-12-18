@@ -6,7 +6,7 @@
       "inputs": [
         "{projectRoot}/scripts/**/*",
         "{projectRoot}/index.js",
-                "{projectRoot}/src/**/*",
+        "{projectRoot}/src/**/*",
         "{projectRoot}/vite.config.js",
         "{projectRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml"

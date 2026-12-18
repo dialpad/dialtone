@@ -620,6 +620,8 @@ function selectEmoji (emoji, event) {
 }
 
 function highlightEmoji (emoji) {
+  // Focusing an emoji takes over from the search's automatic highlight of its first result.
+  if (emoji) hoverFirstEmoji.value = false;
   emits('highlighted-emoji', emoji);
 }
 
