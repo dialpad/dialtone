@@ -1,6 +1,7 @@
 {
   "name": "dialtone",
   "implicitDependencies": [
+    "dialtone-icons",
     "dialtone-css",
     "dialtone-tokens",
     "dialtone-vue"
@@ -17,16 +18,19 @@
       },
       "inputs": [
         { "dependentTasksOutputFiles": "packages/dialtone-css/lib/dist/**", "transitive": false },
+        "{workspaceRoot}/packages/dialtone-icons/vue/dist",
         "{workspaceRoot}/packages/dialtone-tokens/dist",
         "{workspaceRoot}/packages/dialtone-vue/dist",
         "{workspaceRoot}/entry",
-        "{workspaceRoot}/gulpfile.cjs"
+        "{workspaceRoot}/gulpfile.cjs",
+        "{workspaceRoot}/scripts/lib/umbrella-icon-entries.cjs"
       ],
       "outputs": [
         "{workspaceRoot}/dist/css",
         "{workspaceRoot}/dist/js",
         "{workspaceRoot}/dist/tokens",
         "{workspaceRoot}/dist/vue3",
+        "{workspaceRoot}/dist/icons",
         "{workspaceRoot}/dist/index.mjs",
         "{workspaceRoot}/dist/index.cjs",
         "{workspaceRoot}/dist/index.d.ts"

@@ -167,14 +167,16 @@ setTheme(DpLight, document.querySelector('#my-shadow-root-host')); // Shadow DOM
 
 #### Dialtone icons
 
+Import icons through `@dialpad/dialtone`; you don't need to install `@dialpad/dialtone-icons` yourself. These entry points re-export the icons package that `@dialpad/dialtone` depends on, so your app and Dialtone's components share one copy.
+
 ```js
 // Named import
-import { DtIconArrowUp } from '@dialpad/dialtone-icons/vue';
-import { DtIllustrationBlankSpace } from '@dialpad/dialtone-icons/vue';
+import { DtIconArrowUp } from '@dialpad/dialtone/icons/vue';
+import { DtIllustrationBlankSpace } from '@dialpad/dialtone/icons/vue';
 
 // Default import (Preferred if using webpack as it is tree-shakeable by default)
-import DtIconArrowUp from '@dialpad/dialtone-icons/vue/arrow-up';
-import DtIllustrationBlankSpace from '@dialpad/dialtone-icons/vue/blank-space';
+import DtIconArrowUp from '@dialpad/dialtone/icons/vue/arrow-up';
+import DtIllustrationBlankSpace from '@dialpad/dialtone/icons/vue/blank-space';
 ```
 
 #### Dialtone Vue components
@@ -283,6 +285,7 @@ Exports maps expose subpath entries so consumers can import only what they need 
 pulling entire bundles):
 
 - `@dialpad/dialtone` exposes `./vue/lib/*` map to individual component imports.
+- `@dialpad/dialtone` exposes `./icons/vue/*` for individual icon/illustration imports.
 - `@dialpad/dialtone-vue` exposes `./lib/*` for individual component imports.
 - `@dialpad/dialtone-icons` exposes `./vue3/*` for individual icon/illustration imports.
 
