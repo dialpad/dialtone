@@ -171,8 +171,9 @@ export function DtChoiceCard ({
 
   const setInputRef = useCallback((element: HTMLInputElement | null) => {
     inputRef.current = element;
-    if (typeof ref === 'function') ref(element);
-    else if (ref) ref.current = element;
+    if (typeof ref === 'function') return ref(element);
+    if (ref) ref.current = element;
+    return undefined;
   }, [ref]);
 
   const uid = useId();

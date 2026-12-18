@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { MockInstance } from 'vitest';
 import { DtChoiceCard, DtChoiceCardGroup, type DtChoiceCardGroupProps } from '.';
-import { CHOICE_CARD_GAPS } from './ChoiceCardConstants';
+import { CHOICE_CARD_GAPS, useChoiceCardGroupContext } from './ChoiceCardConstants';
 
 const WARNING_PREFIX = '[Dialtone] DtChoiceCardGroup:';
 
@@ -1298,6 +1298,161 @@ describe('DtChoiceCardGroup Tests', () => {
       await host.set({ multiple: true });
 
       expect(warnings()).toContain(`${WARNING_PREFIX} changing multiple after mount is not supported; the v-model type changes under the consumer.`);
+    });
+
+    it.each([
+      ['controlPosition', { controlPosition: 'middle' }],
+      ['layout', { layout: 'diagonal' }],
+      ['columns', { layout: 'grid', columns: 0 }],
+      ['columns', { layout: 'grid', columns: 1.5 }],
+      ['gap', { gap: '250' }],
+      ['itemMinInlineSize', { itemMinInlineSize: 'wide' }],
+      ['maxSelected', { multiple: true, maxSelected: 0 }],
+      ['messages', { messages: [{ message: 'x', type: 'bogus' }] }],
+    ] as [string, Record<string, unknown>][])('warns when %s is invalid', (propName, props) => {
+      render(<DtChoiceCardGroup value={props.multiple ? [] : null} legend="Plan" {...(props as object)}>{PLANS}</DtChoiceCardGroup>);
+
+      expect(warnings()).toContain(`${WARNING_PREFIX} Invalid prop: custom validator check failed for prop "${propName}".`);
+    });
+
+    it('warns nothing for valid values of the validated props', () => {
+      render(
+        <DtChoiceCardGroup
+          value={[]}
+          multiple
+          legend="Plan"
+          controlPosition="end"
+          layout="grid"
+          columns={3}
+          gap="50"
+          itemMinInlineSize="300"
+          maxSelected={2}
+          messages={['Fine', { message: 'Careful', type: 'warning' }]}
+        >
+          {PLANS}
+        </DtChoiceCardGroup>,
+      );
+
+      expect(warnings().filter(message => message.includes('Invalid prop'))).toEqual([]);
+    });
+  });
+
+  describe('Reset and ref edge cases', () => {
+    it('leaves the previous card\'s details fields out of the form when a reset emits the baseline', async () => {
+      const seen: unknown[] = [];
+      updateWrapper((d, set) => inForm(
+        <DtChoiceCardGroup
+          value={d.plan}
+          onValueChange={value => {
+            seen.push(new FormData(document.querySelector('[data-qa="form"]') as HTMLFormElement).getAll('seats'));
+            set({ plan: value });
+          }}
+          name="plan"
+          legend="Choose a plan"
+        >
+          <DtChoiceCard value="starter" label="Starter" details={<input name="seats" defaultValue="5" />} />
+          <DtChoiceCard value="team" label="Team" />
+        </DtChoiceCardGroup>,
+      ), { plan: 'team' });
+      await click(inputs()[0]);
+      seen.length = 0;
+
+      act(() => { form().reset(); });
+      await settle();
+
+      expect(seen).toEqual([[]]);
+    });
+
+    it('does not report a reset after the group has unmounted', async () => {
+      const onValueChange = vi.fn();
+      const { unmount } = render(inForm(
+        <DtChoiceCardGroup defaultValue="team" onValueChange={onValueChange} name="plan" legend="Plan">{PLANS}</DtChoiceCardGroup>,
+      ));
+      await click(inputs()[0]);
+      onValueChange.mockClear();
+
+      act(() => { form().reset(); });
+      unmount();
+      await settle();
+
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('applies the latest required in the second reset pass', async () => {
+      vi.useFakeTimers();
+      try {
+        // Required and empty: the first card carries the requirement. The reset's report turns `required` off; the
+        // pass after it must read that, not the `required` of the render that scheduled it.
+        updateWrapper((d, set) => inForm(modelGroup(d, set, {
+          multiple: true, required: d.required, name: 'plans', legend: 'Plans',
+          onValueChange: () => { set({ required: false }); },
+        }, PLANS, 'plans')), { plans: [], required: true });
+        expect(inputs()[0].validationMessage).not.toBe('');
+
+        act(() => { form().reset(); });
+        act(() => { vi.advanceTimersToNextTimer(); });
+        act(() => { vi.advanceTimersToNextTimer(); });
+
+        expect(inputs()[0].validationMessage).toBe('');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('returns the cleanup of a callback ref on the group', () => {
+      const cleanup = vi.fn();
+      const refCalls: unknown[] = [];
+      const { unmount } = render(
+        <DtChoiceCardGroup value={null} legend="Plan" ref={node => { refCalls.push(node); return cleanup; }}>{PLANS}</DtChoiceCardGroup>,
+      );
+
+      unmount();
+
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(refCalls.filter(node => node === null)).toEqual([]);
+    });
+
+    it('returns the cleanup of a callback ref on a card\'s input', () => {
+      const cleanup = vi.fn();
+      const { unmount } = render(
+        <DtChoiceCardGroup value={null} legend="Plan">
+          <DtChoiceCard value="a" label="A" ref={() => cleanup} />
+          <DtChoiceCard value="b" label="B" />
+        </DtChoiceCardGroup>,
+      );
+
+      unmount();
+
+      expect(cleanup).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears the selection when `value` goes from omitted to null', () => {
+      const { rerender } = render(<DtChoiceCardGroup defaultValue="team" legend="Plan">{PLANS}</DtChoiceCardGroup>);
+      expect(checkedStates()).toEqual([false, true, false]);
+
+      rerender(<DtChoiceCardGroup value={null} legend="Plan">{PLANS}</DtChoiceCardGroup>);
+
+      expect(checkedStates()).toEqual([false, false, false]);
+    });
+
+    it('refuses a selection past maxSelected in the group itself', () => {
+      let select: (value: string, checked: boolean) => void = () => {};
+      function Probe () {
+        select = useChoiceCardGroupContext()!.select;
+        return null;
+      }
+      const onValueChange = vi.fn();
+      render(
+        <DtChoiceCardGroup value={['starter']} multiple maxSelected={1} onValueChange={onValueChange} legend="Plans">
+          {PLANS}
+          <Probe />
+        </DtChoiceCardGroup>,
+      );
+
+      act(() => { select('team', true); });
+
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(checkedStates()).toEqual([true, false, false]);
     });
   });
 });

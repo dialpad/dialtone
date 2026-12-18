@@ -19,8 +19,12 @@ import { formatMessages, getValidationState, type ValidationMessage } from '../.
 import { DtText } from '../Text';
 import { DtValidationMessages } from '../ValidationMessages';
 import {
+  CHOICE_CARD_CONTROL_POSITIONS,
   CHOICE_CARD_DEFAULT_GAP,
   CHOICE_CARD_DEFAULT_ITEM_MIN_INLINE_SIZE,
+  CHOICE_CARD_GAPS,
+  CHOICE_CARD_ITEM_MIN_INLINE_SIZES,
+  CHOICE_CARD_LAYOUTS,
   DT_CHOICE_CARD_GROUP_CONTEXT,
   type ChoiceCardControlPosition,
   type ChoiceCardGap,
@@ -238,11 +242,14 @@ export function DtChoiceCardGroup ({
   const itemsRef = useRef<HTMLDivElement | null>(null);
   const items = useRef<ChoiceCardRegistration[]>([]);
   const mounted = useRef(false);
+  // A form reset's queued passes; cleared on unmount, since Vue's emit does nothing once the instance is gone.
+  const resetTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
 
   const setRootRef = useCallback((element: HTMLFieldSetElement | null) => {
     rootRef.current = element;
-    if (typeof ref === 'function') ref(element);
-    else if (ref) ref.current = element;
+    if (typeof ref === 'function') return ref(element);
+    if (ref) ref.current = element;
+    return undefined;
   }, [ref]);
 
   const uid = useId();
@@ -299,7 +306,10 @@ export function DtChoiceCardGroup ({
   // Counts selection changes: values the parent sets that differ from the current one (not the echo of a user
   // change) and accepted user changes, so a reset can tell when a newer value arrived after it started.
   const selectionUpdates = useRef(0);
-  const propSnapshot = useRef<DtChoiceCardGroupValue | undefined>(cloneValue(value));
+  const propSnapshot = useRef<DtChoiceCardGroupValue | undefined>(
+    // An omitted `value` stays distinct from an explicit null, so going from one to the other is a change.
+    value === undefined ? undefined : cloneValue(value),
+  );
 
   // Each message once per group: the checks re-run whenever the cards change.
   const warned = useRef(new Set<string>());
@@ -465,7 +475,14 @@ export function DtChoiceCardGroup ({
     const updatesAtReset = selectionUpdates.current;
     // Wait until every reset listener has run: a canceled reset changes nothing.
     // The reset algorithm also unchecks inputs after the event; re-sync once it's done.
-    setTimeout(() => {
+    const schedule = (callback: () => void) => {
+      const timer = setTimeout(() => {
+        resetTimers.current.delete(timer);
+        callback();
+      });
+      resetTimers.current.add(timer);
+    };
+    schedule(() => {
       if (event.defaultPrevented) return;
       isPristine.current = true;
       // A value set after the reset started, by the parent (in its own reset handler, say) or by a card the user
@@ -484,12 +501,15 @@ export function DtChoiceCardGroup ({
       valueRef.current = next;
       setInternalValue(next);
       syncInputs();
+      // The old choice's details fields leave the form before the reset value is reported, as in commit().
+      items.current.forEach(item => item.refreshEligibility(isSelectedNow));
       applyRequiredValidity();
       onValueChange?.(cloneValue(next));
-      // React patches the inputs after the update; put them back in line if it left one as the reset did.
-      setTimeout(() => {
+      // React patches the inputs after the update; put them back in line if it left one as the reset did. The pass
+      // reads the latest render's props (`required`), through flushRef.
+      schedule(() => {
         syncInputs();
-        applyRequiredValidity();
+        flushRef.current();
       });
     });
   });
@@ -798,6 +818,35 @@ export function DtChoiceCardGroup ({
     applyRequiredValidity();
   });
 
+  // Vue's prop validators, each run once per value the prop takes (as Vue runs them when a prop is set). The message
+  // is Vue's own: `Invalid prop: custom validator check failed for prop "<name>".`
+  const validatedProps = useRef(new Map<string, unknown>());
+  useEffect(() => {
+    if (!isDevelopment()) return;
+    const isCount = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n > 0;
+    const isMessage = (m: unknown) => typeof m === 'string' ||
+      (typeof m === 'object' && m !== null &&
+        (Object.values(VALIDATION_MESSAGE_TYPES) as unknown[]).includes((m as ValidationMessage).type));
+    const checks: [string, unknown, (v: unknown) => boolean][] = [
+      ['controlPosition', controlPosition, v => (CHOICE_CARD_CONTROL_POSITIONS as readonly unknown[]).includes(v)],
+      ['layout', layout, v => (CHOICE_CARD_LAYOUTS as readonly unknown[]).includes(v)],
+      ['columns', columns, isCount],
+      ['gap', gap, v => (CHOICE_CARD_GAPS as readonly unknown[]).includes(v)],
+      ['itemMinInlineSize', itemMinInlineSize, v => (CHOICE_CARD_ITEM_MIN_INLINE_SIZES as readonly unknown[]).includes(v)],
+      ['maxSelected', maxSelected, isCount],
+      ['messages', messages, v => !v || (Array.isArray(v) && v.every(isMessage))],
+    ];
+    for (const [propName, propValue, isValid] of checks) {
+      if (propValue === undefined) {
+        validatedProps.current.delete(propName);
+        continue;
+      }
+      if (validatedProps.current.has(propName) && Object.is(validatedProps.current.get(propName), propValue)) continue;
+      validatedProps.current.set(propName, propValue);
+      if (!isValid(propValue)) warn(`Invalid prop: custom validator check failed for prop "${propName}".`);
+    }
+  });
+
   // Development checks: everything once after mount, then the card checks on every update.
   const validatedUsage = useRef(false);
   useEffect(() => {
@@ -836,6 +885,8 @@ export function DtChoiceCardGroup ({
     }
     return () => {
       mounted.current = false;
+      resetTimers.current.forEach(clearTimeout);
+      resetTimers.current.clear();
       form?.removeEventListener('reset', onFormReset);
       observer?.disconnect();
       clearRowHold();

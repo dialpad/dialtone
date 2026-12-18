@@ -27,8 +27,7 @@ import { DtSelectMenu, type SelectMenuOption } from '../SelectMenu';
 import { DtStack } from '../Stack';
 import { DtText } from '../Text';
 import { DtTextList, DtTextListItem } from '../TextList';
-import { DtChoiceCard } from './ChoiceCard';
-import { DtChoiceCardGroup, type DtChoiceCardGroupProps, type DtChoiceCardGroupValue } from './ChoiceCardGroup';
+import { DtChoiceCard, DtChoiceCardGroup, type DtChoiceCardGroupProps, type DtChoiceCardGroupValue } from './index';
 import {
   CHOICE_CARD_CONTROL_POSITIONS,
   CHOICE_CARD_DEFAULT_GAP,
