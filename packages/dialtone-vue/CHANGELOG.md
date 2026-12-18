@@ -1,3 +1,25 @@
+# [4.15.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.14.0...dialtone-vue/v4.15.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Combobox:** DLT-4185 let escape reach a surrounding modal when the list is closed ([#1911](https://github.com/dialpad/dialtone/issues/1911)) ([9576da3](https://github.com/dialpad/dialtone/commit/9576da3cf210e866fdbaa0e6b46f67ac99f21834))
+* **Dialtone Vue:** DLT-4168 note in development when a component's directive isn't registered ([#1883](https://github.com/dialpad/dialtone/issues/1883)) ([6229454](https://github.com/dialpad/dialtone/commit/62294541db975370e564208898b12cd053f24786))
+* **Localization:** DLT-3956 follow a live locale switch in DtDatepicker and DtEmojiPicker ([#1760](https://github.com/dialpad/dialtone/issues/1760)) ([f4914b2](https://github.com/dialpad/dialtone/commit/f4914b2e8019467ffed1d3f12ac489fd189eba45))
+* **Tooltip:** DLT-4179 close a tooltip when its external anchor is removed or changed ([#1897](https://github.com/dialpad/dialtone/issues/1897)) ([3e01dc5](https://github.com/dialpad/dialtone/commit/3e01dc55422d68b3a4ce410fc1c6208f4941bae7))
+* **Vue:** DLT-4107 keep the user's split when the panels that made room for a late panel are resized or closed ([#1881](https://github.com/dialpad/dialtone/issues/1881)) ([e76aedd](https://github.com/dialpad/dialtone/commit/e76aedd5513a912a87f404c0072d06fa9bde897d))
+
+
+### Documentation
+
+* **Stack:** DLT-4119 use the wrap prop instead of d-fw-wrap on Dialtone's own Stacks ([#1867](https://github.com/dialpad/dialtone/issues/1867)) ([22e3bab](https://github.com/dialpad/dialtone/commit/22e3bab846d557606532e167c429c9d481ae7bbd))
+
+
+### Features
+
+* **Tab:** DLT-4133 add navigation to DtTabGroup for tabs that switch pages ([#1880](https://github.com/dialpad/dialtone/issues/1880)) ([439bd99](https://github.com/dialpad/dialtone/commit/439bd99e4f276af18f71b1abec76d1351d19abfb))
+* **Tooltip:** DLT-4172 add enterDelay prop ([#1888](https://github.com/dialpad/dialtone/issues/1888)) ([7935d57](https://github.com/dialpad/dialtone/commit/7935d57515ec49d9e51ba75854e31743b7cf8dae))
+
 # [4.14.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.13.0...dialtone-vue/v4.14.0) (2026-12-15)
 
 
