@@ -25,7 +25,7 @@ import {
   TOOLTIP_FADE_MS,
   TOOLTIP_KIND_MODIFIERS,
   TOOLTIP_LEAVE_DELAY_MS,
-  TOOLTIP_MAX_LEAVE_DELAY_MS,
+  TOOLTIP_MAX_TIMER_MS,
   type TooltipDirection,
   type TooltipSticky,
 } from './TooltipConstants';
@@ -138,6 +138,16 @@ export interface DtTooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id
   delay?: boolean;
 
   /**
+   * The enter delay in milliseconds before the tooltip is shown when the pointer moves over the anchor. DtHovercard has
+   * a prop with the same name and default. Setting `delay` to false does not wait at all, and keyboard focus shows the
+   * tooltip at once, whether `delay` is true or false. A tooltip the pointer reaches while moving along neighbors still
+   * skips the delay. Use a number from 0 to 2147483647. Null, NaN, a negative number or a larger one is ignored and the
+   * default of 300 is used instead.
+   * @default 300
+   */
+  enterDelay?: number | null;
+
+  /**
    * The leave delay in milliseconds before the tooltip is hidden after the pointer leaves the anchor or the tooltip. It
    * gives the pointer time to cross the gap and rest on the tooltip. Setting `delay` to false does not skip it. Keyboard
    * focus loss and Escape hide the tooltip at once, and a controlled tooltip (`open` set) ignores it. Use a number from
@@ -208,11 +218,11 @@ function clearTimer (timer: { current: Timer | null }) {
   timer.current = null;
 }
 
-// Vue skips the prop validator for null, and setTimeout runs at once for NaN, negative or oversized values, so
-// guard here where the timer is set.
-function resolveLeaveDelay (leaveDelay: number | null): number {
-  const ms = leaveDelay === null ? NaN : Number(leaveDelay);
-  return Number.isFinite(ms) && ms >= 0 && ms <= TOOLTIP_MAX_LEAVE_DELAY_MS ? ms : TOOLTIP_LEAVE_DELAY_MS;
+// A delay setTimeout can run as given, or the fallback for null, NaN, a negative or an oversized value. Vue skips the
+// prop validator for null, and setTimeout runs at once for the others, so guard here where the timer is set.
+function timerMs (value: number | null, fallback: number): number {
+  const ms = value === null ? NaN : Number(value);
+  return Number.isFinite(ms) && ms >= 0 && ms <= TOOLTIP_MAX_TIMER_MS ? ms : fallback;
 }
 
 /**
@@ -239,6 +249,7 @@ export function DtTooltip ({
   defaultOpen = false,
   transition = true,
   delay = true,
+  enterDelay = TOOLTIP_DELAY_MS,
   leaveDelay = TOOLTIP_LEAVE_DELAY_MS,
   theme = null,
   externalAnchorElement = null,
@@ -299,9 +310,11 @@ export function DtTooltip ({
   // The props that timers and registry callbacks read when they run, not as they were when they were set up: those
   // outlive the render that created them and can't be Effect Events, which only effects may call. Declared first, so
   // every other layout effect sees the committed props.
-  const live = useRef({ enabled, open, delay, leaveDelayMs: resolveLeaveDelay(leaveDelay) });
+  const enterDelayMs = timerMs(enterDelay, TOOLTIP_DELAY_MS);
+  const leaveDelayMs = timerMs(leaveDelay, TOOLTIP_LEAVE_DELAY_MS);
+  const live = useRef({ enabled, open, delay, enterDelayMs, leaveDelayMs });
   useLayoutEffect(() => {
-    live.current = { enabled, open, delay, leaveDelayMs: resolveLeaveDelay(leaveDelay) };
+    live.current = { enabled, open, delay, enterDelayMs, leaveDelayMs };
   });
 
   // The function the registry holds for this tooltip (Vue's closeNow): closes an uncontrolled tooltip and cancels its
@@ -338,8 +351,8 @@ export function DtTooltip ({
   // Everything tippy is given through setProps, compared by value: an array prop mutated in place still reaches tippy on
   // the next render (Vue watches those deeply), and a new array with the same values doesn't call setProps again.
   const tippyPropsKey = JSON.stringify([
-    showArrow, offset, delay, placement, sticky, inverted, theme, transition, fallbackPlacements, fadeDuration,
-    isControlled,
+    showArrow, offset, delay, enterDelayMs, placement, sticky, inverted, theme, transition, fallbackPlacements,
+    fadeDuration, isControlled,
   ]);
 
   // interactive lets the pointer rest on the bubble (tippy turns pointer-events on only while shown). A controlled
@@ -432,8 +445,9 @@ export function DtTooltip ({
 
   // While the open tooltip waits out its leave delay, a neighbor with no delay, or one that skipped it, that the
   // pointer reaches waits for it to close instead of closing it, so the pointer can still cross the neighbor to that
-  // bubble. It waits no longer than the hover delay. A tooltip that waited out its delay has already waited that long,
-  // so it opens now.
+  // bubble. It waits at most TOOLTIP_DELAY_MS, on purpose not this tooltip's enterDelay: enterDelay is the wait for a
+  // pointer passing over, not this cap. A tooltip that waited out its enter delay has waited long enough, so it opens
+  // now.
   function showOrWait () {
     const showNow = (): boolean => {
       if (!live.current.enabled || live.current.open !== null) return false;
@@ -502,7 +516,7 @@ export function DtTooltip ({
       inTimer.current = setTimeout(() => {
         // the tooltip may have been disabled, or another opened, during the wait
         if (live.current.enabled && noneOpenedSince()) triggerShow(type);
-      }, TOOLTIP_DELAY_MS);
+      }, live.current.enterDelayMs);
     } else {
       triggerShow(type);
     }
@@ -548,7 +562,7 @@ export function DtTooltip ({
       arrow: showArrow ? TOOLTIP_ARROW_SVG : false,
       offset,
       // Vue passes false and null below; tippy's types want 0 and '', which tippy treats the same way.
-      delay: delay ? TOOLTIP_DELAY_MS : 0,
+      delay: delay ? enterDelayMs : 0,
       placement,
       sticky,
       theme: inverted ? 'inverted' : (theme ?? ''),
@@ -595,7 +609,7 @@ export function DtTooltip ({
   // Vue's initOptions: read when the effect below creates the instance, so changing them doesn't create another. The
   // other options arrive through setTippyProps when tippy mounts. arrow is duplicated because tippy renders its default
   // arrow while mounting synchronously for showOnCreate, before onMount runs.
-  const createTip = useEffectEvent((anchorEl: Element, content: HTMLElement): Instance => {
+  const createTip = useEffectEvent((anchorEl: Element, content: HTMLElement, showOnCreate: boolean): Instance => {
     const tip = createTippy(anchorEl, {
       content,
       arrow: showArrow ? TOOLTIP_ARROW_SVG : false,
@@ -607,23 +621,44 @@ export function DtTooltip ({
       // disable tooltip from displaying on touch devices
       touch: false,
       onMount: setTippyProps,
-      showOnCreate: show,
+      showOnCreate,
       appendTo: resolveAppendTo(),
       popperOptions: getPopperOptions({
         hasHideModifierEnabled: true,
       }),
     });
-    appliedShow.current = show;
     appliedTippyProps.current = tippyPropsKey;
     return tip;
   });
 
-  // One tippy instance per anchor element, created once the anchor is in the DOM.
+  // Whether the external anchor the tooltip is bound to has left the document. Vue's isAnchorRemoved. An Effect Event,
+  // so the effect that shows the tooltip reads it without re-running when the anchor changes: after a swap it waits
+  // for tipEpoch, once the parent has answered.
+  const isAnchorRemoved = useEffectEvent((): boolean => !!externalAnchorElement && !externalAnchorElement.isConnected);
+
+  // The external anchor props now name another element, or none: bumped when a new instance has to show on the new
+  // anchor, once the parent has had its say about the close the swap caused (Vue's rebindAnchor and showOnNewAnchor).
+  const [tipEpoch, setTipEpoch] = useState(0);
+  // The external anchor the last instance effect ran for, to tell a swap from the first run.
+  const lastExternalAnchor = useRef(externalAnchorElement);
+
+  // One tippy instance per anchor element, created once the anchor is in the DOM. It reads `show` and the helpers as
+  // they are when the anchor changes, and not on their own: a new instance for each of them would drop the old one.
   useLayoutEffect(() => {
-    const anchorEl = resolveAnchor();
+    // The tooltip closes with the old anchor, and a controlled parent hears onOpenChange(false) when tippy destroys it.
+    const swapped = lastExternalAnchor.current !== externalAnchorElement;
+    lastExternalAnchor.current = externalAnchorElement;
+    if (swapped && live.current.open === null) closeNow();
+    // As in Vue, an external anchor that is taken away leaves the tooltip with no anchor at all, not the rendered one.
+    const anchorEl = swapped && !externalAnchorElement ? undefined : resolveAnchor();
     if (!anchorEl || !contentEl) return undefined;
-    const tip = createTip(anchorEl, contentEl);
+    // An external anchor outside the document has nothing to show on; a connected one passed later does.
+    const anchorRemoved = !!externalAnchorElement && !externalAnchorElement.isConnected;
+    const showOnCreate = show && !swapped && !anchorRemoved;
+    const tip = createTip(anchorEl, contentEl, showOnCreate);
     tipRef.current = tip;
+    appliedShow.current = swapped ? false : show;
+    if (swapped && show) setTipEpoch(epoch => epoch + 1);
     return () => {
       tipRef.current = null;
       if ((anchorEl as ReferenceElement)._tippy) tip.destroy();
@@ -644,12 +679,50 @@ export function DtTooltip ({
     const tip = tipRef.current;
     if (!tip) return;
     if (show) {
+      // A show still pending when its external anchor left the document has nothing to open on.
+      if (isAnchorRemoved()) {
+        onAnchorRemoved();
+        return;
+      }
       setTippyProps();
       tip.show();
     } else {
       tip.hide();
     }
-  }, [show]);
+  }, [show, tipEpoch]);
+
+  // A removed external anchor never gets mouseleave or focusout. A controlled tooltip hides and asks its parent to
+  // close; while `open` stays true, a new anchor shows it again. Vue's onAnchorRemoved.
+  const onAnchorRemoved = useEffectEvent(() => {
+    if (live.current.open === null) closeNow();
+    else tipRef.current?.hide();
+    // A box removed with its anchor never fires transitionend, so finish hiding now. The parent may have unmounted the
+    // tooltip while it heard onOpenChange(false).
+    const tip = tipRef.current;
+    if (tip && !tip.popper.isConnected) tip.unmount();
+  });
+
+  // Close when the external anchor leaves the document, only while open. An anchor moved within one synchronous run, as
+  // in a re-sorted list, is back before the observer runs and stays open; one removed and re-added across an await
+  // closes. Vue's toggleAnchorRemovalWatch.
+  useEffect(() => {
+    const anchorEl = externalAnchorElement;
+    if (!show || !anchorEl?.isConnected) return undefined;
+    const observer = new MutationObserver(() => {
+      if (anchorEl.isConnected) return;
+      observer.disconnect();
+      onAnchorRemoved();
+    });
+    // A removal shows up only in the records of the root it happens in: watch each shadow root the anchor sits in, and
+    // the document.
+    const roots: Node[] = [anchorEl.ownerDocument];
+    type Root = Node & { host?: Element };
+    for (let root = anchorEl.getRootNode() as Root; root.host; root = root.host.getRootNode() as Root) {
+      roots.push(root);
+    }
+    roots.forEach(root => observer.observe(root, { childList: true, subtree: true }));
+    return () => observer.disconnect();
+  }, [show, externalAnchorElement]);
 
   // Escape closes a visible tooltip wherever focus is (WCAG 1.4.13, dismissible). The listener is on the anchor's
   // document in the capture phase, so it runs before element-level handlers. It only marks the key as handled
