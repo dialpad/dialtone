@@ -1568,14 +1568,18 @@ describe('DtAvatarGroup Tests', () => {
         it('does not warn when interactive is set but every avatar is hidden and the "+N" is no button', () => {
           mockProps = { max: 0, overlap: 'compact', interactive: true, size: 100 };
           updateWrapper();
-          expect(wrapper.findAll('button')).toHaveLength(0);
+          expect(avatars()).toHaveLength(0);
+          expect(tile().exists()).toBe(true);
+          expect(tile().element.tagName).not.toBe('BUTTON');
           expect(warned('needs size')).toBe(false);
         });
 
         it('does not warn when overflowInteractive is set but nothing is hidden', () => {
           mockProps = { max: 99, overlap: 'compact', overflowInteractive: true, size: 100 };
           updateWrapper();
-          expect(wrapper.findAll('button')).toHaveLength(0);
+          expect(avatars().length).toBeGreaterThan(0);
+          expect(tile().exists()).toBe(false);
+          avatars().forEach((avatar) => expect(avatar.element.tagName).not.toBe('BUTTON'));
           expect(warned('needs size')).toBe(false);
         });
 
