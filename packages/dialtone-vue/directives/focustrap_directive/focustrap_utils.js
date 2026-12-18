@@ -79,9 +79,9 @@ export function isSameRadioGroup (a, b) {
  * Finds the first and last tab stops of a list of tabbable elements, in the
  * order the browser tabs through them, and where to land when wrapping to them.
  *
- * Each named radio group counts as ONE stop: its checked radio at that radio's
- * position, or, when no radio is checked, its first member in DOM order.
- * Unchecked members of a checked group are not stops. Unnamed radios are their
+ * A named radio group with a checked radio counts as ONE stop: its checked radio
+ * at that radio's position; its unchecked members are not stops. A named group
+ * with no checked radio keeps every member as a stop. Unnamed radios are their
  * own group.
  *
  * `first` / `last` are the boundary stops, to be compared with
@@ -95,8 +95,8 @@ export function isSameRadioGroup (a, b) {
 export function getBoundaryStops (elements) {
   const stops = elements.filter((el) => {
     if (!isRadio(el) || !el.name) return true;
-    const group = elements.filter(other => isSameRadioGroup(other, el));
-    return el === (group.find(other => other.checked) || group[0]);
+    const checked = elements.find(other => other.checked && isSameRadioGroup(other, el));
+    return !checked || el === checked;
   });
   const first = stops[0];
   const last = stops[stops.length - 1];

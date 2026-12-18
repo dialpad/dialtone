@@ -212,6 +212,26 @@ describe('DtFocustrapDirective', () => {
       expect(document.activeElement).toBe(el('h-b'));
     });
 
+    it('should keep every radio of an unchecked group as a tab stop when it is interleaved with other stops', async () => {
+      await mountTrap(`
+        <input type="radio" name="g" value="a" data-qa="g-a" />
+        <button data-qa="a">A</button>
+        <input type="radio" name="g" value="b" data-qa="g-b" />
+      `);
+
+      // Stops: [g-a, A, g-b]. A is in the middle, so Tab from it is not trapped.
+      const middle = await press('a');
+      expect(middle.defaultPrevented).toBe(false);
+
+      const forward = await press('g-b');
+      expect(forward.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(el('g-a'));
+
+      const back = await press('g-a', true);
+      expect(back.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(el('g-b'));
+    });
+
     it('should not count a same-named radio in a different form as the same group', async () => {
       await mountTrap(`
         <form><input type="radio" name="lead" value="a" data-qa="f1-a" /></form>
