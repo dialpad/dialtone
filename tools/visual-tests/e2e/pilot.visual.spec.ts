@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test, expect } from '@dialpad/test-goblin/e2e';
-import { expectScreenshot, freezeTime, storyUrl } from '@dialpad/test-goblin/e2e/visual';
+import { expectScreenshot, freezeTime, settle, storyUrl } from '@dialpad/test-goblin/e2e/visual';
 import { fixtureAssets, assertAssets } from '../lib/assets.js';
 import { loadStory, openStory } from '../lib/storybook.js';
 
@@ -29,6 +29,20 @@ for (const capture of pilot) {
     if (capture.visibleCount) await expect(page.locator(capture.visible)).toHaveCount(capture.visibleCount);
     expect(await assertAssets(page)).toEqual({ broken: [], fonts: [] });
     expect(externalFailures).toEqual([]);
+    if (!existsSync(test.info().snapshotPath(`${capture.id}.png`))) {
+      // Keep a review candidate even when comparison refuses a missing baseline.
+      await settle(page, { loadingSelector: false });
+      const candidate = test.info().outputPath(`${capture.id}-candidate.png`);
+      await page.screenshot({
+        path: candidate,
+        fullPage: true,
+        animations: 'disabled',
+        caret: 'hide',
+        style: readFileSync(new URL('../capture.css', import.meta.url), 'utf8'),
+      });
+      await test.info().attach(`${capture.id}-candidate`, { path: candidate, contentType: 'image/png' });
+      expect(externalFailures).toEqual([]);
+    }
     await expectScreenshot(page, `${capture.id}.png`, { fullPage: true, loadingSelector: false });
     expect(externalFailures).toEqual([]);
   });
