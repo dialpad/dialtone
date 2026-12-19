@@ -92,6 +92,8 @@
       ],
       "inputs": [
         "{projectRoot}/docs/**/*",
+        "{projectRoot}/scripts/**/*",
+        "!{projectRoot}/scripts/**/*.test.*js",
         "{workspaceRoot}/packages/dialtone-vue/components/**/*",
         "!{projectRoot}/docs/.vuepress/.cache",
         "!{projectRoot}/docs/.vuepress/.temp",

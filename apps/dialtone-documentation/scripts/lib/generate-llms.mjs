@@ -93,7 +93,7 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
     '',
     '> Dialpad\'s design system: Vue components, CSS utilities, design tokens, and icons for consistent, accessible product experiences.',
     '',
-    `Site: ${BASE_URL} | Repository: https://github.com/dialpad/dialtone | MCP server and CLI available for AI-assisted development.`,
+    `Site: ${BASE_URL} | Repository: https://github.com/dialpad/dialtone | AI tooling: [MCP server](${BASE_URL}/md/guides/mcp-server.md), [CLI](${BASE_URL}/md/guides/cli.md)`,
     '',
   ];
 
@@ -156,7 +156,6 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
       .filter(d => !topLevel.includes(d + '.md'))
       .sort();
 
-    // Phase 1 — H3 groups with parent files: parent page as first entry, then children
     const parentEntries = topLevel.filter(f => parentFiles.has(f)).sort();
 
     // Adopt standalone files whose title shares the first word with a parent
@@ -178,6 +177,22 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
       }
     }
 
+    // Keep standalone pages under the section heading, before any H3 groups.
+    const standalone = topLevel
+      .filter(f => !parentFiles.has(f) && !adopted.has(f))
+      .sort((a, b) => {
+        if (basename(a) === 'index.md') return -1;
+        if (basename(b) === 'index.md') return 1;
+        return a.localeCompare(b);
+      });
+    if (standalone.length > 0) {
+      for (const relFile of standalone) {
+        lines.push(llmsTxtEntry(sectionName, relFile, cache));
+      }
+      lines.push('');
+    }
+
+    // Groups with a parent page list it first, followed by its children.
     for (const relFile of parentEntries) {
       const stem = basename(relFile, '.md');
       const children = nested[stem];
@@ -193,26 +208,11 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
       lines.push('');
     }
 
-    // Phase 2 — Orphan directory groups (no parent .md)
+    // Orphan directory groups (no parent .md)
     for (const dirName of orphanDirs) {
       lines.push(`### ${titleCase(dirName)}`, '');
       for (const child of nested[dirName]) {
         lines.push(llmsTxtEntry(sectionName, child, cache));
-      }
-      lines.push('');
-    }
-
-    // Phase 3 — Standalone files (no matching subdirectory), index.md first
-    const standalone = topLevel
-      .filter(f => !parentFiles.has(f) && !adopted.has(f))
-      .sort((a, b) => {
-        if (basename(a) === 'index.md') return -1;
-        if (basename(b) === 'index.md') return 1;
-        return a.localeCompare(b);
-      });
-    if (standalone.length > 0) {
-      for (const relFile of standalone) {
-        lines.push(llmsTxtEntry(sectionName, relFile, cache));
       }
       lines.push('');
     }

@@ -12,6 +12,9 @@ on:
       - version9
     paths:
       - 'apps/dialtone-documentation/docs/**'
+      # The generator is the sole producer of llms.txt and llms-full.txt.
+      - 'apps/dialtone-documentation/scripts/**'
+      - '!apps/dialtone-documentation/scripts/verify-llms.mjs'
       - 'packages/dialtone-css/**/*.less'
       - 'packages/dialtone-css/postcss/*.cjs'
       - 'packages/dialtone-css/gulpfile.cjs'
@@ -32,6 +35,9 @@ on:
   pull_request:
     paths:
       - 'apps/dialtone-documentation/docs/**'
+      # The generator is the sole producer of llms.txt and llms-full.txt.
+      - 'apps/dialtone-documentation/scripts/**'
+      - '!apps/dialtone-documentation/scripts/verify-llms.mjs'
       - 'packages/dialtone-css/**/*.less'
       - 'packages/dialtone-css/postcss/*.cjs'
       - 'packages/dialtone-css/gulpfile.cjs'
@@ -78,6 +84,8 @@ jobs:
           filters: |
             dialtone-documentation:
               - 'apps/dialtone-documentation/docs/**'
+              # The generator is the sole producer of llms.txt and llms-full.txt.
+              - 'apps/dialtone-documentation/scripts/**/!(*.test.*js|verify-llms.mjs)'
               - 'packages/dialtone-css/**/*.less'
               - 'packages/dialtone-css/postcss/*.cjs'
               - 'packages/dialtone-css/gulpfile.cjs'

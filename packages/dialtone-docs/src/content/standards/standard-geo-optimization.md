@@ -201,7 +201,7 @@ When documenting a component, include:
 **How to apply:**
 
 - When adding a section, update `SECTIONS` in `generate-raw-markdown.mjs` and `SECTION_META` in `generate-llms.mjs` so both files include its raw Markdown pages.
-- `llms.txt` complements `sitemap.xml` — sitemap tells crawlers everything exists; `llms.txt` gives AI tools a grouped index of the pages written for them.
+- `llms.txt` complements `sitemap.xml`. The sitemap tells crawlers everything exists. `llms.txt` gives AI tools a grouped index of the raw Markdown pages.
 - Reference: [llmstxt.org](https://llmstxt.org/)
 
 ---

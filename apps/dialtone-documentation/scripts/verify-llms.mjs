@@ -11,11 +11,11 @@ export function verifyLlms (index, full) {
   assert.match(heading, /^# \S.*$/, 'llms.txt must start with a heading');
   assert.match(summary ?? '', /^> \S/, 'llms.txt needs a > summary');
   assert.match(details ?? '', /^Site: \S/, 'llms.txt needs a separate details paragraph');
-  // Up to two qualifier words ("58 Vue components") may sit between the number and the noun.
-  // A number right after "Vue" is a framework version ("Vue 3 components"), not a count.
-  assert.doesNotMatch(header, /(?<!\bVue )\b\d+\+?\s+(?:[\w-]+\s+){0,2}(components|pages|icons|utilities|tokens|classes)\b/i, 'llms.txt header contains a hard-coded count');
-  assert.ok(!/\[[ \t]*\]\(/.test(index), 'llms.txt contains an empty link label');
-  assert.ok(!/^#[ \t]*$/m.test(full), 'llms-full.txt contains an empty heading');
+  assert.doesNotMatch(header.replace(/\bVue 3\b/g, ''), /\d/, 'llms.txt header contains a number; counts go stale');
+
+  assert.doesNotMatch(index, /^- \[\s*\]\(|^- \[[^\]]+\]\(\s*\)/m, 'llms.txt contains an empty link label or URL');
+  assert.match(index, /^- \[[^\]]+\]\(https:\/\/dialtone\.dialpad\.com\/md\/guides\/cli\.md\)/m, 'llms.txt must link the CLI guide');
+  assert.doesNotMatch(full, /^url: .*\n---\n\n#[ \t]*$/m, 'llms-full.txt contains an empty heading');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
