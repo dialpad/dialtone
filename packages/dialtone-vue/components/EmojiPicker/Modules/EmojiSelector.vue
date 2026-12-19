@@ -41,6 +41,7 @@
             <p
               v-if="indexTab"
               v-show="!emojiFilter"
+              data-qa="dt-emoji-picker-group-label"
             >
               {{ tabLabel.label }}
             </p>
@@ -49,7 +50,7 @@
             >
               <button
                 v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
-                v-show="!emojiFilter || filteredIndexes.has(emoji)"
+                v-show="isEmojiShown(emoji)"
                 :key="emoji.shortname"
                 :ref="el => setButtonRef(el, indexTab, indexEmoji, emoji)"
                 data-qa="dt-emoji-picker-emoji"
@@ -67,12 +68,13 @@
               >
                 <img
                   class="d-icon d-icon--size-500"
+                  data-qa="dt-emoji-picker-emoji-image"
                   :alt="emoji.name"
                   :aria-label="emoji.name"
                   :title="emoji.name"
                   :src="getImgSrc(emoji)"
                   loading="lazy"
-                  @error="event => handleImageError(event, emoji)"
+                  @error="event => handleImageError(event, emoji, indexTab, indexEmoji)"
                 >
               </button>
             </div>
@@ -296,6 +298,11 @@ const filteredEmojis = shallowRef([]);
 const filteredIndexes = computed(() => new Map(filteredEmojis.value.map((emoji, index) => [emoji, index])));
 
 /**
+ * The custom emojis whose image failed to load. They stay hidden, during a search and after it.
+ */
+const failedCustomEmojis = shallowRef(new Set());
+
+/**
  * The tabs a search covers: every category except the recently used and custom emojis
  */
 const UNSEARCHED_TABS = ['Recently used', 'Custom'];
@@ -387,7 +394,7 @@ watch(() => props.emojiFilter, (filter, previousFilter) => {
     // of the previous search
     highlightEmoji(null);
   }
-  // The tabs are unmounted while searching, so the observer is set up again on the new ones
+  // The groups change layout while searching, so the observer is set up again once they show as tabs
   if (!filter && previousFilter) {
     nextTick(resetTabLabelObserver);
   }
@@ -457,16 +464,28 @@ function getImgSrc (emoji) {
  * A standard emoji stays: its image comes from the CDN, so a failure there is a network error,
  * and images load as they scroll into view, so hiding it would collapse the list while scrolling.
  */
-function handleImageError (event, emoji) {
+function handleImageError (event, emoji, indexTab, indexEmoji) {
   if (!emoji.date_added) return;
-  event.target.parentNode.style.display = 'none';
+  // Hiding the focused button would drop the focus out of the picker, so it moves to a neighbor first
+  if (event.target.parentNode === document.activeElement && !focusEmoji(indexTab, indexEmoji + 1)) {
+    focusEmoji(indexTab, indexEmoji - 1);
+  }
+  failedCustomEmojis.value = new Set(failedCustomEmojis.value).add(emoji);
+}
+
+/**
+ * Whether an emoji's button shows: not a failed custom emoji, and a search result while searching
+ */
+function isEmojiShown (emoji) {
+  if (failedCustomEmojis.value.has(emoji)) return false;
+  return !props.emojiFilter || filteredIndexes.value.has(emoji);
 }
 
 /**
  * Scroll to the selected tab
  */
 function scrollToTab (tabIndex, focusFirstEmoji = true) {
-  // Look the tab up after the render: selecting a tab clears the search, which mounts the tabs again
+  // Look the tab up after the render: selecting a tab clears the search, which shows the tabs again
   nextTick(() => {
     const tabElement = tabLabels.value[tabIndex - 1].ref.value[0];
     const container = listRef.value;
@@ -559,7 +578,8 @@ function groupClass (indexTab) {
 function setButtonRef (el, indexTab, indexEmoji, emoji) {
   if (!el) return;
   setEmojiRef(el, indexTab, indexEmoji);
-  if (props.emojiFilter && filteredIndexes.value.has(emoji)) {
+  // Only the searched tabs register results: an emoji also listed in a hidden tab must not take the visible one's place
+  if (props.emojiFilter && filteredIndexes.value.has(emoji) && !UNSEARCHED_TABS.includes(tabs.value[indexTab])) {
     setFilteredRef(el, filteredIndexes.value.get(emoji));
   }
 }

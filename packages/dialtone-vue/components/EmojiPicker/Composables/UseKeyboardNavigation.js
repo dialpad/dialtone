@@ -9,13 +9,13 @@ export function useKeyboardNavigation () {
 
   /**
    * The number of emojis in a full row, read from the layout, since the row length depends on the picker's width.
-   * The first list that wraps gives it: its first row is full. With no list wrapping, or no layout, it falls back
-   * to EMOJIS_PER_ROW.
+   * The first list that wraps gives it: its first row is full. Hidden emojis are left out. With no list wrapping,
+   * or no layout, it falls back to EMOJIS_PER_ROW.
    */
   function _emojisPerRow () {
     const lists = isFiltering.value ? [emojiFilteredRefs.value] : emojiRefs.value;
     for (const list of lists) {
-      const buttons = (list ?? []).filter(Boolean);
+      const buttons = (list ?? []).filter(button => button && button.style.display !== 'none');
       if (!buttons.length) continue;
       const firstRowTop = buttons[0].getBoundingClientRect().top;
       const firstRowLength = buttons.findIndex(button => button.getBoundingClientRect().top !== firstRowTop);
