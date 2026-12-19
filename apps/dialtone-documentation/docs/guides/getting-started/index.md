@@ -41,6 +41,8 @@ initDialtoneTheme(Dp, 'light');
 
 This gives you runtime switching across all four dimensions, brand-locked materials, high contrast support, and Shadow DOM compatibility for web components.
 
+The `--dt-*` theme tokens exist only after `initDialtoneTheme` runs. Code that reads one earlier, such as with `getComputedStyle`, gets an empty string and no error. See [Reading a token in script returns an empty string](/guides/theme-and-mode/#reading-a-token-in-script-returns-an-empty-string).
+
 [Learn more about Theme and Mode →](/guides/theme-and-mode/)
 
 ## Usage

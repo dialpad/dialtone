@@ -27,6 +27,8 @@ initDialtoneTheme(Dp, 'light');
 
 Done. Your app now has theming with light mode and the Dialpad base theme.
 
+The `--dt-*` theme tokens exist only after `initDialtoneTheme` runs. The `@dialpad/dialtone/css` stylesheet doesn't define them. Code that reads a token earlier gets an empty string, with no error. See [Reading a token in script returns an empty string](#reading-a-token-in-script-returns-an-empty-string).
+
 ## Understanding the theming system
 
 ### 1. Mode
@@ -348,6 +350,25 @@ initDialtoneTheme(Dp, 'light', this);
 ```
 
 **Why:** Without the rootNode parameter, styles inject into `document.documentElement` instead of your component's shadowRoot.
+
+### Reading a token in script returns an empty string
+
+**Problem:** `getComputedStyle(document.documentElement).getPropertyValue('--dt-font-family-body')` returns `''`, with no error or warning.
+
+**Solution:** Read the token after `initDialtoneTheme` has run. `initDialtoneTheme` returns nothing, so there is no promise or event to wait on. With the default call, it writes the theme tokens into `<style>` tags before it returns, so a read on the next line works:
+
+```js
+import { initDialtoneTheme } from '@dialpad/dialtone/themes/config';
+import Dp from '@dialpad/dialtone/themes/dp';
+
+initDialtoneTheme(Dp, 'light');
+
+const bodyFont = getComputedStyle(document.documentElement)
+  .getPropertyValue('--dt-font-family-body')
+  .trim();
+```
+
+**Why:** The `@dialpad/dialtone/css` stylesheet carries no theme token values, so code that runs before the `initDialtoneTheme` call, such as module-level code in a file imported earlier, reads an empty string. If you pass a `rootNode`, read from that element. With `{ layers: false }`, reading after the call is not enough: the core tokens, such as `--dt-spacing-*`, load a moment after the call returns, and nothing signals when. Use `initDialtoneThemeNoLayers` from `@dialpad/dialtone/themes/config-no-layers`, which loads them before it returns. If you can't control the order, import `@dialpad/dialtone/css-default-theme` instead of `@dialpad/dialtone/css`, which includes the tokens in the stylesheet.
 
 ### Multiple init warnings
 
