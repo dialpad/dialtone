@@ -86,7 +86,7 @@ const specs: Record<string, SearchSpec> = {
     domain: 'utilityClasses',
     description:
       'Search CSS utility classes with their available properties and usage.',
-    search: (text, data) => searchUtilityClasses(text, data.utilityClasses),
+    search: (text, data) => searchUtilityClasses(text, data.utilityClasses, data.components, { componentsAreBundled: data.sources.components.kind === 'bundled' }),
     format: formatResults,
   },
   search_tokens: {
@@ -339,9 +339,9 @@ function readableReply(text: string, isError = false) {
     ...(isError ? { isError: true } : {}),
   };
 }
-function sourceText(name: string, provenance: BundledProvenance) {
-  const source = provenance.domains[specs[name].domain];
-  return `**Source:** ${source.selection ?? 'bundled'}; installed compatibility not checked. ${source.package}@${source.version}; SHA256 ${source.hash}.${source.fallbackReason ? ` Fallback: ${source.fallbackReason}.` : ''}`;
+function sourceText(name: string, provenance: BundledProvenance, domain = specs[name].domain, label = 'Source') {
+  const source = provenance.domains[domain];
+  return `**${label}:** ${source.selection ?? 'bundled'}; installed compatibility not checked. ${source.package}@${source.version}; SHA256 ${source.hash}.${source.fallbackReason ? ` Fallback: ${source.fallbackReason}.` : ''}`;
 }
 function exampleHints(ids: string[]) {
   if (!ids.length) return '';
@@ -357,6 +357,9 @@ function searchFooter(
   const { page, total, nextOffset } = pagination;
   const returned = page.length;
   let footer = `\n\n**Results:** ${returned} of ${total}; offset ${args.offset}.\n${sourceText(name, provenance)}`;
+  // A component-class pointer names a component, so credit the component data too, not only the CSS catalog.
+  if (name === 'search_utility_classes' && (page as SearchResult[]).some(result => result.metadata?.category === 'component-class'))
+    footer += `\n${sourceText(name, provenance, 'components', 'Component source')}`;
   if (warnings.length) footer += `\n${warnings.join('\n')}`;
   if (args.limit > 0 && returned && nextOffset !== null && nextOffset <= 100000)
     footer += `\n**Continue:** ${callText(name, { ...args, offset: nextOffset })}`;

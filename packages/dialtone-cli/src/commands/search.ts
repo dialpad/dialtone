@@ -7,9 +7,9 @@ import { getContext } from '../context.js';
 import { formatSearchOutput, type Format } from '../formatters.js';
 
 function searchAll(query: string): { results: SearchResult[]; notes: string[] } {
-  const { utilityClasses, tokens, components, icons, documentation } = getContext();
+  const { utilityClasses, tokens, components, icons, documentation, sources } = getContext();
 
-  const classResults = searchUtilityClasses(query, utilityClasses);
+  const classResults = searchUtilityClasses(query, utilityClasses, components, { componentsAreBundled: sources.components.kind === 'bundled' });
   // Property words such as "padding" would list whole token families ahead of
   // the utilities this mixed search puts first; `dialtone token` keeps them.
   const tokenResults = searchTokens(query, tokens as TokensData, { propertyWords: false });

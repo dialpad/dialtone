@@ -332,7 +332,7 @@ test('all five searches retain readable domain facts, notes and provenance witho
   fixture(async (client) => {
     const core = await import('@dialpad/dialtone-query-core');
     for (const [name, query, domain] of [
-      ['search_utility_classes', 'd-chip__close', 'utilityClasses'],
+      ['search_utility_classes', 'd-divide-y', 'utilityClasses'],
       ['search_tokens', '--dt-color-foreground-primary', 'tokens'],
       ['search_components', 'DtButton', 'components'],
       ['search_icons', 'voicemail', 'icons'],
@@ -360,7 +360,7 @@ test('all five searches retain readable domain facts, notes and provenance witho
           assert.ok(text.includes(`${record.prop}: ${record.value}`));
           if (record.description) assert.ok(text.includes(record.description));
         }
-        assert.ok(text.includes('class="d-chip__close"'));
+        assert.ok(text.includes('class="d-divide-y"'));
       } else if (domain === 'tokens') {
         const themes = Object.entries(core.tokens[query]).filter(
           ([theme]) => theme !== 'metadata',
@@ -538,4 +538,13 @@ test('documentation context paginates real references and preserves legacy conte
   const target = utility.items.find(item => item.kind === 'utility');
   assert.equal(target.name, 'd-ww-normal');
   assert.match(module.executeQueryTool('search_utility_classes', { query: target.name }, context).content[0].text, /d-ww-normal/);
+});
+test('a component-class pointer credits the component data, and a plain utility result does not', () => {
+  const context = resolveProjectData('relative/app');
+  const pointer = module.executeQueryTool('search_utility_classes', { query: 'd-link' }, context).content[0].text;
+  assert.match(pointer, /\*\*Source:\*\* .*dialtone-css/);
+  assert.match(pointer, /\*\*Component source:\*\* bundled; .*dialtone-vue/);
+  assert.match(pointer, /bundled component catalog/);
+  const utility = module.executeQueryTool('search_utility_classes', { query: 'd-p-100' }, context).content[0].text;
+  assert.doesNotMatch(utility, /Component source/);
 });
