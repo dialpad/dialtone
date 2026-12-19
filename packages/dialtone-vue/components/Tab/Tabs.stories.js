@@ -372,6 +372,10 @@ const playAllHidden = async ({ canvasElement }) => {
         const view = content.getBoundingClientRect();
         expect(row.top >= view.top - 1 && row.bottom <= view.bottom + 1).toBe(true);
       });
+      // The arrow keys continue from the selected row, not from the first.
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(doc.activeElement).toBe(menuRows(box)[menuRows(box).indexOf(selected) + 1]));
+
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(box.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-expanded')).toBe('false'));
     }

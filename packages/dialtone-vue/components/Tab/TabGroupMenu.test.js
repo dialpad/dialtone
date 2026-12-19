@@ -1274,15 +1274,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([document.activeElement, scrolled.at(-1)]).toEqual([row('9'), '9']);
     });
 
-    // DtDropdown's highlight is where its arrow keys continue from.
-    it('highlights the selected row, so the arrow keys continue from it', async () => {
-      await openCollapsed();
-      await openMenu();
-      await settle();
-
-      expect(wrapper.findComponent(DtDropdown).vm.highlightId).toBe(row('9').id);
-    });
-
     it('still opens on the last row with Up', async () => {
       await openCollapsed();
       trigger().element.focus();
