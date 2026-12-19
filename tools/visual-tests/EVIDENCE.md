@@ -201,3 +201,50 @@ change is merged, the manual native run should compare the nine existing
 references and save 30 new overlay candidates for image review; missing baselines
 must continue to fail until those images are reviewed. The owning pilot guide
 was updated; validation commands and general contributor policies remain valid.
+
+## Revised native baseline acceptance
+
+The [revised native run](https://github.com/dialpad/dialtone/actions/runs/50410177366)
+captured merged source `a4c41028ed8bf634b0541f0d6c1c7e95afcfa183` on native AMD64
+with Playwright 1.64.1, Chromium 156.0.8078.80 and the pinned Noble image. Setup,
+helper tests, type checking, renderer, build, fixtures and coverage passed.
+The nine original baseline comparisons passed. All 30 overlay states passed
+their state, asset and framing checks, saved candidates and failed only for
+missing baselines. The visual phase took 95.612 seconds. Evidence upload and
+private dependency cleanup succeeded.
+
+All 30 native images were inspected individually against their source states.
+The 11 Popover images show the selected panel or nested child with its retained
+parent, including header, close, footer and unpadded variants. The 19 Tooltip
+images show all 12 placements and the circle, link, arrowless, click-controlled,
+purple, inverted and external-anchor states. Text and relevant icons render;
+selected popup frames fit the viewport without obstruction by sibling popups.
+
+Popover body text and Dropdown items preserve their source-defined max-height
+scroll regions. Some text or list items are therefore clipped within the
+component, rather than by the screenshot viewport. The images document those
+initial scroll positions, not every possible scrolling state. Other anchors
+can be partially outside the viewport or behind the selected popup; the selected
+anchor and popup remain visible.
+
+The 30 PNGs are copied without changes into the canonical snapshot directory.
+Each file's SHA-256 matches its saved candidate, report attachment and HTML
+report image. All nine original baseline hashes remain unchanged. The
+[review record](baseline-review.json) retains the original capture provenance,
+adds the revised run provenance and records a decision and hash for every new
+snapshot. All 11 stories remain selected, with 39 initial canonical baselines.
+
+This accepts initial reference content only. A complete native comparison
+against all 39 baselines, three same-revision native passes and a deliberate
+native regression/update cycle remain pending after merge. Local ARM64
+diagnostics do not establish canonical parity. Percy, source stories, capture
+logic, workflows, dependencies, credentials, required checks and comparison
+thresholds are unchanged.
+
+Local acceptance checks passed: all 18 helper tests, type checking, JSON and
+Markdown lint, skill contract checks and the ARM64 renderer control. With
+`CI=true`, the unchanged diagnostic fixture comparisons passed 39 of 39 without
+retries or baseline updates. A separate integrity check verified the exact
+39 expected canonical filenames, PNG dimensions and recorded hashes, including
+the 30 artifact hashes and all nine unchanged original records. These local
+checks do not replace the pending native comparison.
