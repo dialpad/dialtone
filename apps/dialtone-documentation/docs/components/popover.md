@@ -87,7 +87,7 @@ Leave `open` unset when the default behavior is enough. Clicking the anchor togg
 
 ### Control the popover from the parent
 
-Use `v-model:open` when the parent also needs to open or close the popover. Toggle the boolean in the anchor’s `@click` handler. When someone clicks outside or presses `Esc`, `DtPopover` emits `update:open` after the closing transition so the model returns to `false`.
+Use `v-model:open` when the parent also needs to open or close the popover. Toggle the boolean in the anchor’s `@click` handler. When someone clicks outside or presses `Esc`, `DtPopover` emits `update:open` once the closing transition finishes, and your model returns to `false`.
 
 ```vue demo
 <dt-popover v-model:open="isOpen" :modal="false">
