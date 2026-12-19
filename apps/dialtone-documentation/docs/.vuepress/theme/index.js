@@ -8,7 +8,7 @@ import codeExampleSourcePlugin from '../plugins/markdown-it-code-example-source.
 import noticePlugin from '../plugins/markdown-it-notice.js';
 import { findNavItemByLink } from './utils/findNavItemByLink.js';
 import { getComponentSourceUrl } from './utils/componentSourceUrl.js';
-import { getNewestComponents } from './utils/newItems.js';
+import { getNewestComponents, selectNewItems } from './utils/newItems.js';
 import newItems from '../../_data/new-items.json' with { type: 'json' };
 import { getDirname, path } from 'vuepress/utils';
 
@@ -260,17 +260,16 @@ function getChildrenPageNames(path, sidebar) {
   return findNavItemByLink(sidebar?.nav, path)?.children || [];
 }
 
+function _markNewComponent(page, entries) {
+  if (page.frontmatter?.status !== 'ready') return;
+  const path = _normalizePagePath(page.path);
+  if (selectNewItems(entries).some((item) => _normalizePagePath(item.page) === path)) page.frontmatter.status = 'new';
+}
+
 export function initializePages(app, options, entries) {
   const newest = getNewestComponents(entries, app.pages);
   const index = app.pages.find((page) => page.path === '/components/');
   if (index) index.data.newestComponents = newest;
-
-  // Project New onto VuePress frontmatter before the header, cards and sidebar
-  // read it. The Markdown and lookup generators still see the source status.
-  const links = new Set(newest.map((card) => card.link));
-  for (const page of app.pages) {
-    if (links.has(page.path)) page.frontmatter.status = 'new';
-  }
 
   _blogPostsFrontmatter(app);
   _injectOverviewPages(app, options);
@@ -297,7 +296,7 @@ export function initializePages(app, options, entries) {
   _injectFrontmatterIntoSidebar(app, options);
 }
 
-export const dialtoneVuepressTheme = (options) => ({
+export const dialtoneVuepressTheme = (options, entries = newItems) => ({
   name: '@dialpad/vuepress-theme-dialtone',
   clientConfigFile: path.resolve(__dirname, 'client.js'),
   plugins: [
@@ -335,10 +334,13 @@ export const dialtoneVuepressTheme = (options) => ({
   },
 
   onInitialized(app) {
-    initializePages(app, options, newItems);
+    initializePages(app, options, entries);
   },
 
   extendsPage: (page) => {
+    // Dev recreates edited pages here. Restart after editing new-items.json or the components index.
+    _markNewComponent(page, entries);
+
     page.data.filePathRelative = page.filePathRelative;
     page.data.componentSourceUrl = getComponentSourceUrl(page.path);
 

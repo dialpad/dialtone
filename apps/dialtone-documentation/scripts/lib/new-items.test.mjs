@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import matter from 'gray-matter';
 import { test } from 'vitest';
 import { getPageStatusBadge, getStatusBadge } from '../../docs/.vuepress/theme/constants/statusBadges.js';
-import { getNewestComponents, validateNewItems } from '../../docs/.vuepress/theme/utils/newItems.js';
-import { initializePages } from '../../docs/.vuepress/theme/index.js';
+import { getNewestComponents, selectNewItems, validateNewItems } from '../../docs/.vuepress/theme/utils/newItems.js';
+import { dialtoneVuepressTheme } from '../../docs/.vuepress/theme/index.js';
+import { componentPageLink, frontmatterLanguage } from './frontmatter-rules.mjs';
 
 const read = file => readFileSync(new URL(`../../docs/${file}`, import.meta.url), 'utf8');
 const entry = (slug, date = '2026-01-01') => ({ page: `/components/${slug}.html`, date });
@@ -22,7 +23,9 @@ function project (entries, components) {
     children.push({ link: path.replace(/\.html$/, '/') });
   }
   const sidebar = { nav: [{ link: '/components/', children }] };
-  initializePages({ pages }, { sidebar }, entries);
+  const theme = dialtoneVuepressTheme({ sidebar }, entries);
+  pages.forEach(theme.extendsPage);
+  theme.onInitialized({ pages });
   const { newestComponents, enhancedFrontmatter } = pages[0].data;
   const expected = newestComponents.map(card => card.link).sort();
   const isNew = status => getPageStatusBadge(status)?.text === 'New';
@@ -35,21 +38,53 @@ function project (entries, components) {
   return newestComponents;
 }
 
-test('the original announcements produce three rows in release order using real page metadata', () => {
-  const slugs = ['avatar-group', 'choice-card', 'progress-bar', 'slider', 'text-list', 'box',
-    'segmented-control', 'mode-island', 'progress-circle', 'text', 'motion-text', 'filter-pill'];
-  const pages = new Map(slugs.map(slug => [entry(slug).page, matter(read(`components/${slug}.md`)).data]));
-  // Later announcements should not require rewriting this seed check.
-  const entries = JSON.parse(read('_data/new-items.json')).filter(item => pages.has(item.page));
-  assert.deepEqual(entries.map(item => item.page), [...pages.keys()]);
+test('the original announcements produce three rows in release order', () => {
+  const seeds = [
+    ['avatar-group', '2026-12-18', 'DtAvatarGroup'],
+    ['choice-card', '2026-12-15', 'DtChoiceCard'],
+    ['progress-bar', '2026-12-01', 'DtProgressBar'],
+    ['slider', '2026-10-27', 'DtSlider'],
+    ['text-list', '2026-07-13', 'DtTextList'],
+    ['box', '2026-04-17', 'DtBox'],
+    ['segmented-control', '2026-03-24', 'DtSegmentedControl'],
+    ['mode-island', '2026-03-16', 'Mode directive'],
+    ['progress-circle', '2026-03-05', 'DtProgressCircle'],
+    ['text', '2026-03-02', 'DtText'],
+    ['motion-text', '2025-11-14', 'DtMotionText'],
+    ['filter-pill', '2025-10-08', 'DtFilterPill'],
+  ];
+  const entries = seeds.map(([slug, date, label]) => ({ ...entry(slug, date), label }));
+  const pages = new Map(entries.map(({ page }) => [page, { status: 'ready', title: page, description: `About ${page}` }]));
   assert.deepEqual(validateNewItems(entries, pages), []);
   const cards = project(entries, pages);
-  assert.deepEqual(cards.map(card => card.label), [
-    'DtAvatarGroup', 'DtChoiceCard', 'DtProgressBar',
-    'DtSlider', 'DtTextList', 'DtBox',
-    'DtSegmentedControl', 'Mode directive', 'DtProgressCircle',
-  ]);
+  assert.deepEqual(cards.map(card => card.label), entries.slice(0, 9).map(item => item.label));
   assert.deepEqual(cards.map(card => card.description), [...pages.values()].slice(0, 9).map(page => page.description));
+});
+
+test('live announcements are valid and select at most nine components newest first', () => {
+  const entries = JSON.parse(read('_data/new-items.json'));
+  const pages = new Map();
+  for (const file of readdirSync(new URL('../../docs/components/', import.meta.url), { recursive: true })) {
+    const link = componentPageLink(`apps/dialtone-documentation/docs/components/${file}`);
+    if (!link) continue;
+    const source = read(`components/${file}`);
+    assert.equal(frontmatterLanguage(source), null, file);
+    pages.set(link, matter(source).data);
+  }
+  assert.deepEqual(validateNewItems(entries, pages), []);
+  const dates = selectNewItems(entries).map(item => item.date);
+  assert.ok(dates.length <= 9);
+  assert.deepEqual(dates, dates.toSorted().reverse());
+});
+
+test('recreating an announced page restores New without rerunning initialization', () => {
+  const theme = dialtoneVuepressTheme({}, nine);
+  const page = { path: '/components/card-0/', frontmatter: { status: 'ready' }, data: {} };
+  theme.extendsPage(page);
+  assert.equal(page.frontmatter.status, 'new');
+  const beta = { ...page, frontmatter: { status: 'beta' } };
+  theme.extendsPage(beta);
+  assert.equal(beta.frontmatter.status, 'beta');
 });
 
 test('a newer or same-day addition displaces number nine on every surface without changing the source', () => {
@@ -69,6 +104,12 @@ test('withdrawal keeps its rank even when an older component could fill the gap'
   const pages = new Map(entries.map(({ page }) => [page, { status: 'ready', title: page }]));
   assert.deepEqual(project(entries, pages).map(card => card.link), nine.slice(0, 8).map(item => item.page));
   assert.deepEqual(project(entries.slice(0, 1), pages), []);
+});
+
+test('withdrawn announcements can reference deprecated or missing pages', () => {
+  const entries = [entry('deprecated'), entry('missing')];
+  const pages = new Map([[entries[0].page, { status: 'deprecated' }]]);
+  assert.deepEqual(validateNewItems(entries.map(item => ({ ...item, withdrawn: true })), pages), []);
 });
 
 test('validation checks the whole history, including dates, targets and optional fields', () => {

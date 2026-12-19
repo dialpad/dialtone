@@ -228,6 +228,12 @@ describe('buildRecords — status filter (blacklist)', () => {
 // ─── Edge case tests ─────────────────────────────────────────────────────────
 
 describe('buildRecords — edge cases', () => {
+  test('the component index does not publish Vue card expressions', () => {
+    const newest = buildRecords(resolve(docsRoot, 'components/index.md'))
+      .find(record => record.id === 'components/index#newest-components');
+    expect(newest.content).not.toContain('{{');
+  });
+
   test('Tooltip prose keeps the literal wrapper independently of examples and source identity', () => {
     const tooltip = resolve(__dirname, '../../../../apps/dialtone-documentation/docs/components/tooltip.md');
     const record = buildRecords(tooltip).find(r => r.headingPath.includes('Tooltip as a component'));

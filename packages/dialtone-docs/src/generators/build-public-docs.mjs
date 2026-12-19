@@ -141,7 +141,8 @@ function readPage(absolutePath, componentPage) {
       docTitle,
       category,
       headingPath,
-      content,
+      // VuePress fills these cards at runtime. Keep the heading searchable without template expressions.
+      content: id === 'components/index#newest-components' ? content.replace(/\{\{[^}]*\}\}/g, '').trim() : content,
       frontmatter: fm,
       filePath,
     };

@@ -26,7 +26,7 @@ Every page needs a `title`. Component pages (`docs/components/<name>.md` or `doc
 
 Start a component page at `status: ready` and add its `page` and first release `date` (YYYY-MM-DD, including prereleases) to `docs/_data/new-items.json`. Insert newest first, above same-day entries. Use `beta` without an entry while the API settles. The owner promotes it to `ready` when stable.
 
-Only components in the first nine positions get New. Badges retire automatically. Keep history and set `"withdrawn": true` to hide an entry without filling its slot. Never author `status: new` on pages or nav items.
+Only components in the first nine positions get New. Badges retire automatically. Before deprecating or removing a listed component, set `"withdrawn": true` on its entry to hide it (deleting the entry would promote an older component). Never author `status: new` on pages or nav items.
 
 A component page's `description` is 90 characters or fewer, as the component card shows it.
 

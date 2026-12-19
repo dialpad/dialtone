@@ -15,7 +15,7 @@ Apply to `apps/dialtone-documentation/**`.
 - `status`, on any page or `site-nav.json` item, is one of `ready` (shipped and stable), `planned` (not built yet), `deprecated` (still available, being replaced) or `beta` (renders a "Beta" badge).
 - `beta` keeps the page out of CLI/MCP lookup and examples until it's promoted. An example with an explicit ID on a `beta` page fails the lookup build unless it has an authored exclusion.
 - Start a component page at `status: ready` and add its `page` and first release `date` (YYYY-MM-DD, including prereleases) to `docs/_data/new-items.json`. Insert newest first, above same-day entries. Use `beta` without an entry while the API settles. The owner promotes it to `ready` when stable.
-- Only components in the first nine positions get New. Badges retire automatically. Keep history and set `"withdrawn": true` to hide an entry without filling its slot. Never author `status: new` on pages or nav items.
+- Only components in the first nine positions get New. Badges retire automatically. Before deprecating or removing a listed component, set `"withdrawn": true` on its entry to hide it (deleting the entry would promote an older component). Never author `status: new` on pages or nav items.
 - A component page's `description` is 90 characters or fewer, as the component card shows it.
 - `dialtone-documentation:lint-frontmatter` checks page fields, nav statuses and the full list. PR checks also enforce the starting status and list membership for added components.
 

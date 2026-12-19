@@ -25,10 +25,9 @@ export function validateNewItems (entries, pages) {
       report('Use a component page path like /components/button.html.');
     } else if (seen.has(page)) {
       report('Remove the duplicate page.');
-    } else if (!pages.has(page)) {
-      report('The component page is missing.');
-    } else if (pages.get(page).status !== 'ready') {
-      report('Only components with status "ready" can be announced.');
+    } else if (withdrawn !== true) {
+      if (!pages.has(page)) report('The component page is missing.');
+      else if (pages.get(page).status !== 'ready') report('Only components with status "ready" can be announced.');
     }
     seen.add(page);
 
@@ -46,15 +45,14 @@ export function validateNewItems (entries, pages) {
 
 // Rank before filtering so a withdrawal never brings an older badge back.
 export function selectNewItems (entries) {
-  return entries.slice(0, LIMIT).filter(item => !item.withdrawn);
+  return entries.slice(0, LIMIT).filter(item => !item.withdrawn && COMPONENT_PATH.test(item.page));
 }
 
 export function getNewestComponents (entries, pages) {
   const byLink = new Map(pages.map(page => [page.path.replace(/\/$/, '.html'), page]));
   return selectNewItems(entries).flatMap(({ page, label }) => {
-    if (!COMPONENT_PATH.test(page)) return [];
     const target = byLink.get(page);
-    if (target?.frontmatter?.status !== 'ready') return [];
+    if (!['ready', 'new'].includes(target?.frontmatter?.status)) return [];
     const { title, description } = target.frontmatter;
     return [{
       link: target.path,
