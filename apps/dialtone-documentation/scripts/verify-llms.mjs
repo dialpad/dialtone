@@ -11,7 +11,9 @@ export function verifyLlms (index, full) {
   assert.match(heading, /^# \S.*$/, 'llms.txt must start with a heading');
   assert.match(summary ?? '', /^> \S/, 'llms.txt needs a > summary');
   assert.match(details ?? '', /^Site: \S/, 'llms.txt needs a separate details paragraph');
-  assert.doesNotMatch(header, /\d+\+?\s+(components|pages|icons|utilities)\b/i, 'llms.txt header contains a hard-coded count');
+  // Up to two qualifier words ("58 Vue components") may sit between the number and the noun.
+  // A number right after "Vue" is a framework version ("Vue 3 components"), not a count.
+  assert.doesNotMatch(header, /(?<!\bVue )\b\d+\+?\s+(?:[\w-]+\s+){0,2}(components|pages|icons|utilities|tokens|classes)\b/i, 'llms.txt header contains a hard-coded count');
   assert.ok(!/\[[ \t]*\]\(/.test(index), 'llms.txt contains an empty link label');
   assert.ok(!/^#[ \t]*$/m.test(full), 'llms-full.txt contains an empty heading');
 }

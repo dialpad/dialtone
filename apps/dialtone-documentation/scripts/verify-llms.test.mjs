@@ -14,6 +14,10 @@ test('accepts separate header blocks and ignores counts in page descriptions', (
   verifyLlms(index, full);
 });
 
+test('accepts a framework version in the header', () => {
+  verifyLlms(index.replace('Design system', 'Vue 3 components'), full);
+});
+
 for (const [name, input, error] of [
   ['empty index', '', /llms.txt is empty/],
   ['missing first heading', index.slice(2), /start with a heading/],
@@ -22,6 +26,8 @@ for (const [name, input, error] of [
   ['details without a blank line', index.replace('\n\nSite', '\nSite'), /separate details/],
   ['component count', index.replace('Design system', '58+ components'), /hard-coded count/],
   ['page count', index.replace('Dialtone', 'Dialtone (10 pages)'), /hard-coded count/],
+  ['qualified component count', index.replace('Design system', '58+ Vue components'), /hard-coded count/],
+  ['token count', index.replace('Design system', '500 design tokens'), /hard-coded count/],
   ['empty link label', index.replace('[CLI]', '[]'), /empty link label/],
 ]) {
   test(`rejects ${name}`, () => assert.throws(() => verifyLlms(input, full), error));
