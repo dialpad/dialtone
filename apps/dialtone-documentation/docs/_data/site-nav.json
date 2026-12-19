@@ -103,6 +103,10 @@
               "link": "/guides/migration/success-to-positive/"
             },
             {
+              "text": "Transition delay 25 ms removed",
+              "link": "/guides/migration/td25-removal/"
+            },
+            {
               "text": "Flex to DtStack",
               "link": "/guides/migration/flex-to-stack/"
             },

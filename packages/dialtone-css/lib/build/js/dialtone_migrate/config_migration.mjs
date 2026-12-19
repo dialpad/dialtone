@@ -14,8 +14,34 @@
  * @returns {boolean}
  */
 export function fileNeedsMigration (config, data) {
-  if ((data.match(/[\n\r]/g) || []).length <= 3) return false;
+  if (looksMinified(data)) return false;
+  return matchesConfig(config, data);
+}
+
+/**
+ * Whether the file has so few line breaks that dialtone-migrate treats it as a
+ * minified bundle and leaves it alone.
+ * @param {string} data
+ * @returns {boolean}
+ */
+function looksMinified (data) {
+  return (data.match(/[\n\r]/g) || []).length <= 3;
+}
+
+function matchesConfig (config, data) {
   return config.expressions.some(expr => new RegExp(expr.from.source, expr.from.flags.replace('g', '')).test(data));
+}
+
+/**
+ * Whether dialtone-migrate skips this file only because it looks minified, while
+ * the config would otherwise have matched it. The CLI lists these so a leftover
+ * reference to a removed name is not missed in silence.
+ * @param {{ expressions: { from: RegExp }[] }} config
+ * @param {string} data
+ * @returns {boolean}
+ */
+export function skippedAsMinified (config, data) {
+  return looksMinified(data) && matchesConfig(config, data);
 }
 
 /**

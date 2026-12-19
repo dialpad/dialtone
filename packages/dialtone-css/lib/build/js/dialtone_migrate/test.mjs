@@ -51,13 +51,30 @@ describe('migration selection', () => {
 
   it('--all --include-opt-in selects every migration', () => {
     const output = runDryRun(['--all', '--include-opt-in']);
-    assert.equal(selectedCount(output), 24);
+    assert.equal(selectedCount(output), 25);
     assert.ok(output.includes('[OPT-IN]'), 'opt-in migrations should be selected');
   });
 
   it('--include-opt-in on its own also selects every migration', () => {
     const output = runDryRun(['--include-opt-in']);
-    assert.equal(selectedCount(output), 24);
+    assert.equal(selectedCount(output), 25);
+  });
+});
+
+describe('td25-to-td50 and one-line files', () => {
+  it('lists a one-line file it skips and still queues a multiline file', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-td25-'));
+    try {
+      fs.writeFileSync(path.join(tmp, 'bundle.css'), '.a{transition-delay:var(--td25)}');
+      fs.writeFileSync(path.join(tmp, 'page.css'), '.a {\n  transition-delay: var(--td25);\n}\n.b {\n  color: red;\n}\n');
+      const output = execFileSync(process.execPath, [cli, '--only', 'td25-to-td50', '--dry-run', '--cwd', tmp],
+        { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'ignore'] });
+      assert.match(output, /1 file\(s\) look minified[^\n]*\n\s+bundle\.css\n/);
+      assert.match(output, /1 file\(s\) queued for modification/);
+      assert.match(output, /\n\s+page\.css\n/);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });
 

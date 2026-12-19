@@ -46,7 +46,7 @@ import { listCandidates as listStackWrap } from '../dialtone_migrate_stack_wrap/
 import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
-import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
+import { applyConfigUntilStable, fileNeedsMigration, skippedAsMinified } from './config_migration.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -304,6 +304,19 @@ const MIGRATIONS = [
   },
 
   // ── Opt-in (deprecation, best practices) ──────────────────────────
+  {
+    id: 'td25-to-td50',
+    name: 'Remove td25 Delay',
+    description: '--td25 and .d-t-delay25 removed. They become --td50 and .d-t-delay50, so the delay changes from 25 ms to 50 ms.',
+    category: 'opt-in',
+    type: 'config',
+    configName: 'td25-to-td50',
+    detectPatterns: [
+      /var\(\s*--td25(?![A-Za-z0-9_-])/,
+      /(?<![A-Za-z0-9_-])d-t-delay25(?![A-Za-z0-9_-])/,
+    ],
+    fileExtensions: ['.css', '.less', '.scss', '.sass', '.styl', '.html', '.vue', '.md', '.js', '.ts', '.jsx', '.tsx'],
+  },
   {
     id: 'base-to-semantic',
     name: 'Base to Semantic Colors',
@@ -944,6 +957,7 @@ async function runConfigMigration (migration, opts) {
 
   // Read and filter files that have matches
   const matched = [];
+  const skippedMinified = [];
   for (const file of allFiles) {
     let data;
     try {
@@ -951,7 +965,19 @@ async function runConfigMigration (migration, opts) {
     } catch { continue; }
     if (fileNeedsMigration(configData, data)) {
       matched.push({ file, data });
+    } else if (skippedAsMinified(configData, data)) {
+      skippedMinified.push(file);
     }
+  }
+
+  // The migration leaves minified bundles alone, so a name it would have changed in one stays. Say so.
+  if (skippedMinified.length > 0) {
+    console.log(`  ${skippedMinified.length} file(s) look minified (3 or fewer line breaks) and still match. They were not changed. Rebuild them from source or edit them by hand:`);
+    for (const f of skippedMinified.slice(0, 10)) {
+      console.log(`    ${path.relative(opts.cwd, f)}`);
+    }
+    if (skippedMinified.length > 10) console.log(`    ... and ${skippedMinified.length - 10} more`);
+    console.log();
   }
 
   if (matched.length === 0) {
