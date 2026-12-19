@@ -211,6 +211,7 @@ const {
   setEmojiRef,
   setFilteredRef,
   focusEmoji,
+  focusNeighborEmoji,
   handleArrowNavigationFiltered,
   handleArrowNavigation,
 } = useKeyboardNavigation();
@@ -466,9 +467,9 @@ function getImgSrc (emoji) {
  */
 function handleImageError (event, emoji, indexTab, indexEmoji) {
   if (!emoji.date_added) return;
-  // Hiding the focused button would drop the focus out of the picker, so it moves to a neighbor first
-  if (event.target.parentNode === document.activeElement && !focusEmoji(indexTab, indexEmoji + 1)) {
-    focusEmoji(indexTab, indexEmoji - 1);
+  // Hiding the focused button would drop the focus out of the picker, so it moves to a shown neighbor first
+  if (event.target.parentNode === document.activeElement && !focusNeighborEmoji(indexTab, indexEmoji)) {
+    emits('focus-search-input');
   }
   failedCustomEmojis.value = new Set(failedCustomEmojis.value).add(emoji);
 }

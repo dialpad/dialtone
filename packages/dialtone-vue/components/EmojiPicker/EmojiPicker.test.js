@@ -162,6 +162,27 @@ describe('DtEmojiPicker Tests', () => {
       expect(document.activeElement).toBe(customButtons.at(1).element);
     });
 
+    it('Should move the focus to the closest shown emoji when no custom emoji is left', async () => {
+      const [shipit] = MOCK_CUSTOM_EMOJIS;
+      mockProps = {
+        customEmojis: [
+          { ...shipit, name: 'shipit one', shortname: ':shipit_one:' },
+          { ...shipit, name: 'shipit two', shortname: ':shipit_two:' },
+        ],
+      };
+      updateWrapper();
+
+      const groups = wrapper.findAll('[data-qa="dt-emoji-picker-group"]');
+      const customButtons = groups.at(-1).findAll('[data-qa="dt-emoji-picker-emoji"]');
+      const lastFlag = groups.at(-2).findAll('[data-qa="dt-emoji-picker-emoji"]').at(-1);
+
+      await customButtons.at(1).find('[data-qa="dt-emoji-picker-emoji-image"]').trigger('error');
+      customButtons.at(0).element.focus();
+      await customButtons.at(0).find('[data-qa="dt-emoji-picker-emoji-image"]').trigger('error');
+
+      expect(document.activeElement).toBe(lastFlag.element);
+    });
+
     it('Should keep a standard emoji whose image fails to load', async () => {
       const image = wrapper.find('[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji-image"][src$="/1f600.png"]');
       await image.trigger('error');
@@ -682,6 +703,17 @@ describe('DtEmojiPicker Tests', () => {
         await people.at(EMOJIS_PER_ROW_IN_LAYOUT + 2).trigger('keydown', { key: 'ArrowUp' });
 
         expect(document.activeElement).toBe(people.at(2).element);
+      });
+
+      it('Should move straight down past a hidden emoji', async () => {
+        const people = wrapper.findAll('[data-qa="dt-emoji-picker-group"]').at(1).findAll('[data-qa="dt-emoji-picker-emoji"]');
+        people.at(5).element.style.display = 'none';
+
+        people.at(2).element.focus();
+        await people.at(2).trigger('keydown', { key: 'ArrowDown' });
+
+        // The hidden emoji takes no place, so the emoji below is one further along the list
+        expect(document.activeElement).toBe(people.at(EMOJIS_PER_ROW_IN_LAYOUT + 3).element);
       });
 
       it('Should leave hidden emojis out of the row length', async () => {

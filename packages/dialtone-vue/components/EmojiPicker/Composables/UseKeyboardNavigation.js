@@ -1,6 +1,13 @@
 import { ref } from 'vue';
 import { EMOJIS_PER_ROW, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 
+/**
+ * Whether an emoji button can take focus: it is rendered and not hidden
+ */
+function _isShown (button) {
+  return Boolean(button) && button.style.display !== 'none';
+}
+
 export function useKeyboardNavigation () {
   const emojiRefs = ref([]);
   const emojiFilteredRefs = ref([]);
@@ -8,15 +15,23 @@ export function useKeyboardNavigation () {
   const hoverFirstEmoji = ref(true);
 
   /**
-   * The number of emojis in a full row, read from the layout, since the row length depends on the picker's width.
-   * The first list that wraps gives it: its first row is full. Hidden emojis are left out. With no list wrapping,
-   * or no layout, it falls back to EMOJIS_PER_ROW.
+   * The emoji buttons that keyboard navigation moves through, one list per tab with at least one shown emoji.
+   * Hidden emojis are left out, so they take no place in a row. While searching, the results are the only list.
    */
-  function _emojisPerRow () {
+  function _navigableLists () {
     const lists = isFiltering.value ? [emojiFilteredRefs.value] : emojiRefs.value;
-    for (const list of lists) {
-      const buttons = (list ?? []).filter(button => button && button.style.display !== 'none');
-      if (!buttons.length) continue;
+    return lists
+      .map(list => (list ?? []).filter(_isShown))
+      .filter(list => list.length);
+  }
+
+  /**
+   * The number of emojis in a full row, read from the layout, since the row length depends on the picker's width.
+   * The first list that wraps gives it: its first row is full. With no list wrapping, or no layout, it falls back
+   * to EMOJIS_PER_ROW.
+   */
+  function _emojisPerRow (lists) {
+    for (const buttons of lists) {
       const firstRowTop = buttons[0].getBoundingClientRect().top;
       const firstRowLength = buttons.findIndex(button => button.getBoundingClientRect().top !== firstRowTop);
       if (firstRowLength > 0) return firstRowLength;
@@ -24,49 +39,55 @@ export function useKeyboardNavigation () {
     return EMOJIS_PER_ROW;
   }
 
-  function _handleArrowLeft (indexTab, indexEmoji) {
-    if (!focusEmoji(indexTab, indexEmoji - 1)) {
-      if (emojiRefs.value[indexTab - 1]) {
-        focusEmoji(indexTab - 1, emojiRefs.value[indexTab - 1].length - 1);
-      } else {
-        focusEmoji(emojiRefs.value.length - 1, emojiRefs.value[emojiRefs.value.length - 1].length - 1);
-      }
-    }
-  }
+  /**
+   * Moves the focus from a button to the next one in the direction of the arrow key, wrapping from the last
+   * list to the first and back
+   */
+  function _navigate (key, button) {
+    const lists = _navigableLists();
+    const indexList = lists.findIndex(list => list.includes(button));
+    if (indexList === -1) return;
 
-  function _handleArrowRight (indexTab, indexEmoji) {
-    if (!focusEmoji(indexTab, indexEmoji + 1)) {
-      if (!focusEmoji(indexTab + 1, 0)) {
-        focusEmoji(0, 0);
-      }
-    }
-  }
+    const index = lists[indexList].indexOf(button);
+    const previousList = indexList > 0 ? indexList - 1 : lists.length - 1;
+    const nextList = indexList < lists.length - 1 ? indexList + 1 : 0;
+    const focusAt = (indexAt, indexButton) => {
+      const target = lists[indexAt]?.[indexButton];
+      target?.focus();
+      return Boolean(target);
+    };
 
-  function _handleArrowLeftFiltered (indexTab, indexEmoji) {
-    if (!focusEmoji(0, indexEmoji - 1)) {
-      focusEmoji(0, emojiFilteredRefs.value.length - 1);
+    if (key === ARROW_KEYS.ARROW_LEFT) {
+      if (!focusAt(indexList, index - 1)) focusAt(previousList, lists[previousList].length - 1);
+      return;
     }
-  }
 
-  function _handleArrowRightFiltered (indexTab, indexEmoji) {
-    if (!focusEmoji(0, indexEmoji + 1)) {
-      focusEmoji(0, 0);
+    if (key === ARROW_KEYS.ARROW_RIGHT) {
+      if (!focusAt(indexList, index + 1)) focusAt(nextList, 0);
+      return;
     }
-  }
 
-  function _handleHorizontalNavigation (direction, indexTab, indexEmoji) {
-    if (isFiltering.value) {
-      if (direction === 'left') {
-        _handleArrowLeftFiltered(indexTab, indexEmoji);
-      } else if (direction === 'right') {
-        _handleArrowRightFiltered(indexTab, indexEmoji);
+    const perRow = _emojisPerRow(lists);
+    const column = index % perRow;
+    const lastRowStart = list => list.length - 1 - ((list.length - 1) % perRow);
+
+    if (key === ARROW_KEYS.ARROW_UP) {
+      if (focusAt(indexList, index - perRow)) return;
+      // From the first row, to the same column of the previous list's last row, or its last emoji
+      const previous = lists[previousList];
+      focusAt(previousList, Math.min(lastRowStart(previous) + column, previous.length - 1));
+      return;
+    }
+
+    if (key === ARROW_KEYS.ARROW_DOWN) {
+      if (focusAt(indexList, index + perRow)) return;
+      // The last row is shorter than this column: go to its last emoji
+      if (index < lastRowStart(lists[indexList])) {
+        focusAt(indexList, lists[indexList].length - 1);
+        return;
       }
-    } else {
-      if (direction === 'left') {
-        _handleArrowLeft(indexTab, indexEmoji);
-      } else if (direction === 'right') {
-        _handleArrowRight(indexTab, indexEmoji);
-      }
+      // From the last row, to the same column of the next list's first row, or its last emoji
+      focusAt(nextList, Math.min(column, lists[nextList].length - 1));
     }
   }
 
@@ -75,12 +96,29 @@ export function useKeyboardNavigation () {
       ? emojiFilteredRefs.value?.[indexEmoji]
       : emojiRefs.value?.[indexTab]?.[indexEmoji];
 
-    if (emojiRef) {
+    if (_isShown(emojiRef)) {
       emojiRef.focus();
       return true;
     }
 
     return false;
+  }
+
+  /**
+   * Focuses the shown emoji next to a tab's emoji: the next one in its tab, else the previous one, else the
+   * closest emoji of a neighboring tab. Returns whether one was focused.
+   */
+  function focusNeighborEmoji (indexTab, indexEmoji) {
+    const button = emojiRefs.value?.[indexTab]?.[indexEmoji];
+    const lists = _navigableLists();
+    const indexList = lists.findIndex(list => list.includes(button));
+    if (indexList === -1) return false;
+
+    const list = lists[indexList];
+    const index = list.indexOf(button);
+    const neighbor = list[index + 1] ?? list[index - 1] ?? lists[indexList - 1]?.at(-1) ?? lists[indexList + 1]?.[0];
+    neighbor?.focus();
+    return Boolean(neighbor);
   }
 
   function setEmojiRef (el, indexTab, indexEmoji) {
@@ -96,113 +134,11 @@ export function useKeyboardNavigation () {
 
   function handleArrowNavigationFiltered (key, indexEmoji) {
     hoverFirstEmoji.value = false;
-    const perRow = _emojisPerRow();
-
-    if (key === ARROW_KEYS.ARROW_UP) {
-      const position = indexEmoji % perRow;
-
-      if (!focusEmoji(0, indexEmoji - perRow)) {
-        const lastEmojiPosition =
-        emojiFilteredRefs.value.length - (emojiFilteredRefs.value.length % perRow) + position;
-
-        focusEmoji(0, lastEmojiPosition);
-
-        if (!focusEmoji(0, lastEmojiPosition)) {
-          focusEmoji(0, emojiFilteredRefs.value.length - 1);
-        }
-      }
-    }
-
-    if (key === ARROW_KEYS.ARROW_DOWN) {
-      if (!focusEmoji(0, indexEmoji + perRow)) {
-        const position = indexEmoji % perRow;
-
-        if (emojiFilteredRefs.value?.[indexEmoji + (perRow - position)]) {
-          focusEmoji(0, emojiFilteredRefs.value.length - 1);
-        } else {
-          focusEmoji(0, position);
-        }
-      }
-    }
-
-    if (key === ARROW_KEYS.ARROW_LEFT) {
-      _handleHorizontalNavigation('left', 0, indexEmoji);
-    }
-
-    if (key === ARROW_KEYS.ARROW_RIGHT) {
-      _handleHorizontalNavigation('right', 0, indexEmoji);
-    }
+    _navigate(key, emojiFilteredRefs.value?.[indexEmoji]);
   }
 
   function handleArrowNavigation (key, indexTab, indexEmoji) {
-    const perRow = _emojisPerRow();
-
-    if (key === 'ArrowUp') {
-      const position = indexEmoji % perRow;
-
-      if (indexTab === 0) {
-      // we are on the first emoji tab, then we should jump to the last row of the last emoji tab
-        const numberOfMissingEmojis =
-        perRow - (emojiRefs.value[emojiRefs.value.length - 1].length % perRow);
-
-        const emojiToJump =
-        emojiRefs.value[emojiRefs.value.length - 1].length + numberOfMissingEmojis - (perRow - position);
-
-        if (!focusEmoji(emojiRefs.value.length - 1, emojiToJump)) {
-        // if there is no emoji in this position, jump to the last emoji of the row
-          focusEmoji(emojiRefs.value.length - 1, emojiRefs.value[emojiRefs.value.length - 1].length - 1);
-        }
-        return;
-      }
-
-      // if we are not on the first tab, we should jump to the previous row of the current tab
-      if (!focusEmoji(indexTab, indexEmoji - perRow)) {
-      // if there is no previous row, we should jump to emoji in the sampe position of the previous tab
-        const previousTab = indexTab - 1 < 0 ? 0 : indexTab - 1;
-        const emojisInPreviousTab = emojiRefs.value[previousTab].length;
-        const lastEmojiPosition = emojisInPreviousTab - (emojisInPreviousTab % perRow) + position;
-
-        if (!focusEmoji(previousTab, lastEmojiPosition)) {
-        // if there is no emoji in this position, jump to the last emoji of the row
-          focusEmoji(indexTab - 1, emojiRefs.value[indexTab - 1].length - 1);
-        }
-      }
-    }
-
-    if (key === 'ArrowDown') {
-      if (!focusEmoji(indexTab, indexEmoji + perRow)) {
-      // if cannot go down
-
-        // Position of the emoji in its row, from 0
-        const position = indexEmoji % perRow;
-
-        // check if it exists a next row in the current tab
-        if (emojiRefs.value?.[indexTab]?.[indexEmoji + (perRow - position)]) {
-        // if it exists, we should focus the last emoji of the next row in the current tab
-          focusEmoji(indexTab, emojiRefs.value[indexTab].length - 1);
-        // if we are at the end of the list it will do nothing
-        } else {
-        // We don't have next row, we are in the last of the tab, then jump
-        // to the next tab but in the equal emoji position in row 0.
-
-          if (!focusEmoji(indexTab + 1, position)) {
-          // We are on the bottom!, should jump to the same position emoji in the first row of the first tabset
-          // if it doesn't has, jump to the last
-            if (!focusEmoji(0, position)) {
-              focusEmoji(0, emojiRefs.value[0].length - 1);
-            }
-          }
-        }
-      }
-    }
-
-    if (key === 'ArrowLeft') {
-      _handleHorizontalNavigation('left', indexTab, indexEmoji);
-    }
-
-    if (key === 'ArrowRight') {
-      _handleHorizontalNavigation('right', indexTab, indexEmoji);
-    }
+    _navigate(key, emojiRefs.value?.[indexTab]?.[indexEmoji]);
   }
 
   return {
@@ -212,6 +148,7 @@ export function useKeyboardNavigation () {
     setEmojiRef,
     setFilteredRef,
     focusEmoji,
+    focusNeighborEmoji,
     handleArrowNavigationFiltered,
     handleArrowNavigation,
   };
