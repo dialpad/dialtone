@@ -4,7 +4,8 @@
  * - (a) `status` is an allowed value, on every page and `site-nav.json` item;
  * - (b) component pages have a `status` and a `description`;
  * - (c) component card descriptions are 90 characters or fewer;
- * - (d) with `--base`, a component page the change adds starts at `new` or `beta`.
+ * - (d) with `--base`, added components start at `ready` with an announcement or `beta` without one.
+ * - Check the entire announcement list on every run.
  *
  * Usage: node apps/dialtone-documentation/scripts/lint-frontmatter.mjs
  *   [--base <commit>] [--head-ref <ref>] [--head-repo <owner/repo>] [--base-repo <owner/repo>] [--root <repo root>]
@@ -17,8 +18,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import matter from 'gray-matter';
+import { validateNewItems } from '../docs/.vuepress/theme/utils/newItems.js';
 import {
   addedComponentPages,
+  componentPageLink,
   frontmatterLanguage,
   isBranchSync,
   navProblems,
@@ -43,6 +46,7 @@ function parseFrontmatter (source, file) {
     throw new Error(`Invalid frontmatter in ${file}: ${error.message}`, { cause: error });
   }
 }
+const NEW_ITEMS = `${DOCS}/_data/new-items.json`;
 const NAV = `${DOCS}/_data/site-nav.json`;
 
 const { values: args } = parseArgs({
@@ -78,6 +82,7 @@ function git (...gitArgs) {
 
 const findings = [];
 const pages = new Map();
+const components = new Map();
 
 for (const file of markdownFiles(DOCS).sort()) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
@@ -89,6 +94,8 @@ for (const file of markdownFiles(DOCS).sort()) {
   try {
     const data = parseFrontmatter(source, file);
     pages.set(file, { source, data });
+    const link = componentPageLink(file);
+    if (link) components.set(link, data);
     for (const { key, message } of pageProblems(file, data)) {
       findings.push({ file, line: keyLine(source, key), message });
     }
@@ -109,6 +116,19 @@ for (const { link, message } of nav ? navProblems(nav) : []) {
   findings.push({ file: NAV, line: index < 0 ? 1 : navSource.slice(0, index).split('\n').length, message });
 }
 
+const announcements = new Set();
+try {
+  const entries = JSON.parse(fs.readFileSync(path.join(root, NEW_ITEMS), 'utf8'));
+  for (const message of validateNewItems(entries, components)) {
+    findings.push({ file: NEW_ITEMS, line: 1, message });
+  }
+  if (Array.isArray(entries)) {
+    for (const entry of entries) announcements.add(entry?.page);
+  }
+} catch (error) {
+  findings.push({ file: NEW_ITEMS, line: 1, message: `Cannot read announcements: ${error.message}` });
+}
+
 let baseError = null;
 if (args.base) {
   const pr = { headRef: args['head-ref'], headRepo: args['head-repo'], baseRepo: args['base-repo'] };
@@ -124,7 +144,7 @@ if (args.base) {
     }
     for (const file of addedComponentPages(diff)) {
       const page = pages.get(file);
-      const problem = page && newPageProblem(page.data);
+      const problem = page && newPageProblem(page.data, announcements.has(componentPageLink(file)));
       if (problem) findings.push({ file, line: keyLine(page.source, 'status'), message: problem });
     }
   }

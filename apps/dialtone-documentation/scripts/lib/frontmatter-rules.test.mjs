@@ -32,7 +32,7 @@ test('a status must be exactly one of the allowed values; null or empty counts a
 test('component pages need a status and a description; index, status and other pages don\'t', () => {
   for (const file of ['components/foo.md', 'components/foo/index.md']) {
     assert.deepEqual(messages(page(file), {}), [
-      'component page has no status. Add one of: ready, planned, deprecated, new, beta.',
+      'component page has no status. Add one of: ready, planned, deprecated, beta.',
       'component page has no description.',
     ], file);
   }
@@ -60,9 +60,23 @@ test('added component pages: an addition or a move into the section, not a renam
   ].join('\0') + '\0';
 
   assert.deepEqual(addedComponentPages(diff), [page('components/new.md'), page('components/motion.md')]);
-  assert.equal(newPageProblem({ status: 'new' }), null);
-  assert.equal(newPageProblem({ status: 'beta' }), null);
-  assert.match(newPageProblem({ status: 'ready' }), /new component page has status "ready"\. Start it at "new"/);
+});
+
+test('only ready pages with an announcement or unlisted beta pages can be added', () => {
+  assert.equal(newPageProblem(card, true), null);
+  assert.match(newPageProblem(card, false), /new-items.json/);
+  assert.equal(newPageProblem({ status: 'beta' }, false), null);
+  assert.match(newPageProblem({ status: 'beta' }, true), /without one/);
+  assert.match(newPageProblem({ status: 'planned' }, false), /ready/);
+});
+
+test('authored New on any page or nav item points authors to the component list', () => {
+  const newStatus = { ...card, status: 'new' };
+  const hint = /docs\/_data\/new-items\.json/;
+  for (const file of ['components/foo.md', 'downloads/index.md']) {
+    assert.match(messages(page(file), newStatus)[0], hint);
+  }
+  assert.match(navProblems({ nav: [{ text: 'Tooling', status: 'new' }] })[0].message, hint);
 });
 
 test('only a same-repo long-lived branch skips the new-page check', () => {
@@ -77,7 +91,7 @@ test('a site-nav item status must be allowed', () => {
 
   assert.deepEqual(navProblems(nav), [{
     link: '/guides/mcp-server/',
-    message: 'item "/guides/mcp-server/" status "nw" isn\'t allowed. Use one of: ready, planned, deprecated, new, beta.',
+    message: 'item "/guides/mcp-server/" status "nw" isn\'t allowed. Use one of: ready, planned, deprecated, beta.',
   }]);
 });
 
@@ -97,6 +111,7 @@ test('the CLI reports every finding with repo-relative paths, and compares again
   try {
     const marker = path.join(root, 'ran.txt');
     write(`${DOCS}/_data/site-nav.json`, '{}');
+    write(`${DOCS}/_data/new-items.json`, '[]');
     write(`${DOCS}/guides/broken.md`, '---\nkeywords: [a\n---\n');
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\nstatus: beat\n---\n');
     const script = `(require('fs').writeFileSync(${JSON.stringify(marker)}, 'ran'), { title: 'Script' })`;
@@ -136,6 +151,17 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     assert.match(added.stderr, /components\/zz-planted\.md:4 {2}new component page has status "ready"/);
     assert.equal(run(['--base', 'HEAD']).status, 0);
     assert.equal(run(['--base', 'HEAD^1', '--head-ref', 'next', '--head-repo', 'a/b', '--base-repo', 'a/b']).status, 0);
+    // The PR page only needs an entry, even when nine others already outrank it.
+    const entries = Array.from({ length: 9 }, (_, i) => {
+      write(`${DOCS}/components/card-${i}.md`, '---\nstatus: ready\ndescription: Another page.\n---\n');
+      return { page: `/components/card-${i}.html`, date: '2026-12-02' };
+    });
+    entries.push({ page: '/components/zz-planted.html', date: '2026-12-01' });
+    write(`${DOCS}/_data/new-items.json`, JSON.stringify(entries));
+    assert.equal(run(['--base', 'HEAD^1']).status, 0);
+    write(`${DOCS}/_data/new-items.json`, '[{"page":"/components/missing.html","date":"2026-12-01"}]');
+    assert.match(run().stderr, /_data\/new-items\.json:1 .*missing\.html/);
+    write(`${DOCS}/_data/new-items.json`, '[]');
     const missing = run(['--base', 'no-such-commit']);
     assert.equal(missing.status, 2);
     assert.match(missing.stderr, /PR base unavailable; no comparison was made/);

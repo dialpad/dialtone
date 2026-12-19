@@ -1,7 +1,7 @@
 ---
 title: Box
 description: Primitive container for surface, border, spacing, sizing, and positioning.
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-box--default
 keywords: ["box", "container", "surface", "padding", "border", "shadow", "radius", "sizing", "overflow", "scrollbar", "background", "spacing", "layout", "primitive", "elevation", "position", "positioning", "inset", "offset", "z-index", "z index", "sticky", "absolute", "relative", "fixed", "top", "right", "bottom", "left"]

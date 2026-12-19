@@ -36,11 +36,10 @@ Here's an overview of important properties and the values they need/can have:
 - title `(required)`: Used as the page title, and also as the component name for [Components overview page].
 - shortTitle `(optional)`: This property is used to fix linking issues on [Components overview page] when the title is different from the component name.
 - description `(required on component pages)`: Used as the page subtitle and in the page metadata. For component pages, follow [Component page descriptions](#component-page-descriptions).
-- status `(required on component pages)`: CSS Component status, used to display a badge on [Components overview page] and
-also to define the component status on [Components status page].
-  - Status options available: `ready`, `planned`, `deprecated`, `new`, `beta`. Any other value fails the docs build.
-  - A new component page starts at `new`. Use `beta` only on purpose: a `beta` page is left out of CLI/MCP lookup and examples until it's promoted, and an example with an explicit ID on it fails the lookup build unless it has an authored exclusion. The component owner moves a page off `beta` in the PR that declares the API stable.
-  - On a page that isn't a component page, if status is not defined, the component will have a "N/A" CSS status on [Components status page].
+- status `(required on component pages)` sets CSS readiness on the [Components status page]. Pages and navigation accept `ready`, `planned`, `deprecated` or `beta`. The site derives New for components only.
+  - Start a stable component at `status: ready`. Add an entry like `{ "page": "/components/slider.html", "date": "2026-10-27" }` to [new-items.json](../docs/_data/new-items.json). Use the first release date, including prereleases. Insert newest first, above earlier entries for the same day. An optional `label` overrides the Combinator name or page title.
+  - The first nine entries appear on the [Components overview page] and get New badges. Older entries retire automatically. Keep the history. To withdraw a component, set `"withdrawn": true` on its entry so it stays in place without displaying or promoting an older item.
+  - While the API settles, use `beta` without a list entry. Beta pages stay out of CLI/MCP lookup and examples. An example with an explicit ID fails the lookup build unless it has an authored exclusion. The component owner promotes the page to `ready` in the PR that declares the API stable.
 - thumb `(optional)`: Boolean to define if the component in [Components overview page] will have a thumbnail
   - Thumbnails are **auto-generated** from each component's default rendering. Run `pnpm nx run dialtone-documentation:thumbs` to regenerate; output lands at `apps/dialtone-documentation/docs/.vuepress/public/assets/images/components/<slug>-{light,dark}.png` (e.g. `button-group-light.png`).
   - If the default rendering doesn't read well as a thumbnail (overlay components, layout primitives, etc.), author an override `.vue` file at `apps/dialtone-documentation/thumbs/<slug>.vue` — see [`apps/dialtone-documentation/thumbs/README.md`](../thumbs/README.md) for the override-authoring guide and `?gallery` preview URL.

@@ -8,10 +8,7 @@
  *   (which statuses CLI/MCP lookup leaves out).
  */
 
-export const PAGE_STATUSES = ['ready', 'planned', 'deprecated', 'new', 'beta'];
-
-// `beta` keeps a page out of CLI/MCP lookup until it's promoted, so `new` is the default.
-export const NEW_PAGE_STATUSES = ['new', 'beta'];
+export const PAGE_STATUSES = ['ready', 'planned', 'deprecated', 'beta'];
 
 const MAX_DESCRIPTION_LENGTH = 90;
 
@@ -26,12 +23,12 @@ const ALLOWED = `Use one of: ${PAGE_STATUSES.join(', ')}.`;
  * `components/<name>/index.md`. The components index and the status page have no card.
  *
  * @param {string} path - Repo-relative path.
- * @returns {boolean}
+ * @returns {string|null} Canonical announcement link, or null for non-component pages.
  */
-function isComponentPage (path) {
+export function componentPageLink (path) {
   const match = new RegExp(`^${DOCS_DIR}components/(?:([^/]+)\\.md|([^/]+)/index\\.md)$`).exec(path);
-  if (!match) return false;
-  return match[1] !== 'index' && match[2] !== 'status';
+  if (!match || match[1] === 'index' || match[2] === 'status') return null;
+  return `/components/${match[1] ?? match[2]}.html`;
 }
 
 const isAbsent = value => value === null || value === undefined || value === '';
@@ -58,6 +55,7 @@ export function frontmatterLanguage (source) {
 function statusProblem (status) {
   if (isAbsent(status)) return null;
   if (typeof status !== 'string') return `status must be a string. ${ALLOWED}`;
+  if (status === 'new') return 'New is derived. Announce ready components in docs/_data/new-items.json.';
   return PAGE_STATUSES.includes(status) ? null : `status "${status}" isn't allowed. ${ALLOWED}`;
 }
 
@@ -84,7 +82,7 @@ export function pageProblems (path, data) {
   const problems = [];
   const status = statusProblem(data.status);
   if (status) problems.push({ key: 'status', message: status });
-  if (!isComponentPage(path)) return problems;
+  if (!componentPageLink(path)) return problems;
 
   if (isAbsent(data.status)) problems.push({ key: 'status', message: `component page has no status. Add one of: ${PAGE_STATUSES.join(', ')}.` });
   const { description } = data;
@@ -107,15 +105,17 @@ export function pageProblems (path, data) {
 }
 
 /**
- * Check (d): a component page this change adds starts at `new` or `beta`.
+ * Check (d) against the full history, even if a newer page has displaced this one.
  *
  * @param {object} data - Parsed frontmatter.
+ * @param {boolean} listed - Whether the component has an announcement.
  * @returns {string|null} The problem, or null.
  */
-export function newPageProblem (data) {
-  if (NEW_PAGE_STATUSES.includes(data.status)) return null;
+export function newPageProblem (data, listed) {
+  if (data.status === 'ready' && listed) return null;
+  if (data.status === 'beta' && !listed) return null;
   const status = isAbsent(data.status) ? 'no status' : `status "${data.status}"`;
-  return `new component page has ${status}. Start it at "new" (or "beta" to keep it out of CLI/MCP lookup until it's promoted).` +
+  return `new component page has ${status}. Use "ready" with an entry in docs/_data/new-items.json or "beta" without one.` +
     ' If this is a rename, land it in its own PR first.';
 }
 
@@ -133,10 +133,10 @@ export function addedComponentPages (nameStatus) {
     const status = fields[index];
     if (/^[RC]/.test(status)) {
       const [from, to] = fields.slice(index + 1, index + 3);
-      if (isComponentPage(to) && (status.startsWith('C') || !from.startsWith(`${DOCS_DIR}components/`))) added.push(to);
+      if (componentPageLink(to) && (status.startsWith('C') || !from.startsWith(`${DOCS_DIR}components/`))) added.push(to);
       index += 3;
     } else {
-      if (status === 'A' && isComponentPage(fields[index + 1])) added.push(fields[index + 1]);
+      if (status === 'A' && componentPageLink(fields[index + 1])) added.push(fields[index + 1]);
       index += 2;
     }
   }

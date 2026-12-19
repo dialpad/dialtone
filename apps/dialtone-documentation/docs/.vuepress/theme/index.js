@@ -8,6 +8,8 @@ import codeExampleSourcePlugin from '../plugins/markdown-it-code-example-source.
 import noticePlugin from '../plugins/markdown-it-notice.js';
 import { findNavItemByLink } from './utils/findNavItemByLink.js';
 import { getComponentSourceUrl } from './utils/componentSourceUrl.js';
+import { getNewestComponents } from './utils/newItems.js';
+import newItems from '../../_data/new-items.json' with { type: 'json' };
 import { getDirname, path } from 'vuepress/utils';
 
 const __dirname = getDirname(import.meta.url);
@@ -258,6 +260,43 @@ function getChildrenPageNames(path, sidebar) {
   return findNavItemByLink(sidebar?.nav, path)?.children || [];
 }
 
+export function initializePages(app, options, entries) {
+  const newest = getNewestComponents(entries, app.pages);
+  const index = app.pages.find((page) => page.path === '/components/');
+  if (index) index.data.newestComponents = newest;
+
+  // Project New onto VuePress frontmatter before the header, cards and sidebar
+  // read it. The Markdown and lookup generators still see the source status.
+  const links = new Set(newest.map((card) => card.link));
+  for (const page of app.pages) {
+    if (links.has(page.path)) page.frontmatter.status = 'new';
+  }
+
+  _blogPostsFrontmatter(app);
+  _injectOverviewPages(app, options);
+  _extractFrontmatter(app, '/guides/', options, [
+    '/guides/content/action-language/',
+    '/guides/content/error-messages/',
+    '/guides/content/grammar-and-mechanics/',
+    '/guides/content/help-content/',
+    '/guides/content/inclusive-language/',
+    '/guides/content/voice-and-tone/',
+  ]);
+  _extractFrontmatter(app, '/guides/content/', options, [
+    '/guides/content/voice-and-tone/',
+  ]);
+  _extractFrontmatter(app, '/components/', options, ['/components/status/']);
+  _extractFrontmatter(
+    app,
+    '/foundations/',
+    options,
+    FOUNDATIONS_OVERVIEW_EXCLUDES,
+  );
+  _extractFrontmatter(app, '/foundations/colors/', options);
+  _extractComponentStatus(app);
+  _injectFrontmatterIntoSidebar(app, options);
+}
+
 export const dialtoneVuepressTheme = (options) => ({
   name: '@dialpad/vuepress-theme-dialtone',
   clientConfigFile: path.resolve(__dirname, 'client.js'),
@@ -296,29 +335,7 @@ export const dialtoneVuepressTheme = (options) => ({
   },
 
   onInitialized(app) {
-    _blogPostsFrontmatter(app);
-    _injectOverviewPages(app, options);
-    _extractFrontmatter(app, '/guides/', options, [
-      '/guides/content/action-language/',
-      '/guides/content/error-messages/',
-      '/guides/content/grammar-and-mechanics/',
-      '/guides/content/help-content/',
-      '/guides/content/inclusive-language/',
-      '/guides/content/voice-and-tone/',
-    ]);
-    _extractFrontmatter(app, '/guides/content/', options, [
-      '/guides/content/voice-and-tone/',
-    ]);
-    _extractFrontmatter(app, '/components/', options, ['/components/status/']);
-    _extractFrontmatter(
-      app,
-      '/foundations/',
-      options,
-      FOUNDATIONS_OVERVIEW_EXCLUDES,
-    );
-    _extractFrontmatter(app, '/foundations/colors/', options);
-    _extractComponentStatus(app);
-    _injectFrontmatterIntoSidebar(app, options);
+    initializePages(app, options, newItems);
   },
 
   extendsPage: (page) => {

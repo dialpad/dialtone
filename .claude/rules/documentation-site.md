@@ -22,14 +22,15 @@ Every page needs a `title`. Component pages (`docs/components/<name>.md` or `doc
 - `ready`: shipped and stable.
 - `planned`: not built yet.
 - `deprecated`: still available, being replaced.
-- `new`: recently shipped; renders a "New" badge (see `docs/.vuepress/theme/constants/statusBadges.js`). Move it to `ready` once it's no longer newsworthy.
 - `beta`: renders a "Beta" badge, and **keeps the page out of CLI/MCP lookup and examples** until it's promoted. An example with an explicit ID on a `beta` page fails the lookup build unless it has an authored exclusion.
 
-A new component page starts at `new`. Use `beta` only on purpose, while the API settles; the component owner moves it off `beta` in the PR that declares the API stable.
+Start a component page at `status: ready` and add its `page` and first release `date` (YYYY-MM-DD, including prereleases) to `docs/_data/new-items.json`. Insert newest first, above same-day entries. Use `beta` without an entry while the API settles. The owner promotes it to `ready` when stable.
+
+Only components in the first nine positions get New. Badges retire automatically. Keep history and set `"withdrawn": true` to hide an entry without filling its slot. Never author `status: new` on pages or nav items.
 
 A component page's `description` is 90 characters or fewer, as the component card shows it.
 
-The docs build checks `status` and the component page fields (`dialtone-documentation:lint-frontmatter`), and the docs CI workflow checks that a component page a PR adds starts at `new` or `beta`.
+`dialtone-documentation:lint-frontmatter` checks page fields, nav statuses and the full list. PR checks also enforce the starting status and list membership for added components.
 
 For a component page’s `description`, follow the [component page description guideline](../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions).
 

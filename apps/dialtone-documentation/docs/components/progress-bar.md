@@ -2,7 +2,7 @@
 title: Progress bar
 description: Horizontal indicator for upload or processing progress.
 keywords: ["linear progress", "loading bar", "upload progress", "indeterminate progress", "d-progress-bar", "DtProgressBar", "dt-progress-bar"]
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-progress-bar--default
 combinator: DtProgressBar

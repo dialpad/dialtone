@@ -2,8 +2,8 @@
 type: workflow
 category: workflows
 keywords: [component-lifecycle, status, ready, beta, planned, deprecated, component-status, frontmatter, vuepress, dialtone-documentation]
-ai_summary: How component status works in Dialtone — the ready, new, beta, planned and deprecated values, where they are set, and how they appear on the doc site.
-last_updated: 2026-12-05
+ai_summary: How to set component readiness and how Dialtone selects up to nine components for New badges.
+last_updated: 2026-12-19
 related_packages: [dialtone-vue, dialtone-documentation]
 ---
 
@@ -13,12 +13,11 @@ Each component in the Dialtone documentation site has a `status` field in its fr
 
 ## Status Values
 
-The `status` field in component markdown frontmatter (`apps/dialtone-documentation/docs/components/*.md`) accepts five values. Any other value fails the docs build.
+The `status` field in component markdown frontmatter (`apps/dialtone-documentation/docs/components/*.md`) accepts four values. Any other value fails the docs build.
 
 | Value | Meaning |
 |-------|---------|
-| `ready` | Stable and recommended for production use. Full CSS, Vue, and Figma implementations exist. |
-| `new` | Recently added and usable. Shows a "New" badge on the Components overview card and the page header. |
+| `ready` | Stable and recommended for production use. |
 | `beta` | Implementation exists but the API may still change. Shows a "Beta" badge. A `beta` page is left out of CLI/MCP lookup and examples until it's promoted. |
 | `planned` | Not yet implemented. Appears in the status table to signal intent. |
 | `deprecated` | No longer recommended. The page stays published but is left off the Components overview. |
@@ -27,11 +26,12 @@ The `status` field in component markdown frontmatter (`apps/dialtone-documentati
 
 The docs build checks component page frontmatter (`apps/dialtone-documentation/scripts/lint-frontmatter.mjs`) and fails on:
 
-- a missing `status` or `description` on a component page;
-- a `status` outside the five values above (on any page);
+- a missing `status` or `description` on a component page
+- a `status` outside the four values above on any page or navigation item
+- an invalid component announcement in `docs/_data/new-items.json`
 - a component page `description` longer than 90 characters. `apps/dialtone-documentation/.github/CONTRIBUTING.md` (Component page descriptions) says how to write one.
 
-On pull requests, a component page added by the PR must start at `new` or `beta`. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip this new-page check. Start at `new`; use `beta` only on purpose, since it keeps the component out of lookup and examples. The component owner moves a page off `beta` in the PR that declares the API stable.
+A PR that adds a component page must use `ready` with an announcement or `beta` without one. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip this added-page check. The component owner promotes a beta page to `ready` in the PR that declares the API stable.
 
 ## Where Status Is Set
 
@@ -51,7 +51,7 @@ figma_url: https://www.figma.com/design/...
 
 The fields that together determine full component readiness:
 
-- `status` — CSS readiness: `ready`, `new`, `beta`, `planned`, or `deprecated`
+- `status` — CSS readiness: `ready`, `beta`, `planned`, or `deprecated`
 - `storybook` — Vue readiness: a valid URL means Vue is ready; the string `"planned"` means Vue is planned; absent means N/A
 - `figma_url` or `figma` — Figma readiness: a URL means ready; absent or `"planned"` means planned or N/A
 
@@ -68,7 +68,7 @@ The table is rendered by `ComponentHealthStatusTable.vue` using color-coded icon
 | Box select | Red (`d-fc-critical`) | Planned |
 | Box | Gray (`d-fc-muted`) | N/A |
 
-The CSS column comes from `status`: `planned` shows Planned, `wip` shows In progress, and any other value, including `new`, `beta` and `deprecated`, shows Ready. The Vue and Figma columns come from `storybook` and `figma_url`/`figma`.
+The CSS column comes from `status`: `planned` shows Planned, `wip` shows In progress, and any other value, including `beta` and `deprecated`, shows Ready. Components with a New badge still show Ready. The Vue and Figma columns come from `storybook` and `figma_url`/`figma`.
 
 The status page is populated automatically from the frontmatter of all component markdown files during the VuePress build. No manual data entry is needed — updating the frontmatter is enough.
 
@@ -90,12 +90,12 @@ This marks a **navigation item** (not a component) as not yet available. It is d
 
 There is no formally documented promotion ceremony, but the implicit workflow is:
 
-**Planned → Beta**
+**Planned → Beta or Ready**
 
 1. Component is scaffolded with the Yeoman generator (`pnpm exec yo dialtone`)
 2. Initial Vue implementation and Storybook story added
 3. CSS classes added to `dialtone-css`
-4. Frontmatter updated: `status: new` (or `beta` on purpose), `storybook:` URL added. Outside branch-sync PRs, the new-page check fails a first page that starts at any other status
+4. Add the Storybook URL and use `status: beta` while the API settles, or `status: ready` with an announcement for a stable component.
 5. PR merged to `staging`
 
 **Beta → Ready**
@@ -116,13 +116,12 @@ This page doesn't keep counts, because they go stale with every promotion. To co
 
 ## The "New" Badge
 
-The "New" badge comes from `status: new`; there is no separate `new` field:
+Only component pages can get New. Keep `status: ready` and add an entry to `apps/dialtone-documentation/docs/_data/new-items.json` using the first release date, including prereleases.
 
-```yaml
----
-title: Split Button
-status: new
----
+```json
+{ "page": "/components/slider.html", "date": "2026-10-27" }
 ```
 
-The badge marks a recently added component. When it no longer needs the badge, move the page to `ready`.
+Keep one entry per page, newest first. Insert a same-day addition above the others for that date. The first nine positions supply the Newest components grid and the badges in headers, the sidebar and overview cards. Older entries retire automatically, with no time limit or manual edits.
+
+Keep the history. Set `"withdrawn": true` on an entry to hide it without promoting an older component. Leave beta pages off the list.
