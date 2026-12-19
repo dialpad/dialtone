@@ -32,9 +32,9 @@ Use `d-wmx{n}p` to set a maximum width percentage for an element. No hyphen befo
 <dt-stack direction="row" align="center" justify="center" class="d-py-200 d-px-100 d-w100p d-h-100 d-wmx75p d-bgc-moderate d-bar-300 d-ta-center">2</dt-stack>
 <dt-stack direction="row" align="center" justify="center" class="d-py-200 d-px-100 d-w100p d-h-100 d-wmx100p d-bgc-moderate d-bar-300 d-ta-center">3</dt-stack>
 <!-- @code -->
-<div class="d-wmx-50p">1</div>
-<div class="d-wmx-75p">2</div>
-<div class="d-wmx-100p">3</div>
+<div class="d-wmx50p">1</div>
+<div class="d-wmx75p">2</div>
+<div class="d-wmx100p">3</div>
 ```
 
 ## Character width

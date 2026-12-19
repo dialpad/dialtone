@@ -572,4 +572,72 @@ describe('DtCombobox Tests', () => {
       });
     });
   });
+
+  describe('Escape inside a container that also handles Escape', () => {
+    let container;
+    let containerKeydown;
+
+    const LIST_SLOT = '<ol id="list"><li role="option">item1</li></ol>';
+
+    const mountInContainer = (showList, list = LIST_SLOT) => {
+      container = document.createElement('div');
+      containerKeydown = vi.fn();
+      container.addEventListener('keydown', containerKeydown);
+      document.body.appendChild(container);
+      wrapper = mount(DtCombobox, {
+        props: { ...baseProps, showList },
+        attrs: baseAttrs,
+        slots: { list },
+        attachTo: container,
+      });
+    };
+
+    const pressEscape = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      wrapper.element.dispatchEvent(event);
+      return event;
+    };
+
+    afterEach(() => {
+      wrapper.unmount();
+      container.remove();
+    });
+
+    describe('When the list is closed', () => {
+      it('lets the key reach the container, so a surrounding modal can close', () => {
+        mountInContainer(false);
+
+        const event = pressEscape();
+
+        expect(containerKeydown).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(false);
+        expect(wrapper.emitted().escape).toBeUndefined();
+      });
+    });
+
+    describe('When the list is open', () => {
+      it('consumes the key to close the list, so a surrounding modal stays open', () => {
+        mountInContainer(true);
+
+        const event = pressEscape();
+
+        expect(containerKeydown).not.toHaveBeenCalled();
+        // The browser default stays, so a type="search" input still clears.
+        expect(event.defaultPrevented).toBe(false);
+        expect(wrapper.emitted().escape.length).toBe(1);
+      });
+    });
+
+    describe('When the list is open but not rendered yet', () => {
+      it('still consumes the key, so a surrounding modal stays open', () => {
+        mountInContainer(true, '<ol></ol>');
+
+        const event = pressEscape();
+
+        expect(containerKeydown).not.toHaveBeenCalled();
+        // The browser default stays, so a type="search" input still clears.
+        expect(event.defaultPrevented).toBe(false);
+      });
+    });
+  });
 });

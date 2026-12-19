@@ -157,6 +157,7 @@ import ModeMixin from '@/common/mixins/mode';
 import { createTippyPopover, getPopperOptions } from './TippyUtils';
 import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
+import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
@@ -693,6 +694,10 @@ export default {
      */
     'mouseleave-popover-anchor',
   ],
+
+  setup (props) {
+    useDirectiveWarning('DtPopover', 'dt-focustrap', () => props.modal || props.focustrap);
+  },
 
   data () {
     return {

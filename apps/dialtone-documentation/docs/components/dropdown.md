@@ -317,6 +317,8 @@ The positioned surface supplies `role="menu"`. Its `<ul role="none">` list wrapp
 
 ### Focus & keyboard
 
+A modal menu (the default) uses the focus trap directive, which needs `app.use(DtFocustrapDirective)` once in your app. Without it, Tab leaves the menu, and in development the console says so.
+
 With `navigationType="arrow-keys"`, `UP` and `DOWN` move focus through the application rows. By default, `DOWN` on the last row wraps to the first row and `UP` on the first row wraps to the last. `HOME` focuses the first row and `END` focuses the last. Custom `onBeginningOfList` and `onEndOfList` callbacks replace the wrap at those boundaries. `A-Z` typeahead continues to cycle through application rows.
 
 The built-in Close command is not part of arrow, `HOME` or `END` navigation. The visually hidden Close stays in the menu for screen reader users who can't press `ESC`, such as on touch devices. It has `tabindex="-1"`, so `TAB` skips it, and it stays visually hidden even if assistive technology moves focus onto it. If focus is on Close, `UP` returns to the last row and `DOWN` to the first. With `showCloseButton`, the visible Close stays a normal tabbable button.

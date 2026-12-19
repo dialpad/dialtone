@@ -29,7 +29,7 @@ Declarations in `dependencies`, `devDependencies`, and `peerDependencies` count.
 1. Declared `@dialpad/dialtone` supplies `@dialpad/dialtone/vue3/component-documentation.json`.
 2. Otherwise, declared `@dialpad/dialtone-vue` supplies `@dialpad/dialtone-vue/component-documentation.json` for standalone/legacy consumers.
 
-The umbrella takes precedence when both packages are declared. Undeclared or transitive packages, including the plugin's optional standalone peer, do not supply metadata. Packages are resolved through local `node_modules` directories and their exports maps; `NODE_PATH` is ignored.
+The umbrella takes precedence when both packages are declared. Undeclared or transitive packages do not supply metadata. Packages are resolved through local `node_modules` directories and their exports maps; `NODE_PATH` is ignored.
 
 If the selected package or its metadata is missing, unreadable, or not a JSON array, the rule emits one console warning per consumer and skips its checks. It does not substitute another package/version. Unknown components and records without valid prop arrays are also skipped. A valid empty metadata array produces no findings.
 
@@ -41,7 +41,7 @@ Umbrella consumers no longer need `@dialpad/dialtone-vue` installed solely to pr
 
 Consumers that previously relied on a transitive or hoisted, undeclared Dialtone package must declare the intended `@dialpad/dialtone` or `@dialpad/dialtone-vue` dependency. Otherwise, the rule warns and skips its checks. A declared dependency can still use a hoisted installation within the repository.
 
-The plugin keeps its existing optional standalone peer. Consumer-root resolution reads the declared umbrella directly, so no additional umbrella peer is required.
+The plugin declares no Dialtone peer dependency. Consumer-root resolution reads the package the consumer declares, so neither package needs to be a peer of the plugin.
 
 ### Examples of incorrect code
 

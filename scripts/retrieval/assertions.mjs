@@ -10,6 +10,9 @@ const primitives = {
     ),
   order: (actual, value) =>
     assert.deepEqual(actual.names?.slice(0, value.length), value),
+  // Within the case's limit, so a limit of 3 means "in the top 3".
+  includes: (actual, value) =>
+    assert.ok(actual.names?.includes(value), `${JSON.stringify(value)} not returned`),
   empty: (actual) => assert.deepEqual(actual.names, []),
   bytes: (actual, value) =>
     assert.ok(

@@ -9,7 +9,7 @@ import {
   buildCompoundPropertiesSet,
 } from '@dialpad/dialtone-query-core';
 
-import { resolveProjectData } from '@dialpad/dialtone-query-core/node';
+import { discoverProjectData, resolveProjectData } from '@dialpad/dialtone-query-core/node';
 
 const UPDATE_CHECK_TIMEOUT_MS = 2000;
 
@@ -52,8 +52,22 @@ async function checkVersion(signal: AbortSignal) {
   }
 }
 
+/**
+ * Bundled data unless asked otherwise. Explicit roots select that app's data;
+ * otherwise `--installed` or DIALTONE_DATA=installed opts in to finding the
+ * nearest installed Dialtone from the working directory.
+ */
+function selectProjectData() {
+  const { DIALTONE_PROJECT_ROOT: projectRoot, DIALTONE_LOOKUP_ROOT: lookupRoot, DIALTONE_DATA: dataSource } = process.env;
+  if (dataSource && dataSource !== 'installed')
+    console.error(`[DATA] DIALTONE_DATA="${dataSource}" is not recognized; the only value is "installed".`);
+  const explicit = projectRoot !== undefined || lookupRoot !== undefined;
+  const optedIn = process.argv.includes('--installed') || dataSource === 'installed';
+  return !explicit && optedIn ? discoverProjectData(process.cwd()) : resolveProjectData(projectRoot, lookupRoot);
+}
+
 async function main() {
-  const context = resolveProjectData(process.env.DIALTONE_PROJECT_ROOT, process.env.DIALTONE_LOOKUP_ROOT);
+  const context = selectProjectData();
   for (const warning of context.data.warnings) console.error(`[DATA] ${warning}`);
   const { utilityClasses, tokens, components, icons, documentation } = context.data;
   const sourceMeta = (domain: string) =>

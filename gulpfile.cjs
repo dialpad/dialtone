@@ -14,6 +14,7 @@ const settings = {
 //  @@ GENERAL
 const { src, dest, series } = require('gulp');
 const del = require('del');
+const { writeIconEntries } = require('./scripts/lib/umbrella-icon-entries.cjs');
 
 //  ================================================================================
 //  @  PATHS
@@ -46,7 +47,9 @@ const paths = {
     tokens: './dist/tokens',
     vue3: './dist/vue3',
     entry: './dist',
+    iconEntries: './dist/icons/vue',
   },
+  icons: './packages/dialtone-icons',
 };
 
 //  ================================================================================
@@ -87,6 +90,14 @@ const copyFiles = function (done) {
 };
 
 //  ================================================================================
+//  @@ Write the ./icons/vue/* entry points
+//  ================================================================================
+const iconEntries = function (done) {
+  writeIconEntries(paths.icons, paths.output.iconEntries);
+  done();
+};
+
+//  ================================================================================
 //  @   EXPORT TASKS
 //  ================================================================================
 //  --  CLEAN AND COPY THE FILES
@@ -95,4 +106,5 @@ const copyFiles = function (done) {
 exports.default = series(
   cleanDist,
   copyFiles,
+  iconEntries,
 );

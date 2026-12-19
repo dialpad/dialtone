@@ -106,8 +106,8 @@ Use keyword utilities to set height using CSS keyword values.
       </tbody>
       <tbody>
         <tr v-for="i in viewport.height">
-          <th scope="row" class="d-code--sm d-docsite-code">.d-h{{ i.includes('vh') ? i : `-${i}` }}</th>
-          <td class="d-code--sm">block-size: {{ i.includes('vh') ? i : `100${i}` }} !important;</td>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-h{{ i.startsWith('100') ? i : `-${i}` }}</th>
+          <td class="d-code--sm">block-size: {{ i.startsWith('100') ? i : `100${i}` }} !important;</td>
         </tr>
       </tbody>
       <tbody>
