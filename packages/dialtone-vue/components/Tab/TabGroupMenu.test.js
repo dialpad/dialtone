@@ -6,7 +6,7 @@ import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
 import DtTabOverflow from './TabOverflow.vue';
-import { DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
+import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
 
 // jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
 class ResizeObserverStub {
@@ -1224,6 +1224,96 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect([errors, shown, document.activeElement])
         .toEqual([[], ['5', '6', '7', '8', '9', '10'], document.getElementById('dt-tab-6')]);
+    });
+  });
+
+  // DLT-4064: with every tab in More, the menu opens on the selected row, as a native select does.
+  describe('Opening on the selected row', () => {
+    let scrolled;
+
+    beforeEach(() => {
+      scrolled = [];
+      // jsdom has no CSS.escape, which finds a row by its id (the ids here have nothing to escape).
+      vi.stubGlobal('CSS', { escape: id => id });
+      // jsdom has no scrollIntoView: it records which row the menu asked to bring into view.
+      HTMLElement.prototype.scrollIntoView = function () { scrolled.push(this.dataset.tabId); };
+    });
+
+    afterEach(() => {
+      delete HTMLElement.prototype.scrollIntoView;
+    });
+
+    // DtPopover reports `opened` once its show transition ends, which jsdom never runs: this is that report.
+    const settle = async () => {
+      wrapper.findComponent(DtDropdown).vm.$emit('opened', true);
+      await flushPromises();
+    };
+
+    const openCollapsed = async (props = { selected: 'p9' }) => {
+      mockProps = props;
+      await updateWrapper();
+      await resize(100);
+    };
+
+    it('focuses and scrolls to the selected row when a click opens the menu', async () => {
+      await openCollapsed();
+
+      await openMenu();
+      await settle();
+
+      expect([document.activeElement, scrolled.at(-1)]).toEqual([row('9'), '9']);
+    });
+
+    it('focuses and scrolls to the selected row when Down opens the menu', async () => {
+      await openCollapsed();
+      trigger().element.focus();
+
+      await keydown(trigger().element, 'ArrowDown');
+      await settle();
+
+      expect([document.activeElement, scrolled.at(-1)]).toEqual([row('9'), '9']);
+    });
+
+    // DtDropdown's highlight is where its arrow keys continue from.
+    it('highlights the selected row, so the arrow keys continue from it', async () => {
+      await openCollapsed();
+      await openMenu();
+      await settle();
+
+      expect(wrapper.findComponent(DtDropdown).vm.highlightId).toBe(row('9').id);
+    });
+
+    it('still opens on the last row with Up', async () => {
+      await openCollapsed();
+      trigger().element.focus();
+
+      await keydown(trigger().element, 'ArrowUp');
+      await settle();
+
+      expect(document.activeElement).toBe(row('10'));
+    });
+
+    it('opens on the selected link row in a navigation group', async () => {
+      // In navigation mode, selected names a tab by its id and every tab links to its own route.
+      mockTabProps = Object.fromEntries(LABELS.map((_, i) => [i + 1, { to: `/view-${i + 1}` }]));
+      await openCollapsed({ selected: '9', navigation: true });
+      await openMenu();
+      await settle();
+
+      expect(document.activeElement).toBe(row('9'));
+    });
+
+    it('leaves the menu alone when the selected tab shows outside More', async () => {
+      mockProps = { selected: 'p1' };
+      await updateWrapper();
+      await resize(390);
+      trigger().element.focus();
+
+      await keydown(trigger().element, 'ArrowDown');
+      await settle();
+
+      // The selected tab isn't a row, so nothing is brought into view and focus isn't sent to a row of the menu.
+      expect([rows().includes(document.activeElement), scrolled]).toEqual([false, []]);
     });
   });
 

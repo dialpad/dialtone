@@ -60,6 +60,9 @@ export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - 
  * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (a value). Default false: '' is no item.
  * @param {boolean} [options.downToFirstInColumn] In a column, Down on More goes to the column's first item, as Right
  *   does in a row; the menu then opens with openKeys. Default false: Down opens the menu.
+ * @param {boolean} [options.openOnSelected] Whether the menu opens on the selected item's row, when it's in the menu,
+ *   instead of the first: focus and the scroll position land on it, by click or key (Up still opens on the last row).
+ *   Default false.
  * @param {() => string[]|undefined} [options.openKeys] More arrows that open its menu on the first row, besides Down
  *   and Up (Up on the last row), read at each key.
  */
@@ -157,12 +160,12 @@ export function useOverflowMenu (options) {
   }
 
   // Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
-  function focusRow (id) {
+  function focusRow (id, block = 'nearest') {
     const row = menuEl()?.querySelector(`#${CSS.escape(options.rowId(id))}`);
     if (!row) return;
     dropdown.value.setHighlightId(row.id);
     row.focus({ preventScroll: true });
-    row.scrollIntoView?.({ block: 'nearest' });
+    row.scrollIntoView?.({ block });
   }
 
   /**
@@ -258,6 +261,9 @@ export function useOverflowMenu (options) {
     if (isOpen && openedWithUp) {
       // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
       nextTick(() => dropdown.value?.onEndKey());
+    } else if (isOpen && options.openOnSelected && layout.menu.includes(options.selectedId())) {
+      // As a native select does: the selected row, centered, rather than the first with the selected one out of view.
+      nextTick(() => { if (open.value) focusRow(options.selectedId(), 'center'); });
     } else if (isOpen && openedWithOtherKey) {
       // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
       nextTick(() => dropdown.value?.onHomeKey());

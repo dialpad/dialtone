@@ -11,6 +11,7 @@ import DtTabsMenuTemplate from './TabsMenu.story.vue';
 import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
 import DtTabsMenuClippedTemplate from './TabsMenuClipped.story.vue';
 import DtTabsMenuLongTemplate from './TabsMenuLong.story.vue';
+import DtTabsMenuAllHiddenTemplate from './TabsMenuAllHidden.story.vue';
 import DtTabsMaxVisibleTemplate from './TabsMaxVisible.story.vue';
 import DtTabsNavigationTemplate from './TabsNavigation.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
@@ -135,6 +136,11 @@ const MenuLongTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   DtTabsMenuLongTemplate,
+);
+const MenuAllHiddenTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+  args,
+  argTypes,
+  DtTabsMenuAllHiddenTemplate,
 );
 const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
@@ -340,6 +346,51 @@ export const OverflowMenuLong = {
       await waitFor(() => expect(doc.activeElement).toBe(box.querySelector('[data-qa="dt-tab-overflow"]')));
     }
   },
+};
+
+// Every tab hidden in More, a late tab selected: the menu opens on the selected row, by key or by click, in the body
+// or in More's wrapper, with the Dialtone scrollbar or the native one.
+const playAllHidden = async ({ canvasElement }) => {
+  const doc = canvasElement.ownerDocument;
+  for (const name of ['body-scrollbar', 'body-native', 'parent-scrollbar', 'parent-native']) {
+    const box = canvasElement.querySelector(`[data-qa="tabs-hidden-${name}"]`);
+    for (const how of ['key', 'click']) {
+      if (how === 'key') {
+        await openMenuWith(box, '{ArrowDown}');
+      } else {
+        const more = box.querySelector('[data-qa="dt-tab-group-more"]');
+        await waitFor(() => expect(getComputedStyle(more).visibility).toBe('visible'));
+        await userEvent.click(box.querySelector('[data-qa="dt-tab-overflow"]'));
+      }
+      const selected = menuRows(box).find(row => row.getAttribute('aria-checked') === 'true');
+      await waitFor(() => expect(doc.activeElement).toBe(selected));
+      // The menu (More's aria-controls) holds the popover's content region, which scrolls.
+      const content = menuOf(box).querySelector('.d-popover__content');
+      expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      await waitFor(() => {
+        const row = selected.getBoundingClientRect();
+        const view = content.getBoundingClientRect();
+        expect(row.top >= view.top - 1 && row.bottom <= view.bottom + 1).toBe(true);
+      });
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(box.querySelector('[data-qa="dt-tab-overflow"]').getAttribute('aria-expanded')).toBe('false'));
+    }
+  }
+};
+
+export const OverflowMenuAllHidden = {
+  render: MenuAllHiddenTemplate,
+  args: {},
+  // A check of where the open menu lands: the closed groups are no visual target.
+  parameters: { controls: { include: ['size'] }, percy: { skip: true } },
+  play: playAllHidden,
+};
+
+export const OverflowMenuAllHiddenRightToLeft = {
+  render: MenuAllHiddenTemplate,
+  args: { rtl: true },
+  parameters: { controls: { include: ['size'] }, percy: { skip: true } },
+  play: playAllHidden,
 };
 
 // overflow="menu" in a column: More at the bottom; its menu opens beside the column, on the inline-end side.
