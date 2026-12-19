@@ -27,7 +27,7 @@ initDialtoneTheme(Dp, 'light');
 
 Done. Your app now has theming with light mode and the Dialpad base theme.
 
-The `--dt-*` theme tokens exist only after `initDialtoneTheme` runs. The `@dialpad/dialtone/css` stylesheet doesn't define them. Code that reads a token earlier gets an empty string, with no error. See [Reading a token in script returns an empty string](#reading-a-token-in-script-returns-an-empty-string).
+The `@dialpad/dialtone/css` stylesheet doesn't define the `--dt-*` theme tokens; `initDialtoneTheme` writes them. Code that reads a token before that gets an empty string, with no error. See [Reading a token in script returns an empty string](#reading-a-token-in-script-returns-an-empty-string).
 
 ## Understanding the theming system
 
@@ -353,7 +353,7 @@ initDialtoneTheme(Dp, 'light', this);
 
 ### Reading a token in script returns an empty string
 
-**Problem:** `getComputedStyle(document.documentElement).getPropertyValue('--dt-font-family-body')` returns `''`, with no error or warning.
+**Problem:** `getComputedStyle(document.documentElement).getPropertyValue('--dt-font-family-body')` returns `''`.
 
 **Solution:** Read the token after `initDialtoneTheme` has run. `initDialtoneTheme` returns nothing, so there is no promise or event to wait on. With the default call, it writes the theme tokens into `<style>` tags before it returns, so a read on the next line works:
 
@@ -368,7 +368,13 @@ const bodyFont = getComputedStyle(document.documentElement)
   .trim();
 ```
 
-**Why:** The `@dialpad/dialtone/css` stylesheet carries no theme token values, so code that runs before the `initDialtoneTheme` call, such as module-level code in a file imported earlier, reads an empty string. If you pass a `rootNode`, read from that element. With `{ layers: false }`, reading after the call is not enough: the core tokens, such as `--dt-spacing-*`, load a moment after the call returns, and nothing signals when. Use `initDialtoneThemeNoLayers` from `@dialpad/dialtone/themes/config-no-layers`, which loads them before it returns. If you can't control the order, import `@dialpad/dialtone/css-default-theme` instead of `@dialpad/dialtone/css`, which includes the tokens in the stylesheet.
+In these cases, do this instead:
+
+- If you passed a container element in the page as `rootNode`, read from that element.
+- If you call `initDialtoneTheme` with `{ layers: false }`, reading after the call is not enough. The core tokens, such as `--dt-spacing-*` and `--dt-font-family-body`, load a moment after the call returns, and nothing signals when. Use `initDialtoneThemeNoLayers` from `@dialpad/dialtone/themes/config-no-layers`, which loads them before it returns.
+- If you can't control the order, import `@dialpad/dialtone/css-default-theme` instead of `@dialpad/dialtone/css`. It includes the tokens in the stylesheet.
+
+**Why:** The `@dialpad/dialtone/css` stylesheet carries no theme token values. Until `initDialtoneTheme` runs, `getPropertyValue` returns an empty string. Module-level code in a file imported before the init call hits this.
 
 ### Multiple init warnings
 
