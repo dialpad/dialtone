@@ -7,6 +7,23 @@ export function useKeyboardNavigation () {
   const isFiltering = ref(false);
   const hoverFirstEmoji = ref(true);
 
+  /**
+   * The number of emojis in a full row, read from the layout, since the row length depends on the picker's width.
+   * The first list that wraps gives it: its first row is full. With no list wrapping, or no layout, it falls back
+   * to EMOJIS_PER_ROW.
+   */
+  function _emojisPerRow () {
+    const lists = isFiltering.value ? [emojiFilteredRefs.value] : emojiRefs.value;
+    for (const list of lists) {
+      const buttons = (list ?? []).filter(Boolean);
+      if (!buttons.length) continue;
+      const firstRowTop = buttons[0].getBoundingClientRect().top;
+      const firstRowLength = buttons.findIndex(button => button.getBoundingClientRect().top !== firstRowTop);
+      if (firstRowLength > 0) return firstRowLength;
+    }
+    return EMOJIS_PER_ROW;
+  }
+
   function _handleArrowLeft (indexTab, indexEmoji) {
     if (!focusEmoji(indexTab, indexEmoji - 1)) {
       if (emojiRefs.value[indexTab - 1]) {
@@ -79,13 +96,14 @@ export function useKeyboardNavigation () {
 
   function handleArrowNavigationFiltered (key, indexEmoji) {
     hoverFirstEmoji.value = false;
+    const perRow = _emojisPerRow();
 
     if (key === ARROW_KEYS.ARROW_UP) {
-      const position = indexEmoji % EMOJIS_PER_ROW;
+      const position = indexEmoji % perRow;
 
-      if (!focusEmoji(0, indexEmoji - EMOJIS_PER_ROW)) {
+      if (!focusEmoji(0, indexEmoji - perRow)) {
         const lastEmojiPosition =
-        emojiFilteredRefs.value.length - (emojiFilteredRefs.value.length % EMOJIS_PER_ROW) + position;
+        emojiFilteredRefs.value.length - (emojiFilteredRefs.value.length % perRow) + position;
 
         focusEmoji(0, lastEmojiPosition);
 
@@ -96,10 +114,10 @@ export function useKeyboardNavigation () {
     }
 
     if (key === ARROW_KEYS.ARROW_DOWN) {
-      if (!focusEmoji(0, indexEmoji + EMOJIS_PER_ROW)) {
-        const position = indexEmoji % EMOJIS_PER_ROW;
+      if (!focusEmoji(0, indexEmoji + perRow)) {
+        const position = indexEmoji % perRow;
 
-        if (emojiFilteredRefs.value?.[indexEmoji + (EMOJIS_PER_ROW - position)]) {
+        if (emojiFilteredRefs.value?.[indexEmoji + (perRow - position)]) {
           focusEmoji(0, emojiFilteredRefs.value.length - 1);
         } else {
           focusEmoji(0, position);
@@ -117,16 +135,18 @@ export function useKeyboardNavigation () {
   }
 
   function handleArrowNavigation (key, indexTab, indexEmoji) {
+    const perRow = _emojisPerRow();
+
     if (key === 'ArrowUp') {
-      const position = indexEmoji % EMOJIS_PER_ROW;
+      const position = indexEmoji % perRow;
 
       if (indexTab === 0) {
       // we are on the first emoji tab, then we should jump to the last row of the last emoji tab
         const numberOfMissingEmojis =
-        EMOJIS_PER_ROW - (emojiRefs.value[emojiRefs.value.length - 1].length % EMOJIS_PER_ROW);
+        perRow - (emojiRefs.value[emojiRefs.value.length - 1].length % perRow);
 
         const emojiToJump =
-        emojiRefs.value[emojiRefs.value.length - 1].length + numberOfMissingEmojis - (EMOJIS_PER_ROW - position);
+        emojiRefs.value[emojiRefs.value.length - 1].length + numberOfMissingEmojis - (perRow - position);
 
         if (!focusEmoji(emojiRefs.value.length - 1, emojiToJump)) {
         // if there is no emoji in this position, jump to the last emoji of the row
@@ -136,11 +156,11 @@ export function useKeyboardNavigation () {
       }
 
       // if we are not on the first tab, we should jump to the previous row of the current tab
-      if (!focusEmoji(indexTab, indexEmoji - EMOJIS_PER_ROW)) {
+      if (!focusEmoji(indexTab, indexEmoji - perRow)) {
       // if there is no previous row, we should jump to emoji in the sampe position of the previous tab
         const previousTab = indexTab - 1 < 0 ? 0 : indexTab - 1;
         const emojisInPreviousTab = emojiRefs.value[previousTab].length;
-        const lastEmojiPosition = emojisInPreviousTab - (emojisInPreviousTab % EMOJIS_PER_ROW) + position;
+        const lastEmojiPosition = emojisInPreviousTab - (emojisInPreviousTab % perRow) + position;
 
         if (!focusEmoji(previousTab, lastEmojiPosition)) {
         // if there is no emoji in this position, jump to the last emoji of the row
@@ -150,14 +170,14 @@ export function useKeyboardNavigation () {
     }
 
     if (key === 'ArrowDown') {
-      if (!focusEmoji(indexTab, indexEmoji + EMOJIS_PER_ROW)) {
+      if (!focusEmoji(indexTab, indexEmoji + perRow)) {
       // if cannot go down
 
-        // Calculate position from cell 0 to cell 8
-        const position = indexEmoji % EMOJIS_PER_ROW;
+        // Position of the emoji in its row, from 0
+        const position = indexEmoji % perRow;
 
         // check if it exists a next row in the current tab
-        if (emojiRefs.value?.[indexTab]?.[indexEmoji + (EMOJIS_PER_ROW - position)]) {
+        if (emojiRefs.value?.[indexTab]?.[indexEmoji + (perRow - position)]) {
         // if it exists, we should focus the last emoji of the next row in the current tab
           focusEmoji(indexTab, emojiRefs.value[indexTab].length - 1);
         // if we are at the end of the list it will do nothing

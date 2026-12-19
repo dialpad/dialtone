@@ -629,6 +629,41 @@ describe('DtEmojiPicker Tests', () => {
       expect(document.activeElement).toBe(emoji.element);
     });
 
+    describe('When the picker fits 8 emojis per row', () => {
+      const EMOJIS_PER_ROW_IN_LAYOUT = 8;
+
+      beforeEach(() => {
+        // jsdom has no layout, so each emoji is placed in rows of 8 within its own list
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+          const visibleSiblings = [...this.parentElement.children].filter(el => el.style.display !== 'none');
+          const row = Math.floor(visibleSiblings.indexOf(this) / EMOJIS_PER_ROW_IN_LAYOUT);
+          return { top: row * 38, left: 0, width: 36, height: 36 };
+        });
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      it('Should move the focus straight down with the down arrow', async () => {
+        const people = wrapper.findAll('[data-qa="dt-emoji-picker-group"]').at(1).findAll('[data-qa="dt-emoji-picker-emoji"]');
+
+        people.at(0).element.focus();
+        await people.at(0).trigger('keydown', { key: 'ArrowDown' });
+
+        expect(document.activeElement).toBe(people.at(EMOJIS_PER_ROW_IN_LAYOUT).element);
+      });
+
+      it('Should move the focus straight up with the up arrow', async () => {
+        const people = wrapper.findAll('[data-qa="dt-emoji-picker-group"]').at(1).findAll('[data-qa="dt-emoji-picker-emoji"]');
+
+        people.at(EMOJIS_PER_ROW_IN_LAYOUT + 2).element.focus();
+        await people.at(EMOJIS_PER_ROW_IN_LAYOUT + 2).trigger('keydown', { key: 'ArrowUp' });
+
+        expect(document.activeElement).toBe(people.at(2).element);
+      });
+    });
+
     it('Should jump through all the first emojis of each tab', async () => {
       const [
         firstRecentlyUsed, // Thumbs up emoji - Recently used
