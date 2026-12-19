@@ -24,48 +24,49 @@
           {{ fixedLabel }}
         </p>
       </div>
-      <div
-        v-for="(tabLabel, indexTab) in tabLabels"
-        v-show="!emojiFilter"
-        :key="indexTab"
-        :ref="tabLabel.ref"
-        data-qa="dt-emoji-picker-group"
-        class="d-emoji-picker__alignment"
-      >
-        <p
-          v-if="indexTab"
-        >
-          {{ tabLabel.label }}
-        </p>
+      <template v-if="!emojiFilter">
         <div
-          class="d-emoji-picker__tab"
+          v-for="(tabLabel, indexTab) in tabLabels"
+          :key="indexTab"
+          :ref="tabLabel.ref"
+          data-qa="dt-emoji-picker-group"
+          class="d-emoji-picker__alignment"
         >
-          <button
-            v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
-            :key="emoji.shortname"
-            :ref="el => { if (el) setEmojiRef(el, indexTab, indexEmoji) }"
-            data-qa="dt-emoji-picker-emoji"
-            type="button"
-            :aria-label="emoji.name"
-            @click="event => selectEmoji(emoji, event)"
-            @focusin="highlightEmoji(emoji)"
-            @focusout="highlightEmoji(null)"
-            @mouseover="highlightEmoji(emoji)"
-            @mouseleave="highlightEmoji(null)"
-            @keydown="event => handleKeyDown(event, indexTab, indexEmoji, emoji)"
+          <p
+            v-if="indexTab"
           >
-            <img
-              class="d-icon d-icon--size-500"
-              :alt="emoji.name"
+            {{ tabLabel.label }}
+          </p>
+          <div
+            class="d-emoji-picker__tab"
+          >
+            <button
+              v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
+              :key="emoji.shortname"
+              :ref="el => { if (el) setEmojiRef(el, indexTab, indexEmoji) }"
+              data-qa="dt-emoji-picker-emoji"
+              type="button"
               :aria-label="emoji.name"
-              :title="emoji.name"
-              :src="getImgSrc(emoji)"
-              loading="lazy"
-              @error="event => handleImageError(event, emoji)"
+              @click="event => selectEmoji(emoji, event)"
+              @focusin="highlightEmoji(emoji)"
+              @focusout="highlightEmoji(null)"
+              @mouseover="highlightEmoji(emoji)"
+              @mouseleave="highlightEmoji(null)"
+              @keydown="event => handleKeyDown(event, indexTab, indexEmoji, emoji)"
             >
-          </button>
+              <img
+                class="d-icon d-icon--size-500"
+                :alt="emoji.name"
+                :aria-label="emoji.name"
+                :title="emoji.name"
+                :src="getImgSrc(emoji)"
+                loading="lazy"
+                @error="event => handleImageError(event, emoji)"
+              >
+            </button>
+          </div>
         </div>
-      </div>
+      </template>
       <div
         v-if="emojiFilter"
         class="d-emoji-picker__alignment"
@@ -400,6 +401,10 @@ watch(() => props.emojiFilter, (filter, previousFilter) => {
     // of the previous search
     highlightEmoji(null);
   }
+  // The tabs are unmounted while searching, so the observer is set up again on the new ones
+  if (!filter && previousFilter) {
+    nextTick(resetTabLabelObserver);
+  }
   // The first keystroke searches at once, so the results never show stale or empty for the debounce
   if (!previousFilter) {
     runSearch();
@@ -475,10 +480,9 @@ function handleImageError (event, emoji) {
  * Scroll to the selected tab
  */
 function scrollToTab (tabIndex, focusFirstEmoji = true) {
-  const tabLabel = tabLabels.value[tabIndex - 1];
-  const tabElement = tabLabel.ref.value[0];
-
+  // Look the tab up after the render: selecting a tab clears the search, which mounts the tabs again
   nextTick(() => {
+    const tabElement = tabLabels.value[tabIndex - 1].ref.value[0];
     const container = listRef.value;
     const offsetTop = tabIndex === 1 ? 0 : tabElement.offsetTop - 15;
 
@@ -551,6 +555,11 @@ function setTabLabelObserver () {
     tabLabelObserver.value.observe(child);
     child.dataset.index = index;
   });
+}
+
+function resetTabLabelObserver () {
+  tabLabelObserver.value.disconnect();
+  setTabLabelObserver();
 }
 
 const handleKeyDownFilteredEmojis = (event, indexEmoji, emoji) => {

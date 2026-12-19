@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { isProxy, nextTick } from 'vue';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { DialtoneLocalization } from '@/localization';
@@ -458,6 +458,26 @@ describe('DtEmojiPicker Tests', () => {
         const results = wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]');
         expect(results.length).toBeGreaterThan(0);
         expect(results.length).toBeLessThan(50);
+      });
+
+      it('Should remove the emoji categories while searching', async () => {
+        const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
+
+        await searchInput.setValue('tube');
+        expect(wrapper.find('[data-qa="dt-emoji-picker-group"]').exists()).toBe(false);
+
+        await searchInput.setValue('');
+        expect(wrapper.find('[data-qa="dt-emoji-picker-group"]').exists()).toBe(true);
+      });
+
+      it('Should show the emoji categories when a tab is selected during a search', async () => {
+        await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
+
+        await wrapper.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]').at(3).trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('[data-qa="dt-emoji-picker-group"]').exists()).toBe(true);
+        expect(wrapper.find('[data-qa="filtered-emojis"]').exists()).toBe(false);
       });
 
       it('Search results should not be reactive proxies', async () => {
