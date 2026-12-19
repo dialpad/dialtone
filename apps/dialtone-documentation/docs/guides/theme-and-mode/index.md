@@ -372,7 +372,7 @@ In these cases, do this instead:
 
 - If you passed a container element in the page as `rootNode`, read from that element.
 - If you call `initDialtoneTheme` with `{ layers: false }`, reading after the call is not enough. The core tokens, such as `--dt-spacing-*` and `--dt-font-family-body`, load a moment after the call returns, and nothing signals when. Use `initDialtoneThemeNoLayers` from `@dialpad/dialtone/themes/config-no-layers`, which loads them before it returns.
-- If you can't control the order, import `@dialpad/dialtone/css-default-theme` instead of `@dialpad/dialtone/css`. It includes the tokens in the stylesheet.
+- If you use the Dialpad light theme and can't control the order, import `@dialpad/dialtone/css-default-theme` instead of `@dialpad/dialtone/css`. It includes the Dialpad light tokens in the stylesheet. For dark mode or another brand, an early read returns the Dialpad light value. Read after the intended theme is applied instead.
 
 **Why:** The `@dialpad/dialtone/css` stylesheet carries no theme token values. Until `initDialtoneTheme` runs, `getPropertyValue` returns an empty string. Module-level code in a file imported before the init call hits this.
 
