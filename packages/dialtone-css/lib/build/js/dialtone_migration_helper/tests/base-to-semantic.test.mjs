@@ -77,6 +77,8 @@ describe('base-to-semantic config', () => {
     ['d-fc-critical', 'd-fc-critical', 'already semantic foreground'],
     ['d-fc-green-700-custom', 'd-fc-green-700-custom', 'custom class that extends a mapped name'],
     ['legacy-d-fc-green-700', 'legacy-d-fc-green-700', 'custom class that ends in a mapped name'],
+    ['d-fc-green-700é', 'd-fc-green-700é', 'custom class that extends a mapped name with a non-ASCII letter'],
+    ['éd-fc-green-700', 'éd-fc-green-700', 'custom class that ends in a mapped name after a non-ASCII letter'],
     ['a d-fc-green-700 b', 'a d-fc-positive b', 'mapped class between other classes'],
     ['d-bgc-primary', 'd-bgc-primary', 'already semantic surface'],
     ['d-bc-success', 'd-bc-success', 'already semantic border'],

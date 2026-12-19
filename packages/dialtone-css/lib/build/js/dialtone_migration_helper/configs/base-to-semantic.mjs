@@ -69,7 +69,8 @@ function utilityExpr (prefix, map) {
   return {
     // Start only at a class-name boundary, so legacy-d-fc-green-700 is unchanged.
     // Stop only at a class-name boundary, so d-fc-green-700-custom is unchanged.
-    from: new RegExp(`(?<![\\w-])d-${prefix}-(\\w+)-(\\d+)(?![\\w-])`, 'g'),
+    // Boundaries are Unicode-aware: CSS identifiers can hold non-ASCII letters, which \w misses.
+    from: new RegExp(`(?<![\\p{L}\\p{N}_-])d-${prefix}-([\\p{L}\\p{N}_]+)-(\\d+)(?![\\p{L}\\p{N}_-])`, 'gu'),
     to: (match, color, stop) => {
       const s = map[`${color}-${stop}`];
       return s ? `d-${prefix}-${s}` : match;
