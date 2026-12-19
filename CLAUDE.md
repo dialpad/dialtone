@@ -10,7 +10,7 @@ Dialtone is Dialpad's design system — a monorepo providing tokens, CSS utiliti
 packages/
   dialtone-tokens/       # Design tokens (color, space, typography, shadows) → JSON/CSS/iOS/Android
   dialtone-css/          # CSS utility classes built with gulp + Less
-  dialtone-vue/          # Vue 3 component library (58+ components)
+  dialtone-vue/          # Vue 3 component library
   dialtone-icons/        # SVG icons → Vue components (vue3/, android/)
   dialtone-emojis/       # Emoji assets
   dialtone-mcp-server/   # MCP server for Claude Code (component/utility/token search)
@@ -109,7 +109,7 @@ Keep it in sync when:
 | `parser-preset.cjs` | Commit message parser regex |
 | `.github/COMMIT_CONVENTION.md` | Commit convention documentation |
 | `.github/pull_request_template.md` | PR template |
-| `common/components_list.js` | All 58+ component filenames |
+| `common/components_list.js` | Vue component filenames |
 | `scripts/build-dialtone-vue-docs.mjs` | Generates component-documentation.json |
 | `packages/dialtone-css/gulpfile.cjs` | CSS build pipeline |
 | `packages/dialtone-tokens/tokens/$metadata.json` | Token sets build order |
