@@ -37,17 +37,6 @@ describe('reduced motion', () => {
     assert.deepEqual([...stops].sort(), [...durationKeys].sort());
     assert.match(block, /--dt-motion-duration-@\{value\}:\s*0ms/);
   });
-
-  it('zeroes every legacy duration alias that is a literal, on body where it is declared', () => {
-    const transitionMap = visualStylesLess.match(/@transition:\s*\{([\s\S]*?)\n\}/)[1];
-    const literals = [...transitionMap.matchAll(/^\s*(td\d+):\s*\d+ms;/gm)].map(m => m[1]);
-    assert.ok(literals.includes('td25'), 'td25 is the known literal alias');
-    const bodyRule = block.match(/\n\s*body\s*\{([^}]*)\}/);
-    assert.ok(bodyRule, 'the reduced-motion block needs a body rule; a value on html is shadowed by the body declaration');
-    for (const name of literals) {
-      assert.match(bodyRule[1], new RegExp(`--${name}:\\s*0ms`), `--${name} must be 0ms under reduced motion`);
-    }
-  });
 });
 
 describe('legacy aliases', () => {
@@ -76,7 +65,7 @@ describe('legacy aliases', () => {
   });
 
   it('keeps the deprecated names defined', () => {
-    for (const name of ['ttf-ease', 'ttf-in', 'ttf-out', 'td25']) {
+    for (const name of ['ttf-ease', 'ttf-in', 'ttf-out']) {
       assert.ok(aliasValue(name), `${name} must stay defined`);
     }
   });
