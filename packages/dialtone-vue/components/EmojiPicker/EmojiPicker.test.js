@@ -95,6 +95,8 @@ let mockProps = {};
 
 describe('DtEmojiPicker Tests', () => {
   let wrapper;
+  const searchResults = () => wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+    .filter(button => button.isVisible());
   let skinToneSelectorButton, skinToneSelectorImg, skinToneMediumLightButton;
 
   const updateWrapper = () => {
@@ -342,7 +344,7 @@ describe('DtEmojiPicker Tests', () => {
         const tabLabels = () => picker.find('[data-qa="dt-emoji-picker-tabset"]').findAll('[data-qa="dt-tab"]')
           .map(tab => tab.attributes('aria-label'));
         const lastIndex = tabLabels().length - 1;
-        const target = picker.find('#d-emoji-picker-list').element.children[lastIndex];
+        const target = picker.findAll('[data-qa="dt-emoji-picker-group"]').at(lastIndex - 1).element;
 
         expect(target.dataset.index).toBe(String(lastIndex));
 
@@ -455,19 +457,26 @@ describe('DtEmojiPicker Tests', () => {
         await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
         await wrapper.vm.$nextTick();
 
-        const results = wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]');
+        const results = searchResults();
         expect(results.length).toBeGreaterThan(0);
         expect(results.length).toBeLessThan(50);
       });
 
-      it('Should remove the emoji categories while searching', async () => {
-        const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
+      it('Should show the search results with the emoji images already in the picker', async () => {
+        const image = wrapper.find('[data-qa="dt-emoji-picker-selector"] img[src$="/1f600.png"]').element;
 
-        await searchInput.setValue('tube');
-        expect(wrapper.find('[data-qa="dt-emoji-picker-group"]').exists()).toBe(false);
+        await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('grinning face');
 
-        await searchInput.setValue('');
-        expect(wrapper.find('[data-qa="dt-emoji-picker-group"]').exists()).toBe(true);
+        const resultImages = searchResults().map(result => result.find('img').element);
+        expect(resultImages).toContain(image);
+      });
+
+      it('Should hide the category headings while searching', async () => {
+        await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
+
+        const headings = wrapper.findAll('[data-qa="dt-emoji-picker-group"] p');
+        expect(headings.length).toBeGreaterThan(0);
+        expect(headings.every(heading => !heading.isVisible())).toBe(true);
       });
 
       it('Should show the emoji categories when a tab is selected during a search', async () => {
@@ -487,11 +496,11 @@ describe('DtEmojiPicker Tests', () => {
 
         // wait for the debounced search to narrow the results down
         await vi.waitFor(() => {
-          expect(wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length)
+          expect(searchResults().length)
             .toBeLessThan(50);
         });
 
-        const firstResult = wrapper.find('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]');
+        const firstResult = searchResults().at(0);
 
         await firstResult.trigger('click');
 
@@ -505,11 +514,11 @@ describe('DtEmojiPicker Tests', () => {
         await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
 
         await vi.waitFor(() => {
-          expect(wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length)
+          expect(searchResults().length)
             .toBeLessThan(50);
         });
 
-        const images = wrapper.findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"] img');
+        const images = searchResults().map(result => result.find('img'));
 
         expect(images.length).toBeGreaterThan(0);
         expect(images.every(image => image.attributes('loading') === 'lazy')).toBe(true);

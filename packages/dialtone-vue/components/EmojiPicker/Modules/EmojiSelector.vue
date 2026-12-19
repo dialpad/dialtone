@@ -24,83 +24,59 @@
           {{ fixedLabel }}
         </p>
       </div>
-      <template v-if="!emojiFilter">
+      <!-- A search filters these same buttons instead of rendering a second list: a second image for an emoji
+      would load at once, because the browser fetches a URL immediately once a lazy image in the page has used it. -->
+      <div :class="{ 'd-emoji-picker__alignment': emojiFilter }">
         <div
-          v-for="(tabLabel, indexTab) in tabLabels"
-          :key="indexTab"
-          :ref="tabLabel.ref"
-          data-qa="dt-emoji-picker-group"
-          class="d-emoji-picker__alignment"
+          :class="{ 'd-emoji-picker__tab': emojiFilter }"
+          :data-qa="emojiFilter ? 'filtered-emojis' : null"
         >
-          <p
-            v-if="indexTab"
-          >
-            {{ tabLabel.label }}
-          </p>
           <div
-            class="d-emoji-picker__tab"
+            v-for="(tabLabel, indexTab) in tabLabels"
+            :key="indexTab"
+            :ref="tabLabel.ref"
+            data-qa="dt-emoji-picker-group"
+            :class="groupClass(indexTab)"
           >
-            <button
-              v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
-              :key="emoji.shortname"
-              :ref="el => { if (el) setEmojiRef(el, indexTab, indexEmoji) }"
-              data-qa="dt-emoji-picker-emoji"
-              type="button"
-              :aria-label="emoji.name"
-              @click="event => selectEmoji(emoji, event)"
-              @focusin="highlightEmoji(emoji)"
-              @focusout="highlightEmoji(null)"
-              @mouseover="highlightEmoji(emoji)"
-              @mouseleave="highlightEmoji(null)"
-              @keydown="event => handleKeyDown(event, indexTab, indexEmoji, emoji)"
+            <p
+              v-if="indexTab"
+              v-show="!emojiFilter"
             >
-              <img
-                class="d-icon d-icon--size-500"
-                :alt="emoji.name"
+              {{ tabLabel.label }}
+            </p>
+            <div
+              :class="emojiFilter ? 'd-d-contents' : 'd-emoji-picker__tab'"
+            >
+              <button
+                v-for="(emoji, indexEmoji) in tabEmojis[indexTab]"
+                v-show="!emojiFilter || filteredIndexes.has(emoji)"
+                :key="emoji.shortname"
+                :ref="el => setButtonRef(el, indexTab, indexEmoji, emoji)"
+                data-qa="dt-emoji-picker-emoji"
+                type="button"
                 :aria-label="emoji.name"
-                :title="emoji.name"
-                :src="getImgSrc(emoji)"
-                loading="lazy"
-                @error="event => handleImageError(event, emoji)"
+                :class="{
+                  'hover-emoji': emojiFilter && hoverFirstEmoji && filteredIndexes.get(emoji) === 0,
+                }"
+                @click="event => selectEmoji(emoji, event)"
+                @focusin="highlightEmoji(emoji)"
+                @focusout="highlightEmoji(null)"
+                @mouseover="emojiFilter ? hoverEmoji(emoji) : highlightEmoji(emoji)"
+                @mouseleave="emojiFilter ? hoverEmoji(null) : highlightEmoji(null)"
+                @keydown="event => handleEmojiKeyDown(event, indexTab, indexEmoji, emoji)"
               >
-            </button>
+                <img
+                  class="d-icon d-icon--size-500"
+                  :alt="emoji.name"
+                  :aria-label="emoji.name"
+                  :title="emoji.name"
+                  :src="getImgSrc(emoji)"
+                  loading="lazy"
+                  @error="event => handleImageError(event, emoji)"
+                >
+              </button>
+            </div>
           </div>
-        </div>
-      </template>
-      <div
-        v-if="emojiFilter"
-        class="d-emoji-picker__alignment"
-      >
-        <div
-          class="d-emoji-picker__tab "
-          data-qa="filtered-emojis"
-        >
-          <button
-            v-for="(emoji, index) in filteredEmojis"
-            :key="emoji.shortname"
-            :ref="el => { if (el) setFilteredRef(el, index) }"
-            data-qa="dt-emoji-picker-emoji"
-            type="button"
-            :aria-label="emoji.name"
-            :class="{
-              'hover-emoji': (index === 0 && hoverFirstEmoji),
-            }"
-            @click="event => selectEmoji(emoji, event)"
-            @focusin="highlightEmoji(emoji)"
-            @focusout="highlightEmoji(null)"
-            @mouseover="hoverEmoji(emoji)"
-            @mouseleave="hoverEmoji(null)"
-            @keydown="event => handleKeyDownFilteredEmojis(event, index, emoji)"
-          >
-            <img
-              class="d-icon d-icon--size-500"
-              :alt="emoji.name"
-              :aria-label="emoji.name"
-              :title="emoji.name"
-              :src="`${CDN_URL + emoji.unicode_character}.png`"
-              loading="lazy"
-            >
-          </button>
         </div>
       </div>
     </div>
@@ -313,6 +289,16 @@ const tabs = computed(() => {
  * The difference between this and the current emojis list is that this one will not have the skin tone applied
  */
 const filteredEmojis = shallowRef([]);
+
+/**
+ * The position of each search result among the results, by emoji
+ */
+const filteredIndexes = computed(() => new Map(filteredEmojis.value.map((emoji, index) => [emoji, index])));
+
+/**
+ * The tabs a search covers: every category except the recently used and custom emojis
+ */
+const UNSEARCHED_TABS = ['Recently used', 'Custom'];
 
 /**
  * This picker's own emoji lists: the shared categories plus its own recently used and custom lists.
@@ -550,11 +536,40 @@ function setTabLabelObserver () {
    * the IntersectionObserver object, and sets their data-index attribute to their index.
    */
   tabLabelObserver.value.observe(tabCategoryRef.value);
+  tabCategoryRef.value.dataset.index = 0;
 
-  Array.from(listRef.value.children).forEach((child, index) => {
-    tabLabelObserver.value.observe(child);
-    child.dataset.index = index;
+  listRef.value.querySelectorAll('[data-qa="dt-emoji-picker-group"]').forEach((group, index) => {
+    tabLabelObserver.value.observe(group);
+    group.dataset.index = index + 1;
   });
+}
+
+/**
+ * The classes of a tab's group: while searching, the groups of the searched tabs let their buttons flow into one grid,
+ * and the other groups are hidden
+ */
+function groupClass (indexTab) {
+  if (!props.emojiFilter) return 'd-emoji-picker__alignment';
+  return UNSEARCHED_TABS.includes(tabs.value[indexTab]) ? 'd-d-none' : 'd-d-contents';
+}
+
+/**
+ * Keeps the refs that keyboard navigation uses, for the tabs and, while searching, for the results
+ */
+function setButtonRef (el, indexTab, indexEmoji, emoji) {
+  if (!el) return;
+  setEmojiRef(el, indexTab, indexEmoji);
+  if (props.emojiFilter && filteredIndexes.value.has(emoji)) {
+    setFilteredRef(el, filteredIndexes.value.get(emoji));
+  }
+}
+
+function handleEmojiKeyDown (event, indexTab, indexEmoji, emoji) {
+  if (props.emojiFilter) {
+    handleKeyDownFilteredEmojis(event, filteredIndexes.value.get(emoji), emoji);
+  } else {
+    handleKeyDown(event, indexTab, indexEmoji, emoji);
+  }
 }
 
 function resetTabLabelObserver () {
