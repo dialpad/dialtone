@@ -1221,8 +1221,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
       await settle();
 
-      // jsdom doesn't scroll, so this pins the alignment asked for. A centered row would also scroll every ancestor,
-      // and the Storybook play checks the page's real scroll offset.
+      // jsdom doesn't scroll, so this pins the alignment asked for. Centering can scroll ancestor containers, including
+      // the page; the Storybook play checks the page's real scroll offset.
       expect(new Set(blocks)).toEqual(new Set(['nearest']));
     });
 
