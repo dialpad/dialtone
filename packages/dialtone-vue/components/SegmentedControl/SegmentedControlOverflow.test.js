@@ -910,6 +910,28 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         expect([visibleValues(), document.activeElement]).toEqual([['all', 'favorites', 'archived'], more().element]);
       });
 
+      // The check waits while More holds focus. Once focus leaves the control, it runs, and the height that was
+      // removed in the meantime shows every item.
+      it('shows every item once focus leaves a held More and the set height was removed', async () => {
+        const outside = document.body.appendChild(document.createElement('button'));
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        more().element.focus();
+        await wrapper.setProps({ modelValue: 'archived' });
+        await flushPromises();
+        const held = visibleValues();
+        releaseHeight();
+
+        // The control lays out again in a timeout after focusout, once the focus move has settled.
+        outside.focus();
+        await new Promise(resolve => setTimeout(resolve));
+        await flushPromises();
+
+        outside.remove();
+        expect([held, visibleValues()]).toEqual([['all', 'favorites', 'archived'], ITEMS]);
+      });
+
       // The same, with the height removed while the menu is open: the count is right once it closes.
       it('shows the cap once the menu closes, after the cap is raised and the set height removed with it open', async () => {
         vi.stubGlobal('CSS', { escape: value => value });

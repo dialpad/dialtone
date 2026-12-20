@@ -151,10 +151,13 @@ export function useOverflowGroup (options) {
       : available;
     // An open menu keeps what the column's height fits while its set height is only presumed absent: the check's layout
     // would move the menu's rows and focus before checkColumn could revert it. So does focus on More when the check's
-    // layout would hide it (a cap at the item count): focus would follow the selected item. The menu's closing
-    // re-renders the group, which lays it out again.
-    const hidesFocusedMore =max >= order.length && options.trigger.value?.contains(menu.activeElement());
-    if (room === Infinity && columnIsPresumed() && (menu.open.value || hidesFocusedMore)) room = available;
+    // layout would hide it (a cap at the item count): focus would follow the selected item, and the group is laid out
+    // again once focus leaves it. The menu's closing re-renders the group, which lays it out again.
+    const hidesFocusedMore = max >= order.length && options.trigger.value?.contains(menu.activeElement());
+    if (room === Infinity && columnIsPresumed() && (menu.open.value || hidesFocusedMore)) {
+      room = available;
+      if (hidesFocusedMore) releaseOnFocusLeave();
+    }
     const decide = pinned => layoutOverflow({
       order,
       sizes,

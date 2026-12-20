@@ -715,6 +715,28 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([visibleIds(), document.activeElement]).toEqual([['1', '2', '9'], trigger().element]);
       });
 
+      // The check waits while More holds focus. Once focus leaves the group, it runs, and the height that was removed
+      // in the meantime shows every tab.
+      it('shows every tab once focus leaves a held More and the set height was removed', async () => {
+        const outside = document.body.appendChild(document.createElement('button'));
+        capped(10, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        trigger().element.focus();
+        await wrapper.setProps({ selected: 'p9' });
+        await flushPromises();
+        const held = visibleIds();
+        releaseHeight();
+
+        // The group lays out again in a timeout after focusout, once the focus move has settled.
+        outside.focus();
+        await new Promise(resolve => setTimeout(resolve));
+        await flushPromises();
+
+        outside.remove();
+        expect([held, visibleIds()]).toEqual([['1', '2', '9'], LABELS.map((label, i) => `${i + 1}`)]);
+      });
+
       // The same, with the height removed while the menu is open: the count is right once it closes.
       it('shows the cap once the menu closes, after the cap is raised and the set height removed with it open', async () => {
         vi.stubGlobal('CSS', { escape: value => value });
