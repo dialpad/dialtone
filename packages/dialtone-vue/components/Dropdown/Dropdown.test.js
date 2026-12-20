@@ -826,6 +826,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       ['a pointer on the first row', popover => pointerOn(popover, 'r1'), 'r1'],
       ['a pointer on another row', popover => pointerOn(popover, 'r2'), 'r2'],
       ['ArrowDown', popover => key(popover, 'ArrowDown'), 'r4'],
+      ['ArrowUp', popover => key(popover, 'ArrowUp'), 'r2'],
       ['Home', popover => key(popover, 'Home'), 'r1'],
       ['End', popover => key(popover, 'End'), 'r4'],
       ['typing a letter', popover => key(popover, 'd', 'KeyD'), 'r4'],
@@ -915,6 +916,22 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await settle(popover);
 
       expect(document.activeElement.id).not.toBe('r2');
+    });
+
+    it('does not keep the last open\'s highlight when the next open has no row with the id', async () => {
+      const popover = hold({ open: false, initialHighlightId: 'r3' });
+      await wrapper.setProps({ open: true });
+      await settle(popover);
+      await key(popover, 'ArrowUp');
+      expect(highlightedRow()).toBe('r2');
+
+      // Closed and opened again before DtPopover's leave transition ends, so no close was reported.
+      await wrapper.setProps({ open: false });
+      await wrapper.setProps({ initialHighlightId: 'missing' });
+      await wrapper.setProps({ open: true });
+      await settle(popover);
+
+      expect(highlightedRow()).toBe('');
     });
 
     it('opens as it always did when no row has the id', async () => {

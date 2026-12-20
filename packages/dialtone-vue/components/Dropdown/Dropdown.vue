@@ -698,9 +698,6 @@ export default {
       this.isOpen = isPopoverOpen;
 
       if (isPopoverOpen) {
-        // The show didn't leave a row to start on (a menu open on creation): the start row applies now, unless the
-        // person already moved.
-        if (this.ownsStart) this.applyStart(this.startGeneration);
         if (this.openedWithKeyboard && this.isArrowKeyNav && !this.startDecided) {
           this.setHighlightIndex(0);
           // Popover's default first-element focus skips aria-disabled rows, but a DtListItem disabled row
