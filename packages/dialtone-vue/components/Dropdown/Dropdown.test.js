@@ -252,7 +252,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     vi.stubGlobal('requestAnimationFrame', vi.fn());
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
   });
-  const mountMenu = (props = {}, onKeydown, list, attrs = {}) => {
+  const mountMenu = (props = {}, onKeydown, list, attrs = {}, stubs = { transition: false }) => {
     wrapper = mount(DtDropdown, {
       props: { open: true, visibilityChangeCallback: visibilityChanges, ...props },
       attrs: { onKeydown, ...attrs },
@@ -277,7 +277,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
           h('li', { role: 'menuitemradio', tabindex: -1 }, 'No ID'),
         ]),
       },
-      global: { plugins: [DtFocustrapDirective], stubs: { transition: false } },
+      global: { plugins: [DtFocustrapDirective], stubs },
       attachTo: document.body,
     });
     return wrapper.findComponent(DtPopover);
@@ -776,6 +776,8 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     };
     const key = (popover, name, code = name) => menuOf(popover).trigger('keydown', { key: name, code });
     const pointerOn = (popover, id) => menuOf(popover).get(`#${id}`).trigger('mousemove');
+    // The enter and leave transitions stay stubbed: nothing completes until `settle`, as during a real fade.
+    const hold = (props, list = rowsOf()) => mountMenu({ open: null, ...props }, undefined, list, {}, {});
 
     beforeEach(() => {
       scrolled = [];
@@ -796,15 +798,26 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect(wrapper.vm.highlightId).toBe(highlighted);
     });
 
-    // The browser check pins that this lands before the first frame; jsdom has no frames.
-    it('highlights the row, focuses it and scrolls to its nearest edge when the menu opens', async () => {
-      mountMenu({ open: null, initialHighlightId: 'r3' }, undefined, rowsOf());
+    // The first open of a menu nobody controls: DtPopover has no list to show until it renders the open, so applying
+    // the row from a tick scheduled by its visibility watcher came before the list and missed it.
+    it.each([
+      ['a click', trigger => trigger.trigger('click')],
+      ['ArrowDown', trigger => trigger.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' })],
+    ])('highlights, focuses and scrolls to the row when %s opens a menu the first time, before it reports opened', async (_, open) => {
+      hold({ initialHighlightId: 'r3' });
 
-      await wrapper.get('[data-qa="trigger"]').trigger('click');
+      await open(wrapper.get('[data-qa="trigger"]'));
       await flushPromises();
 
-      expect([wrapper.vm.highlightId, document.activeElement.id, scrolled])
-        .toEqual(['r3', 'r3', [['r3', 'nearest']]]);
+      expect([wrapper.vm.highlightId, document.activeElement.id, scrolled, wrapper.emitted('opened')])
+        .toEqual(['r3', 'r3', [['r3', 'nearest']], undefined]);
+    });
+
+    it('applies the row to a menu that is open when it mounts', async () => {
+      mountMenu({ open: true, initialHighlightId: 'r3' }, undefined, rowsOf(), {}, {});
+      await flushPromises();
+
+      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
     });
 
     it.each([
@@ -815,18 +828,46 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       ['End', popover => key(popover, 'End'), 'r4'],
       ['typing a letter', popover => key(popover, 'd', 'KeyD'), 'r4'],
     ])('lets %s during the enter transition win over the start row', async (_, input, expected) => {
-      const popover = mountMenu({ open: null, initialHighlightId: 'r3', forwardAnchorArrowKeys: true }, undefined, rowsOf());
+      const popover = hold({ initialHighlightId: 'r3' });
       await wrapper.get('[data-qa="trigger"]').trigger('click');
       await flushPromises();
 
       await input(popover);
+      expect(wrapper.emitted('opened')).toBeUndefined();
       await settle(popover);
 
       expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual([expected, expected]);
     });
 
+    // A disabled row is reachable by keyboard: DtDropdown focuses it, and the end of the fade keeps focus there.
+    it('keeps focus on a disabled row an arrow key reached during the enter transition', async () => {
+      const popover = hold({ initialHighlightId: 'r2' }, rowsOf('r3'));
+      await wrapper.get('[data-qa="trigger"]').trigger('click');
+      await flushPromises();
+
+      await key(popover, 'ArrowDown');
+      await settle(popover);
+
+      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+    });
+
+    // DtPopover reports no close for a leave a reopen cancelled, so the arrow that reopens finds the last open's state.
+    it('starts on the row when an anchor arrow reopens the menu before its close finishes', async () => {
+      const popover = hold({ initialHighlightId: 'r3' });
+      const trigger = wrapper.get('[data-qa="trigger"]');
+      await trigger.trigger('click');
+      await settle(popover);
+      await key(popover, 'ArrowUp');
+      await key(popover, 'Escape');
+
+      await trigger.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
+      await flushPromises();
+
+      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+    });
+
     it('starts on the row again when the menu reopens before its close finishes', async () => {
-      const popover = mountMenu({ open: false, initialHighlightId: 'r3' }, undefined, rowsOf());
+      const popover = hold({ open: false, initialHighlightId: 'r3' });
       await wrapper.setProps({ open: true });
       await settle(popover);
       await key(popover, 'ArrowUp');
@@ -849,12 +890,12 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect(wrapper.vm.highlightId).toBe('r1');
     });
 
-    it('highlights a disabled start row but leaves focus on the menu, as a pointer on it does', async () => {
-      const popover = mountMenu({ open: null, initialHighlightId: 'r3' }, undefined, rowsOf('r3'));
+    it('focuses a disabled start row, as an arrow key does', async () => {
+      const popover = hold({ initialHighlightId: 'r3' }, rowsOf('r3'));
       await wrapper.get('[data-qa="trigger"]').trigger('click');
       await settle(popover);
 
-      expect([wrapper.vm.highlightId, document.activeElement]).toEqual(['r3', menuOf(popover).element]);
+      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
     });
   });
 });

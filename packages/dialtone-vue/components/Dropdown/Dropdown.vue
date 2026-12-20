@@ -409,8 +409,9 @@ export default {
       startGeneration: 0,
       // The row took the highlight as this open began.
       startApplied: false,
-      // The row to focus once DtPopover's enter transition ends: the start row, until the person moves.
-      startFocusEl: null,
+      // What DtPopover focuses once its enter transition ends: the start row, then wherever the person's own input
+      // left focus in the menu.
+      focusTargetEl: null,
       // A pointer or key moved the highlight since this open began, so the start row no longer applies.
       inputSinceOpen: false,
     };
@@ -421,14 +422,10 @@ export default {
       return Boolean(this.initialHighlightId) && this.isArrowKeyNav;
     },
 
-    // Where DtPopover focuses when its enter transition ends. With a start row it's the row the person is on, so
-    // that focus never overrides what they did during the fade.
+    // Where DtPopover focuses when its enter transition ends. With a start row it's where focus already is, so that
+    // it never overrides what the person did during the fade.
     initialFocusTarget () {
-      if (this.ownsStart && this.inputSinceOpen) {
-        const active = this.activeItemEl;
-        return active && !isDisabledRow(active) ? active : 'dialog';
-      }
-      if (this.ownsStart && this.startApplied) return this.startFocusEl ?? 'dialog';
+      if (this.ownsStart && (this.startApplied || this.inputSinceOpen)) return this.focusTargetEl ?? 'dialog';
       return this.openedWithKeyboard ? 'first' : 'dialog';
     },
 
@@ -548,6 +545,18 @@ export default {
     },
   },
 
+  watch: {
+    // After the render of the open: on an uncontrolled first open DtPopover's visibility watcher runs before that render
+    // is queued, so a tick scheduled from it would come before the list exists. The nested tick lets the show (the
+    // dialog has no height until it lands) finish before the first frame paints.
+    startGeneration: {
+      flush: 'post',
+      handler (generation) {
+        this.$nextTick(() => this.applyStart(generation));
+      },
+    },
+  },
+
   methods: {
     onVisibilityChange (isOpen) {
       this.isLogicallyOpen = isOpen;
@@ -556,19 +565,19 @@ export default {
     },
 
     // Every open, including one that begins while the last is closing (DtPopover then never reports that close, so
-    // the last open's highlight would stay): drop what the last open left, and apply the start row once the show
-    // has landed (the dialog has no height until then) and before the first frame paints.
+    // the last open's highlight would stay): drop what the last open left. The start row applies from the watch on
+    // startGeneration, once the open has rendered.
     beginStart () {
-      const generation = ++this.startGeneration;
+      this.startGeneration++;
       this.startApplied = false;
-      this.startFocusEl = null;
+      this.focusTargetEl = null;
       this.inputSinceOpen = false;
       // Not setHighlightIndex: the list may not be mounted yet, and nothing was highlighted by anyone.
       this.highlightIndex = -1;
       this.highlightId = '';
-      this.$nextTick(() => this.applyStart(generation));
     },
 
+    // The start row takes the highlight and focus, a disabled DtListItem row too, as an arrow key does.
     applyStart (generation) {
       if (generation !== this.startGeneration || !this.isLogicallyOpen || this.inputSinceOpen ||
         this.startApplied || !this.$refs.listWrapper) return;
@@ -576,11 +585,8 @@ export default {
       if (!row) return;
       this.startApplied = true;
       this.setHighlightId(row.id);
-      if (isDisabledRow(row)) {
-        // The menu holds focus, as for a pointer on a disabled row.
-        this.focusMenuContent();
-      } else if (!this.hasConsumerFocus()) {
-        this.startFocusEl = markRaw(row);
+      if (!this.hasConsumerFocus()) {
+        this.focusTargetEl = markRaw(row);
         row.focus({ preventScroll: true });
       }
       // Only the nearest edge: a centered row would scroll every ancestor too, the page included.
@@ -595,11 +601,22 @@ export default {
     onMouseHighlight (e) {
       const liElement = this.getHoveredRow(e.target);
 
-      if (liElement?.role && liElement.id) this.inputSinceOpen = true;
-      if (liElement?.role && liElement.id && this.highlightId !== liElement.id) {
+      if (!liElement?.role || !liElement.id) return;
+      if (this.highlightId !== liElement.id) {
         this.setHighlightId(liElement.id);
         if (this._getListItemNodes()?.includes(liElement)) this.focusHoveredRow(liElement);
       }
+      this.markInput();
+    },
+
+    // The person moved the highlight, by pointer or key: the start row no longer applies, and DtPopover's focus when
+    // the enter transition ends is wherever that input left focus in the menu.
+    markInput () {
+      if (!this.ownsStart) return;
+      this.inputSinceOpen = true;
+      const content = this.$refs.popover?.popoverContentEl;
+      const active = content?.getRootNode().activeElement;
+      this.focusTargetEl = active && content.contains(active) ? markRaw(active) : null;
     },
 
     // A DtListItem link row is an `a`, not an `li`. It counts only as one of the menu's navigable rows,
@@ -675,7 +692,7 @@ export default {
         this.openedWithKeyboard = false;
         if (this.ownsStart) {
           this.startApplied = false;
-          this.startFocusEl = null;
+          this.focusTargetEl = null;
           this.inputSinceOpen = false;
         }
         this.$emit('opened', false);
@@ -698,11 +715,14 @@ export default {
       }
     },
 
-    // The menu takes navigation keys once DtPopover reports it opened. With a start row it takes them from the
-    // moment it opens, so a key during the enter transition isn't lost, except the one on the trigger that opened it.
+    // The menu takes navigation keys once DtPopover reports it opened. With a start row it takes them from the moment
+    // it opens, so a key during the enter transition isn't lost. A key on the trigger is the one that opens the menu
+    // (or reopens it while the last close is unfinished, when isOpen is still the last open's): it navigates only once
+    // the person has used the menu this open.
     isMenuActive (event) {
-      if (this.isOpen) return true;
-      return this.ownsStart && this.isLogicallyOpen && !this.$refs.popover?.$refs.anchor?.contains(event?.target);
+      if (!this.ownsStart) return this.isOpen;
+      if (this.$refs.popover?.$refs.anchor?.contains(event?.target)) return this.isOpen && this.inputSinceOpen;
+      return this.isOpen || this.isLogicallyOpen;
     },
 
     onUpKeyPress (event) {
@@ -711,9 +731,9 @@ export default {
         return;
       }
       if (this.isArrowKeyNav) {
-        this.inputSinceOpen = true;
-        if (this.isMenuCloseFocused()) return this.onEndKey();
-        return this.onUpKey();
+        const moved = this.isMenuCloseFocused() ? this.onEndKey() : this.onUpKey();
+        this.markInput();
+        return moved;
       }
     },
 
@@ -723,9 +743,9 @@ export default {
         return;
       }
       if (this.isArrowKeyNav) {
-        this.inputSinceOpen = true;
-        if (this.isMenuCloseFocused()) return this.onHomeKey();
-        return this.onDownKey();
+        const moved = this.isMenuCloseFocused() ? this.onHomeKey() : this.onDownKey();
+        this.markInput();
+        return moved;
       }
     },
 
@@ -734,8 +754,9 @@ export default {
         return;
       }
 
-      this.inputSinceOpen = true;
-      return this.onHomeKey();
+      const moved = this.onHomeKey();
+      this.markInput();
+      return moved;
     },
 
     onEndKeyPress (event) {
@@ -743,8 +764,9 @@ export default {
         return;
       }
 
-      this.inputSinceOpen = true;
-      return this.onEndKey();
+      const moved = this.onEndKey();
+      this.markInput();
+      return moved;
     },
 
     onKeyPress (e) {
@@ -752,11 +774,12 @@ export default {
         return;
       }
 
-      this.inputSinceOpen = true;
       e.stopPropagation();
       e.preventDefault();
 
-      return this.onNavigationKey(e.key);
+      const moved = this.onNavigationKey(e.key);
+      this.markInput();
+      return moved;
     },
   },
 };
