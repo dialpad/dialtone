@@ -1,7 +1,7 @@
 ---
 title: Vue utilities
 description: Consumer-facing directives and utilities exported by Dialtone Vue.
-status: new
+status: ready
 thumb: true
 keywords: ["directive", "function", "utility", "utilities", "plugin", "v-dt-focusgroup", "v-dt-mode", "v-dt-tooltip", "v-dt-scrollbar", "keyboard navigation", "roving tabindex", "dark mode", "date", "time", "phone", "phone number", "localization", "i18n", "lazy show", "DtLazyShow", "accessibility", "a11y", "internationalization", "theme"]
 ---

@@ -150,6 +150,9 @@ test('documentation parser, profile and dependencies participate in the docs bui
   const manifests = [
     'packages/dialtone-docs/package.json',
     'apps/dialtone-documentation/package.json',
+    'apps/dialtone-documentation/docs/_data/new-items.json',
+    'apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js',
+    'apps/dialtone-documentation/docs/.vuepress/theme/utils/componentCombinator.js',
     'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js',
     'scripts/retrieval/profiles.mjs',
     'scripts/retrieval/release-profile.mjs',

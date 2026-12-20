@@ -1,7 +1,7 @@
 ---
 title: Filter pill
 description: Filter control with selectable options in a popover.
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-filter-pill--default
 keywords: ["filter tag", "filter chip", "search filter", "d-filter-pill", "DtFilterPill", "dt-filter-pill", "removable tag", "dismissible chip"]

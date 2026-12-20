@@ -20,7 +20,7 @@ Reviewers accept a reasoned "no". Do not add code only to avoid a comment.
 - Examples match the rendered markup and the real call signature.
 - Docs answer the consumer: accepted input, what invalid input does, the default case. Terms are defined ("mode" means light or dark).
 - Composable options have a named type, optional where defaults exist, accepting reactive input where the runtime does.
-- New components are added to the lists that index them (Newest Components) and to the Combinator presets.
+- New stable components get an entry in `docs/_data/new-items.json` (see the documentation-site rule) and Combinator presets.
 
 ## 3. Logic, reactivity and lifecycle
 
