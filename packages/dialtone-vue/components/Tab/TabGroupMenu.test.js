@@ -6,7 +6,8 @@ import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import DtTabGroup from './TabGroup.vue';
 import DtTab from './Tab.vue';
 import DtTabOverflow from './TabOverflow.vue';
-import { DtDropdown, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
+import { DROPDOWN_SCROLLBAR_DEFAULT_KEY } from '../Dropdown';
+import { DtPopover } from '../Popover';
 
 // jsdom has no layout: this stands in for ResizeObserver, and `resize` feeds the sizes a browser would report.
 class ResizeObserverStub {
@@ -1184,9 +1185,10 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       delete HTMLElement.prototype.scrollIntoView;
     });
 
-    // DtPopover reports `opened` once its show transition ends, which jsdom never runs: this is that report.
+    // jsdom never runs DtPopover's show transition: this is the end of it, so DtPopover focuses its initial element
+    // and reports `opened` through DtDropdown, as in a browser.
     const settle = async () => {
-      wrapper.findComponent(DtDropdown).vm.$emit('opened', true);
+      wrapper.findComponent(DtPopover).findComponent({ ref: 'content' }).vm.$emit('after-enter');
       await flushPromises();
     };
 
@@ -1226,16 +1228,44 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(new Set(blocks)).toEqual(new Set(['nearest']));
     });
 
-    it('leaves the row a pointer chose during the enter transition alone', async () => {
+    // DLT-4191 race 1. The first row is also where a key opens DtDropdown, so a pointer on it can't be told apart
+    // from the key's own highlight by comparing rows; any row the pointer reaches during the enter transition wins.
+    it.each([
+      ['a click', 0],
+      ['a click', 4],
+      ['Down', 0],
+      ['Down', 4],
+    ])('leaves the row the pointer reached while %s opens the menu (row index %i) alone', async (opening, index) => {
       await openCollapsed();
-
-      await openMenu();
-      // The pointer reaches a row before DtPopover reports the menu opened.
-      rows()[4].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      if (opening === 'Down') {
+        trigger().element.focus();
+        await keydown(trigger().element, 'ArrowDown');
+      } else {
+        await openMenu();
+      }
+      rows()[index].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      // The transition lasts long enough for the menu to render the person's move.
+      await flushPromises();
       await settle();
 
-      expect([document.activeElement, rows()[4].classList.contains('d-list-item--highlighted')])
-        .toEqual([rows()[4], true]);
+      expect(document.activeElement).toBe(rows()[index]);
+    });
+
+    // DLT-4191 race 2: closing and opening again before the leave transition ends must not keep the last open's
+    // highlight, which looked like the person's own choice.
+    it('opens on the selected row again after a row was chosen, the menu closed and More clicked during the close', async () => {
+      await openCollapsed();
+      await openMenu();
+      await settle();
+      await keydown(row('9'), 'ArrowUp');
+      // The person's own choice, which the next open must not mistake for a start.
+      expect(document.activeElement).toBe(row('8'));
+      await keydown(row('8'), 'Escape');
+
+      await openMenu();
+      await settle();
+
+      expect(document.activeElement).toBe(row('9'));
     });
 
     it('focuses and scrolls to the selected row when Down opens the menu', async () => {

@@ -39,6 +39,7 @@
         :transition="menuProps.transition"
         :list-class="['d-tablist__menu', menuProps.listClass]"
         :scrollbar="scrollbar"
+        :initial-highlight-id="initialHighlightId"
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
@@ -183,8 +184,8 @@ const group = useOverflowGroup({
 // refresh: for changes the observer doesn't see (the selection, the tab set or order, spread, orientation).
 const { layout, pending, menu, lockStyle, refresh } = group;
 const {
-  open, inBody, menuMode, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened, onMenuKeydown,
-  onWrapperFocusout, onRowKeydown,
+  open, inBody, menuMode, initialHighlightId, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened,
+  onMenuKeydown, onWrapperFocusout, onRowKeydown,
 } = menu;
 
 // What DtTabOverflow reads.

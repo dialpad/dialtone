@@ -42,6 +42,7 @@
         :max-height="OVERFLOW_MENU_MAX_HEIGHT"
         :max-width="OVERFLOW_MENU_MAX_WIDTH"
         :scrollbar="menuScrollbar"
+        :initial-highlight-id="initialHighlightId"
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
@@ -679,7 +680,7 @@ const group = useOverflowGroup({
 });
 const { layout, menu, lockStyle, onMenuOpened } = group;
 const {
-  open, inBody, menuMode, onUpdateOpen, onMenuKeydown, onWrapperFocusout, onRowKeydown,
+  open, inBody, menuMode, initialHighlightId, onUpdateOpen, onMenuKeydown, onWrapperFocusout, onRowKeydown,
 } = menu;
 
 // Where the layout puts each item, read by DtSegmentedControlItem. menu follows overflow: the items register only with
