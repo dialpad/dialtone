@@ -831,6 +831,202 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
 
         expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
       });
+
+      // A height set or removed without changing the column's size fires no observer. `releaseHeight` stands for that:
+      // the column's height changes for the page, and nothing is reported. The next layout is the earliest that knows.
+      const releaseHeight = () => {
+        height = 'auto';
+        wrapper.find('[data-qa="dt-segmented-control-overflow"]').element.getBoundingClientRect = () => ({ height: columnHeight() });
+      };
+      const nextLayout = async () => {
+        await wrapper.setProps({ modelValue: 'favorites' });
+        await flushPromises();
+      };
+
+      // DLT-4082, equal height removed: the set height equals the column's own height (three items and More) and is
+      // then removed. No resize reports it, so the next layout (here a new selection) has to find it.
+      it('shows the cap once a set height equal to the column\'s own height is removed', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        const atSetHeight = visibleValues();
+
+        releaseHeight();
+        await nextLayout();
+
+        expect([atSetHeight, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent'],
+          ['all', 'favorites', 'recent', 'groups', 'shared'],
+        ]);
+      });
+
+      // DLT-4082, menu open at exact fit: the More menu is open at an exact-fit set height and the cap is raised. The
+      // menu stays open and focus stays on its row.
+      it('keeps the menu open and focus on its row when raising the cap at an exact-fit set height', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+        row('shared').focus();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect([visibleValues(), rows().length > 0, document.activeElement]).toEqual([
+          ['all', 'favorites', 'recent'], true, row('shared'),
+        ]);
+      });
+
+      // DLT-4082, the count never changes while More's menu is open: a raised cap applies once, when the menu closes.
+      it('keeps the count while the menu is open in a column with no set height, and applies the raised cap on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+        const whileOpen = visibleValues();
+        await keydown(row('shared'), 'Escape');
+
+        expect([whileOpen, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent'], ['all', 'favorites', 'recent', 'groups', 'shared'],
+        ]);
+      });
+
+      it('keeps the count while the menu is open when the set height shrinks, and applies it on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(400);
+        await openMenu();
+
+        await resizeColumn(280);
+        const whileOpen = visibleValues();
+        await keydown(row('shared'), 'Escape');
+
+        expect([whileOpen, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent', 'groups'], ['all', 'favorites', 'recent'],
+        ]);
+      });
+
+      // A raised cap is a changed input, not growth: at 360px (four items and More exactly) it shows the fourth item at
+      // once with the menu closed, and so after the menu closes.
+      it('shows an item a raised cap allows at a height that fits it exactly, once the menu closes', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(360);
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 4 });
+        await flushPromises();
+        await keydown(row('shared'), 'Escape');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups']);
+      });
+
+      // 360px fits four items and More exactly, and a column that grows shows another item only with the band to spare.
+      // Opening and closing the menu in between doesn't skip that.
+      it('keeps the band after the menu closes, as when the column grew with the menu closed', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+
+        await resizeColumn(360);
+        await keydown(row('shared'), 'Escape');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      // The heights reported while the menu is open still count: 280px was checked, 400px replaced it, and removing
+      // the height leaves the column at 280px again, which is not the height that was checked.
+      it('checks the column again on close when other heights were reported while the menu was open', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+
+        await resizeColumn(400);
+        await resizeColumn('auto');
+        await keydown(row('shared'), 'Escape');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      it('applies a raised cap once focus leaves the menu and More', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        const outside = document.body.appendChild(document.createElement('button'));
+        row('shared').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
+        await flushPromises();
+
+        outside.remove();
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      // Focus on a closed More stays there when a new selection repeats the column's height check: the check's
+      // temporary layout shows every item and hides More, and focus would follow the selected item to it.
+      it('keeps focus on a closed More when the selection changes at an exact-fit set height, with the cap at the item count', async () => {
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        more().element.focus();
+
+        await wrapper.setProps({ modelValue: 'archived' });
+        await flushPromises();
+
+        expect([visibleValues(), document.activeElement]).toEqual([['all', 'favorites', 'archived'], more().element]);
+      });
+
+      // The check waits while More holds focus. Once focus leaves the control, it runs, and the height that was
+      // removed in the meantime shows every item.
+      it('shows every item once focus leaves a held More and the set height was removed', async () => {
+        const outside = document.body.appendChild(document.createElement('button'));
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        more().element.focus();
+        await wrapper.setProps({ modelValue: 'archived' });
+        await flushPromises();
+        const held = visibleValues();
+        releaseHeight();
+
+        // The control lays out again in a timeout after focusout, once the focus move has settled.
+        outside.focus();
+        await new Promise(resolve => setTimeout(resolve));
+        await flushPromises();
+
+        outside.remove();
+        expect([held, visibleValues()]).toEqual([['all', 'favorites', 'archived'], ITEMS]);
+      });
+
+      // DLT-4082, second removal at the same height: auto, 300, auto, 300, auto. The column's first return to auto
+      // was checked, and the second has to be checked again.
+      it('shows the cap after a set height is removed a second time at the same height', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn(300);
+        await resizeColumn('auto');
+        await resizeColumn(300);
+        await resizeColumn('auto');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
     });
 
     it('holds the capped row while focus stays in the control, and lays it out once focus leaves', async () => {
