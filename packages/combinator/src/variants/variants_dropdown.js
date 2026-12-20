@@ -119,6 +119,9 @@ export default {
   },
 
   'starting row': {
+    // The menu applies its starting row as it opens, and this preview is open from the start: a new row or a switch
+    // from another preset remounts it, so it opens again.
+    metadata: { previewIdentity: bindings => [bindings.initialHighlightId] },
     props: {
       navigationType: { initialValue: 'arrow-keys' },
       open: { initialValue: true },
