@@ -2297,6 +2297,24 @@
       "globals": {}
     },
     {
+      "id": "components-tabs--overflow-menu-all-hidden",
+      "name": "Components/Tabs: Overflow Menu All Hidden",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu-all-hidden-right-to-left",
+      "name": "Components/Tabs: Overflow Menu All Hidden Right To Left",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-tabs--overflow-menu-clipped",
       "name": "Components/Tabs: Overflow Menu Clipped",
       "importPath": "./components/Tab/Tabs.stories.js",

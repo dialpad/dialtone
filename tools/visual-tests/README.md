@@ -65,7 +65,8 @@ property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746 are recorded as explicit includes in `intentionalDifferences`.
 The current inventory therefore accounts for 284 selected stories: 11 pilot and
-273 pending. Seven other stories remain skipped. Inactive configured patterns
+273 pending. Nine stories are excluded, including two Tabs overflow interaction
+checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
 Before changing the observed selection, record a reviewed `include` or `exclude`
