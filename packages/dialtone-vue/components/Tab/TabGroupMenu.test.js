@@ -1227,16 +1227,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
     });
   });
 
-  // DLT-4064: with every tab in More, the menu opens on the selected row, as a native select does.
+  // DLT-4064: with every tab in More, the menu opens on the selected row.
   describe('Opening on the selected row', () => {
     let scrolled;
+    let blocks;
 
     beforeEach(() => {
       scrolled = [];
+      blocks = [];
       // jsdom has no CSS.escape, which finds a row by its id (the ids here have nothing to escape).
       vi.stubGlobal('CSS', { escape: id => id });
-      // jsdom has no scrollIntoView: it records which row the menu asked to bring into view.
-      HTMLElement.prototype.scrollIntoView = function () { scrolled.push(this.dataset.tabId); };
+      // jsdom has no scrollIntoView: it records which row the menu asked to bring into view, and how.
+      HTMLElement.prototype.scrollIntoView = function (options) {
+        scrolled.push(this.dataset.tabId);
+        blocks.push(options?.block);
+      };
     });
 
     afterEach(() => {
@@ -1262,6 +1267,26 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await settle();
 
       expect([document.activeElement, scrolled.at(-1)]).toEqual([row('9'), '9']);
+    });
+
+    it('scrolls to the selected row as the menu shows, before DtPopover reports it opened', async () => {
+      await openCollapsed();
+
+      await openMenu();
+      await flushPromises();
+
+      // No `opened` yet: the row is already in view when the first frame paints, not a fifth of a second later.
+      expect(scrolled).toEqual(['9']);
+    });
+
+    it('scrolls the menu to the selected row without scrolling the page', async () => {
+      await openCollapsed();
+
+      await openMenu();
+      await settle();
+
+      // Only the nearest edge: a centered row would also scroll every ancestor, the page included.
+      expect(new Set(blocks)).toEqual(new Set(['nearest']));
     });
 
     it('focuses and scrolls to the selected row when Down opens the menu', async () => {
@@ -1294,7 +1319,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(document.activeElement).toBe(row('9'));
     });
 
-    it('leaves the menu alone when the selected tab shows outside More', async () => {
+    it('scrolls to no row when the selected tab shows outside More', async () => {
       mockProps = { selected: 'p1' };
       await updateWrapper();
       await resize(390);
@@ -1303,8 +1328,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await keydown(trigger().element, 'ArrowDown');
       await settle();
 
-      // The selected tab isn't a row, so nothing is brought into view and focus isn't sent to a row of the menu.
-      expect([rows().includes(document.activeElement), scrolled]).toEqual([false, []]);
+      // The selected tab isn't a row, so nothing is brought into view.
+      expect(scrolled).toEqual([]);
     });
   });
 

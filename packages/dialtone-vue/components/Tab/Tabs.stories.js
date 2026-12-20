@@ -11,7 +11,6 @@ import DtTabsMenuTemplate from './TabsMenu.story.vue';
 import DtTabsMenuVerticalTemplate from './TabsMenuVertical.story.vue';
 import DtTabsMenuClippedTemplate from './TabsMenuClipped.story.vue';
 import DtTabsMenuLongTemplate from './TabsMenuLong.story.vue';
-import DtTabsMenuAllHiddenTemplate from './TabsMenuAllHidden.story.vue';
 import DtTabsMaxVisibleTemplate from './TabsMaxVisible.story.vue';
 import DtTabsNavigationTemplate from './TabsNavigation.story.vue';
 import { TAB_LIST_SIZES, TAB_SPREADS, TAB_OVERFLOWS, TAB_ORIENTATIONS } from './TabsConstants';
@@ -136,11 +135,6 @@ const MenuLongTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   DtTabsMenuLongTemplate,
-);
-const MenuAllHiddenTemplate = (args, { argTypes }) => createTemplateFromVueFile(
-  args,
-  argTypes,
-  DtTabsMenuAllHiddenTemplate,
 );
 const OverflowPlaygroundTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
@@ -355,6 +349,10 @@ const playAllHidden = async ({ canvasElement }) => {
   for (const name of ['body-scrollbar', 'body-native', 'parent-scrollbar', 'parent-native']) {
     const box = canvasElement.querySelector(`[data-qa="tabs-hidden-${name}"]`);
     for (const how of ['key', 'click']) {
+      // More just above the viewport's middle on a page that scrolls, so a page scroll on open would show.
+      box.scrollIntoView({ block: 'center' });
+      const pageScroll = doc.defaultView.scrollY;
+      expect(pageScroll).toBeGreaterThan(0);
       if (how === 'key') {
         await openMenuWith(box, '{ArrowDown}');
       } else {
@@ -367,6 +365,15 @@ const playAllHidden = async ({ canvasElement }) => {
       // The menu (More's aria-controls) holds the popover's content region, which scrolls.
       const content = menuOf(box).querySelector('.d-popover__content');
       expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      // The Dialtone scrollbar is built a task after the focus move; a browser without scroll-driven animations
+      // (Firefox today) keeps the native one, as designed.
+      if (name.endsWith('-scrollbar') && 'ScrollTimeline' in doc.defaultView) {
+        await waitFor(() => expect(content.hasAttribute('data-overlayscrollbars')).toBe(true), { timeout: 3000 });
+      } else if (name.endsWith('-native')) {
+        expect(content.hasAttribute('data-overlayscrollbars')).toBe(false);
+      }
+      // Revealing the row scrolls the menu only: the page stays where it was.
+      expect(doc.defaultView.scrollY).toBe(pageScroll);
       await waitFor(() => {
         const row = selected.getBoundingClientRect();
         const view = content.getBoundingClientRect();
@@ -383,16 +390,16 @@ const playAllHidden = async ({ canvasElement }) => {
 };
 
 export const OverflowMenuAllHidden = {
-  render: MenuAllHiddenTemplate,
-  args: {},
+  render: MenuLongTemplate,
+  args: { allHidden: true },
   // A check of where the open menu lands: the closed groups are no visual target.
   parameters: { controls: { include: ['size'] }, percy: { skip: true } },
   play: playAllHidden,
 };
 
 export const OverflowMenuAllHiddenRightToLeft = {
-  render: MenuAllHiddenTemplate,
-  args: { rtl: true },
+  render: MenuLongTemplate,
+  args: { allHidden: true, rtl: true },
   parameters: { controls: { include: ['size'] }, percy: { skip: true } },
   play: playAllHidden,
 };

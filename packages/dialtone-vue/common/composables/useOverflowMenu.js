@@ -160,12 +160,12 @@ export function useOverflowMenu (options) {
   }
 
   // Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
-  function focusRow (id, block = 'nearest') {
+  function focusRow (id) {
     const row = menuEl()?.querySelector(`#${CSS.escape(options.rowId(id))}`);
     if (!row) return;
     dropdown.value.setHighlightId(row.id);
     row.focus({ preventScroll: true });
-    row.scrollIntoView?.({ block });
+    row.scrollIntoView?.({ block: 'nearest' });
   }
 
   /**
@@ -251,6 +251,21 @@ export function useOverflowMenu (options) {
     open.value = false;
   }
 
+  // The selected row is scrolled into view as DtPopover shows the menu, before the browser paints its first frame, rather
+  // than from `opened`, which fires after the enter transition and would snap the list from the top a fifth of a second
+  // in. DtPopover's own `isOpen` is the signal: for a click, the popover opens itself and `open` here follows only at
+  // `opened`. nextTick lets the show (`v-show`'s display change, which runs after this callback) land first; the dialog
+  // has no height until then.
+  watch(() => dropdown.value?.$refs.popover?.isOpen, isOpen => {
+    if (!isOpen || openedWithUp || !options.openOnSelected || !layout.menu.includes(options.selectedId())) return;
+    nextTick(() => {
+      // Found by comparing ids rather than with a selector, so an id needs no escaping.
+      const rowId = options.rowId(options.selectedId());
+      const rows = menuEl()?.querySelectorAll('[role^="menuitem"]') ?? [];
+      [...rows].find(row => row.id === rowId)?.scrollIntoView?.({ block: 'nearest' });
+    });
+  }, { flush: 'post' });
+
   // ---------------------------------------------------------------- the menu's keys
 
   function onUpdateOpen (value) {
@@ -262,8 +277,9 @@ export function useOverflowMenu (options) {
       // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
       nextTick(() => dropdown.value?.onEndKey());
     } else if (isOpen && options.openOnSelected && layout.menu.includes(options.selectedId())) {
-      // As a native select does: the selected row, centered, rather than the first with the selected one out of view.
-      nextTick(() => { if (open.value) focusRow(options.selectedId(), 'center'); });
+      // The selected row takes focus and the highlight (the watch above has already scrolled it into view). The
+      // guard also keeps the other-key branch below reachable when the selected row isn't in the menu.
+      nextTick(() => { if (open.value) focusRow(options.selectedId()); });
     } else if (isOpen && openedWithOtherKey) {
       // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
       nextTick(() => dropdown.value?.onHomeKey());

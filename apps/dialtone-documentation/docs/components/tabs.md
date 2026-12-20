@@ -576,7 +576,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 A menu with more tabs than fit shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) by default, so people can see there are more tabs to scroll to; `:overflow-menu-props="{ scrollbar: false }"` keeps the native one, and an app that turns the dropdown scrollbar off with `DROPDOWN_SCROLLBAR_DEFAULT_KEY` turns it off here too. It needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage); without them the menu keeps the native scrollbar.
 
-When every tab is in More (it shows alone, named for the selected tab), the selected tab is a row in the menu. The menu opens on that row, as a native select does: the row is scrolled into view and has focus, by click or by key, so the arrow keys continue from it. `Up` still opens on the last row. When the selected tab shows outside More, it isn't a row, and the menu opens on its first row.
+When More shows alone, the menu opens on the selected tab's row: that row is scrolled into view and has focus, whether you click or use the keyboard, so the arrow keys continue from it. `Up` still opens on the last row. When tabs show beside More, the selected tab is one of them, and the menu opens as any dropdown does (`Enter`, `Space` and `Down` focus its first row).
 
 ```vue demo
 <dt-box inline-size="400">
