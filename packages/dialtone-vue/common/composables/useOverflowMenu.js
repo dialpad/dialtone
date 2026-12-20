@@ -260,14 +260,23 @@ export function useOverflowMenu (options) {
   // The menu opens on the selected row: the option is on and that row is in the menu.
   const opensOnSelected = () => Boolean(options.openOnSelected) && layout.menu.includes(options.selectedId());
 
-  // The selected row is scrolled into view as the menu shows, before the browser paints its first frame, rather than
-  // from `opened`, which fires after the enter transition and would snap the list from the top a fifth of a second in.
-  // nextTick lets the show (`v-show`'s display change, which runs after this callback) land first: the dialog has no
-  // height until then.
+  // The row the menu starts on, which DtDropdown applies as the menu opens (its initialHighlightId) and from which
+  // the person's own pointer or key takes over. Chosen from how this open began: Up opens on the last row (APG menu
+  // button), another opening key (a column's arrow toward the menu) on the first, as Down does, a click or Down on
+  // the selected row with openOnSelected. None otherwise: DtDropdown's own start, the first row for a key.
+  const initialHighlightId = ref(undefined);
+  // Pre-flush, before the render that passes `open` down, so DtDropdown reads the row as it opens.
   watch(open, isOpen => {
-    if (!isOpen || openedWithUp || !opensOnSelected()) return;
-    nextTick(() => rowEl(options.selectedId())?.scrollIntoView?.({ block: 'nearest' }));
-  }, { flush: 'post' });
+    if (!isOpen) return;
+    const menuIds = layout.menu;
+    let id;
+    if (openedWithUp) id = menuIds.at(-1);
+    else if (openedWithOtherKey) id = menuIds[0];
+    else if (opensOnSelected()) id = options.selectedId();
+    openedWithUp = false;
+    openedWithOtherKey = false;
+    initialHighlightId.value = isId(id) && menuIds.includes(id) ? options.rowId(id) : undefined;
+  });
 
   // ---------------------------------------------------------------- the menu's keys
 
@@ -275,28 +284,7 @@ export function useOverflowMenu (options) {
     open.value = value;
   }
 
-  // `opened` comes after the enter transition. A pointer or key that moved DtDropdown's highlight off its own starting
-  // point (none for a click, the first row for a key) meanwhile has chosen a row: the selected row doesn't override it.
-  function highlightMoved () {
-    const highlighted = dropdown.value?.highlightId;
-    const first = menuEl()?.querySelector('[role^="menuitem"]');
-    return Boolean(highlighted && highlighted !== first?.id);
-  }
-
   function onOpened (isOpen) {
-    if (isOpen && openedWithUp) {
-      // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
-      nextTick(() => dropdown.value?.onEndKey());
-    } else if (isOpen && opensOnSelected()) {
-      // The selected row takes focus and the highlight (the watch above has already scrolled it into view). The
-      // guard also keeps the other-key branch below reachable when the selected row isn't in the menu.
-      nextTick(() => { if (open.value && !highlightMoved()) focusRow(options.selectedId()); });
-    } else if (isOpen && openedWithOtherKey) {
-      // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
-      nextTick(() => dropdown.value?.onHomeKey());
-    }
-    openedWithUp = false;
-    openedWithOtherKey = false;
     if (!isOpen && menuEl()?.contains(activeElement())) focusTrigger();
   }
 
@@ -482,6 +470,7 @@ export function useOverflowMenu (options) {
     open,
     inBody,
     menuMode,
+    initialHighlightId,
     defaultPlacement,
     defaultFallbackPlacements,
     menuEl,
