@@ -19,13 +19,10 @@
           <div class="dialtone-wall__details">
             <div class="dialtone-wall__title">
               <span class="dialtone-wall__title-text">{{ pageTitle(page) }}</span>
-              <span
-                v-if="badgeKindClass(page.status)"
-                class="d-badge d-tt-capitalize"
-                :class="badgeKindClass(page.status)"
-              >
-                {{ page.status }}
-              </span>
+              <dt-badge
+                v-if="getPageStatusBadge(page.status)"
+                v-bind="getPageStatusBadge(page.status)"
+              />
             </div>
             <div class="dialtone-wall__description">
               {{ page.description }}
@@ -39,6 +36,7 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { getPageStatusBadge } from '../theme/constants/statusBadges.js';
 import SvgLoader from '../baseComponents/SvgLoader.vue';
 
 defineProps({
@@ -99,11 +97,6 @@ const thumbImgUrl = (fileName) => {
   return legacyPngModules[`../public/assets/images/${fileName}.png`] ?? null;
 };
 
-const BADGE_KIND_CLASSES = {
-  new: 'd-badge--bulletin',
-  beta: 'd-badge--info',
-};
-const badgeKindClass = (status) => BADGE_KIND_CLASSES[status] ?? '';
 const pageTitle = (page) => {
   if (page.cardTitle) return page.cardTitle;
 

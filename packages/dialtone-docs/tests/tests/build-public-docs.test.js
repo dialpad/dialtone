@@ -1,9 +1,12 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildRecords, chunkSections, buildReadyComponentPage, formatBuildError } from '@src/generators/build-public-docs.mjs';
+import matter from 'gray-matter';
+import { globSync } from 'glob';
+import { getNewestComponents, selectNewItems } from '../../../../apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js';
+import { buildRecords, chunkSections, buildReadyComponentPage, formatBuildError, newestComponentsProse } from '@src/generators/build-public-docs.mjs';
 import { readKeywords } from '@src/utils/keywords.mjs';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -228,6 +231,28 @@ describe('buildRecords — status filter (blacklist)', () => {
 // ─── Edge case tests ─────────────────────────────────────────────────────────
 
 describe('buildRecords — edge cases', () => {
+  test('a missing active component identifies the stale entry and its source', () => {
+    const page = '/components/missing-lookup-fixture.html';
+    expect(() => newestComponentsProse([{ page, date: '2026-01-01' }]))
+      .toThrow(/docs\/_data\/new-items\.json.*\/components\/missing-lookup-fixture\.html/);
+  });
+
+  test('the component index opens with the live Newest components in site order', () => {
+    const entries = JSON.parse(readFileSync(resolve(docsRoot, '_data/new-items.json'), 'utf8'));
+    const selected = selectNewItems(entries);
+    const pages = selected.map(({ page }) => {
+      const pattern = page.slice(1).replace(/\.html$/, '{.md,/index.md}');
+      const [file] = globSync(pattern, { cwd: docsRoot, absolute: true });
+      return { path: page, frontmatter: matter.read(file).data };
+    });
+    const cards = getNewestComponents(selected, pages);
+    const [newest] = buildRecords(resolve(docsRoot, 'components/index.md'));
+    expect(newest.id).toBe('components/index#newest-components');
+    expect(newest.content).toBe(cards.map(card => `${card.label} — ${card.description}`).join('\n')
+      || 'No new components are currently listed.');
+    expect(newest.content).not.toContain('{{');
+  });
+
   test('Tooltip prose keeps the literal wrapper independently of examples and source identity', () => {
     const tooltip = resolve(__dirname, '../../../../apps/dialtone-documentation/docs/components/tooltip.md');
     const record = buildRecords(tooltip).find(r => r.headingPath.includes('Tooltip as a component'));

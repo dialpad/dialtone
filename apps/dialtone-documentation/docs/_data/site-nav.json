@@ -41,7 +41,6 @@
         {
           "text": "Tooling",
           "link": "/guides/mcp-server/",
-          "status": "new",
           "children": [
             {
               "text": "Dialtone CLI",

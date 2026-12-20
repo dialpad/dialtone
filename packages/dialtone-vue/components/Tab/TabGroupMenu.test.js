@@ -1217,13 +1217,14 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(scrolled).toEqual(['9']);
     });
 
-    it('scrolls the menu to the selected row without scrolling the page', async () => {
+    it('aligns the selected row to the nearest edge', async () => {
       await openCollapsed();
 
       await openMenu();
       await settle();
 
-      // Only the nearest edge: a centered row would also scroll every ancestor, the page included.
+      // jsdom doesn't scroll, so this pins the alignment asked for. Centering can scroll ancestor containers, including
+      // the page; the Storybook play checks the page's real scroll offset.
       expect(new Set(blocks)).toEqual(new Set(['nearest']));
     });
 
