@@ -92,6 +92,9 @@
       ],
       "inputs": [
         "{projectRoot}/docs/**/*",
+        "{projectRoot}/scripts/generate-raw-markdown.mjs",
+        "{projectRoot}/scripts/lib/**/*",
+        "!{projectRoot}/scripts/lib/**/*.test.*js",
         "{workspaceRoot}/packages/dialtone-vue/components/**/*",
         "!{projectRoot}/docs/.vuepress/.cache",
         "!{projectRoot}/docs/.vuepress/.temp",
