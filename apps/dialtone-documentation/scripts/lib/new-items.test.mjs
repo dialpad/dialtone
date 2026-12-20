@@ -54,6 +54,8 @@ test('card labels prefer the entry label, then the Combinator name, then the tit
 
 test('selection ignores null entries while validation reports them', () => {
   assert.deepEqual(selectNewItems([null, ...nine]), nine.slice(0, 8));
+  // A one-element array passes the path regex by string coercion.
+  assert.deepEqual(selectNewItems([{ page: [nine[0].page], date: '2026-01-01' }, ...nine]), nine.slice(0, 8));
   assert.match(validateNewItems([null], new Map())[0].message, /component page/);
 });
 
