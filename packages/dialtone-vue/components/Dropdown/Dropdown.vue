@@ -440,6 +440,11 @@ export default {
 
     popoverAttrs () {
       const { dialogClass, 'dialog-class': kebabDialogClass, ...attrs } = this.$attrs;
+      // An unset binding would overwrite the start row's focus target with DtPopover's default.
+      if (this.ownsStart && !this.hasConsumerFocus()) {
+        delete attrs.initialFocusElement;
+        delete attrs['initial-focus-element'];
+      }
       return {
         ...attrs,
         dialogClass: [dialogClass, kebabDialogClass, {

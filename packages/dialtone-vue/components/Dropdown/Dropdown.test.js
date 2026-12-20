@@ -882,6 +882,16 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
     });
 
+    // An unset consumer binding counts as none, as the disabled-row focus correction already treats it.
+    it('keeps focus on the start row when the consumer binds initialFocusElement to undefined', async () => {
+      const popover = hold({ initialHighlightId: 'r3', initialFocusElement: undefined });
+      await wrapper.get('[data-qa="trigger"]').trigger('click');
+      await flushPromises();
+      await settle(popover);
+
+      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+    });
+
     it('opens as it always did when no row has the id', async () => {
       const popover = mountMenu({ open: null, initialHighlightId: 'missing', forwardAnchorArrowKeys: true }, undefined, rowsOf());
       await wrapper.get('[data-qa="trigger"]').trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
