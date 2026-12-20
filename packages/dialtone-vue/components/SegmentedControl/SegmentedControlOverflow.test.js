@@ -878,21 +878,123 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         ]);
       });
 
-      // The open-menu hold is only for a column whose height is presumed absent: a column known to have no set height
-      // shows the raised cap at once.
+      // DLT-4082, the count never changes while More's menu is open: a raised cap applies once, when the menu closes.
       it.each([
         ['mounted with every item shown', async () => { await resizeColumn(); await resizeColumn(); }, 3],
         ['whose check grew it', async () => { await resizeColumn(300); await resizeColumn('auto'); }, 4],
-      ])('shows a raised cap at once with the menu open in a column with no set height, %s', async (name, settle, cap) => {
+      ])('keeps the count while the menu is open in a column with no set height, %s, and applies a raised cap on close', async (name, settle, cap) => {
         vi.stubGlobal('CSS', { escape: value => value });
         capped(cap, { orientation: 'vertical' });
         await updateWrapper();
         await settle();
         await openMenu();
+        const before = visibleValues();
 
         await wrapper.setProps({ maxVisible: 5 });
         await flushPromises();
+        const whileOpen = visibleValues();
+        await keydown(row('shared'), 'Escape');
 
+        expect([whileOpen, visibleValues()]).toEqual([before, ['all', 'favorites', 'recent', 'groups', 'shared']]);
+      });
+
+      it('keeps the count while the menu is open when a set height is given after mount, and applies it on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+
+        await resizeColumn(400);
+        await wrapper.setProps({ maxVisible: 6 });
+        await flushPromises();
+        const whileOpen = visibleValues();
+        await keydown(row('shared'), 'Escape');
+
+        expect([whileOpen, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent'], ['all', 'favorites', 'recent', 'groups'],
+        ]);
+      });
+
+      it('keeps the count while the menu is open when the set height shrinks, and applies it on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(400);
+        await openMenu();
+
+        await resizeColumn(280);
+        const whileOpen = visibleValues();
+        await keydown(row('shared'), 'Escape');
+
+        expect([whileOpen, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent', 'groups'], ['all', 'favorites', 'recent'],
+        ]);
+      });
+
+      // A raised cap is a changed input, not growth: at 360px (four items and More exactly) it shows the fourth item at
+      // once with the menu closed, and so after the menu closes.
+      it('shows an item a raised cap allows at a height that fits it exactly, once the menu closes', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(360);
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 4 });
+        await flushPromises();
+        await keydown(row('shared'), 'Escape');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups']);
+      });
+
+      // 360px fits four items and More exactly, and a column that grows shows another item only with the band to spare.
+      // Opening and closing the menu in between doesn't skip that.
+      it('keeps the band after the menu closes, as when the column grew with the menu closed', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+
+        await resizeColumn(360);
+        await keydown(row('shared'), 'Escape');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent']);
+      });
+
+      // The heights reported while the menu is open still count: 280px was checked, 400px replaced it, and removing
+      // the height leaves the column at 280px again, which is not the height that was checked.
+      it('checks the column again on close when other heights were reported while the menu was open', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+
+        await resizeColumn(400);
+        await resizeColumn('auto');
+        await keydown(row('shared'), 'Escape');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      it('applies a raised cap once focus leaves the menu and More', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        const outside = document.body.appendChild(document.createElement('button'));
+        row('shared').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
+        await flushPromises();
+
+        outside.remove();
         expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
       });
 

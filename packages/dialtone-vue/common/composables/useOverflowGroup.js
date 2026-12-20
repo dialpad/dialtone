@@ -143,21 +143,24 @@ export function useOverflowGroup (options) {
     gap = list ? parseFloat(getComputedStyle(list)[options.isVertical() ? 'rowGap' : 'columnGap']) || 0 : 0;
 
     const selected = options.selectedId(records);
-    const max = options.maxVisible?.() ?? Infinity;
-    // The column's check is keyed on the selection, the items and the cap: a render that follows the group's own layout
-    // leaves it as it was.
-    let room = Number.isFinite(max) && options.isVertical()
-      ? columnRoom(records, available, JSON.stringify([selected, order, max]))
-      : available;
-    // An open menu keeps what the column's height fits while its set height is only presumed absent: the check's layout
-    // would move the menu's rows and focus before checkColumn could revert it. So does focus on More when the check's
-    // layout would hide it (a cap at the item count): focus would follow the selected item, and the group is laid out
-    // again once focus leaves it. The menu's closing re-renders the group, which lays it out again.
-    const hidesFocusedMore = max >= order.length && options.trigger.value?.contains(menu.activeElement());
-    if (room === Infinity && columnIsPresumed() && (menu.open.value || hidesFocusedMore)) {
+    const cap = options.maxVisible?.() ?? Infinity;
+    const capped = Number.isFinite(cap) && options.isVertical();
+    // The column's check is keyed on the selection, the items and the cap, so the group's own re-render leaves it be.
+    // It reads the heights reported while the menu is open too, even though they don't change the count then.
+    let room = capped ? columnRoom(records, available, JSON.stringify([selected, order, cap])) : available;
+    // Focus on More holds the check too when its layout would hide More (a cap at the item count): focus would follow
+    // the selected item. The group is laid out again once focus leaves it.
+    const hidesFocusedMore = cap >= order.length && options.trigger.value?.contains(menu.activeElement());
+    if (room === Infinity && columnIsPresumed() && hidesFocusedMore) {
       room = available;
-      if (hidesFocusedMore) releaseOnFocusLeave();
+      releaseOnFocusLeave();
     }
+    // While More's menu is open a capped column keeps its count, or More alone: a new cap or height would move the
+    // menu's rows and focus. It applies once the menu closes, which re-renders the group. This comes last: with the
+    // menu in More's wrapper, focus on a row is focus on More, and must not let the height budget shrink the count.
+    const holdsCount = capped && menu.open.value && layout.overflow;
+    const max = holdsCount ? layout.visible.length : cap;
+    if (holdsCount) room = layout.collapsed ? 0 : Infinity;
     const decide = pinned => layoutOverflow({
       order,
       sizes,
@@ -174,7 +177,7 @@ export function useOverflowGroup (options) {
       previous: memo,
       max,
       // Everything but the available size: the band only holds while none of it changes.
-      context: [pinned, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap, max]
+      context: [pinned, order.map(id => `${id}:${sizes.get(id)}`).join(), ...options.contextKeys(), reserve, gap, cap]
         .join('|'),
     });
     // Holding the row: the item laid out last stays pinned while focus is in the group, so a new selection already in
@@ -189,7 +192,8 @@ export function useOverflowGroup (options) {
     }
     heldId = pinned;
     if (pinned !== selected) releaseOnFocusLeave();
-    memo = result.memo;
+    // The held layout isn't the group's own decision: its memory would make a cap raised meanwhile look like growth.
+    if (!holdsCount) memo = result.memo;
 
     const focus = focusBeforeRowsChanged ?? menu.captureFocus(el => records.find(record => record.el === el)?.id);
     focusBeforeRowsChanged = null;
@@ -209,10 +213,10 @@ export function useOverflowGroup (options) {
     pending.value = false;
     options.onLayout({ records, selected, changed, order, result });
     menu.followFocus(focus, result);
-    // A column laid out by the cap alone that now shows more: once that renders, before it's painted, the column must
-    // have grown with it. A set height the column got without resizing (equal to its own) shows up only there.
+    // A column laid out by the cap alone that now shows more: once that renders, the column must have grown with it. A
+    // set height the column got without resizing (equal to its own) shows up only there. Until the check runs, a layout
+    // in between (DtTabGroup refreshes after each of its renders) is still part of it.
     if (room === Infinity && result.visible.length > shownBefore) {
-      // Until the check runs, a layout in between (DtTabGroup refreshes after each of its renders) is still part of it.
       checking = true;
       nextTick(checkColumn);
     }
@@ -225,9 +229,8 @@ export function useOverflowGroup (options) {
   let checkedHeight = null;
   let checkedInputs = null;
   let checking = false;
-  // The column is presumed to have no set height only because its height equals its content, and no layout that
-  // showed more has confirmed it yet. checkedHeight is set while it's only presumed, and cleared once the column has
-  // grown with the items (checkColumn), or has a height other than the one checked (columnRoom).
+  // Presumed to have no set height only because its height equals its content, until a layout that showed more confirms
+  // it. checkedHeight is set meanwhile; checkColumn (it grew) or columnRoom (another height) clears it.
   const columnIsPresumed = () => columnFollowsItems && checkedHeight !== null;
   const wasChecked = (height, inputs) => checkedHeight === height && checkedInputs === inputs;
   function columnRoom (records, available, inputs) {
@@ -299,10 +302,7 @@ export function useOverflowGroup (options) {
       .reduce((sum, key) => sum + (parseFloat(style[key]) || 0), 0);
   }
 
-  function forgetColumn () {
-    columnFollowsItems = false;
-    checkedHeight = null;
-  }
+  const forgetColumn = () => { columnFollowsItems = false; checkedHeight = null; };
 
   // In the row, on More, or in the menu, wherever it renders.
   function isFocusWithin () {

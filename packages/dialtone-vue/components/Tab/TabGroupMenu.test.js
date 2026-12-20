@@ -626,21 +626,22 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       // A maximum height of 60px clamps the column once the check shows more tabs: it reads taller than the height
       // checked, and the group re-renders (and refreshes) before the check runs. It must settle on More alone.
+      const clampedResize = async () => {
+        const clamped = () => Math.min(columnHeight(), 60);
+        head().element.getBoundingClientRect = () => ({ height: clamped() });
+        wrapper.find('[role="tablist"]').element.getBoundingClientRect = () => ({ height: tabsHeight() });
+        wrapper.find('[data-qa="dt-tab-group-more"]').element.getBoundingClientRect = () => ({ height: 36 });
+        const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
+        observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
+          ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: clamped() }] }
+          : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
+        await nextTick();
+        await nextTick();
+      };
+
       it('settles on More alone in a column whose maximum height clamps the check\'s layout', async () => {
         capped(5, { orientation: 'vertical' });
         await updateWrapper();
-        const clampedResize = async () => {
-          const clamped = () => Math.min(columnHeight(), 60);
-          head().element.getBoundingClientRect = () => ({ height: clamped() });
-          wrapper.find('[role="tablist"]').element.getBoundingClientRect = () => ({ height: tabsHeight() });
-          wrapper.find('[data-qa="dt-tab-group-more"]').element.getBoundingClientRect = () => ({ height: 36 });
-          const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
-          observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
-            ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: clamped() }] }
-            : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
-          await nextTick();
-          await nextTick();
-        };
 
         await clampedResize();
         await clampedResize();
@@ -685,9 +686,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         expect([visibleIds(), rows().length > 0, document.activeElement]).toEqual([['1', '2', '3'], true, row('5')]);
       });
 
-      // The open-menu hold is only for a column whose height is presumed absent: a column whose check has grown it
-      // shows the raised cap at once.
-      it('shows a raised cap at once with the menu open in a column whose check has grown it', async () => {
+      // DLT-4082, the count never changes while More's menu is open: a raised cap applies once, when the menu closes.
+      it('keeps the count while the menu is open in a column whose check has grown it, and applies the raised cap on close', async () => {
         vi.stubGlobal('CSS', { escape: value => value });
         capped(4, { orientation: 'vertical' });
         await updateWrapper();
@@ -697,7 +697,143 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
         await wrapper.setProps({ maxVisible: 5 });
         await flushPromises();
+        const whileOpen = visibleIds();
+        await keydown(row('5'), 'Escape');
 
+        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3', '4'], ['1', '2', '3', '4', '5']]);
+      });
+
+      it('keeps the count while the menu is open in a column with no set height, and applies the raised cap on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+        const whileOpen = visibleIds();
+        await keydown(row('5'), 'Escape');
+
+        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4', '5']]);
+      });
+
+      it('keeps the count while the menu is open when a set height is given after mount, and applies it on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+
+        await resizeColumn(200);
+        await wrapper.setProps({ maxVisible: 6 });
+        await flushPromises();
+        const whileOpen = visibleIds();
+        await keydown(row('5'), 'Escape');
+
+        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4']]);
+      });
+
+      it('keeps the count while the menu is open when the set height shrinks, and applies it on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(200);
+        await openMenu();
+
+        await resizeColumn(144);
+        const whileOpen = visibleIds();
+        await keydown(row('5'), 'Escape');
+
+        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3', '4'], ['1', '2', '3']]);
+      });
+
+      // A raised cap is a changed input, not growth: at 180px (four tabs and More exactly) it shows the fourth tab at
+      // once with the menu closed, and so after the menu closes.
+      it('shows a tab a raised cap allows at a height that fits it exactly, once the menu closes', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(180);
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 4 });
+        await flushPromises();
+        await keydown(row('5'), 'Escape');
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4']);
+      });
+
+      // With the menu in More's wrapper, focus on a row is focus on More. The height just matched the content (a set
+      // height equal to it, or none), which is only presumed absent until a layout shows more: that must not let a
+      // smaller reported height shrink the held count.
+      it('keeps the count with focus on a row in More\'s wrapper when the height only now equals the content', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(10, { orientation: 'vertical', overflowMenuProps: { appendTo: 'parent' } });
+        await updateWrapper();
+        await resizeColumn(200);
+        await openMenu();
+        row('5').focus();
+
+        // Four tabs and More now equal the column's height, while the observer reports a smaller one.
+        head().element.getBoundingClientRect = () => ({ height: 180 });
+        const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
+        observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
+          ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: 108 }] }
+          : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
+        await nextTick();
+        await nextTick();
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4']);
+      });
+
+      it('keeps More alone while the menu is open when the set height grows, and applies it on close', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(36);
+        await openMenu();
+
+        await resizeColumn(200);
+        const whileOpen = visibleIds();
+        await keydown(row('5'), 'Escape');
+
+        expect([whileOpen, visibleIds()]).toEqual([[], ['1', '2', '3', '4']]);
+      });
+
+      // The heights reported while the menu is open still count: 144px was checked, 200px replaced it, and removing
+      // the height leaves the column at 144px again, which is not the height that was checked.
+      it('checks the column again on close when other heights were reported while the menu was open', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        await openMenu();
+
+        await resizeColumn(200);
+        await resizeColumn('auto');
+        await keydown(row('5'), 'Escape');
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
+      });
+
+      it('applies a raised cap once the menu closes by a click outside it', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn();
+        await openMenu();
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        const outside = document.body.appendChild(document.createElement('button'));
+        row('4').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: outside }));
+        await flushPromises();
+
+        outside.remove();
         expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
       });
 
