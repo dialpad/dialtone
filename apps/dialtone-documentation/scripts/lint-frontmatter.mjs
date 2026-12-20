@@ -5,6 +5,7 @@
  * - (b) component pages have a `status` and a `description`;
  * - (c) component card descriptions are 90 characters or fewer;
  * - (d) with `--base`, added components start at `ready` with an active entry in `new-items.json` or `beta` without one.
+ *   Promotions from `beta` to `ready` also require an active entry.
  * - Check every entry in `new-items.json` on every run.
  *
  * Usage: node apps/dialtone-documentation/scripts/lint-frontmatter.mjs
@@ -21,13 +22,14 @@ import matter from 'gray-matter';
 import { LineCounter, parseDocument } from 'yaml';
 import { validateNewItems } from '../docs/.vuepress/theme/utils/newItems.js';
 import {
-  addedComponentPages,
+  componentPageChanges,
   componentPageLink,
   frontmatterLanguage,
   isBranchSync,
   navProblems,
   newPageProblem,
   pageProblems,
+  promotionProblem,
 } from './lib/frontmatter-rules.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,6 +43,8 @@ const YAML_ONLY = Object.fromEntries(
 );
 
 function parseFrontmatter (source, file) {
+  const language = frontmatterLanguage(source);
+  if (language) throw new Error(`frontmatter names a language ("${language}"); only YAML frontmatter is allowed.`);
   try {
     return matter(source, { engines: YAML_ONLY }).data;
   } catch (error) {
@@ -87,11 +91,6 @@ const components = new Map();
 
 for (const file of markdownFiles(DOCS).sort()) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
-  const language = frontmatterLanguage(source);
-  if (language) {
-    findings.push({ file, line: 1, message: `frontmatter names a language ("${language}"); only YAML frontmatter is allowed.` });
-    continue;
-  }
   try {
     const data = parseFrontmatter(source, file);
     pages.set(file, { source, data });
@@ -144,19 +143,27 @@ let baseError = null;
 if (args.base) {
   const pr = { headRef: args['head-ref'], headRepo: args['head-repo'], baseRepo: args['base-repo'] };
   if (isBranchSync(pr)) {
-    console.info(`Skipping the new-page check: ${pr.headRef} is a branch-sync PR.`);
+    console.info(`Skipping the addition and promotion checks: ${pr.headRef} is a branch-sync PR.`);
   } else {
-    let diff = '';
     try {
-      git('rev-parse', '--verify', `${args.base}^{commit}`);
-      diff = git('diff', '--name-status', '-z', '--find-renames', args.base, 'HEAD', '--', `${DOCS}/`);
+      const base = git('rev-parse', '--verify', '--end-of-options', `${args.base}^{commit}`).trim();
+      const diff = git('diff', '--name-status', '-z', '--find-renames', base, 'HEAD', '--', `${DOCS}/`);
+      for (const { file, baseFile } of componentPageChanges(diff)) {
+        const page = pages.get(file);
+        if (!page) continue;
+        const listed = activePages.has(componentPageLink(file));
+        let problem;
+        if (baseFile) {
+          const source = git('show', `${base}:${baseFile}`);
+          const previous = parseFrontmatter(source, baseFile);
+          problem = promotionProblem(previous.status, page.data.status, listed);
+        } else {
+          problem = newPageProblem(page.data, listed);
+        }
+        if (problem) findings.push({ file, line: keyLine(page.source, 'status'), message: problem });
+      }
     } catch (error) {
       baseError = `PR base unavailable; no comparison was made. ${error.stderr?.toString().trim() ?? error.message}`;
-    }
-    for (const file of addedComponentPages(diff)) {
-      const page = pages.get(file);
-      const problem = page && newPageProblem(page.data, activePages.has(componentPageLink(file)));
-      if (problem) findings.push({ file, line: keyLine(page.source, 'status'), message: problem });
     }
   }
 }

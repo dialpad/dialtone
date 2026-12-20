@@ -8,12 +8,13 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 
 import {
-  addedComponentPages,
+  componentPageChanges,
   isBranchSync,
   navProblems,
   newPageProblem,
   pageProblems,
   PAGE_STATUSES,
+  promotionProblem,
 } from './frontmatter-rules.mjs';
 
 const DOCS = 'apps/dialtone-documentation/docs';
@@ -50,7 +51,7 @@ test('a card description is measured as displayed and allows 90 characters', () 
   assert.deepEqual(messages(file, { ...card, description: `${'a'.repeat(89)}👩‍💻` }), []);
 });
 
-test('added component pages: an addition or a move into the section, not a rename within it', () => {
+test('component changes retain base paths for edits and renames within the section', () => {
   const diff = [
     'A', page('components/new.md'),
     'R100', page('components/old.md'), page('components/renamed.md'),
@@ -59,7 +60,12 @@ test('added component pages: an addition or a move into the section, not a renam
     'A', page('guides/new.md'),
   ].join('\0') + '\0';
 
-  assert.deepEqual(addedComponentPages(diff), [page('components/new.md'), page('components/motion.md')]);
+  assert.deepEqual(componentPageChanges(diff), [
+    { file: page('components/new.md'), baseFile: null },
+    { file: page('components/renamed.md'), baseFile: page('components/old.md') },
+    { file: page('components/motion.md'), baseFile: null },
+    { file: page('components/planned.md'), baseFile: page('components/planned.md') },
+  ]);
 });
 
 test('only ready pages with an entry in new-items.json or unlisted beta pages can be added', () => {
@@ -68,6 +74,14 @@ test('only ready pages with an entry in new-items.json or unlisted beta pages ca
   assert.equal(newPageProblem({ status: 'beta' }, false), null);
   assert.match(newPageProblem({ status: 'beta' }, true), /without one/);
   assert.match(newPageProblem({ status: 'planned' }, false), /ready/);
+});
+
+test('only a beta to ready promotion requires an active entry on an existing page', () => {
+  assert.match(promotionProblem('beta', 'ready', false), /promoted from beta to ready.*new-items\.json/);
+  assert.equal(promotionProblem('beta', 'ready', true), null);
+  assert.equal(promotionProblem('beta', 'beta', false), null);
+  assert.equal(promotionProblem('ready', 'ready', false), null);
+  assert.equal(promotionProblem('planned', 'ready', false), null);
 });
 
 test('authored New on any page or nav item points authors to the component list', () => {
@@ -79,7 +93,7 @@ test('authored New on any page or nav item points authors to the component list'
   assert.match(navProblems({ nav: [{ text: 'Tooling', status: 'new' }] })[0].message, hint);
 });
 
-test('only a same-repo long-lived branch skips the new-page check', () => {
+test('only a same-repo long-lived branch skips the PR base checks', () => {
   const repo = 'dialpad/dialtone';
   assert.equal(isBranchSync({ headRef: 'next', headRepo: repo, baseRepo: repo }), true);
   assert.equal(isBranchSync({ headRef: 'feat/DLT-1-x', headRepo: repo, baseRepo: repo }), false);
@@ -143,25 +157,38 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     write(`${DOCS}/guides/broken.md`, '---\ntitle: Fixed\n---\n');
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\n---\n');
     git('init', '-q');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'base');
+    const promotedPage = status => `---\ntitle: Promoted\ndescription: Promoted page.\nstatus: ${status}\n---\n`;
+    write(`${DOCS}/components/promoted.md`, promotedPage('beta'));
+    git('add', `${DOCS}/components/promoted.md`);
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'base');
+    write(`${DOCS}/components/promoted.md`, promotedPage('ready'));
     write(`${DOCS}/components/zz-planted.md`, '---\ntitle: Planted\ndescription: Planted page.\nstatus: ready\n---\n');
     git('add', '.');
-    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'add page');
+    git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'add and promote pages');
 
     const added = run(['--base', 'HEAD^1']);
     assert.equal(added.status, 1);
     assert.match(added.stderr, /components\/zz-planted\.md:4 {2}new component page has status "ready"/);
+    assert.match(added.stderr, /components\/promoted\.md:4 {2}component page was promoted from beta to ready/);
     assert.equal(run(['--base', 'HEAD']).status, 0);
     assert.equal(run(['--base', 'HEAD^1', '--head-ref', 'next', '--head-repo', 'a/b', '--base-repo', 'a/b']).status, 0);
-    // The PR page only needs an entry, even when nine others already outrank it.
+    // Both pages only need active entries, even when nine others already outrank them.
     const entries = Array.from({ length: 9 }, (_, i) => {
       write(`${DOCS}/components/card-${i}.md`, '---\nstatus: ready\ndescription: Another page.\n---\n');
       return { page: `/components/card-${i}.html`, date: '2026-12-02' };
     });
-    entries.push({ page: '/components/zz-planted.html', date: '2026-12-01' });
+    const planted = { page: '/components/zz-planted.html', date: '2026-12-01' };
+    const promoted = { page: '/components/promoted.html', date: '2026-12-01' };
+    entries.push(planted, promoted);
     write(`${DOCS}/_data/new-items.json`, JSON.stringify(entries));
     assert.equal(run(['--base', 'HEAD^1']).status, 0);
-    entries.at(-1).withdrawn = true;
+    promoted.withdrawn = true;
+    write(`${DOCS}/_data/new-items.json`, JSON.stringify(entries));
+    const withdrawnPromotion = run(['--base', 'HEAD^1']);
+    assert.equal(withdrawnPromotion.status, 1);
+    assert.match(withdrawnPromotion.stderr, /promoted\.md:4 .*promoted from beta to ready/);
+    promoted.withdrawn = false;
+    planted.withdrawn = true;
     write(`${DOCS}/_data/new-items.json`, JSON.stringify(entries));
     const withdrawn = run(['--base', 'HEAD^1']);
     assert.equal(withdrawn.status, 1);

@@ -12,7 +12,7 @@ export const PAGE_STATUSES = ['ready', 'planned', 'deprecated', 'beta'];
 
 const MAX_DESCRIPTION_LENGTH = 90;
 
-// Branches whose sync PRs bring in the other side's pages, which would all read as added.
+// Branches whose sync PRs bring in the other side's additions and promotions.
 const LONG_LIVED_BRANCHES = ['staging', 'next', 'alpha', 'beta', 'production'];
 
 const DOCS_DIR = 'apps/dialtone-documentation/docs/';
@@ -120,27 +120,32 @@ export function newPageProblem (data, listed) {
 }
 
 /**
- * Component pages a diff adds, after rename detection: an added page, or a page moved in
- * from outside the components section. A move within components is a rename.
+ * Check (d) for existing components. Only a promotion from beta starts a new announcement.
+ */
+export function promotionProblem (baseStatus, status, listed) {
+  if (baseStatus !== 'beta' || status !== 'ready' || listed) return null;
+  return 'component page was promoted from beta to ready. Add a non-withdrawn entry for it in docs/_data/new-items.json.';
+}
+
+/**
+ * Keep the original path for promotion checks. Additions, copies and moves into the
+ * components section have no base component page and use the new-page rule instead.
  *
  * @param {string} nameStatus - Output of `git diff --name-status -z --find-renames`.
- * @returns {string[]} Repo-relative paths.
+ * @returns {{ file: string, baseFile: string|null }[]} Repo-relative paths.
  */
-export function addedComponentPages (nameStatus) {
+export function componentPageChanges (nameStatus) {
   const fields = nameStatus.split('\0').filter(Boolean);
-  const added = [];
+  const changes = [];
   for (let index = 0; index < fields.length;) {
-    const status = fields[index];
-    if (/^[RC]/.test(status)) {
-      const [from, to] = fields.slice(index + 1, index + 3);
-      if (componentPageLink(to) && (status.startsWith('C') || !from.startsWith(`${DOCS_DIR}components/`))) added.push(to);
-      index += 3;
-    } else {
-      if (status === 'A' && componentPageLink(fields[index + 1])) added.push(fields[index + 1]);
-      index += 2;
-    }
+    const status = fields[index++];
+    const from = fields[index++];
+    const file = /^[RC]/.test(status) ? fields[index++] : from;
+    if (!componentPageLink(file) || !/^[AMRC]/.test(status)) continue;
+    const existing = status === 'M' || (status.startsWith('R') && from.startsWith(`${DOCS_DIR}components/`));
+    changes.push({ file, baseFile: existing ? from : null });
   }
-  return added;
+  return changes;
 }
 
 /**

@@ -7,8 +7,8 @@
   { "page": "/components/box.html", "date": "2026-04-17" },
   { "page": "/components/segmented-control.html", "date": "2026-03-24" },
   { "page": "/components/mode-island.html", "date": "2026-03-16", "label": "Mode directive" },
+  { "page": "/components/motion-text.html", "date": "2026-03-12" },
   { "page": "/components/progress-circle.html", "date": "2026-03-05" },
   { "page": "/components/text.html", "date": "2026-03-02" },
-  { "page": "/components/motion-text.html", "date": "2025-11-14" },
   { "page": "/components/filter-pill.html", "date": "2025-10-08" }
 ]

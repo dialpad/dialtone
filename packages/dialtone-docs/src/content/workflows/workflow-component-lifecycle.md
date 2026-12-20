@@ -31,7 +31,7 @@ The docs build checks component page frontmatter (`apps/dialtone-documentation/s
 - an invalid entry in `docs/_data/new-items.json`
 - a component page `description` longer than 90 characters. `apps/dialtone-documentation/.github/CONTRIBUTING.md` (Component page descriptions) says how to write one.
 
-A PR that adds a component page must use `ready` with a non-withdrawn entry in `new-items.json` or `beta` without one. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip this added-page check. The component owner promotes a beta page to `ready` in the PR that declares the API stable.
+A PR that adds a component page must use `ready` with a non-withdrawn entry in `new-items.json` or `beta` without one. When the owner promotes a `beta` component to `ready`, add an entry dated by the release that makes it ready; the lint requires it. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip both checks.
 
 ## Where Status Is Set
 
@@ -105,7 +105,7 @@ There is no formally documented promotion ceremony, but the implicit workflow is
 3. Component documentation page is complete in VuePress
 4. `figma_url` is populated
 5. Accessibility tests pass
-6. Frontmatter updated: `status: ready`
+6. Set `status: ready` and add the release entry to `new-items.json`.
 7. PR merged to `staging`
 
 The transition to `ready` signals to consuming teams that the component API is stable and the component is safe to use in production.
