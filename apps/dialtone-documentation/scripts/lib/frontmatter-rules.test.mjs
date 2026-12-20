@@ -158,14 +158,17 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     write(`${DOCS}/guides/typo.md`, '---\ntitle: Typo\n---\n');
     git('init', '-q');
     const promotedPage = status => `---\ntitle: Promoted\ndescription: Promoted page.\nstatus: ${status}\n---\n`;
+    write(`${DOCS}/components/broken.md`, '---\nstatus: [\n---\n');
     write(`${DOCS}/components/promoted.md`, promotedPage('beta'));
-    git('add', `${DOCS}/components/promoted.md`);
+    git('add', `${DOCS}/components`);
     git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'base');
+    write(`${DOCS}/components/broken.md`, '---\nstatus: ready\ndescription: Fixed page.\n---\n');
     write(`${DOCS}/components/promoted.md`, promotedPage('ready'));
     write(`${DOCS}/components/zz-planted.md`, '---\ntitle: Planted\ndescription: Planted page.\nstatus: ready\n---\n');
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'add and promote pages');
 
+    // Repairing invalid base YAML must not prevent the later promotion check.
     const added = run(['--base', 'HEAD^1']);
     assert.equal(added.status, 1);
     assert.match(added.stderr, /components\/zz-planted\.md:4 {2}new component page has status "ready"/);
@@ -208,6 +211,11 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     const missing = run(['--base', 'no-such-commit']);
     assert.equal(missing.status, 2);
     assert.match(missing.stderr, /PR base unavailable; no comparison was made/);
+
+    write(`${DOCS}/components/promoted/index.md`, promotedPage('ready'));
+    const duplicate = run();
+    assert.equal(duplicate.status, 1);
+    assert.match(duplicate.stderr, /components\/promoted\/index\.md:1 .*components\/promoted\.md/);
 
     // A malformed site-nav.json is reported with the page findings, not instead of them.
     write(`${DOCS}/_data/site-nav.json`, '{');

@@ -55,7 +55,7 @@ export function validateNewItems (entries, pages) {
 
 // Rank before filtering so a withdrawal never brings an older badge back.
 export function selectNewItems (entries) {
-  return entries.slice(0, LIMIT).filter(item => !item.withdrawn && COMPONENT_PATH.test(item.page));
+  return entries.slice(0, LIMIT).filter(item => COMPONENT_PATH.test(item?.page) && !item.withdrawn);
 }
 
 export const normalizePagePath = path => path?.replace(/\.html$/, '/');

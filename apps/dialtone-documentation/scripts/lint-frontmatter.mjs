@@ -88,13 +88,19 @@ function git (...gitArgs) {
 const findings = [];
 const pages = new Map();
 const components = new Map();
+const componentFiles = new Map();
 
 for (const file of markdownFiles(DOCS).sort()) {
+  const link = componentPageLink(file);
+  if (link) {
+    const first = componentFiles.get(link);
+    if (first) findings.push({ file, line: 1, message: `Duplicate component link ${link} already used by ${first}.` });
+    else componentFiles.set(link, file);
+  }
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   try {
     const data = parseFrontmatter(source, file);
     pages.set(file, { source, data });
-    const link = componentPageLink(file);
     if (link) components.set(link, data);
     for (const { key, message } of pageProblems(file, data)) {
       findings.push({ file, line: keyLine(source, key), message });
@@ -155,7 +161,13 @@ if (args.base) {
         let problem;
         if (baseFile) {
           const source = git('show', `${base}:${baseFile}`);
-          const previous = parseFrontmatter(source, baseFile);
+          let previous;
+          try {
+            previous = parseFrontmatter(source, baseFile);
+          } catch {
+            // An unparseable base page has no status to compare. The head was linted above.
+            continue;
+          }
           problem = promotionProblem(previous.status, page.data.status, listed);
         } else {
           problem = newPageProblem(page.data, listed);

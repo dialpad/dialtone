@@ -52,6 +52,11 @@ test('card labels prefer the entry label, then the Combinator name, then the tit
   assert.equal(cards[2].description, 'Third card.');
 });
 
+test('selection ignores null entries while validation reports them', () => {
+  assert.deepEqual(selectNewItems([null, ...nine]), nine.slice(0, 8));
+  assert.match(validateNewItems([null], new Map())[0].message, /component page/);
+});
+
 test('only components can be selected and Planned stays out of page headers', () => {
   assert.deepEqual(selectNewItems([{ page: '/downloads/' }]), []);
   assert.equal(getPageStatusBadge('planned'), undefined);

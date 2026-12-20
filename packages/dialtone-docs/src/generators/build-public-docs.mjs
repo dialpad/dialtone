@@ -27,12 +27,14 @@ const vuePackage = JSON.parse(readFileSync(resolve(vueRoot, 'package.json'), 'ut
 const distDir = resolve(packageRoot, 'dist');
 const outputPath = resolve(distDir, 'public-docs.json');
 
-function newestComponentsProse() {
-  const entries = JSON.parse(readFileSync(resolve(docsRoot, '_data/new-items.json'), 'utf8'));
+export function newestComponentsProse(entries) {
   const selected = selectNewItems(entries);
   const pages = selected.map(({ page }) => {
     const stem = resolve(docsRoot, page.slice(1).replace(/\.html$/, ''));
-    const file = existsSync(`${stem}.md`) ? `${stem}.md` : resolve(stem, 'index.md');
+    const file = [`${stem}.md`, resolve(stem, 'index.md')].find(existsSync);
+    if (!file) {
+      throw new Error(`docs/_data/new-items.json references missing component page ${page}. Update the path or mark the entry as withdrawn.`);
+    }
     return { path: page, frontmatter: matter(readFileSync(file, 'utf8')).data };
   });
   return getNewestComponents(selected, pages)
@@ -143,7 +145,7 @@ function readPage(absolutePath, componentPage) {
   const usedSlugs = new Map();
   const records = sections.map(({ headingPath, raw, baseSlug }) => {
     const content = docId === 'components/index' && baseSlug === 'newest-components'
-      ? newestComponentsProse()
+      ? newestComponentsProse(JSON.parse(readFileSync(resolve(docsRoot, '_data/new-items.json'), 'utf8')))
       : stripMarkdown(raw, { stripFrontmatter: false, preserveFencedCode: isDirective });
     const count = usedSlugs.get(baseSlug) ?? 0;
     usedSlugs.set(baseSlug, count + 1);
