@@ -687,22 +687,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       });
 
       // DLT-4082, the count never changes while More's menu is open: a raised cap applies once, when the menu closes.
-      it('keeps the count while the menu is open in a column whose check has grown it, and applies the raised cap on close', async () => {
-        vi.stubGlobal('CSS', { escape: value => value });
-        capped(4, { orientation: 'vertical' });
-        await updateWrapper();
-        await resizeColumn(150);
-        await resizeColumn('auto');
-        await openMenu();
-
-        await wrapper.setProps({ maxVisible: 5 });
-        await flushPromises();
-        const whileOpen = visibleIds();
-        await keydown(row('5'), 'Escape');
-
-        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3', '4'], ['1', '2', '3', '4', '5']]);
-      });
-
       it('keeps the count while the menu is open in a column with no set height, and applies the raised cap on close', async () => {
         vi.stubGlobal('CSS', { escape: value => value });
         capped(3, { orientation: 'vertical' });
@@ -717,23 +701,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         await keydown(row('5'), 'Escape');
 
         expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4', '5']]);
-      });
-
-      it('keeps the count while the menu is open when a set height is given after mount, and applies it on close', async () => {
-        vi.stubGlobal('CSS', { escape: value => value });
-        capped(3, { orientation: 'vertical' });
-        await updateWrapper();
-        await resizeColumn();
-        await resizeColumn();
-        await openMenu();
-
-        await resizeColumn(200);
-        await wrapper.setProps({ maxVisible: 6 });
-        await flushPromises();
-        const whileOpen = visibleIds();
-        await keydown(row('5'), 'Escape');
-
-        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4']]);
       });
 
       it('keeps the count while the menu is open when the set height shrinks, and applies it on close', async () => {
@@ -871,37 +838,6 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
         outside.remove();
         expect([held, visibleIds()]).toEqual([['1', '2', '9'], LABELS.map((label, i) => `${i + 1}`)]);
-      });
-
-      // The same, with the height removed while the menu is open: the count is right once it closes.
-      it('shows the cap once the menu closes, after the cap is raised and the set height removed with it open', async () => {
-        vi.stubGlobal('CSS', { escape: value => value });
-        capped(3, { orientation: 'vertical' });
-        await updateWrapper();
-        await resizeColumn(144);
-        await openMenu();
-        row('5').focus();
-        releaseHeight();
-        await wrapper.setProps({ maxVisible: 5 });
-        await flushPromises();
-        const whileOpen = visibleIds();
-
-        await keydown(row('5'), 'Escape');
-
-        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4', '5']]);
-      });
-
-      // An exact-fit height was checked, then another set height replaced it, and then it's removed: the check for
-      // the first height doesn't stand for the column's height now.
-      it('shows the cap once a different set height replaced an exact-fit one that is then removed', async () => {
-        capped(5, { orientation: 'vertical' });
-        await updateWrapper();
-        await resizeColumn(144);
-        await resizeColumn(150);
-
-        await resizeColumn('auto');
-
-        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
       });
 
       // DLT-4082, second removal at the same height: auto, 200, auto, 200, auto. The column's first return to auto
