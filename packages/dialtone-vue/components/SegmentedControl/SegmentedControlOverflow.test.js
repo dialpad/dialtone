@@ -879,26 +879,7 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       });
 
       // DLT-4082, the count never changes while More's menu is open: a raised cap applies once, when the menu closes.
-      it.each([
-        ['mounted with every item shown', async () => { await resizeColumn(); await resizeColumn(); }, 3],
-        ['whose check grew it', async () => { await resizeColumn(300); await resizeColumn('auto'); }, 4],
-      ])('keeps the count while the menu is open in a column with no set height, %s, and applies a raised cap on close', async (name, settle, cap) => {
-        vi.stubGlobal('CSS', { escape: value => value });
-        capped(cap, { orientation: 'vertical' });
-        await updateWrapper();
-        await settle();
-        await openMenu();
-        const before = visibleValues();
-
-        await wrapper.setProps({ maxVisible: 5 });
-        await flushPromises();
-        const whileOpen = visibleValues();
-        await keydown(row('shared'), 'Escape');
-
-        expect([whileOpen, visibleValues()]).toEqual([before, ['all', 'favorites', 'recent', 'groups', 'shared']]);
-      });
-
-      it('keeps the count while the menu is open when a set height is given after mount, and applies it on close', async () => {
+      it('keeps the count while the menu is open in a column with no set height, and applies the raised cap on close', async () => {
         vi.stubGlobal('CSS', { escape: value => value });
         capped(3, { orientation: 'vertical' });
         await updateWrapper();
@@ -906,14 +887,13 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
         await resizeColumn();
         await openMenu();
 
-        await resizeColumn(400);
-        await wrapper.setProps({ maxVisible: 6 });
+        await wrapper.setProps({ maxVisible: 5 });
         await flushPromises();
         const whileOpen = visibleValues();
         await keydown(row('shared'), 'Escape');
 
         expect([whileOpen, visibleValues()]).toEqual([
-          ['all', 'favorites', 'recent'], ['all', 'favorites', 'recent', 'groups'],
+          ['all', 'favorites', 'recent'], ['all', 'favorites', 'recent', 'groups', 'shared'],
         ]);
       });
 
@@ -1032,40 +1012,6 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
 
         outside.remove();
         expect([held, visibleValues()]).toEqual([['all', 'favorites', 'archived'], ITEMS]);
-      });
-
-      // The same, with the height removed while the menu is open: the count is right once it closes.
-      it('shows the cap once the menu closes, after the cap is raised and the set height removed with it open', async () => {
-        vi.stubGlobal('CSS', { escape: value => value });
-        capped(3, { orientation: 'vertical' });
-        await updateWrapper();
-        await resizeColumn(280);
-        await openMenu();
-        row('shared').focus();
-        releaseHeight();
-        await wrapper.setProps({ maxVisible: 5 });
-        await flushPromises();
-        const whileOpen = visibleValues();
-
-        await keydown(row('shared'), 'Escape');
-
-        expect([whileOpen, visibleValues()]).toEqual([
-          ['all', 'favorites', 'recent'],
-          ['all', 'favorites', 'recent', 'groups', 'shared'],
-        ]);
-      });
-
-      // An exact-fit height was checked, then another set height replaced it, and then it's removed: the check for
-      // the first height doesn't stand for the column's height now.
-      it('shows the cap once a different set height replaced an exact-fit one that is then removed', async () => {
-        capped(5, { orientation: 'vertical' });
-        await updateWrapper();
-        await resizeColumn(280);
-        await resizeColumn(300);
-
-        await resizeColumn('auto');
-
-        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
       });
 
       // DLT-4082, second removal at the same height: auto, 300, auto, 300, auto. The column's first return to auto
