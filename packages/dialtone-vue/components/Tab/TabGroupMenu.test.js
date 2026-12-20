@@ -1289,6 +1289,17 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(new Set(blocks)).toEqual(new Set(['nearest']));
     });
 
+    it('leaves the row a pointer chose during the enter transition alone', async () => {
+      await openCollapsed();
+
+      await openMenu();
+      // The pointer reaches a row before DtPopover reports the menu opened.
+      wrapper.findComponent(DtDropdown).vm.setHighlightId(rows()[4].id);
+      await settle();
+
+      expect(document.activeElement).not.toBe(row('9'));
+    });
+
     it('focuses and scrolls to the selected row when Down opens the menu', async () => {
       await openCollapsed();
       trigger().element.focus();
