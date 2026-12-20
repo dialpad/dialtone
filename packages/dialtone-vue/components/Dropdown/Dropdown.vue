@@ -424,8 +424,13 @@ export default {
 
     // Where DtPopover focuses when its enter transition ends. With a start row it's where focus already is, so that
     // it never overrides what the person did during the fade.
+    // With a start row, the row it chose or the person's own input already decided the highlight.
+    startDecided () {
+      return this.ownsStart && (this.startApplied || this.inputSinceOpen);
+    },
+
     initialFocusTarget () {
-      if (this.ownsStart && (this.startApplied || this.inputSinceOpen)) return this.focusTargetEl ?? 'dialog';
+      if (this.startDecided) return this.focusTargetEl ?? 'dialog';
       return this.openedWithKeyboard ? 'first' : 'dialog';
     },
 
@@ -569,12 +574,16 @@ export default {
     // startGeneration, once the open has rendered.
     beginStart () {
       this.startGeneration++;
-      this.startApplied = false;
-      this.focusTargetEl = null;
-      this.inputSinceOpen = false;
+      this.resetStart();
       // Not setHighlightIndex: the list may not be mounted yet, and nothing was highlighted by anyone.
       this.highlightIndex = -1;
       this.highlightId = '';
+    },
+
+    resetStart () {
+      this.startApplied = false;
+      this.focusTargetEl = null;
+      this.inputSinceOpen = false;
     },
 
     // The start row takes the highlight and focus, a disabled DtListItem row too, as an arrow key does.
@@ -678,9 +687,7 @@ export default {
         // The show didn't leave a row to start on (a menu open on creation): the start row applies now, unless the
         // person already moved.
         if (this.ownsStart) this.applyStart(this.startGeneration);
-        // With a start row, the row it chose or the person's own input already decided the highlight.
-        const startDecided = this.ownsStart && (this.startApplied || this.inputSinceOpen);
-        if (this.openedWithKeyboard && this.isArrowKeyNav && !startDecided) {
+        if (this.openedWithKeyboard && this.isArrowKeyNav && !this.startDecided) {
           this.setHighlightIndex(0);
           // Popover's default first-element focus skips aria-disabled rows, but a DtListItem disabled row
           // stays reachable: focus it so focus and keyboard position agree. A consumer focus target wins.
@@ -690,11 +697,7 @@ export default {
       } else {
         this.clearHighlightIndex();
         this.openedWithKeyboard = false;
-        if (this.ownsStart) {
-          this.startApplied = false;
-          this.focusTargetEl = null;
-          this.inputSinceOpen = false;
-        }
+        if (this.ownsStart) this.resetStart();
         this.$emit('opened', false);
       }
     },
