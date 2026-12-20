@@ -3,7 +3,7 @@ type: standard
 category: standards
 keywords: [geo, generative-engine-optimization, seo, citations, schema-markup, e-e-a-t, external-documentation, dialtone-documentation, llms-txt, content-freshness]
 ai_summary: GEO principles for optimizing Dialtone's public documentation to be cited by external AI search engines like ChatGPT and Perplexity.
-last_updated: 2026-12-14
+last_updated: 2026-12-19
 last_verified: 2026-12-14
 ---
 
@@ -187,22 +187,21 @@ When documenting a component, include:
 
 ### 7. llms.txt and llms-full.txt
 
-**What:** Publish a machine-readable site index at `/llms.txt` (curated table of contents) and `/llms-full.txt` (full content dump) at the site root.
+**What:** Publish a machine-readable site index at `/llms.txt` (table of contents) and `/llms-full.txt` (full content dump) at the site root.
 
-**Why:** Coding assistants and agent tooling are the clearest users of these files. Tools like Cursor and GitHub Copilot can be pointed at a site's docs and pull in `llms-full.txt` for complete context. Agent tooling (including MCP servers) uses `llms.txt` for orientation and `llms-full.txt` for deeper retrieval. General-purpose chatbots (Claude, ChatGPT) use them when a user or tool provides them, but don't usually discover and fetch them on their own ([llms-txt.io](https://llms-txt.io/blog/llms-txt-and-llms-full-txt)). `dialtone.dialpad.com` publishes both via `@vuepress/plugin-llms`.
+**Why:** Coding assistants and agent tooling are the clearest users of these files. Tools like Cursor and GitHub Copilot can be pointed at a site's docs and pull in `llms-full.txt` for complete context. Agent tooling (including MCP servers) uses `llms.txt` for orientation and `llms-full.txt` for deeper retrieval. General-purpose chatbots (Claude, ChatGPT) use them when a user or tool provides them, but don't usually discover and fetch them on their own ([llms-txt.io](https://llms-txt.io/blog/llms-txt-and-llms-full-txt)). The docs build calls `scripts/lib/generate-llms.mjs` from `generate-raw-markdown.mjs` to generate both files from the same Markdown pages. VuePress copies them from `public/` to `dist/`.
 
 **llms.txt vs llms-full.txt:**
 
 | File | Size | Who uses it | Content |
 | ---- | ---- | ----------- | ------- |
-| `/llms.txt` | Small | Agent tooling and MCP servers, for orientation | Curated table of contents — project title, description, and one-line per page with URL |
-| `/llms-full.txt` | Large | Coding assistants and agent tooling needing full context | Full prose content of curated pages, token-friendly |
+| `/llms.txt` | Small | Agent tooling and MCP servers, for orientation | Table of contents — project title, description, and one line per raw Markdown page with URL |
+| `/llms-full.txt` | Large | Coding assistants and agent tooling needing full context | Full content of the same pages, token-friendly |
 
 **How to apply:**
 
-- Curate `/llms.txt` to include: foundations, section indexes, key guides. Exclude changelogs and deep auto-generated API tables (those are discoverable from the indexes).
-- Update the curation list when major new sections are added to the site.
-- `llms.txt` complements `sitemap.xml` — sitemap tells crawlers everything exists; `llms.txt` tells AI tools what's worth reading first.
+- When adding a section, update `SECTIONS` in `generate-raw-markdown.mjs` and `SECTION_META` in `generate-llms.mjs` so both files include its raw Markdown pages.
+- `llms.txt` complements `sitemap.xml`. The sitemap tells crawlers everything exists. `llms.txt` gives AI tools a grouped index of the raw Markdown pages.
 - Reference: [llmstxt.org](https://llmstxt.org/)
 
 ---

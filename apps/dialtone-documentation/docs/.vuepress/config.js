@@ -1,6 +1,5 @@
 import { viteBundler } from '@vuepress/bundler-vite';
 import { defineUserConfig } from 'vuepress'
-import { llmsPlugin } from '@vuepress/plugin-llms';
 import viteSvgLoader from 'vite-svg-loader';
 import anchor from 'markdown-it-anchor';
 import { getDirname, path } from 'vuepress/utils'
@@ -161,54 +160,6 @@ export default defineUserConfig({
     '@': path.resolve(__dirname, '../'),
     '@workspaceRoot': path.resolve(__dirname, '../../../../'),
   },
-
-  plugins: [
-    llmsPlugin({
-      domain: 'https://dialtone.dialpad.com',
-      llmsTxt: true,
-      llmsFullTxt: true,
-      llmsPageTxt: false,
-      filter: (page) => {
-        const p = page.path;
-
-        // Exclude changelogs and brand assets regardless of other rules
-        if (p.startsWith('/about/whats-new/')) return false;
-        if (p.startsWith('/design/brand/')) return false;
-        if (p.startsWith('/design/illustrations/')) return false;
-
-        // Homepage
-        if (p === '/') return true;
-
-        // All design foundations (colors, typography, space, elevation, motion, icons, size)
-        if (p.startsWith('/design/')) return true;
-
-        // Section indexes only — no deep component/utility/token pages
-        if (p === '/components/') return true;
-        if (p === '/utilities/') return true;
-        if (p === '/tokens/') return true;
-
-        // Key guides
-        if (p.startsWith('/guides/getting-started/')) return true;
-        if (p.startsWith('/guides/accessibility/')) return true;
-        if (p.startsWith('/guides/contributing/')) return true;
-        if (p.startsWith('/guides/mcp-server/')) return true;
-
-        return false;
-      },
-      // The plugin's default template has an `{alternateLinks}` placeholder between
-      // description and details. It stays empty unless the plugin's `locale` option is
-      // 'all', and the plugin removes the blank line before an empty placeholder, which
-      // ran the description into the details line. Omitting the placeholder keeps them apart.
-      llmsTxtTemplate: '# {title}\n\n{description}\n\n{details}\n\n## Table of Contents\n\n{toc}',
-      llmsTxtTemplateGetter: {
-        title: 'Dialtone Design System',
-        // No counts here: they go stale as components, utilities and tokens change.
-        // The leading '> ' makes this the llms.txt summary blockquote, as the plugin's default getter does.
-        description: '> Dialpad\'s design system — Vue 3 components, CSS utility classes, design tokens, and documentation for building consistent UIs across Dialpad products.',
-        details: 'Site: https://dialtone.dialpad.com | Repository: https://github.com/dialpad/dialtone | MCP server available for AI-assisted development.',
-      },
-    }),
-  ],
 
   extendsPage: (page) => {
     const DEFAULT_IMAGE = `${SITE_URL}/assets/images/default-og-image.png`;
