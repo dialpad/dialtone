@@ -601,6 +601,164 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
         expect(visibleIds()).toEqual(LABELS.map((label, i) => `${i + 1}`));
       });
+
+      // A height set or removed without changing the column's size fires no observer. `releaseHeight` stands for that:
+      // the column's height changes for the page, and nothing is reported. The next layout is the earliest that knows.
+      const releaseHeight = () => {
+        height = 'auto';
+        head().element.getBoundingClientRect = () => ({ height: columnHeight() });
+      };
+
+      // DLT-4082, equal height removed: the set height equals the column's own height (three tabs and More) and is
+      // then removed. No resize reports it, so the next layout (here a new selection) has to find it.
+      it('shows the cap once a set height equal to the column\'s own height is removed', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        const atSetHeight = visibleIds();
+
+        releaseHeight();
+        await wrapper.setProps({ selected: 'p2' });
+        await flushPromises();
+
+        expect([atSetHeight, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4', '5']]);
+      });
+
+      // A maximum height of 60px clamps the column once the check shows more tabs: it reads taller than the height
+      // checked, and the group re-renders (and refreshes) before the check runs. It must settle on More alone.
+      it('settles on More alone in a column whose maximum height clamps the check\'s layout', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        const clampedResize = async () => {
+          const clamped = () => Math.min(columnHeight(), 60);
+          head().element.getBoundingClientRect = () => ({ height: clamped() });
+          wrapper.find('[role="tablist"]').element.getBoundingClientRect = () => ({ height: tabsHeight() });
+          wrapper.find('[data-qa="dt-tab-group-more"]').element.getBoundingClientRect = () => ({ height: 36 });
+          const observer = ResizeObserverStub.instances.find(o => [...o.targets].some(t => t.dataset?.qa === 'dt-tab-group-menu'));
+          observer.callback([...observer.targets].map(target => (target.dataset?.qa === 'dt-tab-group-menu'
+            ? { target, contentBoxSize: [{ inlineSize: 120, blockSize: clamped() }] }
+            : { target, borderBoxSize: [{ inlineSize: 120, blockSize: 36 }] })));
+          await nextTick();
+          await nextTick();
+        };
+
+        await clampedResize();
+        await clampedResize();
+        await clampedResize();
+        await flushPromises();
+
+        expect(visibleIds()).toEqual([]);
+      });
+
+      // DLT-4082, More alone: only More fits the set height (36px), and the height is then removed.
+      it('shows the cap once the set height is removed from a column that showed More alone', async () => {
+        // As the group's CSS has it with More alone: the tablist leaves the flow, so neither a gap before More nor the
+        // tablist's own edges count.
+        style.textContent += '.d-tablist--overflow-collapsed { position: absolute; padding-block-start: 2px; } ' +
+          '.d-tablist__head--collapsed { row-gap: 4px; }';
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(36);
+        const alone = visibleIds();
+
+        releaseHeight();
+        await wrapper.setProps({ selected: 'p2' });
+        await flushPromises();
+
+        expect([alone, visibleIds()]).toEqual([[], ['1', '2', '3', '4', '5']]);
+      });
+
+      // DLT-4082, menu open at exact fit: the More menu is open at an exact-fit set height (144px) and the cap is
+      // raised. The menu stays open and focus stays on its row.
+      it('keeps the menu open and focus on its row when raising the cap at an exact-fit set height', async () => {
+        // The row is found by its id; jsdom has no CSS.escape, and the ids need no escaping.
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        await openMenu();
+        row('5').focus();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect([visibleIds(), rows().length > 0, document.activeElement]).toEqual([['1', '2', '3'], true, row('5')]);
+      });
+
+      // The open-menu hold is only for a column whose height is presumed absent: a column whose check has grown it
+      // shows the raised cap at once.
+      it('shows a raised cap at once with the menu open in a column whose check has grown it', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(4, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(150);
+        await resizeColumn('auto');
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
+      });
+
+      // Focus on a closed More stays there when a new selection repeats the column's height check: the check's
+      // temporary layout shows every tab and hides More, and focus would follow the selected tab to it.
+      it('keeps focus on a closed More when the selection changes at an exact-fit set height, with the cap at the tab count', async () => {
+        capped(10, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        trigger().element.focus();
+
+        await wrapper.setProps({ selected: 'p9' });
+        await flushPromises();
+
+        expect([visibleIds(), document.activeElement]).toEqual([['1', '2', '9'], trigger().element]);
+      });
+
+      // The same, with the height removed while the menu is open: the count is right once it closes.
+      it('shows the cap once the menu closes, after the cap is raised and the set height removed with it open', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        await openMenu();
+        row('5').focus();
+        releaseHeight();
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+        const whileOpen = visibleIds();
+
+        await keydown(row('5'), 'Escape');
+
+        expect([whileOpen, visibleIds()]).toEqual([['1', '2', '3'], ['1', '2', '3', '4', '5']]);
+      });
+
+      // An exact-fit height was checked, then another set height replaced it, and then it's removed: the check for
+      // the first height doesn't stand for the column's height now.
+      it('shows the cap once a different set height replaced an exact-fit one that is then removed', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(144);
+        await resizeColumn(150);
+
+        await resizeColumn('auto');
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
+      });
+
+      // DLT-4082, second removal at the same height: auto, 200, auto, 200, auto. The column's first return to auto
+      // was checked, and the second has to be checked again.
+      it('shows the cap after a set height is removed a second time at the same height', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn(200);
+        await resizeColumn('auto');
+        await resizeColumn(200);
+        await resizeColumn('auto');
+
+        expect(visibleIds()).toEqual(['1', '2', '3', '4', '5']);
+      });
     });
   });
 

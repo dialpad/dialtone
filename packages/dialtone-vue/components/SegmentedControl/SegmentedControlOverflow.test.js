@@ -831,6 +831,132 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
 
         expect([visibleValues(), moreShows()]).toEqual([ITEMS, false]);
       });
+
+      // A height set or removed without changing the column's size fires no observer. `releaseHeight` stands for that:
+      // the column's height changes for the page, and nothing is reported. The next layout is the earliest that knows.
+      const releaseHeight = () => {
+        height = 'auto';
+        wrapper.find('[data-qa="dt-segmented-control-overflow"]').element.getBoundingClientRect = () => ({ height: columnHeight() });
+      };
+      const nextLayout = async () => {
+        await wrapper.setProps({ modelValue: 'favorites' });
+        await flushPromises();
+      };
+
+      // DLT-4082, equal height removed: the set height equals the column's own height (three items and More) and is
+      // then removed. No resize reports it, so the next layout (here a new selection) has to find it.
+      it('shows the cap once a set height equal to the column\'s own height is removed', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        const atSetHeight = visibleValues();
+
+        releaseHeight();
+        await nextLayout();
+
+        expect([atSetHeight, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent'],
+          ['all', 'favorites', 'recent', 'groups', 'shared'],
+        ]);
+      });
+
+      // DLT-4082, menu open at exact fit: the More menu is open at an exact-fit set height and the cap is raised. The
+      // menu stays open and focus stays on its row.
+      it('keeps the menu open and focus on its row when raising the cap at an exact-fit set height', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+        row('shared').focus();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect([visibleValues(), rows().length > 0, document.activeElement]).toEqual([
+          ['all', 'favorites', 'recent'], true, row('shared'),
+        ]);
+      });
+
+      // The open-menu hold is only for a column whose height is presumed absent: a column known to have no set height
+      // shows the raised cap at once.
+      it.each([
+        ['mounted with every item shown', async () => { await resizeColumn(); await resizeColumn(); }, 3],
+        ['whose check grew it', async () => { await resizeColumn(300); await resizeColumn('auto'); }, 4],
+      ])('shows a raised cap at once with the menu open in a column with no set height, %s', async (name, settle, cap) => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(cap, { orientation: 'vertical' });
+        await updateWrapper();
+        await settle();
+        await openMenu();
+
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      // Focus on a closed More stays there when a new selection repeats the column's height check: the check's
+      // temporary layout shows every item and hides More, and focus would follow the selected item to it.
+      it('keeps focus on a closed More when the selection changes at an exact-fit set height, with the cap at the item count', async () => {
+        capped(6, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        more().element.focus();
+
+        await wrapper.setProps({ modelValue: 'archived' });
+        await flushPromises();
+
+        expect([visibleValues(), document.activeElement]).toEqual([['all', 'favorites', 'archived'], more().element]);
+      });
+
+      // The same, with the height removed while the menu is open: the count is right once it closes.
+      it('shows the cap once the menu closes, after the cap is raised and the set height removed with it open', async () => {
+        vi.stubGlobal('CSS', { escape: value => value });
+        capped(3, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await openMenu();
+        row('shared').focus();
+        releaseHeight();
+        await wrapper.setProps({ maxVisible: 5 });
+        await flushPromises();
+        const whileOpen = visibleValues();
+
+        await keydown(row('shared'), 'Escape');
+
+        expect([whileOpen, visibleValues()]).toEqual([
+          ['all', 'favorites', 'recent'],
+          ['all', 'favorites', 'recent', 'groups', 'shared'],
+        ]);
+      });
+
+      // An exact-fit height was checked, then another set height replaced it, and then it's removed: the check for
+      // the first height doesn't stand for the column's height now.
+      it('shows the cap once a different set height replaced an exact-fit one that is then removed', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn(280);
+        await resizeColumn(300);
+
+        await resizeColumn('auto');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
+
+      // DLT-4082, second removal at the same height: auto, 300, auto, 300, auto. The column's first return to auto
+      // was checked, and the second has to be checked again.
+      it('shows the cap after a set height is removed a second time at the same height', async () => {
+        capped(5, { orientation: 'vertical' });
+        await updateWrapper();
+        await resizeColumn();
+        await resizeColumn(300);
+        await resizeColumn('auto');
+        await resizeColumn(300);
+        await resizeColumn('auto');
+
+        expect(visibleValues()).toEqual(['all', 'favorites', 'recent', 'groups', 'shared']);
+      });
     });
 
     it('holds the capped row while focus stays in the control, and lays it out once focus leaves', async () => {
