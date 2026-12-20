@@ -160,8 +160,14 @@ export function useOverflowMenu (options) {
   }
 
   // Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
+  // Found by comparing ids rather than with a selector, so an id needs no escaping.
+  function rowEl (id) {
+    const rowId = options.rowId(id);
+    return [...(menuEl()?.querySelectorAll('[id]') ?? [])].find(el => el.id === rowId);
+  }
+
   function focusRow (id) {
-    const row = menuEl()?.querySelector(`#${CSS.escape(options.rowId(id))}`);
+    const row = rowEl(id);
     if (!row) return;
     dropdown.value.setHighlightId(row.id);
     row.focus({ preventScroll: true });
@@ -251,18 +257,16 @@ export function useOverflowMenu (options) {
     open.value = false;
   }
 
+  // The menu opens on the selected row: the option is on and that row is in the menu.
+  const opensOnSelected = () => Boolean(options.openOnSelected) && layout.menu.includes(options.selectedId());
+
   // The selected row is scrolled into view as the menu shows, before the browser paints its first frame, rather than
   // from `opened`, which fires after the enter transition and would snap the list from the top a fifth of a second in.
   // nextTick lets the show (`v-show`'s display change, which runs after this callback) land first: the dialog has no
   // height until then.
   watch(open, isOpen => {
-    if (!isOpen || openedWithUp || !options.openOnSelected || !layout.menu.includes(options.selectedId())) return;
-    nextTick(() => {
-      // Found by comparing ids rather than with a selector, so an id needs no escaping.
-      const rowId = options.rowId(options.selectedId());
-      const rows = menuEl()?.querySelectorAll('[role^="menuitem"]') ?? [];
-      [...rows].find(row => row.id === rowId)?.scrollIntoView?.({ block: 'nearest' });
-    });
+    if (!isOpen || openedWithUp || !opensOnSelected()) return;
+    nextTick(() => rowEl(options.selectedId())?.scrollIntoView?.({ block: 'nearest' }));
   }, { flush: 'post' });
 
   // ---------------------------------------------------------------- the menu's keys
@@ -283,7 +287,7 @@ export function useOverflowMenu (options) {
     if (isOpen && openedWithUp) {
       // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
       nextTick(() => dropdown.value?.onEndKey());
-    } else if (isOpen && options.openOnSelected && layout.menu.includes(options.selectedId())) {
+    } else if (isOpen && opensOnSelected()) {
       // The selected row takes focus and the highlight (the watch above has already scrolled it into view). The
       // guard also keeps the other-key branch below reachable when the selected row isn't in the menu.
       nextTick(() => { if (open.value && !highlightMoved()) focusRow(options.selectedId()); });
