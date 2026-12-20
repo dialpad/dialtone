@@ -231,8 +231,9 @@ export default {
      * scrolls into view, before the first frame paints. A pointer or key used after the menu opens wins over it,
      * and each open starts on it again, even one that begins while the last is still closing. Unset, the menu
      * opens as it always did: on the first row for an arrow key, on none for a click. If no row has the id
-     * (or the navigation type isn't arrow-keys), it opens that way too. Read when the menu opens, so set it
-     * before or with `open`.
+     * (or the navigation type isn't arrow-keys), it opens that way too. It can name a disabled row, which takes
+     * focus as an arrow key would, and a consumer `initialFocusElement` still decides where focus goes. Read when
+     * the menu opens, so set it before or with `open`.
      * @default undefined
      */
     initialHighlightId: {
