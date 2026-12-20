@@ -1215,13 +1215,14 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(scrolled).toEqual(['9']);
     });
 
-    it('scrolls the menu to the selected row without scrolling the page', async () => {
+    it('aligns the selected row to the nearest edge', async () => {
       await openCollapsed();
 
       await openMenu();
       await settle();
 
-      // Only the nearest edge: a centered row would also scroll every ancestor, the page included.
+      // jsdom doesn't scroll, so this pins the alignment asked for. A centered row would also scroll every ancestor,
+      // and the Storybook play checks the page's real scroll offset.
       expect(new Set(blocks)).toEqual(new Set(['nearest']));
     });
 
@@ -1230,10 +1231,11 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       await openMenu();
       // The pointer reaches a row before DtPopover reports the menu opened.
-      wrapper.findComponent(DtDropdown).vm.setHighlightId(rows()[4].id);
+      rows()[4].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
       await settle();
 
-      expect(document.activeElement).not.toBe(row('9'));
+      expect([document.activeElement, rows()[4].classList.contains('d-list-item--highlighted')])
+        .toEqual([rows()[4], true]);
     });
 
     it('focuses and scrolls to the selected row when Down opens the menu', async () => {
