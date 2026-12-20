@@ -775,6 +775,8 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await flushPromises();
     };
     const key = (popover, name, code = name) => menuOf(popover).trigger('keydown', { key: name, code });
+    // The row DtListItem renders as highlighted.
+    const highlightedRow = () => document.querySelector('.d-list-item--highlighted')?.id ?? '';
     const pointerOn = (popover, id) => menuOf(popover).get(`#${id}`).trigger('mousemove');
     // The enter and leave transitions stay stubbed: nothing completes until `settle`, as during a real fade.
     const hold = (props, list = rowsOf()) => mountMenu({ open: null, ...props }, undefined, list, {}, {});
@@ -795,7 +797,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       else await trigger.trigger('click');
       await settle(popover);
 
-      expect(wrapper.vm.highlightId).toBe(highlighted);
+      expect(highlightedRow()).toBe(highlighted);
     });
 
     // The first open of a menu nobody controls: DtPopover has no list to show until it renders the open, so applying
@@ -809,7 +811,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await open(wrapper.get('[data-qa="trigger"]'));
       await flushPromises();
 
-      expect([wrapper.vm.highlightId, document.activeElement.id, scrolled, wrapper.emitted('opened')])
+      expect([highlightedRow(), document.activeElement.id, scrolled, wrapper.emitted('opened')])
         .toEqual(['r3', 'r3', [['r3', 'nearest']], undefined]);
     });
 
@@ -817,7 +819,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       mountMenu({ open: true, initialHighlightId: 'r3' }, undefined, rowsOf(), {}, {});
       await flushPromises();
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
 
     it.each([
@@ -836,7 +838,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect(wrapper.emitted('opened')).toBeUndefined();
       await settle(popover);
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual([expected, expected]);
+      expect([highlightedRow(), document.activeElement.id]).toEqual([expected, expected]);
     });
 
     // A disabled row is reachable by keyboard: DtDropdown focuses it, and the end of the fade keeps focus there.
@@ -848,7 +850,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await key(popover, 'ArrowDown');
       await settle(popover);
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
 
     // DtPopover reports no close for a leave a reopen cancelled, so the arrow that reopens finds the last open's state.
@@ -863,7 +865,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await trigger.trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
       await flushPromises();
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
 
     it('starts on the row again when the menu reopens before its close finishes', async () => {
@@ -879,7 +881,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await wrapper.setProps({ open: true });
       await settle(popover);
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
 
     // An unset consumer binding counts as none, as the disabled-row focus correction already treats it.
@@ -889,7 +891,30 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await flushPromises();
       await settle(popover);
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
+    });
+
+    // The prop is read when the menu opens: a change during the fade applies to the next open.
+    it('starts on the row the opening read when initialHighlightId is cleared during the fade', async () => {
+      const popover = hold({ initialHighlightId: 'r3', forwardAnchorArrowKeys: true });
+      await wrapper.get('[data-qa="trigger"]').trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
+      await flushPromises();
+
+      await wrapper.setProps({ initialHighlightId: undefined });
+      await settle(popover);
+
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
+    });
+
+    it('opens as it always did when no row has the id and the pointer reaches a row during the fade', async () => {
+      const popover = hold({ initialHighlightId: 'missing' });
+      await wrapper.get('[data-qa="trigger"]').trigger('click');
+      await flushPromises();
+
+      await pointerOn(popover, 'r2');
+      await settle(popover);
+
+      expect(document.activeElement.id).not.toBe('r2');
     });
 
     it('opens as it always did when no row has the id', async () => {
@@ -897,7 +922,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await wrapper.get('[data-qa="trigger"]').trigger('keydown', { key: 'ArrowDown', code: 'ArrowDown' });
       await settle(popover);
 
-      expect(wrapper.vm.highlightId).toBe('r1');
+      expect(highlightedRow()).toBe('r1');
     });
 
     it('focuses a disabled start row, as an arrow key does', async () => {
@@ -905,7 +930,7 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await wrapper.get('[data-qa="trigger"]').trigger('click');
       await settle(popover);
 
-      expect([wrapper.vm.highlightId, document.activeElement.id]).toEqual(['r3', 'r3']);
+      expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
   });
 });

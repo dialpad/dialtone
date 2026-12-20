@@ -408,6 +408,8 @@ export default {
       isLogicallyOpen: false,
       // initialHighlightId: counts opens, so work deferred from one can tell it was replaced by the next.
       startGeneration: 0,
+      // initialHighlightId as this open read it, so a change during the fade applies to the next open. Empty: none.
+      startId: '',
       // The row took the highlight as this open began.
       startApplied: false,
       // What DtPopover focuses once its enter transition ends: the start row, then wherever the person's own input
@@ -419,8 +421,9 @@ export default {
   },
 
   computed: {
+    // This opening has a start row: the id it read when it began, still matching a row.
     ownsStart () {
-      return Boolean(this.initialHighlightId) && this.isArrowKeyNav;
+      return Boolean(this.startId);
     },
 
     // Where DtPopover focuses when its enter transition ends. With a start row it's where focus already is, so that
@@ -571,6 +574,7 @@ export default {
   methods: {
     onVisibilityChange (isOpen) {
       this.isLogicallyOpen = isOpen;
+      if (isOpen) this.startId = this.isArrowKeyNav ? this.initialHighlightId ?? '' : '';
       if (isOpen && this.ownsStart) this.beginStart();
       this.visibilityChangeCallback?.(isOpen);
     },
@@ -596,8 +600,12 @@ export default {
     applyStart (generation) {
       if (generation !== this.startGeneration || !this.isLogicallyOpen || this.inputSinceOpen ||
         this.startApplied || !this.$refs.listWrapper) return;
-      const row = this._getListItemNodes()?.find(item => item.id === this.initialHighlightId);
-      if (!row) return;
+      const row = this._getListItemNodes()?.find(item => item.id === this.startId);
+      if (!row) {
+        // No row has the id: this opening is an unset one, and DtDropdown's own start and focus apply.
+        this.startId = '';
+        return;
+      }
       this.startApplied = true;
       this.setHighlightId(row.id);
       if (!this.hasConsumerFocus()) {
