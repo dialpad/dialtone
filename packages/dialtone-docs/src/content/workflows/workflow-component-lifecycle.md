@@ -28,10 +28,10 @@ The docs build checks component page frontmatter (`apps/dialtone-documentation/s
 
 - a missing `status` or `description` on a component page
 - a `status` outside the four values above on any page or navigation item
-- an invalid component announcement in `docs/_data/new-items.json`
+- an invalid entry in `docs/_data/new-items.json`
 - a component page `description` longer than 90 characters. `apps/dialtone-documentation/.github/CONTRIBUTING.md` (Component page descriptions) says how to write one.
 
-A PR that adds a component page must use `ready` with an announcement or `beta` without one. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip this added-page check. The component owner promotes a beta page to `ready` in the PR that declares the API stable.
+A PR that adds a component page must use `ready` with a non-withdrawn entry in `new-items.json` or `beta` without one. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip this added-page check. The component owner promotes a beta page to `ready` in the PR that declares the API stable.
 
 ## Where Status Is Set
 
@@ -95,7 +95,7 @@ There is no formally documented promotion ceremony, but the implicit workflow is
 1. Component is scaffolded with the Yeoman generator (`pnpm exec yo dialtone`)
 2. Initial Vue implementation and Storybook story added
 3. CSS classes added to `dialtone-css`
-4. Add the Storybook URL and use `status: beta` while the API settles, or `status: ready` with an announcement for a stable component.
+4. Add the Storybook URL and use `status: beta` while the API settles, or `status: ready` with an entry in `new-items.json` for a stable component.
 5. PR merged to `staging`
 
 **Beta → Ready**
@@ -116,7 +116,7 @@ This page doesn't keep counts, because they go stale with every promotion. To co
 
 ## The "New" Badge
 
-Only component pages can get New. Keep `status: ready` and add an entry to `apps/dialtone-documentation/docs/_data/new-items.json` using the first release date, including prereleases.
+Only component pages can get New. Keep `status: ready` and add an entry to `apps/dialtone-documentation/docs/_data/new-items.json` using the first release date, including prereleases. If it hasn't shipped yet, use the merge date and correct it to the release tag date once the release lands.
 
 ```json
 { "page": "/components/slider.html", "date": "2026-10-27" }
@@ -124,4 +124,4 @@ Only component pages can get New. Keep `status: ready` and add an entry to `apps
 
 Keep one entry per page, newest first. Insert a same-day addition above the others for that date. The first nine positions supply the Newest components grid and the badges in headers, the sidebar and overview cards. Older entries retire automatically, with no time limit or manual edits.
 
-Keep the history. Set `"withdrawn": true` on an entry to hide it without promoting an older component. Leave beta pages off the list.
+Don't delete entries. Before deprecating or removing any component with an entry, set `"withdrawn": true` to hide it without promoting an older component. If you rename it, update `page` in its entry. Leave beta pages off the list.

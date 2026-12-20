@@ -228,9 +228,10 @@ describe('buildRecords — status filter (blacklist)', () => {
 // ─── Edge case tests ─────────────────────────────────────────────────────────
 
 describe('buildRecords — edge cases', () => {
-  test('the component index does not publish Vue card expressions', () => {
-    const newest = buildRecords(resolve(docsRoot, 'components/index.md'))
-      .find(record => record.id === 'components/index#newest-components');
+  test('the component index opens with Newest components prose, without Vue expressions', () => {
+    const [newest] = buildRecords(resolve(docsRoot, 'components/index.md'));
+    expect(newest.id).toBe('components/index#newest-components');
+    expect(newest.content.trim()).not.toBe('');
     expect(newest.content).not.toContain('{{');
   });
 

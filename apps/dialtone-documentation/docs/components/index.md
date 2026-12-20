@@ -8,11 +8,9 @@ next:
   link: /components/status/
 ---
 
-<div v-if="$page.newestComponents?.length">
-
 ## Newest components
 
-<DtBox class="d-d-grid d-g-300 md:d-g-cols3 d-mbe-400">
+<DtBox v-if="$page.newestComponents?.length" class="d-d-grid d-g-300 md:d-g-cols3 d-mbe-400">
   <DtLink v-for="card in $page.newestComponents" :key="card.link" :to="card.link" tone="muted" :underline="false" class="d-d-block d-bar-400 h:d-td-none">
     <DtStack direction="row" gap="200">
       <DtBox :padding="viewport.pick({ default: '100', md: '200' })" border-width="100" border-color="subtle" border-radius="400" surface="secondary">
@@ -27,8 +25,6 @@ next:
     </DtStack>
   </DtLink>
 </DtBox>
-
-</div>
 
 ## All components
 

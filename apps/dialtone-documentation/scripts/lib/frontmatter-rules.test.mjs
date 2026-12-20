@@ -62,7 +62,7 @@ test('added component pages: an addition or a move into the section, not a renam
   assert.deepEqual(addedComponentPages(diff), [page('components/new.md'), page('components/motion.md')]);
 });
 
-test('only ready pages with an announcement or unlisted beta pages can be added', () => {
+test('only ready pages with an entry in new-items.json or unlisted beta pages can be added', () => {
   assert.equal(newPageProblem(card, true), null);
   assert.match(newPageProblem(card, false), /new-items.json/);
   assert.equal(newPageProblem({ status: 'beta' }, false), null);
@@ -104,6 +104,8 @@ test('the CLI reports every finding with repo-relative paths, and compares again
   };
   // A git hook sets GIT_DIR and GIT_INDEX_FILE, which would point these git calls at the outer repo.
   const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  // Keep Git from discovering the outer checkout if TMPDIR is inside it.
+  cleanEnv.GIT_CEILING_DIRECTORIES = path.dirname(root);
   const run = (args = [], env = {}) => spawnSync(process.execPath, [cli, '--root', root, ...args], {
     encoding: 'utf8', env: { ...cleanEnv, GITHUB_ACTIONS: '', ...env },
   });
@@ -159,8 +161,22 @@ test('the CLI reports every finding with repo-relative paths, and compares again
     entries.push({ page: '/components/zz-planted.html', date: '2026-12-01' });
     write(`${DOCS}/_data/new-items.json`, JSON.stringify(entries));
     assert.equal(run(['--base', 'HEAD^1']).status, 0);
-    write(`${DOCS}/_data/new-items.json`, '[{"page":"/components/missing.html","date":"2026-12-01"}]');
-    assert.match(run().stderr, /_data\/new-items\.json:1 .*missing\.html/);
+    entries.at(-1).withdrawn = true;
+    write(`${DOCS}/_data/new-items.json`, JSON.stringify(entries));
+    const withdrawn = run(['--base', 'HEAD^1']);
+    assert.equal(withdrawn.status, 1);
+    assert.match(withdrawn.stderr, /zz-planted\.md:4 .*new component page/);
+
+    write(`${DOCS}/_data/new-items.json`, `[
+      { "page": "/components/card-0.html", "date": "2026-12-01" },
+      { "page": "/components/missing.html", "date": "2026-12-02" },
+      { "page": "/components/card-0.html", "date": "2026-12-03" }
+    ]`);
+    const errors = run().stderr;
+    assert.match(errors, /new-items\.json:3 .*missing\.html/);
+    assert.match(errors, /new-items\.json:4 .*duplicate/);
+    assert.match(errors, /new-items\.json:3 .*newest first/);
+    assert.equal(errors.match(/newest first/g).length, 1);
     write(`${DOCS}/_data/new-items.json`, '[]');
     const missing = run(['--base', 'no-such-commit']);
     assert.equal(missing.status, 2);

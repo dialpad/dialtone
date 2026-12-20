@@ -4,8 +4,8 @@
  * - (a) `status` is an allowed value, on every page and `site-nav.json` item;
  * - (b) component pages have a `status` and a `description`;
  * - (c) component card descriptions are 90 characters or fewer;
- * - (d) with `--base`, added components start at `ready` with an announcement or `beta` without one.
- * - Check the entire announcement list on every run.
+ * - (d) with `--base`, added components start at `ready` with an active entry in `new-items.json` or `beta` without one.
+ * - Check every entry in `new-items.json` on every run.
  *
  * Usage: node apps/dialtone-documentation/scripts/lint-frontmatter.mjs
  *   [--base <commit>] [--head-ref <ref>] [--head-repo <owner/repo>] [--base-repo <owner/repo>] [--root <repo root>]
@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import matter from 'gray-matter';
+import { LineCounter, parseDocument } from 'yaml';
 import { validateNewItems } from '../docs/.vuepress/theme/utils/newItems.js';
 import {
   addedComponentPages,
@@ -116,17 +117,27 @@ for (const { link, message } of nav ? navProblems(nav) : []) {
   findings.push({ file: NAV, line: index < 0 ? 1 : navSource.slice(0, index).split('\n').length, message });
 }
 
-const announcements = new Set();
+const activePages = new Set();
 try {
-  const entries = JSON.parse(fs.readFileSync(path.join(root, NEW_ITEMS), 'utf8'));
-  for (const message of validateNewItems(entries, components)) {
-    findings.push({ file: NEW_ITEMS, line: 1, message });
+  const source = fs.readFileSync(path.join(root, NEW_ITEMS), 'utf8');
+  const entries = JSON.parse(source);
+  const problems = validateNewItems(entries, components);
+  if (problems.length) {
+    // JSON.parse enforces strict JSON. Use source ranges to distinguish duplicate entries.
+    const lineCounter = new LineCounter();
+    const { contents } = parseDocument(source, { lineCounter });
+    for (const { index, message } of problems) {
+      const offset = contents?.items?.[index]?.range[0] ?? 0;
+      findings.push({ file: NEW_ITEMS, line: lineCounter.linePos(offset).line, message });
+    }
   }
   if (Array.isArray(entries)) {
-    for (const entry of entries) announcements.add(entry?.page);
+    for (const entry of entries) {
+      if (!entry?.withdrawn) activePages.add(entry?.page);
+    }
   }
 } catch (error) {
-  findings.push({ file: NEW_ITEMS, line: 1, message: `Cannot read announcements: ${error.message}` });
+  findings.push({ file: NEW_ITEMS, line: 1, message: `Cannot read new-items.json: ${error.message}` });
 }
 
 let baseError = null;
@@ -144,7 +155,7 @@ if (args.base) {
     }
     for (const file of addedComponentPages(diff)) {
       const page = pages.get(file);
-      const problem = page && newPageProblem(page.data, announcements.has(componentPageLink(file)));
+      const problem = page && newPageProblem(page.data, activePages.has(componentPageLink(file)));
       if (problem) findings.push({ file, line: keyLine(page.source, 'status'), message: problem });
     }
   }

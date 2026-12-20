@@ -17,6 +17,7 @@ function project (entries, components) {
     '/guides/', '/guides/content/', '/foundations/', '/foundations/colors/',
   ];
   const pages = indexes.map(path => ({ path, frontmatter: {}, data: {} }));
+  pages[0].headers = [{ slug: 'newest-components' }, { slug: 'all-components' }];
   const children = [];
   for (const [path, data] of components) {
     pages.push({ path, frontmatter: { ...data }, data: {} });
@@ -27,6 +28,8 @@ function project (entries, components) {
   pages.forEach(theme.extendsPage);
   theme.onInitialized({ pages });
   const { newestComponents, enhancedFrontmatter } = pages[0].data;
+  const slugs = pages[0].data.headers.map(header => header.slug);
+  assert.deepEqual(slugs, newestComponents.length ? ['newest-components', 'all-components'] : ['all-components']);
   const expected = newestComponents.map(card => card.link).sort();
   const isNew = status => getPageStatusBadge(status)?.text === 'New';
   assert.deepEqual(pages.filter(p => isNew(p.frontmatter.status)).map(p => p.path).sort(), expected);
@@ -38,30 +41,23 @@ function project (entries, components) {
   return newestComponents;
 }
 
-test('the original announcements produce three rows in release order', () => {
-  const seeds = [
-    ['avatar-group', '2026-12-18', 'DtAvatarGroup'],
-    ['choice-card', '2026-12-15', 'DtChoiceCard'],
-    ['progress-bar', '2026-12-01', 'DtProgressBar'],
-    ['slider', '2026-10-27', 'DtSlider'],
-    ['text-list', '2026-07-13', 'DtTextList'],
-    ['box', '2026-04-17', 'DtBox'],
-    ['segmented-control', '2026-03-24', 'DtSegmentedControl'],
-    ['mode-island', '2026-03-16', 'Mode directive'],
-    ['progress-circle', '2026-03-05', 'DtProgressCircle'],
-    ['text', '2026-03-02', 'DtText'],
-    ['motion-text', '2025-11-14', 'DtMotionText'],
-    ['filter-pill', '2025-10-08', 'DtFilterPill'],
-  ];
-  const entries = seeds.map(([slug, date, label]) => ({ ...entry(slug, date), label }));
-  const pages = new Map(entries.map(({ page }) => [page, { status: 'ready', title: page, description: `About ${page}` }]));
-  assert.deepEqual(validateNewItems(entries, pages), []);
-  const cards = project(entries, pages);
-  assert.deepEqual(cards.map(card => card.label), entries.slice(0, 9).map(item => item.label));
-  assert.deepEqual(cards.map(card => card.description), [...pages.values()].slice(0, 9).map(page => page.description));
+test('card labels prefer the entry label, then the Combinator name, then the title', () => {
+  const entries = [{ ...entry('one'), label: 'Override' }, entry('two'), entry('three')];
+  const cards = project(entries, new Map([
+    [entries[0].page, { status: 'ready', title: 'One', combinator: 'DtOne' }],
+    [entries[1].page, { status: 'ready', title: 'Two', combinator: 'DtTwo' }],
+    [entries[2].page, { status: 'ready', title: 'Three', description: 'Third card.' }],
+  ]));
+  assert.deepEqual(cards.map(card => card.label), ['Override', 'DtTwo', 'Three']);
+  assert.equal(cards[2].description, 'Third card.');
 });
 
-test('live announcements are valid and select at most nine components newest first', () => {
+test('only components can be selected and Planned stays out of page headers', () => {
+  assert.deepEqual(selectNewItems([{ page: '/downloads/' }]), []);
+  assert.equal(getPageStatusBadge('planned'), undefined);
+});
+
+test('live entries in new-items.json are valid and select at most nine components newest first', () => {
   const entries = JSON.parse(read('_data/new-items.json'));
   const pages = new Map();
   for (const file of readdirSync(new URL('../../docs/components/', import.meta.url), { recursive: true })) {
@@ -77,7 +73,7 @@ test('live announcements are valid and select at most nine components newest fir
   assert.deepEqual(dates, dates.toSorted().reverse());
 });
 
-test('recreating an announced page restores New without rerunning initialization', () => {
+test('recreating a listed page restores New without rerunning initialization', () => {
   const theme = dialtoneVuepressTheme({}, nine);
   const page = { path: '/components/card-0/', frontmatter: { status: 'ready' }, data: {} };
   theme.extendsPage(page);
@@ -106,7 +102,7 @@ test('withdrawal keeps its rank even when an older component could fill the gap'
   assert.deepEqual(project(entries.slice(0, 1), pages), []);
 });
 
-test('withdrawn announcements can reference deprecated or missing pages', () => {
+test('withdrawn entries can reference deprecated or missing pages', () => {
   const entries = [entry('deprecated'), entry('missing')];
   const pages = new Map([[entries[0].page, { status: 'deprecated' }]]);
   assert.deepEqual(validateNewItems(entries.map(item => ({ ...item, withdrawn: true })), pages), []);
@@ -114,8 +110,11 @@ test('withdrawn announcements can reference deprecated or missing pages', () => 
 
 test('validation checks the whole history, including dates, targets and optional fields', () => {
   const pages = new Map(nine.map(({ page }) => [page, { status: 'ready' }]));
-  const invalid = item => validateNewItems([...nine, item], pages).join('\n');
+  const invalid = item => validateNewItems([...nine, item], pages).map(problem => problem.message).join('\n');
+  const recovery = /If you renamed it, update `page`\. If you removed or deprecated it, set `"withdrawn": true`\./;
   assert.match(invalid(entry('absent')), /missing/);
+  assert.match(invalid(entry('absent')), recovery);
+  assert.match(invalid({ ...entry('other'), widthdrawn: true }), /widthdrawn/);
   assert.match(invalid(nine[0]), /duplicate/);
   assert.match(invalid({ page: '/downloads/', date: '2026-01-01' }), /component page/);
   assert.match(invalid(entry('later', '2026-01-02')), /newest first/);
@@ -127,6 +126,7 @@ test('validation checks the whole history, including dates, targets and optional
     const frontmatter = { status };
     pages.set(item.page, frontmatter);
     assert.match(invalid(item), /ready/);
+    assert.match(invalid(item), recovery);
     assert.deepEqual(getNewestComponents([item], [{ path: item.page, frontmatter }]), []);
   }
 });

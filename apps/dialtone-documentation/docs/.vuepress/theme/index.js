@@ -8,7 +8,7 @@ import codeExampleSourcePlugin from '../plugins/markdown-it-code-example-source.
 import noticePlugin from '../plugins/markdown-it-notice.js';
 import { findNavItemByLink } from './utils/findNavItemByLink.js';
 import { getComponentSourceUrl } from './utils/componentSourceUrl.js';
-import { getNewestComponents, selectNewItems } from './utils/newItems.js';
+import { getNewestComponents, normalizePagePath as _normalizePagePath, selectNewItems } from './utils/newItems.js';
 import newItems from '../../_data/new-items.json' with { type: 'json' };
 import { getDirname, path } from 'vuepress/utils';
 
@@ -29,7 +29,6 @@ const _sortAlphabetically = (str1, str2) => {
   if (str1 < str2) return -1;
   return 0;
 };
-const _normalizePagePath = (pagePath) => pagePath?.replace(/\.html$/, '/');
 
 // Pages at /foundations/* that should NOT appear as standalone cards on the
 // Foundations wall-of-cards (usually because they're children of another parent).
@@ -260,16 +259,22 @@ function getChildrenPageNames(path, sidebar) {
   return findNavItemByLink(sidebar?.nav, path)?.children || [];
 }
 
-function _markNewComponent(page, entries) {
+function _markNewComponent(page, selected) {
   if (page.frontmatter?.status !== 'ready') return;
   const path = _normalizePagePath(page.path);
-  if (selectNewItems(entries).some((item) => _normalizePagePath(item.page) === path)) page.frontmatter.status = 'new';
+  if (selected.some((item) => _normalizePagePath(item.page) === path)) page.frontmatter.status = 'new';
 }
 
-export function initializePages(app, options, entries) {
-  const newest = getNewestComponents(entries, app.pages);
+function initializePages(app, options, selected) {
+  const newest = getNewestComponents(selected, app.pages);
   const index = app.pages.find((page) => page.path === '/components/');
-  if (index) index.data.newestComponents = newest;
+  if (index) {
+    index.data.newestComponents = newest;
+    if (!newest.length) {
+      index.headers = index.headers.filter(header => header.slug !== 'newest-components');
+      index.data.headers = index.headers;
+    }
+  }
 
   _blogPostsFrontmatter(app);
   _injectOverviewPages(app, options);
@@ -296,7 +301,7 @@ export function initializePages(app, options, entries) {
   _injectFrontmatterIntoSidebar(app, options);
 }
 
-export const dialtoneVuepressTheme = (options, entries = newItems) => ({
+const createTheme = (options, selected) => ({
   name: '@dialpad/vuepress-theme-dialtone',
   clientConfigFile: path.resolve(__dirname, 'client.js'),
   plugins: [
@@ -331,15 +336,22 @@ export const dialtoneVuepressTheme = (options, entries = newItems) => ({
 
     // Auto-extract slot source from <code-example> blocks for the Vue code tab
     md.use(codeExampleSourcePlugin);
+
+    // Keep a Markdown heading for both the table of contents and the lookup generator.
+    md.core.ruler.push('newest-components', ({ env, tokens }) => {
+      if (env.filePathRelative !== 'components/index.md') return;
+      const heading = tokens.find(token => token.type === 'heading_open' && token.attrGet('id') === 'newest-components');
+      heading?.attrSet('v-if', '$page.newestComponents?.length');
+    });
   },
 
   onInitialized(app) {
-    initializePages(app, options, entries);
+    initializePages(app, options, selected);
   },
 
   extendsPage: (page) => {
     // Dev recreates edited pages here. Restart after editing new-items.json or the components index.
-    _markNewComponent(page, entries);
+    _markNewComponent(page, selected);
 
     page.data.filePathRelative = page.filePathRelative;
     page.data.componentSourceUrl = getComponentSourceUrl(page.path);
@@ -366,5 +378,8 @@ export const dialtoneVuepressTheme = (options, entries = newItems) => ({
     page.data.headers = page.headers;
   },
 });
+
+export const dialtoneVuepressTheme = (options, entries = newItems) =>
+  createTheme(options, selectNewItems(entries));
 
 export default dialtoneVuepressTheme;

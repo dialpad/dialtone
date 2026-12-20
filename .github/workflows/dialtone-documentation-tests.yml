@@ -66,7 +66,7 @@ jobs:
         run: node .agents/evals/deprecated-names.mjs --docs
 
       # On a pull_request, HEAD is the merge commit, so HEAD^1 is the base tip. A new
-      # component page starts at ready with an announcement or beta without one.
+      # component page starts at ready with a non-withdrawn entry in new-items.json or beta without one.
       # The script skips this check for branch-sync PRs.
       - name: Check page frontmatter
         if: github.event_name == 'pull_request'

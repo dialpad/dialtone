@@ -10,6 +10,6 @@ export const STATUS_BADGES = Object.freeze({
 
 export const getStatusBadge = (status) => STATUS_BADGES[status];
 
-// Planned is a sidebar-only badge. New is derived from the announcement list.
+// Planned is a sidebar-only badge. New is derived from entries in new-items.json.
 export const getPageStatusBadge = (status) =>
   status === 'new' || status === 'beta' ? getStatusBadge(status) : undefined;

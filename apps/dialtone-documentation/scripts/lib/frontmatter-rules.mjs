@@ -23,7 +23,7 @@ const ALLOWED = `Use one of: ${PAGE_STATUSES.join(', ')}.`;
  * `components/<name>/index.md`. The components index and the status page have no card.
  *
  * @param {string} path - Repo-relative path.
- * @returns {string|null} Canonical announcement link, or null for non-component pages.
+ * @returns {string|null} Canonical page link for new-items.json, or null for non-component pages.
  */
 export function componentPageLink (path) {
   const match = new RegExp(`^${DOCS_DIR}components/(?:([^/]+)\\.md|([^/]+)/index\\.md)$`).exec(path);
@@ -55,7 +55,7 @@ export function frontmatterLanguage (source) {
 function statusProblem (status) {
   if (isAbsent(status)) return null;
   if (typeof status !== 'string') return `status must be a string. ${ALLOWED}`;
-  if (status === 'new') return 'New is derived. Announce ready components in docs/_data/new-items.json.';
+  if (status === 'new') return 'New is derived. Add an entry in docs/_data/new-items.json for a ready component.';
   return PAGE_STATUSES.includes(status) ? null : `status "${status}" isn't allowed. ${ALLOWED}`;
 }
 
@@ -108,14 +108,14 @@ export function pageProblems (path, data) {
  * Check (d) against the full history, even if a newer page has displaced this one.
  *
  * @param {object} data - Parsed frontmatter.
- * @param {boolean} listed - Whether the component has an announcement.
+ * @param {boolean} listed - Whether the component has a non-withdrawn entry in new-items.json.
  * @returns {string|null} The problem, or null.
  */
 export function newPageProblem (data, listed) {
   if (data.status === 'ready' && listed) return null;
   if (data.status === 'beta' && !listed) return null;
   const status = isAbsent(data.status) ? 'no status' : `status "${data.status}"`;
-  return `new component page has ${status}. Use "ready" with an entry in docs/_data/new-items.json or "beta" without one.` +
+  return `new component page has ${status}. Use "ready" with a non-withdrawn entry in docs/_data/new-items.json or "beta" without one.` +
     ' If this is a rename, land it in its own PR first.';
 }
 
