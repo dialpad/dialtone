@@ -518,6 +518,9 @@ export default {
               event.stopPropagation();
               event.preventDefault();
               break;
+            case EVENT_KEYNAMES.tab:
+              this.onTabKey(event);
+              break;
             default:
               this.onKeyPress(event);
               break;
@@ -640,6 +643,16 @@ export default {
       const content = this.$refs.popover?.popoverContentEl;
       const active = content?.getRootNode().activeElement;
       this.focusTargetEl = active && content.contains(active) ? markRaw(active) : null;
+    },
+
+    // Tab moves focus to the footer or Close. The browser moves it after this keydown, so the focus the end of the
+    // enter transition keeps is read once that move has happened.
+    onTabKey (event) {
+      if (!this.ownsStart || !this.isMenuActive(event)) return;
+      this.markInput();
+      setTimeout(() => {
+        if (this.isLogicallyOpen) this.markInput();
+      }, 0);
     },
 
     // A DtListItem link row is an `a`, not an `li`. It counts only as one of the menu's navigable rows,

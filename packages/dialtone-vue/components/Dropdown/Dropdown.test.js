@@ -842,6 +842,22 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect([highlightedRow(), document.activeElement.id]).toEqual([expected, expected]);
     });
 
+    // Tab moves focus out of the rows to the footer or Close: that is the person's input, and the end of the fade keeps it.
+    it.each(['Tab', 'Shift+Tab'])('keeps focus where %s moved it during the enter transition', async name => {
+      const popover = hold({ initialHighlightId: 'r3' }, () => [...rowsOf()(), h('button', { id: 'foot' }, 'Footer')]);
+      await wrapper.get('[data-qa="trigger"]').trigger('click');
+      await flushPromises();
+      expect(document.activeElement.id).toBe('r3');
+
+      await menuOf(popover).trigger('keydown', { key: 'Tab', code: 'Tab', shiftKey: name === 'Shift+Tab' });
+      // The browser moves focus after the keydown.
+      document.getElementById('foot').focus();
+      await flushPromises();
+      await settle(popover);
+
+      expect(document.activeElement.id).toBe('foot');
+    });
+
     // A disabled row is reachable by keyboard: DtDropdown focuses it, and the end of the fade keeps focus there.
     it('keeps focus on a disabled row an arrow key reached during the enter transition', async () => {
       const popover = hold({ initialHighlightId: 'r2' }, rowsOf('r3'));
