@@ -8,7 +8,7 @@
     :forward-anchor-arrow-keys="forwardAnchorArrowKeys"
     :visibility-change-callback="onVisibilityChange"
     :placement="placement"
-    :initial-focus-element="openedWithKeyboard ? 'first' : 'dialog'"
+    :initial-focus-element="initialFocusTarget"
     :fallback-placements="fallbackPlacements"
     padding="none"
     role="menu"
@@ -69,6 +69,7 @@
 </template>
 
 <script>
+import { markRaw } from 'vue';
 import KeyboardNavigation from '@/common/mixins/keyboard_list_navigation';
 import { DtPopover, POPOVER_APPEND_TO_VALUES } from '@/components/Popover';
 import { LIST_ITEM_NAVIGATION_TYPES } from '@/components/ListItem';
@@ -222,6 +223,20 @@ export default {
     scrollbar: {
       type: Boolean,
       // undefined, not false: "not set" (follow the app default) has to differ from an explicit opt-out.
+      default: undefined,
+    },
+
+    /**
+     * The `id` of the list row the menu starts on. As the menu opens, that row takes the highlight and focus and
+     * scrolls into view, before the first frame paints. A pointer or key used after the menu opens wins over it,
+     * and each open starts on it again, even one that begins while the last is still closing. Unset, the menu
+     * opens as it always did: on the first row for an arrow key, on none for a click. If no row has the id
+     * (or the navigation type isn't arrow-keys), it opens that way too. Read when the menu opens, so set it
+     * before or with `open`.
+     * @default undefined
+     */
+    initialHighlightId: {
+      type: String,
       default: undefined,
     },
 
@@ -390,10 +405,33 @@ export default {
       pendingArrowOpening: null,
       isOpen: null,
       isLogicallyOpen: false,
+      // initialHighlightId: counts opens, so work deferred from one can tell it was replaced by the next.
+      startGeneration: 0,
+      // The row took the highlight as this open began.
+      startApplied: false,
+      // The row to focus once DtPopover's enter transition ends: the start row, until the person moves.
+      startFocusEl: null,
+      // A pointer or key moved the highlight since this open began, so the start row no longer applies.
+      inputSinceOpen: false,
     };
   },
 
   computed: {
+    ownsStart () {
+      return Boolean(this.initialHighlightId) && this.isArrowKeyNav;
+    },
+
+    // Where DtPopover focuses when its enter transition ends. With a start row it's the row the person is on, so
+    // that focus never overrides what they did during the fade.
+    initialFocusTarget () {
+      if (this.ownsStart && this.inputSinceOpen) {
+        const active = this.activeItemEl;
+        return active && !isDisabledRow(active) ? active : 'dialog';
+      }
+      if (this.ownsStart && this.startApplied) return this.startFocusEl ?? 'dialog';
+      return this.openedWithKeyboard ? 'first' : 'dialog';
+    },
+
     popoverScrollbar () {
       return this.scrollbar ?? this.appScrollbarDefault === true;
     },
@@ -513,12 +551,51 @@ export default {
   methods: {
     onVisibilityChange (isOpen) {
       this.isLogicallyOpen = isOpen;
+      if (isOpen && this.ownsStart) this.beginStart();
       this.visibilityChangeCallback?.(isOpen);
+    },
+
+    // Every open, including one that begins while the last is closing (DtPopover then never reports that close, so
+    // the last open's highlight would stay): drop what the last open left, and apply the start row once the show
+    // has landed (the dialog has no height until then) and before the first frame paints.
+    beginStart () {
+      const generation = ++this.startGeneration;
+      this.startApplied = false;
+      this.startFocusEl = null;
+      this.inputSinceOpen = false;
+      // Not setHighlightIndex: the list may not be mounted yet, and nothing was highlighted by anyone.
+      this.highlightIndex = -1;
+      this.highlightId = '';
+      this.$nextTick(() => this.applyStart(generation));
+    },
+
+    applyStart (generation) {
+      if (generation !== this.startGeneration || !this.isLogicallyOpen || this.inputSinceOpen ||
+        this.startApplied || !this.$refs.listWrapper) return;
+      const row = this._getListItemNodes()?.find(item => item.id === this.initialHighlightId);
+      if (!row) return;
+      this.startApplied = true;
+      this.setHighlightId(row.id);
+      if (isDisabledRow(row)) {
+        // The menu holds focus, as for a pointer on a disabled row.
+        this.focusMenuContent();
+      } else if (!this.hasConsumerFocus()) {
+        this.startFocusEl = markRaw(row);
+        row.focus({ preventScroll: true });
+      }
+      // Only the nearest edge: a centered row would scroll every ancestor too, the page included.
+      row.scrollIntoView?.({ block: 'nearest' });
+    },
+
+    hasConsumerFocus () {
+      return Object.entries(this.$attrs).some(([key, value]) =>
+        key.replace(/-/g, '').toLowerCase() === 'initialfocuselement' && value !== undefined);
     },
 
     onMouseHighlight (e) {
       const liElement = this.getHoveredRow(e.target);
 
+      if (liElement?.role && liElement.id) this.inputSinceOpen = true;
       if (liElement?.role && liElement.id && this.highlightId !== liElement.id) {
         this.setHighlightId(liElement.id);
         if (this._getListItemNodes()?.includes(liElement)) this.focusHoveredRow(liElement);
@@ -581,18 +658,26 @@ export default {
       this.isOpen = isPopoverOpen;
 
       if (isPopoverOpen) {
-        if (this.openedWithKeyboard && this.isArrowKeyNav) {
+        // The show didn't leave a row to start on (a menu open on creation): the start row applies now, unless the
+        // person already moved.
+        if (this.ownsStart) this.applyStart(this.startGeneration);
+        // With a start row, the row it chose or the person's own input already decided the highlight.
+        const startDecided = this.ownsStart && (this.startApplied || this.inputSinceOpen);
+        if (this.openedWithKeyboard && this.isArrowKeyNav && !startDecided) {
           this.setHighlightIndex(0);
           // Popover's default first-element focus skips aria-disabled rows, but a DtListItem disabled row
           // stays reachable: focus it so focus and keyboard position agree. A consumer focus target wins.
-          const consumerFocus = Object.entries(this.$attrs).some(([key, value]) =>
-            key.replace(/-/g, '').toLowerCase() === 'initialfocuselement' && value !== undefined);
-          if (!consumerFocus && isDisabledRow(this.activeItemEl)) this.activeItemEl.focus();
+          if (!this.hasConsumerFocus() && isDisabledRow(this.activeItemEl)) this.activeItemEl.focus();
         }
         this.$emit('opened', true);
       } else {
         this.clearHighlightIndex();
         this.openedWithKeyboard = false;
+        if (this.ownsStart) {
+          this.startApplied = false;
+          this.startFocusEl = null;
+          this.inputSinceOpen = false;
+        }
         this.$emit('opened', false);
       }
     },
@@ -613,49 +698,61 @@ export default {
       }
     },
 
-    onUpKeyPress () {
-      if (!this.isOpen) {
+    // The menu takes navigation keys once DtPopover reports it opened. With a start row it takes them from the
+    // moment it opens, so a key during the enter transition isn't lost, except the one on the trigger that opened it.
+    isMenuActive (event) {
+      if (this.isOpen) return true;
+      return this.ownsStart && this.isLogicallyOpen && !this.$refs.popover?.$refs.anchor?.contains(event?.target);
+    },
+
+    onUpKeyPress (event) {
+      if (!this.isMenuActive(event)) {
         this.openedWithKeyboard = true;
         return;
       }
       if (this.isArrowKeyNav) {
+        this.inputSinceOpen = true;
         if (this.isMenuCloseFocused()) return this.onEndKey();
         return this.onUpKey();
       }
     },
 
-    onDownKeyPress () {
-      if (!this.isOpen) {
+    onDownKeyPress (event) {
+      if (!this.isMenuActive(event)) {
         this.openedWithKeyboard = true;
         return;
       }
       if (this.isArrowKeyNav) {
+        this.inputSinceOpen = true;
         if (this.isMenuCloseFocused()) return this.onHomeKey();
         return this.onDownKey();
       }
     },
 
-    onHomeKeyPress () {
-      if (!this.isOpen || !this.isArrowKeyNav) {
+    onHomeKeyPress (event) {
+      if (!this.isMenuActive(event) || !this.isArrowKeyNav) {
         return;
       }
 
+      this.inputSinceOpen = true;
       return this.onHomeKey();
     },
 
-    onEndKeyPress () {
-      if (!this.isOpen || !this.isArrowKeyNav) {
+    onEndKeyPress (event) {
+      if (!this.isMenuActive(event) || !this.isArrowKeyNav) {
         return;
       }
 
+      this.inputSinceOpen = true;
       return this.onEndKey();
     },
 
     onKeyPress (e) {
-      if (!this.isOpen || !this.isArrowKeyNav || !this.isValidLetter(e.key)) {
+      if (!this.isMenuActive(e) || !this.isArrowKeyNav || !this.isValidLetter(e.key)) {
         return;
       }
 
+      this.inputSinceOpen = true;
       e.stopPropagation();
       e.preventDefault();
 
