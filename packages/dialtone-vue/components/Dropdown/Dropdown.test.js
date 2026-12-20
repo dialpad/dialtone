@@ -850,12 +850,31 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect(document.activeElement.id).toBe('r3');
 
       await menuOf(popover).trigger('keydown', { key: 'Tab', code: 'Tab', shiftKey: name === 'Shift+Tab' });
-      // The browser moves focus after the keydown.
+      // The browser moves focus right after the keydown, before any timer, and the fade may end straight after it.
       document.getElementById('foot').focus();
-      await flushPromises();
+      await nextTick();
       await settle(popover);
 
       expect(document.activeElement.id).toBe('foot');
+    });
+
+    it('leaves focus outside a non-modal menu that Tab left during the enter transition', async () => {
+      const outside = document.body.appendChild(document.createElement('button'));
+      outside.id = 'outside';
+      try {
+        const popover = hold({ initialHighlightId: 'r3', modal: false });
+        await wrapper.get('[data-qa="trigger"]').trigger('click');
+        await flushPromises();
+
+        await menuOf(popover).trigger('keydown', { key: 'Tab', code: 'Tab' });
+        outside.focus();
+        await nextTick();
+        await settle(popover);
+
+        expect(document.activeElement.id).toBe('outside');
+      } finally {
+        outside.remove();
+      }
     });
 
     // A disabled row is reachable by keyboard: DtDropdown focuses it, and the end of the fade keeps focus there.

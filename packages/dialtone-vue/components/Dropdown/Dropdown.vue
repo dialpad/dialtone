@@ -415,6 +415,8 @@ export default {
       // What DtPopover focuses once its enter transition ends: the start row, then wherever the person's own input
       // left focus in the menu.
       focusTargetEl: null,
+      // Tab took focus out of a non-modal menu: the end of the enter transition leaves it there.
+      focusLeft: false,
       // A pointer or key moved the highlight since this open began, so the start row no longer applies.
       inputSinceOpen: false,
     };
@@ -434,7 +436,10 @@ export default {
     },
 
     initialFocusTarget () {
-      if (this.startDecided) return this.focusTargetEl ?? 'dialog';
+      if (this.startDecided) {
+        if (this.focusLeft && !this.modal) return 'none';
+        return this.focusTargetEl ?? 'dialog';
+      }
       return this.openedWithKeyboard ? 'first' : 'dialog';
     },
 
@@ -596,6 +601,7 @@ export default {
     resetStart () {
       this.startApplied = false;
       this.focusTargetEl = null;
+      this.focusLeft = false;
       this.inputSinceOpen = false;
     },
 
@@ -640,19 +646,37 @@ export default {
     markInput () {
       if (!this.ownsStart) return;
       this.inputSinceOpen = true;
+      this.focusLeft = false;
       const content = this.$refs.popover?.popoverContentEl;
       const active = content?.getRootNode().activeElement;
       this.focusTargetEl = active && content.contains(active) ? markRaw(active) : null;
     },
 
-    // Tab moves focus to the footer or Close. The browser moves it after this keydown, so the focus the end of the
-    // enter transition keeps is read once that move has happened.
+    // Tab moves focus to the footer or Close, or out of a non-modal menu. The browser moves it right after this keydown,
+    // so the focus event is what the end of the enter transition has to keep, not a timer that could run after it.
     onTabKey (event) {
       if (!this.ownsStart || !this.isMenuActive(event)) return;
       this.markInput();
-      setTimeout(() => {
-        if (this.isLogicallyOpen) this.markInput();
+      const content = this.$refs.popover?.popoverContentEl;
+      if (!content) return;
+      const root = content.getRootNode();
+      const onFocusIn = focused => {
+        stop();
+        const inside = content.contains(focused.target);
+        this.focusLeft = !inside;
+        this.focusTargetEl = inside ? markRaw(focused.target) : null;
+      };
+      // No focus event came: focus stayed put or went to the browser's own controls.
+      const timer = setTimeout(() => {
+        stop();
+        const active = root.activeElement;
+        if (this.isLogicallyOpen && !(active && content.contains(active))) this.focusLeft = true;
       }, 0);
+      function stop () {
+        root.removeEventListener('focusin', onFocusIn, true);
+        clearTimeout(timer);
+      }
+      root.addEventListener('focusin', onFocusIn, true);
     },
 
     // A DtListItem link row is an `a`, not an `li`. It counts only as one of the menu's navigable rows,
