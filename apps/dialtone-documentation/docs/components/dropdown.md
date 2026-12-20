@@ -173,6 +173,30 @@ app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
 
 The menus inside other components have it on by default: a DtSplitButton's, a DtFilterPill's with `useDropdown`, and the More menus of DtTabGroup and DtSegmentedControl. Set their `dropdownScrollbar` prop (a DtTabGroup's `overflowMenuProps.scrollbar`) to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own setting, or a dropdown's own `scrollbar`, still wins. DtSegmentedControl's More menu has no setting of its own: providing the default as `false` is its only opt-out.
 
+### Opening on a row
+
+Set `initialHighlightId` to the `id` of the row the menu starts on, such as the current choice. As the menu opens, that row takes the highlight and focus and scrolls into view, so the first frame already shows it. A pointer or key used after the menu opens wins over it, and every open starts on that row again, including one that begins while the last is still closing. Unset, the menu opens as it always did: on the first row for an arrow key, on none for a click. If no row has the id, it opens that way too. Set it before or together with `open`: it is read when the menu opens.
+
+```vue demo
+<dt-dropdown navigation-type="arrow-keys" initial-highlight-id="starting-row-3">
+  <template #anchor="anchorAttrs">
+    <dt-button
+      :aria-expanded="anchorAttrs['aria-expanded']"
+      :aria-controls="anchorAttrs['aria-controls']"
+      :aria-haspopup="anchorAttrs['aria-haspopup']"
+    >
+      Click to open
+    </dt-button>
+  </template>
+  <template #list="{ close }">
+    <dt-list-item id="starting-row-1" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 1</dt-list-item>
+    <dt-list-item id="starting-row-2" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 2</dt-list-item>
+    <dt-list-item id="starting-row-3" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 3</dt-list-item>
+    <dt-list-item id="starting-row-4" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 4</dt-list-item>
+  </template>
+</dt-dropdown>
+```
+
 ## Content mode
 
 Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.

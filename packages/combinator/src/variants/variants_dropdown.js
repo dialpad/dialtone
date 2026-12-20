@@ -118,6 +118,34 @@ export default {
     },
   },
 
+  'starting row': {
+    props: {
+      navigationType: { initialValue: 'arrow-keys' },
+      open: { initialValue: true },
+      modal: { initialValue: false },
+      initialHighlightId: { initialValue: 'starting-row-3' },
+    },
+    slots: {
+      anchor: { initialValue: `<dt-button
+  :aria-expanded="anchorAttrs['aria-expanded']"
+  :aria-controls="anchorAttrs['aria-controls']"
+  :aria-haspopup="anchorAttrs['aria-haspopup']"
+  importance="clear"
+  kind="muted"
+>
+  Label
+  <template #endIcon="{ iconSize }">
+    <dt-icon-chevron-down :size="iconSize" />
+  </template>
+</dt-button>
+<dt-box block-size="200"><!-- holding space... delete me... --> </dt-box>` },
+      list: {
+        initialValue: [1, 2, 3, 4].map(number => `<dt-list-item id="starting-row-${number}" role="menuitem" ` +
+          `navigation-type="arrow-keys">Menu Item ${number}</dt-list-item>`).join('\n'),
+      },
+    },
+  },
+
   'persistent choices': {
     metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {
