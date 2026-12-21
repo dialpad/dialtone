@@ -10,6 +10,7 @@
           :name="internalName"
           :value="value"
           :disabled="internalDisabled"
+          :required="groupRequired || undefined"
           type="radio"
           :class="['d-radio', inputValidationClass, inputClass]"
           :aria-label="!showLabel && label ? label : undefined"

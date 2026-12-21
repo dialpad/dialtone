@@ -1,5 +1,6 @@
 <script>
 import { DtInputGroup } from '../InputGroup';
+import { RequiredGroupMixin } from '@/common/mixins/required_group';
 
 /**
  * Checkbox Groups are convenience components for a grouping of related Checkboxes.
@@ -11,6 +12,8 @@ export default {
   name: 'DtCheckboxGroup',
 
   extends: DtInputGroup,
+
+  mixins: [RequiredGroupMixin],
 
   props: {
     /**
@@ -62,6 +65,12 @@ export default {
     return {
       internalValue: this.modelValue,
     };
+  },
+
+  computed: {
+    isMultipleChoice () {
+      return true;
+    },
   },
 
   watch: {

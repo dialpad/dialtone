@@ -84,6 +84,23 @@ When each option needs more than a one-line hint, such as a status, a price or a
 </dt-checkbox-group>
 ```
 
+### Required
+
+`required` means at least one checkbox must be checked. Native validation can't express "at least one" for checkboxes, so while nothing is checked the group sets custom validity on the first enabled checkbox ("Choose at least one option."). A form can't submit and the browser reports that message. It adds no visible marker: name the requirement in the legend or show an error with `messages`.
+
+Set `required` on the group, not on a checkbox. In a required group the group owns the checkboxes' custom validity, so don't call `setCustomValidity` on them.
+
+```vue demo
+<dt-checkbox-group
+  name="fruits-checkbox-group-required"
+  legend="Pick at least one fruit"
+  required
+>
+  <dt-checkbox value="apple"><span>Apple</span></dt-checkbox>
+  <dt-checkbox value="banana"><span>Banana</span></dt-checkbox>
+</dt-checkbox-group>
+```
+
 ### With validation states
 
 ```vue demo

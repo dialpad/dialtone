@@ -241,6 +241,10 @@ export const GroupableMixin = {
       return this.groupContext?.validationState ?? null;
     },
 
+    groupRequired () {
+      return this.groupContext?.required ?? false;
+    },
+
     internalName () {
       return this.name || this.groupName;
     },

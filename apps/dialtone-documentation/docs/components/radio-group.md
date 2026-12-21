@@ -110,6 +110,21 @@ The event handler is only needed if you need to do additional processing. The v-
 </dt-radio-group>
 ```
 
+### Required
+
+`required` puts native `required` on every radio in the group, so a form can't submit until one is chosen and the browser announces the group as required. Set it on the group, not on each radio. It adds no visible marker: name the requirement in the legend or show an error with `messages`.
+
+```vue demo
+<dt-radio-group
+  name="fruits-radio-group-required"
+  legend="Pick a fruit"
+  required
+>
+  <dt-radio value="pear">Pear</dt-radio>
+  <dt-radio value="kiwi">Kiwi</dt-radio>
+</dt-radio-group>
+```
+
 ### With validation states
 
 ```vue demo

@@ -1,5 +1,6 @@
 <script>
 import { DtInputGroup } from '../InputGroup';
+import { RequiredGroupMixin } from '@/common/mixins/required_group';
 
 /**
  * Radio Groups are control elements that allow the user to make a single selection from a list of options.
@@ -9,6 +10,8 @@ export default {
   name: 'DtRadioGroup',
 
   extends: DtInputGroup,
+
+  mixins: [RequiredGroupMixin],
 
   props: {
     /**
@@ -58,6 +61,12 @@ export default {
     return {
       internalValue: this.modelValue,
     };
+  },
+
+  computed: {
+    isMultipleChoice () {
+      return false;
+    },
   },
 
   watch: {
