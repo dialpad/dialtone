@@ -114,6 +114,9 @@ export function slotsTable(slots: ComponentSlot[]): string {
   return makeTable(['Slot'], slots.map(s => [s.name])) + (notices.length ? `\n\n${notices.join('\n')}` : '');
 }
 
+/** A utility result's deprecation lines in a mixed search, as `dialtone utility` prints them. */
+const searchNotices = (result: SearchResult): string[] => (result.type === 'utility-class' ? utilityNotices(result) : []);
+
 // ── Minimal (plain text) formatters ─────────────────────────────────────────
 
 function minimalSearchResults(results: SearchResult[]): string {
@@ -125,7 +128,7 @@ function minimalSearchResults(results: SearchResult[]): string {
       : r.type === 'icon' ? 'icon'
       : r.type === 'documentation' ? 'docs'
       : 'class';
-    return `${i + 1}. [${tag}] ${r.name}`;
+    return [`${i + 1}. [${tag}] ${r.name}`, ...searchNotices(r).map(line => `   ${line}`)].join('\n');
   }).join('\n');
 }
 
@@ -192,7 +195,7 @@ function markdownSearchResults(results: SearchResult[]): string {
     if (r.type === 'component' && r.details.description) {
       line += ` — ${r.details.description}`;
     }
-    return line;
+    return [line, ...searchNotices(r).map(notice => `   - ${notice.replace(/\*/g, '\\*')}`)].join('\n');
   }).join('\n');
 }
 

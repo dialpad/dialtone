@@ -133,6 +133,138 @@ export const cases = [
     [order(['d-d-flex']), contains('flex-value', 'flex')],
     { limit: 1 },
   ),
+  // A component's own classes are not utilities, so a search for a utility must not return them.
+  baseline(
+    'utility-component-class-excluded',
+    'utilities',
+    'd-pie',
+    [order(['d-pie-unset']), { id: 'no-component-class', kind: 'absent', value: 'd-box--pie' }],
+    { limit: 1 },
+  ),
+  // A utility that merely starts with a component's name is still a utility.
+  leads('utility-component-name-prefix-kept', 'utilities', 'd-stack16', 'd-stack16'),
+  // A base color class is answered with the class for its own property, not a mixed list.
+  baseline(
+    'utility-base-foreground-alternative',
+    'utilities',
+    'd-fc-red-600',
+    [
+      order(['d-fc-red-600']),
+      contains('foreground-alternative', 'd-fc-critical'),
+      { id: 'no-background-alternative', kind: 'absent', value: 'd-bgc-critical' },
+    ],
+    { limit: 1 },
+  ),
+  baseline(
+    'utility-base-background-alternative',
+    'utilities',
+    'd-bgc-red-100',
+    [
+      order(['d-bgc-red-100']),
+      contains('background-alternative', 'd-bgc-critical'),
+      { id: 'no-foreground-alternative', kind: 'absent', value: 'd-fc-primary' },
+    ],
+    { limit: 1 },
+  ),
+  baseline(
+    'utility-success-alternative',
+    'utilities',
+    'd-bgc-success',
+    [order(['d-bgc-success']), contains('positive-alternative', 'd-bgc-positive')],
+    { limit: 1 },
+  ),
+  // A property query leads with the logical token stops, not physical twins and auto/unset resets (d-mis-100 was 25th).
+  baseline(
+    'utility-logical-margin-ranking',
+    'utilities',
+    'margin-inline-start',
+    [order(['d-mis-0', 'd-mis-1', 'd-mis-25'])],
+  ),
+  // The color docs say to avoid -inverted classes, so a success -inverted class gets no replacement class, only the directive.
+  baseline(
+    'utility-inverted-color-points-at-directive',
+    'utilities',
+    'd-bc-success-inverted',
+    [
+      order(['d-bc-success-inverted']),
+      contains('mode-directive', 'v-dt-mode:invert'),
+      { id: 'no-inverted-alternative', kind: 'absent', value: 'd-bc-positive-inverted' },
+    ],
+    { limit: 1 },
+  ),
+  // A mapped base color stop is the closest class; a stop with no map entry has no automatic mapping.
+  baseline(
+    'utility-base-color-mapped-is-closest',
+    'utilities',
+    'd-fc-green-800',
+    [
+      order(['d-fc-green-800']),
+      contains('closest-class', 'is the closest semantic class'),
+      { id: 'not-exact', kind: 'absent', value: 'No exact semantic equivalent' },
+    ],
+    { limit: 1 },
+  ),
+  // The stop whose light value equals a semantic token maps to that token: green-700 is positive, green-800 positive-strong
+  // (the helper had them one stop off). The strong class contains the plain name, so the plain case also forbids the strong one.
+  ...[
+    ['d-fc-green-700', 'd-fc-positive', 'd-fc-positive-strong'],
+    ['d-fc-green-800', 'd-fc-positive-strong'],
+    ['d-fc-gold-700', 'd-fc-warning', 'd-fc-warning-strong'],
+    ['d-fc-gold-800', 'd-fc-warning-strong'],
+    ['d-bgc-green-600', 'd-bgc-positive-strong'],
+    ['d-bgc-gold-500', 'd-bgc-warning-strong'],
+  ].map(([name, alternative, wrong]) =>
+    baseline(
+      `utility-base-color-exact-${name.slice(2)}`,
+      'utilities',
+      name,
+      [
+        order([name]),
+        contains('exact-alternative', alternative),
+        ...(wrong ? [{ id: 'not-the-strong-class', kind: 'absent', value: wrong }] : []),
+      ],
+      { limit: 1 },
+    ),
+  ),
+  baseline(
+    'utility-base-color-unmapped-has-no-mapping',
+    'utilities',
+    'd-fc-green-500',
+    [
+      order(['d-fc-green-500']),
+      contains('no-mapping', 'No automatic mapping'),
+      { id: 'not-exact', kind: 'absent', value: 'No exact semantic equivalent' },
+    ],
+    { limit: 1 },
+  ),
+  // solid and default are value words, so a border query that names one keeps the source order (d-ba first).
+  leads('utility-border-solid-keeps-source-order', 'utilities', 'border solid', 'd-ba', { limit: 1 }),
+  // The d-label--* classes are deprecated for DtText; they stay findable and say so.
+  baseline(
+    'utility-label-class-points-at-dttext',
+    'utilities',
+    'd-label--md',
+    [order(['d-label--md']), contains('component-pointer', 'DtText')],
+    { limit: 1 },
+  ),
+  // A component class is not a utility, so an exact lookup says which component to use instead of a substring match.
+  baseline(
+    'utility-component-class-points-at-component',
+    'utilities',
+    'd-link',
+    [
+      order(['d-link']),
+      contains('component-pointer', 'DtLink'),
+      { id: 'no-substring-match', kind: 'absent', value: 'd-ff-custom' },
+    ],
+    { limit: 1 },
+  ),
+  missing(
+    'utility-table-class-excluded',
+    'utilities',
+    'd-table',
+    'No results found for "d-table".',
+  ),
   missing(
     'utility-missing',
     'utilities',
