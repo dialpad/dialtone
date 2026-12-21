@@ -165,6 +165,85 @@ describe('DtComboboxWithPopover Tests', () => {
     expect(input).toHaveAttribute('aria-activedescendant', 'focus-option');
   });
 
+  describe('When keyboard focus leaves the combobox', () => {
+    let outsideButton: HTMLButtonElement;
+    let otherUnmounts: Array<() => void>;
+
+    const focusSlots: Props = {
+      input: ({ inputProps }) => <DtInput {...inputProps} size={inputProps.size ?? undefined} />,
+      list: ({ listProps }) => (
+        <ul {...listProps}>
+          <DtListItem role="option" navigationType="arrow-keys">Alpha</DtListItem>
+        </ul>
+      ),
+    };
+
+    const mountFocusCombobox = (extraProps: Props = {}) => {
+      const { unmount: unmountCombobox } = render(
+        <DtComboboxWithPopover label="Choose" {...focusSlots} {...extraProps} />,
+      );
+      return unmountCombobox;
+    };
+
+    const isExpanded = (input: HTMLElement) => input.getAttribute('aria-expanded') === 'true';
+
+    const focusInput = async (input: HTMLElement) => {
+      await act(async () => { input.focus(); });
+      await finishTransitions();
+      await act(async () => {});
+      expect(isExpanded(input)).toBe(true);
+    };
+
+    beforeEach(() => {
+      unmount?.();
+      unmount = undefined;
+      otherUnmounts = [];
+      outsideButton = document.createElement('button');
+      document.body.appendChild(outsideButton);
+    });
+
+    afterEach(() => {
+      otherUnmounts.forEach(other => other());
+      outsideButton.remove();
+    });
+
+    it('closes the list when focus moves to an element outside the combobox', async () => {
+      unmount = mountFocusCombobox();
+      const input = screen.getByRole('combobox');
+      await focusInput(input);
+      await act(async () => { outsideButton.focus(); });
+      expect(isExpanded(input)).toBe(false);
+    });
+
+    it('keeps the list open when focus moves into the popover', async () => {
+      unmount = mountFocusCombobox();
+      const input = screen.getByRole('combobox');
+      await focusInput(input);
+      const closeButton = screen.getByTestId('dt-sr-only-close-button');
+      await act(async () => { closeButton.focus(); });
+      expect(isExpanded(input)).toBe(true);
+    });
+
+    it('shows only the focused combobox list when focus moves to the next combobox', async () => {
+      unmount = mountFocusCombobox({ listId: 'first-list' });
+      otherUnmounts.push(mountFocusCombobox({ listId: 'next-list' }));
+      const [first, next] = screen.getAllByRole('combobox');
+      await focusInput(first);
+      await focusInput(next);
+      expect([isExpanded(first), isExpanded(next)]).toEqual([false, true]);
+    });
+
+    it('leaves a list controlled by showList open', async () => {
+      unmount = mountFocusCombobox({ showList: true });
+      const input = screen.getByRole('combobox');
+      await finishTransitions();
+      await act(async () => {});
+      expect(isExpanded(input)).toBe(true);
+      await act(async () => { outsideButton.focus(); });
+      expect(isExpanded(input)).toBe(true);
+    });
+  });
+
   describe('Presentation Tests', () => {
     it('should render the component', () => {
       expect(getRoot()).toBeInTheDocument();

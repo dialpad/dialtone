@@ -317,8 +317,9 @@ export function DtComboboxWithPopover ({
     reportOpened(isListShown);
   }, [isListShown]);
 
-  // Closes the list on a mousedown outside the input and the popover, while it's shown.
-  const onWindowMouseDown = useEffectEvent((event: MouseEvent) => {
+  // A click outside closes the list, and so does focus landing outside: Tab, Shift+Tab or a programmatic focus().
+  // Focus moving into the popover stays inside.
+  const onOutsideInteraction = useEffectEvent((event: Event) => {
     // tippy's popper (Vue's `tip.popper`), which holds the content: the list wrapper's tippy root.
     const popoverEl = listWrapperRef.current?.closest('[data-tippy-root]');
     const comboboxEl = inputRef.current;
@@ -331,9 +332,13 @@ export function DtComboboxWithPopover ({
   });
   useEffect(() => {
     if (!isListShown) return undefined;
-    const listener = (event: MouseEvent) => onWindowMouseDown(event);
+    const listener = (event: Event) => onOutsideInteraction(event);
     window.addEventListener('mousedown', listener);
-    return () => window.removeEventListener('mousedown', listener);
+    window.addEventListener('focusin', listener);
+    return () => {
+      window.removeEventListener('mousedown', listener);
+      window.removeEventListener('focusin', listener);
+    };
   }, [isListShown]);
 
   const renderList = (listProps: DtComboboxListProps): ReactNode => {

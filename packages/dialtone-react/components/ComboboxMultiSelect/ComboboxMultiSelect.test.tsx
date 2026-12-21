@@ -600,6 +600,50 @@ describe('DtComboboxMultiSelect Tests', () => {
     });
   });
 
+  describe('When keyboard focus moves while the list is open', () => {
+    let outsideButton: HTMLButtonElement;
+
+    // The popover's dialog, which stays in the DOM while hidden: hidden means it or an ancestor has `display: none`.
+    const isListVisible = () => {
+      const popover = document.querySelector<HTMLElement>('[data-qa="dt-popover"]');
+      if (!popover) return false;
+      for (let el: HTMLElement | null = popover; el; el = el.parentElement) {
+        if (el.style.display === 'none') return false;
+      }
+      return true;
+    };
+
+    beforeEach(async () => {
+      props = { ...baseProps, showList: null, selectedItems: ['1'] };
+      mountWrapper();
+      outsideButton = document.createElement('button');
+      document.body.appendChild(outsideButton);
+      await act(async () => { getInput().focus(); });
+      await finishTransitions();
+      expect(isListVisible()).toBe(true);
+    });
+
+    afterEach(() => {
+      outsideButton.remove();
+    });
+
+    it('shows the list again when focus moves from the last chip back to the input', async () => {
+      await act(async () => { fireEvent.keyDown(getInput(), { key: 'Backspace', code: 'Backspace' }); });
+      // Moving onto a chip closes the list, so the key press below is what reopens it.
+      await finishTransitions();
+      expect(isListVisible()).toBe(false);
+      await act(async () => { fireEvent.keyDown(getChips()[0], { key: 'ArrowRight', code: 'arrowright' }); });
+      await finishTransitions();
+      expect(isListVisible()).toBe(true);
+    });
+
+    it('closes the list when focus moves outside the field', async () => {
+      await act(async () => { outsideButton.focus(); });
+      await finishTransitions();
+      expect(isListVisible()).toBe(false);
+    });
+  });
+
   // React-only: what Vue's tests don't exercise.
   describe('React-only Tests', () => {
     describe('When showList is not set and the list shows its empty state', () => {
