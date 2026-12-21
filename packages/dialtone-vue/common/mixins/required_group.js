@@ -70,8 +70,15 @@ export const RequiredGroupMixin = {
     // there the group's own record is the only evidence: the last pass that could read the message found it ours.
     // Known limit: an app that replaces the message while the input is barred is not seen and gets cleared.
     releaseRequirementMessage (input) {
-      if (!input || input !== this.requirementAnchor || !input.validity.customError) return;
-      if (!input.willValidate || input.validationMessage === this.requirementMessage) input.setCustomValidity('');
+      if (input !== this.requirementAnchor || !this.holdsRequirementMessage(input)) return;
+      input.setCustomValidity('');
+    },
+
+    // True while the input carries the group's message: its custom error is set and, where the message can be read,
+    // it is the recorded text.
+    holdsRequirementMessage (input) {
+      if (!input?.validity.customError) return false;
+      return !input.willValidate || input.validationMessage === this.requirementMessage;
     },
 
     startRequirementTracking () {
@@ -147,8 +154,7 @@ export const RequiredGroupMixin = {
       // Only the group's own message is ever cleared; an app's error on any input stays.
       if (previous !== candidate) this.releaseRequirementMessage(previous);
       // An input already holding an app's error is blocked anyway, so the group leaves it alone.
-      const ours = candidate === previous && candidate?.validity.customError &&
-        candidate.validationMessage === this.requirementMessage;
+      const ours = candidate === previous && this.holdsRequirementMessage(candidate);
       const anchor = candidate && (ours || !candidate.validity.customError) ? candidate : null;
       anchor?.setCustomValidity(message);
       this.requirementAnchor = anchor;

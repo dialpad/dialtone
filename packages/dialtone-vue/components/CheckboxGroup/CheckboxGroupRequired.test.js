@@ -493,6 +493,35 @@ describe('DtCheckboxGroup required', () => {
       expect(first.element.validity.valid).toBe(true);
     });
 
+    it('does not leave its message behind when a disabled fieldset outside the group bars the input', async () => {
+      const outer = document.createElement('fieldset');
+      document.body.appendChild(outer);
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: outer,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: {
+          default: () => [
+            h(DtCheckbox, { value: 'apple', label: 'Apple' }),
+            h(DtCheckbox, { value: 'banana', label: 'Banana' }),
+          ],
+        },
+      });
+      await nextTick();
+      const [first, second] = wrapper.findAll('input');
+      outer.disabled = true;
+      // A pass that runs while the whole section is disabled, with the same candidate, must not drop the record.
+      await wrapper.setProps({ legend: 'Fruits' });
+      await flushPromises();
+      outer.disabled = false;
+      await flushPromises();
+      await second.setValue(true);
+      await flushPromises();
+      expect(first.element.validity.valid).toBe(true);
+      wrapper.unmount();
+      wrapper = null;
+      outer.remove();
+    });
+
     it('keeps an app message that replaced the group\'s before the input was disabled', async () => {
       wrapper = mountGroup({ required: true });
       await nextTick();
