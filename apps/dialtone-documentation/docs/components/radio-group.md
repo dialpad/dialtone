@@ -112,7 +112,7 @@ The event handler is only needed if you need to do additional processing. The v-
 
 ### Required
 
-`required` puts native `required` on every radio in the group, so a form can't submit until one is chosen and the browser announces the group as required. Set it on the group, not on each radio. Browsers treat radios that share a `name` and a form as one question, so give each group in a form its own `name`. In a required group the group owns the radios' custom validity, so don't call `setCustomValidity` on them. It adds no visible marker: name the requirement in the legend or show an error with `messages`.
+`required` puts native `required` on every radio in the group, so a form can't submit until one is chosen and assistive technology announces each radio as required. Set it on the group, not on each radio. Browsers treat radios that share a `name` and a form as one question, so give each group in a form its own `name`. In a required group the group owns the radios' custom validity, so don't call `setCustomValidity` on them. A checked radio that is disabled doesn't count as an answer. It adds no visible marker: name the requirement in the legend or show an error with `messages`.
 
 ```vue demo
 <dt-radio-group

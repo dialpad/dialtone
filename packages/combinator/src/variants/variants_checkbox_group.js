@@ -20,7 +20,7 @@ export default {
   required: {
     props: {
       name: { initialValue: 'required-checkbox-group' },
-      legend: { initialValue: 'Fruits' },
+      legend: { initialValue: 'Pick at least one fruit' },
       required: { initialValue: true },
     },
     slots: {

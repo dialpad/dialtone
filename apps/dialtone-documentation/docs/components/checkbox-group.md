@@ -88,7 +88,7 @@ When each option needs more than a one-line hint, such as a status, a price or a
 
 `required` means at least one checkbox must be checked. Native validation can't express "at least one" for checkboxes, so while nothing is checked the group sets custom validity on the first enabled checkbox ("Choose at least one option."). A form can't submit and the browser reports that message. It adds no visible marker: name the requirement in the legend or show an error with `messages`.
 
-Set `required` on the group, not on a checkbox. In a required group the group owns the checkboxes' custom validity, so don't call `setCustomValidity` on them.
+Set `required` on the group, not on a checkbox. In a required group the group owns the checkboxes' custom validity, so don't call `setCustomValidity` on them. A checked checkbox that is disabled doesn't count as an answer.
 
 ```vue demo
 <dt-checkbox-group
