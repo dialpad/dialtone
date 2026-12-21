@@ -4,7 +4,9 @@ Initially recorded on December 17, 2026; native results updated on December 21.
 This remains an opt-in pilot. Native repeatability and the
 [regression/update/restore cycle](#successful-native-regression-update-and-restore)
 are complete for the 11-story, 39-capture slice; broader coverage and cutover
-gates remain open.
+gates remain open. The pilot now accepts
+[six additional Avatar Group references](#avatar-group-initial-baseline-acceptance);
+native validation of the expanded 17-story, 45-capture slice is pending.
 
 ## Source and coverage
 
@@ -415,3 +417,66 @@ visual-state coverage and the 273 pending migrations still need reconciliation.
 Percy, canonical PNGs and per-image review records, fixture contents, production
 components, capture behavior, workflows, thresholds, required checks and
 credentials are unchanged by this evidence update.
+
+## Avatar Group initial baseline acceptance
+
+On December 21, 2026, the six reviewed native Avatar Group candidates from
+[run 50887187762](https://github.com/dialpad/dialtone/actions/runs/50887187762)
+were accepted as initial canonical references. Source and capture commit were
+`327a55063ae18933c12e0ff11c8dfa198664136a` (PR #1950). The run selected only
+the six Avatar Group stories; it did not rerun the original 39-case pilot.
+
+All six cases passed their source-arg, visible-group, asset and readiness checks,
+saved candidate PNGs, and then failed only because their references were missing.
+Each case had one attempt with no retries, skips or flakes. These expected
+missing-baseline failures are capture evidence, not passing comparisons.
+The capture phase took 16.249 seconds. Helper tests (43), type checking, native
+renderer preflight, Storybook build, verified fixtures and inventory reconciliation
+passed. Evidence upload and private dependency cleanup succeeded.
+
+| Story | Accepted content | Dimensions |
+| ----- | ---------------- | ---------- |
+| Custom Avatar | Portraits, seeded initials, deactivated final contact and +5 tile | 1280 by 720 |
+| Default | Initial overlapping photo/initial group and +134 tile | 1280 by 720 |
+| Device Icon | Photo, deskphone icon and seeded initials | 1280 by 720 |
+| Expand | Two initial collapsed groups with captions and +9 tiles | 1280 by 720 |
+| Live | Join/Leave/Shuffle controls and the initial three-person group | 1280 by 720 |
+| Variants | All 23 groups across sizes, overlap, counts, interaction examples, backgrounds and RTL | 1280 by 1886 |
+
+All six PNGs were visually inspected. Content and framing match the source's
+initial layout, including intentional avatar overlap. Live controls remain
+untouched, Expand stays collapsed and the Variants overflow popup is closed.
+The references do not claim coverage of join/leave/shuffle, hover/focus expansion
+or popup content; those states need separate decisions.
+
+The files are copied without resizing, cropping, masking or re-encoding. Each
+SHA-256 matches its saved candidate, raw screenshot and JSON/HTML report
+attachment. All 39 original canonical PNGs and their per-image acceptance records
+remain unchanged. The [review record](baseline-review.json) stores a new
+`avatar_group_review` provenance block and the six decisions/hashes, preserving
+all earlier capture, repeatability and regression results separately.
+
+Renderer evidence confirms native AMD64, Docker 28.0.4, Playwright 1.64.1 Noble
+and Chromium 156.0.8078.80 at a 1280 by 720 viewport. Source fingerprint was
+`fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4`,
+index hash `c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed`
+and output hash `e53b94a97e4fdf54b2ab0793f99918ae390610ae87486bfb92d871d44234a356`.
+Artifact `17475651973` contains the reports and candidates, is 1,205,493 compressed
+bytes and has seven-day retention. Its hashes and source provenance are retained
+in the committed review record.
+
+Only the six Avatar Group coverage decisions change from pending to pilot;
+resolved story metadata, screenshot args/globals, exclusions and the observed
+selection policy stay unchanged. The complete 293-story inventory now contains
+17 pilot stories, 267 pending and nine excluded. Those 17 stories produce 45
+reviewed capture states. The focused Avatar Group batch compares the same six
+references included in the complete default pilot.
+
+The regression self-test's reviewed count and helper checks now require all 45
+references while retaining the same deliberate Tooltip target, disposable update
+path and original-input/cleanup guards. This acceptance does not claim a new
+native comparison pass. After merge, require all 45 comparisons to pass, repeat
+on the same source, and validate the expanded regression/update/restore cycle.
+The original 39-case native validation remains valid for its recorded slice.
+Percy, production stories/components, image fixtures, capture preparation,
+comparison thresholds, workflows, required checks and credentials are unchanged.

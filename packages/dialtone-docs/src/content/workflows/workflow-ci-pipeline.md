@@ -109,7 +109,7 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 **Trigger:** Maintainer-run `workflow_dispatch` using the trusted `staging` workflow ref and a separate full 40-character `source_sha` already merged into `staging`. Select `staging` in the Run workflow branch selector or use `--ref staging`. The selected workflow definition and the checked-out source are separate trust decisions; a valid source SHA does not validate an unreviewed workflow ref. The job verifies ancestry before executing repository-local setup or code. There are no automatic PR, fork or push triggers. GitHub requires the workflow to exist on the default branch before it can be dispatched.
 
-**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and, by default, compares 39 pilot captures across 11 selected stories. The optional `capture_batch=avatar-group` input selects six pending Avatar Group initial-state candidates instead; it does not promote their coverage or accept missing baselines. The normal readiness and asset checks apply, missing baselines fail while retaining candidate PNGs, and that batch's artifact name gains `-avatar-group`. Omitting the input preserves the original pilot selection and artifact name. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
+**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and, by default, compares 45 reviewed pilot captures across 17 selected stories. The optional `capture_batch=avatar-group` input compares the six accepted Avatar Group initial-state references as a focused subset; the complete pilot includes those same references. The normal readiness and asset checks apply; missing references fail while retaining candidate PNGs and are never accepted automatically. The focused batch's artifact name retains `-avatar-group`. Omitting the input selects the complete pilot and retains its default artifact name. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
 
 The workflow compares existing baselines and never updates them. Until reviewed native AMD64 PNGs are committed, the comparison fails and retains actual images as review candidates. Reports and renderer metadata are uploaded even on failure and retained for seven days. Private dependencies use an uncached temporary pnpm store; an always-run cleanup removes that store and the harness `node_modules` after upload. The default root pnpm cache is unchanged. Workflow logs follow the repository retention policy.
 
@@ -126,7 +126,7 @@ There are no automatic PR, fork or push triggers.
 build, fixture and inventory gates. A self-test uses disposable copies to prove
 that a visible Tooltip regression fails with expected/actual/diff evidence,
 an explicit temporary baseline update restores a pass, and restoring the original
-copies produces a passing 39-capture comparison. It requires zero retries and
+copies requires a passing 45-capture comparison. It requires zero retries and
 rejects skipped cases or unexpected original-input changes.
 
 The dedicated self-test config permits updates only during its temporary update
@@ -134,8 +134,9 @@ phase. The ordinary pilot's CI update guard remains enabled. Original component
 fixtures, canonical images, Percy and required checks are unchanged. Phase
 reports, images, renderer metadata and a summary are retained for seven days;
 workspace copies are excluded. Always-run cleanup removes disposable copies and
-the isolated private dependency directory/store. Execution remains pending until
-this workflow and runner are reviewed, merged and dispatched.
+the isolated private dependency directory/store. The original 39-case native
+cycle passed on its recorded source; native confirmation of the expanded
+45-case cycle remains pending after the six-reference acceptance merges.
 
 ---
 

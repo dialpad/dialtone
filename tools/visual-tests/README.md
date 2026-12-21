@@ -64,8 +64,8 @@ current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746 are recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 284 selected stories: 11 pilot and
-273 pending. Nine stories are excluded, including two Tabs overflow interaction
+The current inventory therefore accounts for 284 selected stories: 17 pilot and
+267 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -88,52 +88,48 @@ Keep those parameters and the existing exclusions until their replacement is
 reviewed. Runtime metadata collection uses the current Storybook preview API;
 a Storybook upgrade must pass the inventory and pilot before adoption.
 
-## Migration candidate batches
+## Capture batches
 
-The default manual run still selects the 11 pilot stories and compares their
-39 reviewed capture states. An optional `capture_batch` input selects an
-explicit candidate batch without adding it to `pilot.json` or changing coverage
-acceptance. Selecting a batch on a merged source that predates its support fails
-before private dependency installation. Unknown batch names fail; input values cannot select arbitrary files.
+The default manual run selects 17 pilot stories and compares their 45 reviewed
+capture states. The optional `capture_batch=avatar-group` selection compares the
+six reviewed Avatar Group references as a focused subset of that same pilot.
+Omitting the input or selecting `pilot` runs all 45 cases. Unknown names fail;
+input values cannot select arbitrary files. A merged source that predates batch
+support fails its non-pilot compatibility check before private installation.
 
 Pilot and Avatar Group requests use separate concurrency groups for each source
 SHA, so one batch cannot replace the other's pending run. Omitting the input or
 selecting `pilot` preserves the original pilot group. Active runs are not canceled.
 
-The first batch, `avatar-group`, selects the six pending Avatar Group stories:
-Custom Avatar, Default, Device Icon, Expand, Live and Variants. It uses the
-unchanged story defaults and resolved screenshot args, bundled photos and seeded
-identities. Visible-group assertions expect one group per ordinary story, two
-in Expand and 23 across Variants. These are initial states: Live controls,
-hover/focus expansion and the Variants overflow popover are not exercised by
-these six captures. Additional interaction coverage needs separate review.
+The six Avatar Group initial states are Custom Avatar, Default, Device Icon,
+Expand, Live and Variants. They use unchanged story defaults and resolved
+screenshot args, bundled photos and seeded identities. Group-count assertions
+expect one group per ordinary story, two in Expand and 23 across Variants.
+Live controls, hover/focus expansion and the Variants overflow popover are not
+exercised by these six captures; additional interaction coverage needs review.
+Their [native initial references](EVIDENCE.md#avatar-group-initial-baseline-acceptance)
+are accepted byte-for-byte from the reviewed batch.
 
-After this batch support is reviewed and merged, collect candidates with the
-existing manual workflow on that merged source:
+After this acceptance merges, first run the default pilot on that merged SHA
+and require all 45 comparisons to pass. A focused subset run is also available:
 
 ```sh
 gh workflow run visual_goblin_pilot.yml --ref staging \
   -f source_sha=<merged-full-sha> -f capture_batch=avatar-group
 ```
 
-On an exclusively prepared maintainer checkout, the same selection is:
+On an exclusively prepared maintainer checkout:
 
 ```sh
 VISUAL_CAPTURE_BATCH=avatar-group pnpm --dir tools/visual-tests visual
 ```
 
 The normal build/provenance, fixture, inventory, asset and missing-baseline
-checks still apply. The six comparisons must fail for missing baselines until
-reviewed native PNGs are accepted; that failure retains candidate images rather
-than accepting them. Inspect readiness failures separately from expected missing
-references. The artifact name gains `-avatar-group`; the default artifact name
-is unchanged. No batch-specific snapshot updates are enabled in CI.
-
-All six stories remain `pending` in the coverage inventory. Candidate selection
-alone does not establish migration or Percy image parity. Review each saved
-native image and its capture state before adding references and deliberately
-promoting coverage. The regression/update/restore self-test accepts only the
-reviewed `pilot` selection and retains all 39 original cases.
+checks still apply. Missing references fail and retain candidate PNGs for review;
+they are never accepted automatically. The focused artifact name retains its
+`-avatar-group` suffix. No snapshot updates are enabled in normal CI comparisons.
+The regression/update/restore self-test accepts only the complete `pilot`
+selection and restores all 45 reviewed references, not just a selected subset.
 
 ## Renderer and baseline review
 
@@ -144,21 +140,23 @@ Do not generate canonical baselines with a host browser or another architecture.
 
 Canonical PNGs belong beside `e2e/pilot.visual.spec.ts`. Stable story IDs name
 them. Compare never updates an existing baseline; CI fails on missing baselines.
-The [initial visual review](baseline-review.json) prepares 39 native AMD64
-references for all 11 selected stories: nine retain one full-page capture,
-Popover has 11 states and Tooltip has 19 states. The 30 individual overlay PNGs
-were inspected and copied byte-for-byte from the
-[native candidate run](https://github.com/dialpad/dialtone/actions/runs/50410177366).
-The record pins both capture runs and every image hash. All 39 references
+The [visual review](baseline-review.json) records 45 native AMD64 references
+for all 17 selected stories: nine original stories and six Avatar Group stories
+retain one full-page capture each, Popover has 11 states and Tooltip has 19 states.
+The 30 overlay PNGs and six Avatar Group PNGs were inspected and copied
+byte-for-byte from their recorded native candidate runs. The record preserves
+each capture source and every image hash. The original 39 references
 passed three complete native AMD64 comparisons on merged source
 `a318df3c031fca002fb3a1508c23482b977020c1`: 117 passes, with no skips,
 retries or flakes. See [native repeatability evidence](EVIDENCE.md#native-amd64-repeatability).
-This establishes repeatability for the pilot's selected states under its current
+Those runs establish repeatability for the original 39 states under the recorded
 comparison policy. The separate native regression/update/restore cycle also
 [passed all five phases](EVIDENCE.md#successful-native-regression-update-and-restore),
 including all 39 restored comparisons after the EmojiPicker readiness fix.
-Existing-service image parity, broader coverage and cutover readiness remain
-separate gates.
+That evidence covers the original slice. Native comparison, repeatability and
+regression/update/restore validation for all 45 current references remain pending
+after this acceptance merges. Existing-service image parity, broader coverage
+and cutover readiness remain separate gates.
 
 Selected popup frames and content are visible within the viewport. Scrollable
 body text and dropdown items retain the source story's max-height limits; these
@@ -172,7 +170,7 @@ its parent, and the click-open Tooltip is clicked only if it is not already open
 After layout settles, assertions require the selected overlay and its parent,
 when present, to be nonempty, visible and fully within the 1280 by 720 viewport.
 The number of visible popup roots must match the selected state. Viewport PNGs
-include the anchor context; the other nine captures remain full-page.
+include the anchor context; the other 15 captures remain full-page.
 
 This deliberate isolation replaces the overlapping all-open sheets; it does not
 claim image parity with the existing service. No CSS masks, source-story edits,
@@ -354,7 +352,7 @@ On a prepared native AMD64 maintainer checkout, the same cycle is available as
 exclusive pilot build, fixture preparation and inventory first. The command
 accepts no arguments or ARM64 diagnostic mode.
 
-The runner copies all 39 reviewed baselines and the capture stylesheet into
+The runner copies all 45 reviewed baselines and the capture stylesheet into
 ignored `test-output/regression-validation/run-*/workspace/`. Its dedicated
 Playwright config points screenshots and styles at these copies. Five phases
 run with zero retries:
@@ -365,7 +363,7 @@ run with zero retries:
 3. Explicitly update the copied Tooltip baseline and require it to change.
 4. Compare again with updates disabled and require a pass.
 5. Restore the copied stylesheet and all copied baselines, then require all
-   39 original comparisons to pass.
+   45 original comparisons to pass.
 
 Only the dedicated self-test's `update` phase allows snapshot updates, and its
 path is fixed inside the disposable workspace. `CI` stays enabled. The normal
@@ -385,7 +383,9 @@ The [completed native run](EVIDENCE.md#successful-native-regression-update-and-r
 passed all five phases on merged source `0688226b178ddb83e5539fab9c4ed257de3a2f4d`,
 including all 39 restored comparisons with no retries, skips or flakes.
 Original inputs stayed unchanged and workspace/private dependency cleanup
-succeeded. Local helper/config checks remain separate from this native evidence.
+succeeded. This historical evidence covers the original 39 captures. The runner
+now requires 45 restored comparisons; the expanded native cycle is pending after
+merge. Local helper/config checks remain separate from native evidence.
 
 ## Validation and cutover gates
 
@@ -399,8 +399,10 @@ pnpm --dir tools/visual-tests typecheck
 The initial PNG review and three same-revision native CI comparisons are
 recorded in [the evidence](EVIDENCE.md#native-amd64-repeatability). The deliberate
 [native regression/update/restore cycle](EVIDENCE.md#successful-native-regression-update-and-restore)
-is also complete: the intended mismatch was detected, the temporary update
-passed, and all 39 restored comparisons passed. Reconcile pending stories,
+completed for the original 39 references: the intended mismatch was detected,
+the temporary update passed, and all original restored comparisons passed.
+The expanded 45-reference comparison, repeatability and regression cycle must
+be confirmed natively after merge. Reconcile pending stories,
 broader visual states and existing-service image/content parity before cutover.
 Keep runtime, storage and review-effort measurements with the evidence. CI integration, required-check coordination, removal of the old service
 and credential retirement are separate later work.
