@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { h, nextTick } from 'vue';
 import { DtRadio } from '../Radio';
+import { DtCheckboxGroup } from '../CheckboxGroup';
 import DtRadioGroup from './RadioGroup.vue';
 
 // Native validity needs the inputs in a document.
@@ -70,6 +71,27 @@ describe('DtRadioGroup required', () => {
       await nextTick();
       const inputs = wrapper.findAll('input');
       expect(inputs.some(input => !input.element.validity.valid)).toBe(true);
+    });
+  });
+
+  // A radio is required only by a required radio group, never by the other kind of group or by none.
+  describe('When a radio is outside a required radio group', () => {
+    it('is not required on its own', () => {
+      wrapper = mount(DtRadio, { props: { value: 'pear', label: 'Pear' } });
+      expect(wrapper.find('input').element.required).toBe(false);
+    });
+
+    it('keeps its own required attribute on its own', () => {
+      wrapper = mount(DtRadio, { props: { value: 'pear', label: 'Pear' }, attrs: { required: true } });
+      expect(wrapper.find('input').element.required).toBe(true);
+    });
+
+    it('is not made required by a required checkbox group', () => {
+      wrapper = mount(DtCheckboxGroup, {
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: { default: () => [h(DtRadio, { value: 'pear', name: 'other', label: 'Pear' })] },
+      });
+      expect(wrapper.find('input[type="radio"]').element.required).toBe(false);
     });
   });
 

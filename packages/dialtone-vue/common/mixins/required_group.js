@@ -5,12 +5,13 @@ import { DialtoneLocalization } from '@/localization';
  * Radios get native `required` from the group context (see GroupableMixin). Native validation can't say "at least
  * one" for checkboxes, and counts a disabled checked radio as an answer, so in those cases the group sets custom
  * validity on the first enabled input. The group using this mixin defines `isMultipleChoice`.
+ * Everything that watches the DOM runs only while `required` is true, so a group that doesn't set it is unchanged.
  * @displayName Required Group Mixin
  */
 export const RequiredGroupMixin = {
   props: {
     /**
-     * Radio group: native `required` on every radio. Checkbox group: at least one checkbox must be checked.
+     * Native `required` on each radio in a radio group; at least one checkbox must be checked in a checkbox group.
      * @values true, false
      */
     required: {
@@ -23,25 +24,13 @@ export const RequiredGroupMixin = {
     required: {
       immediate: true,
       handler (newRequired) {
-        this.provideObj.required = newRequired;
+        // Only radios read this: a radio in a checkbox group's slot must not turn required.
+        if (!this.isMultipleChoice) this.provideObj.required = newRequired;
+        if (this.requirementMounted) {
+          if (newRequired) this.startRequirementTracking();
+          else this.stopRequirementTracking();
+        }
         this.$nextTick(this.applyRequiredValidity);
-      },
-    },
-
-    // Post-flush watchers run after the checkboxes have patched, in the same tick as the change.
-    disabled: {
-      flush: 'post',
-      handler () {
-        this.applyRequiredValidity();
-      },
-    },
-
-    // A checkbox group's value is mutated in place, which a shallow watch doesn't see.
-    internalValue: {
-      deep: true,
-      flush: 'post',
-      handler () {
-        this.applyRequiredValidity();
       },
     },
   },
@@ -51,18 +40,13 @@ export const RequiredGroupMixin = {
     // The one input this group wrote a message on, so a group that stops being required clears only its own
     // message and leaves an app's custom validity alone.
     this.requirementAnchor = null;
+    this.requirementMounted = false;
+    this.requirementStops = [];
   },
 
   mounted () {
-    this.$el.addEventListener('change', this.applyRequiredValidity);
-    // Options added or removed, or a checkbox disabled, by a child that re-renders on its own.
-    this.requirementObserver = new MutationObserver(this.applyRequiredValidity);
-    this.requirementObserver.observe(this.$el, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['disabled'],
-    });
+    this.requirementMounted = true;
+    if (this.required) this.startRequirementTracking();
     this.applyRequiredValidity();
   },
 
@@ -71,16 +55,46 @@ export const RequiredGroupMixin = {
   },
 
   beforeUnmount () {
-    this.$el.removeEventListener('change', this.applyRequiredValidity);
-    this.requirementObserver.disconnect();
+    this.stopRequirementTracking();
   },
 
   methods: {
-    // A disabled fieldset inside the group bars its inputs from submission too. One outside it (an app
-    // disabling the whole form section) is left to the browser, which re-checks it on its own.
+    startRequirementTracking () {
+      if (this.requirementStops.length) return;
+      const stops = this.requirementStops;
+      const apply = this.applyRequiredValidity;
+      // A child's own change event, and a form reset, which restores inputs without one. The reset runs after the
+      // browser has restored them.
+      const form = this.$el.form;
+      const onReset = () => setTimeout(apply);
+      this.$el.addEventListener('change', apply);
+      stops.push(() => this.$el.removeEventListener('change', apply));
+      if (form) {
+        form.addEventListener('reset', onReset);
+        stops.push(() => form.removeEventListener('reset', onReset));
+      }
+      // Options added or removed, or a checkbox disabled, by a child that re-renders on its own.
+      const observer = new MutationObserver(apply);
+      observer.observe(this.$el, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+      stops.push(() => observer.disconnect());
+      // Post-flush watchers run after the checkboxes have patched, in the same tick as the change. A checkbox
+      // group's value is mutated in place, which a shallow watch doesn't see.
+      stops.push(this.$watch('disabled', apply, { flush: 'post' }));
+      stops.push(this.$watch('internalValue', apply, { deep: true, flush: 'post' }));
+    },
+
+    stopRequirementTracking () {
+      this.requirementStops.splice(0).forEach(stop => stop());
+    },
+
+    // A disabled fieldset inside the group bars its inputs from submission too, except the inputs in its first
+    // legend. One outside the group (an app disabling the whole form section) is left to the browser, which
+    // re-checks it on its own.
     isInputDisabled (input) {
+      if (input.disabled) return true;
       const section = input.closest('fieldset[disabled]');
-      return input.disabled || (!!section && section !== this.$el && this.$el.contains(section));
+      if (!section || section === this.$el || !this.$el.contains(section)) return false;
+      return !section.querySelector(':scope > legend')?.contains(input);
     },
 
     applyRequiredValidity () {
@@ -103,6 +117,8 @@ export const RequiredGroupMixin = {
       const needsMessage = unanswered && (this.isMultipleChoice || inputs.some(input => input.checked));
       const message = needsMessage ? new DialtoneLocalization().$t(key) : '';
       const anchor = message ? enabled[0] : null;
+      // The previous anchor may have left the group's inputs (removed, renamed or moved), so clear it directly.
+      if (this.requirementAnchor && this.requirementAnchor !== anchor) this.requirementAnchor.setCustomValidity('');
       inputs.forEach(input => {
         if (!this.required && input !== this.requirementAnchor) return;
         input.setCustomValidity(input === anchor ? message : '');
@@ -110,8 +126,4 @@ export const RequiredGroupMixin = {
       this.requirementAnchor = anchor;
     },
   },
-};
-
-export default {
-  RequiredGroupMixin,
 };

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { flushPromises } from '@/common/utils';
-import { h, nextTick, reactive } from 'vue';
+import { h, nextTick, reactive, Suspense } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { DtCheckbox } from '../Checkbox';
 import DtCheckboxGroup from './CheckboxGroup.vue';
@@ -174,6 +174,116 @@ describe('DtCheckboxGroup required', () => {
       await flushPromises();
       await wrapper.findAll('input')[1].setValue(true);
       expect(wrapper.findAll('input').every(input => input.element.validity.valid)).toBe(true);
+    });
+  });
+
+  describe('When the group is renamed and then stops being required', () => {
+    it('clears the message it wrote', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      await wrapper.setProps({ name: 'renamed' });
+      await wrapper.setProps({ required: false });
+      await flushPromises();
+      expect(wrapper.findAll('input').every(input => input.element.validity.valid)).toBe(true);
+    });
+  });
+
+  describe('When the input holding the message leaves the group and returns after it stops being required', () => {
+    it('leaves no message behind on that input', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const anchor = wrapper.find('input').element;
+      const detached = anchor.closest('div');
+      const parent = detached.parentNode;
+      const next = detached.nextSibling;
+      detached.remove();
+      await flushPromises();
+      await wrapper.setProps({ required: false });
+      parent.insertBefore(detached, next);
+      await flushPromises();
+      expect(anchor.validity.valid).toBe(true);
+    });
+  });
+
+  describe('When the form is reset', () => {
+    it('clears the message when the browser restores a checked input', async () => {
+      const form = document.createElement('form');
+      document.body.appendChild(form);
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: form,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: ['apple'], required: true },
+        slots: { default: () => [h(DtCheckbox, { value: 'apple', label: 'Apple' })] },
+      });
+      const input = wrapper.find('input');
+      await input.setValue(false);
+      expect(input.element.validationMessage).toBe(REQUIRED_MESSAGE);
+      // A reset puts back the input's default checkedness and fires no change event.
+      input.element.defaultChecked = true;
+      form.reset();
+      await new Promise(resolve => setTimeout(resolve));
+      expect(input.element.checked).toBe(true);
+      expect(input.element.validity.valid).toBe(true);
+      wrapper.unmount();
+      form.remove();
+      wrapper = null;
+    });
+  });
+
+  describe('When the group is not required', () => {
+    it('observes nothing, so groups that never opt in are unchanged', async () => {
+      const Observer = vi.spyOn(globalThis, 'MutationObserver');
+      wrapper = mountGroup();
+      await wrapper.setProps({ modelValue: ['apple'] });
+      wrapper.unmount();
+      wrapper = null;
+      expect(Observer).not.toHaveBeenCalled();
+      Observer.mockRestore();
+    });
+
+    it('starts observing when required is turned on later', async () => {
+      wrapper = mountGroup();
+      await wrapper.setProps({ required: true });
+      await flushPromises();
+      wrapper.find('input').element.disabled = true;
+      await flushPromises();
+      expect(wrapper.findAll('input')[1].element.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
+  describe('When a pending Suspense branch holding the group is discarded', () => {
+    it('unmounts without throwing, though the group never mounted', () => {
+      const Pending = { async setup () { await new Promise(() => {}); } };
+      wrapper = mount({
+        render: () => h(Suspense, null, {
+          default: () => h('div', [
+            h(DtCheckboxGroup, { name: 'fruit', legend: 'Fruit', required: true }),
+            h(Pending),
+          ]),
+        }),
+      });
+      expect(() => wrapper.unmount()).not.toThrow();
+      wrapper = null;
+    });
+  });
+
+  describe('When an inner section is disabled but its first legend holds a checkbox', () => {
+    it('still counts a checkbox in that legend', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: {
+          default: () => [
+            h('fieldset', { disabled: true }, [
+              h('legend', [h(DtCheckbox, { value: 'apple', label: 'Apple' })]),
+              h(DtCheckbox, { value: 'banana', label: 'Banana' }),
+            ]),
+          ],
+        },
+      });
+      await flushPromises();
+      const [inLegend, inSection] = wrapper.findAll('input').map(input => input.element);
+      expect(inLegend.validationMessage).toBe(REQUIRED_MESSAGE);
+      expect(inSection.validity.customError).toBe(false);
     });
   });
 
