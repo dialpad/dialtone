@@ -1,7 +1,7 @@
 {
   "reviewed_on": "2026-12-18",
-  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability.",
-  "readiness": "39 initial native baselines passed three same-revision AMD64 comparisons and a native deliberate regression/update/restore cycle; broader coverage and cutover gates remain pending",
+  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review.",
+  "readiness": "45 initial native baselines reviewed for 17 selected stories; original 39-case native repeatability and regression/update/restore evidence retained; expanded 45-case native comparison, repeatability and regression validation pending",
   "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
   "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
   "renderer": {
@@ -27,7 +27,8 @@
   },
   "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
   "remaining_gates": [
-    "Reconcile the 273 pending migrations and visual content before any cutover."
+    "Confirm all 45 current references pass native AMD64 comparison after merge, repeat at the same revision, and validate the expanded regression/update/restore cycle.",
+    "Reconcile the 267 pending migrations, broader visual states and existing-service image/content parity before any cutover."
   ],
   "stories": [
     {
@@ -376,9 +377,63 @@
           "reason": "The complete external-anchor message and arrow are visible beside the externally bound button."
         }
       ]
+    },
+    {
+      "story": "components-avatar-group--custom-avatar",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Bundled portraits, seeded initials, deactivated final contact and +5 tile visible; caption and group uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--custom-avatar-chromium.png",
+      "candidate_sha256": "1063751fc705470631ff401441b2106e5326836798f084667e6d0a6472ea0cce",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial overlapping photo/initial group and +134 tile visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--default-chromium.png",
+      "candidate_sha256": "d1b7fd6dac29ccd61e0b69dc490c67cac05041ffd7df5c10578acf8d8004900a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--device-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Photo, device/deskphone icon and seeded initial avatar visible; caption and group uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--device-icon-chromium.png",
+      "candidate_sha256": "1d3523d74365da55a5f076e2d7fdcfb0df377b10d8c132bf17f9440e5e8d5e65",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--expand",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both source groups visible in their initial collapsed state, with captions and +9 tiles; no hover/focus-expanded state claimed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--expand-chromium.png",
+      "candidate_sha256": "fbf2c120174b6a9b08e2a704d111667648a7883c2dcd15309476f1f4ec334ff9",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--live",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Join/Leave/Shuffle controls and initial three-person group visible; no joined/left/reordered state claimed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--live-chromium.png",
+      "candidate_sha256": "7f18a88ce0cc1868f51d523f91d972822ba2243c692d672b89f041fc2c8ecd7e",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All six sections visible: 8 size, 3 overlap, 3 count, 3 interactive, 2 background and 4 RTL groups; full 1886-pixel page retained. Overflow popup remains closed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--variants-chromium.png",
+      "candidate_sha256": "3b1669fe1d840936f615a2a44f55a3f7a71494c92c4d2f72a596b08ec3037fd2",
+      "width": 1280,
+      "height": 1886
     }
   ],
-  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 revised overlay snapshots use overlay_review provenance.",
+  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 revised overlay snapshots use overlay_review provenance. The six Avatar Group references use avatar_group_review provenance; earlier native_validation results cover only the original 39 captures.",
   "overlay_review": {
     "reviewed_on": "2026-12-18",
     "source_sha": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183",
@@ -617,5 +672,50 @@
         "result": "First four phases accepted; restored phase passed 38/39 and EmojiPicker timed out before its baseline assertion. PR #1947 fixed lazy-image readiness; original inputs stayed unchanged and cleanup succeeded."
       }
     }
+  },
+  "avatar_group_review": {
+    "reviewed_on": "2026-12-21",
+    "source_sha": "327a55063ae18933c12e0ff11c8dfa198664136a",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/50887187762",
+    "capture_batch": "avatar-group",
+    "artifact": {
+      "id": 17475651973,
+      "name": "test-goblin-pilot-327a55063ae18933c12e0ff11c8dfa198664136a-1-avatar-group",
+      "size_in_bytes": 1205493,
+      "expires_at": "2026-12-28T20:09:08Z"
+    },
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "327a55063ae18933c12e0ff11c8dfa198664136a",
+      "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+      "outputHash": "e53b94a97e4fdf54b2ab0793f99918ae390610ae87486bfb92d871d44234a356",
+      "captureCommit": "327a55063ae18933c12e0ff11c8dfa198664136a"
+    },
+    "native_run_result": "All six candidates passed source args, group-count, asset and readiness checks and saved PNGs. Each comparison failed only for its missing reference; no retries, skips or flakes. No passing 45-case comparison has run.",
+    "image_review": "All six exact native PNGs were visually inspected and accepted as initial-state references. Portraits, initials, device icon, deactivated state, overflow counts and all 23 Variants groups are visible. Intentional avatar overlap and source layout are preserved.",
+    "state_scope": "Initial states only: Expand remains collapsed, Live controls untouched, Variants overflow popup closed. Hover/focus expansion, join/leave/shuffle and popup content require additional state decisions.",
+    "file_integrity": "Copied byte-for-byte; per-image hashes match saved candidates and JSON/HTML report attachments. All 39 original canonical PNGs are unchanged.",
+    "evidence_upload": "success",
+    "private_dependency_cleanup": "success"
+  },
+  "expanded_suite_validation": {
+    "status": "pending",
+    "stories": 17,
+    "captures": 45,
+    "reason": "Initial reference acceptance and expected coverage promotion only. Complete native comparisons, same-revision repeatability and the 45-case regression/update/restore cycle require trusted post-merge runs; original 39-case native evidence is retained separately."
   }
 }

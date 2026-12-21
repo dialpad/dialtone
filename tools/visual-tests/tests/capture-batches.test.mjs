@@ -9,26 +9,27 @@ import { readCaptureBatch, assertRegressionBatch } from '../lib/capture-batches.
 
 const read = (file) => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
 
-test('the pilot selection retains all 39 reviewed capture names', () => {
+test('the pilot selection retains all 45 reviewed capture names', () => {
   const captures = readCaptureBatch('pilot');
   assert.deepEqual(captures, read('pilot.json'));
   const names = captures.flatMap((c) => (c.overlays ?? [null]).map((o) => o ? c.id + '--' + o.name : c.id));
   const references = read('baseline-review.json').stories.flatMap((s) => s.snapshots ?? [s]);
-  assert.equal(names.length, 39);
+  assert.equal(names.length, 45);
   assert.deepEqual(names.map((name) => name + '-chromium.png').sort(),
     references.map((r) => r.baseline.split('/').at(-1)).sort());
 });
 
-test('the Avatar Group batch selects exactly the six pending stories without overriding screenshot args', () => {
-  const pending = read('coverage.json').stories.filter((s) => s.id.startsWith('components-avatar-group--'));
+test('the Avatar Group batch selects the same six reviewed stories as the full pilot without overriding screenshot args', () => {
+  const reviewed = read('coverage.json').stories.filter((s) => s.id.startsWith('components-avatar-group--'));
   const captures = readCaptureBatch('avatar-group');
-  assert.equal(pending.length, 6);
+  assert.equal(reviewed.length, 6);
   assert.equal(captures.length, 6);
   assert.equal(new Set(captures.map((c) => c.id)).size, 6);
-  assert.deepEqual(captures.map((c) => c.id).sort(), pending.map((s) => s.id).sort());
-  for (const story of pending) {
+  assert.deepEqual(captures.map((c) => c.id).sort(), reviewed.map((s) => s.id).sort());
+  for (const story of reviewed) {
     const capture = captures.find((c) => c.id === story.id);
-    assert.equal(story.decision, 'pending');
+    assert.equal(story.decision, 'pilot');
+    assert.deepEqual(capture, readCaptureBatch('pilot').find((c) => c.id === story.id));
     assert.deepEqual(capture.args ?? {}, story.args);
     assert.deepEqual(story.globals, {});
     assert.equal(capture.clock, 'native');

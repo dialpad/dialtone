@@ -32,7 +32,7 @@
       "id": "components-avatar-group--custom-avatar",
       "name": "Components/Avatar Group: Custom Avatar",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -41,7 +41,7 @@
       "id": "components-avatar-group--default",
       "name": "Components/Avatar Group: Default",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -50,7 +50,7 @@
       "id": "components-avatar-group--device-icon",
       "name": "Components/Avatar Group: Device Icon",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -59,7 +59,7 @@
       "id": "components-avatar-group--expand",
       "name": "Components/Avatar Group: Expand",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -68,7 +68,7 @@
       "id": "components-avatar-group--live",
       "name": "Components/Avatar Group: Live",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -77,7 +77,7 @@
       "id": "components-avatar-group--variants",
       "name": "Components/Avatar Group: Variants",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
