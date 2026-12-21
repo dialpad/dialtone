@@ -1,0 +1,129 @@
+name: Test-goblin Regression Validation (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA already merged into staging
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-goblin-regression-${{ inputs.source_sha }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+  NX_DAEMON: 'false'
+  pnpm_config_verify_deps_before_run: 'false'
+
+jobs:
+  native-regression:
+    if: github.ref == 'refs/heads/staging'
+    name: Native AMD64 regression validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Require a reviewed full commit SHA
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "source_sha must be a full lowercase commit SHA" >&2
+            exit 1
+          fi
+
+      - name: Check out reviewed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify merged source before running repository code
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/staging; then
+            echo "source_sha must already be merged into staging; validate unmerged PRs separately" >&2
+            exit 1
+          fi
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Install isolated visual dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/test-goblin-regression.npmrc
+        shell: bash
+        run: |
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          # Preserve the placeholder for pnpm; do not write the token value to disk.
+          # shellcheck disable=SC2016
+          printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          # Keep private content out of setup-node's shared pnpm cache.
+          pnpm --dir tools/visual-tests install --frozen-lockfile --ignore-scripts \
+            --store-dir "${RUNNER_TEMP:?}/test-goblin-regression-store"
+
+      - name: Test visual harness helpers
+        run: pnpm --dir tools/visual-tests test
+
+      - name: Type-check visual harness
+        run: pnpm --dir tools/visual-tests typecheck
+
+      - name: Verify native renderer
+        run: pnpm --dir tools/visual-tests renderer:check
+
+      - name: Build and fingerprint Storybook
+        run: pnpm nx run dialtone-vue:build-visual-pilot
+
+      - name: Prepare verified image fixtures
+        run: pnpm --dir tools/visual-tests assets:fetch
+
+      - name: Reconcile story coverage
+        run: pnpm --dir tools/visual-tests inventory
+
+      - name: Validate regression, temporary update and restoration
+        run: pnpm --dir tools/visual-tests regression:validate
+
+      - name: Verify original pilot inputs are unchanged
+        if: always()
+        shell: bash
+        run: |
+          git diff --exit-code -- tools/visual-tests/e2e tools/visual-tests/fixtures \
+            tools/visual-tests/capture.css tools/visual-tests/pilot.json \
+            tools/visual-tests/playwright.visual.config.ts
+
+      - name: Remove disposable regression workspace
+        if: always()
+        shell: bash
+        run: rm -rf -- tools/visual-tests/test-output/regression-validation/*/workspace
+
+      - name: Preserve pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-goblin-regression-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: |
+            tools/visual-tests/test-output/regression-validation/
+            tools/visual-tests/test-output/renderer-check/amd64/
+            tools/visual-tests/test-output/discovered-coverage.json
+            !tools/visual-tests/test-output/regression-validation/**/workspace/**
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove private pilot dependency files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- tools/visual-tests/node_modules "${RUNNER_TEMP:?}/test-goblin-regression-store"

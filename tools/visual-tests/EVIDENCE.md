@@ -248,3 +248,73 @@ retries or baseline updates. A separate integrity check verified the exact
 39 expected canonical filenames, PNG dimensions and recorded hashes, including
 the 30 artifact hashes and all nine unchanged original records. These local
 checks do not replace the pending native comparison.
+
+## Native AMD64 repeatability
+
+On December 21, 2026, the complete pilot passed three times against the 39
+reviewed canonical references on the same merged source,
+`a318df3c031fca002fb3a1508c23482b977020c1`.
+
+| Native run | Passed | Failed / skipped / retries / flakes | Visual phase |
+| ---------- | ------ | ----------------------------------- | ------------ |
+| [50820850187](https://github.com/dialpad/dialtone/actions/runs/50820850187) | 39 / 39 | 0 / 0 / 0 / 0 | 101.068 s |
+| [50829460539](https://github.com/dialpad/dialtone/actions/runs/50829460539) | 39 / 39 | 0 / 0 / 0 / 0 | 122.607 s |
+| [50829476878](https://github.com/dialpad/dialtone/actions/runs/50829476878) | 39 / 39 | 0 / 0 / 0 / 0 | 121.122 s |
+
+All 117 individual comparison results were checked against the same expected
+39 capture names. Each test had one passing attempt. The reports confirm native
+AMD64, Docker 28.0.4, Playwright 1.64.1, the pinned Noble image and Chromium
+156.0.8078.80 at 1280 by 720. Source fingerprints and Storybook index hashes
+match across all three runs. Each fresh build has its own recorded output hash;
+this proves screenshot comparison repeatability, not byte-identical build output.
+
+Helper tests, type checking, renderer preflight, Storybook build, verified image
+fixtures and coverage reconciliation passed in each run. Evidence upload and
+private dependency cleanup also passed in every run. Snapshot updates remained
+`none`; no review-candidate fallback was needed. The comparison threshold
+remained 0.2 with zero differing pixels allowed. The machine-readable
+[review record](baseline-review.json) preserves the three run links, timings and
+build provenance separately from the earlier baseline capture provenance.
+
+The initial native baseline comparison and repeatability gates are complete for
+this 11-story, 39-capture slice. The native deliberate regression/update/restore
+cycle remains pending. The original manual pilot runs comparisons only and
+blocks baseline updates in CI. A separate self-test is prepared below; comparison
+successes do not stand in for deliberate failure and update evidence. Earlier ARM64 regression experiments
+remain diagnostic evidence only.
+
+No component fixtures, canonical images, capture code, workflows, comparison
+thresholds, Percy configuration, credentials or required checks changed while
+collecting these repeatability results. Broader visual-state coverage and the
+273 pending migrations must still be reconciled before cutover.
+
+## Prepared manual native regression validation
+
+`.github/workflows/visual_goblin_regression.yml` prepares a separate manual
+validation on trusted, merged source selected through the `staging` workflow
+ref. It reuses the native renderer, build, fixture and inventory gates. The
+original comparison workflow and its update guard are unchanged.
+
+The self-test compares the inverted Tooltip, requires a deliberate red-outline
+mismatch, explicitly updates only a disposable baseline copy, compares that
+updated copy without updates, then restores the copied inputs and compares all
+39 original references. It rejects unrelated failures, missing expected/actual/
+diff evidence, unexpected copied-baseline changes, retries and skipped cases.
+It retains the mismatch images, temporary updated image, HTML/JSON reports and
+a summary while removing the disposable workspace on success or failure.
+Original fixtures and canonical baseline hashes must remain unchanged.
+
+Native execution of this cycle has not happened yet. After the workflow and
+runner are reviewed and merged, dispatch the merged SHA, review all five phase
+results and image evidence, and only then close the native regression/update
+gate. The three completed repeatability runs above remain valid independently.
+
+Preparation checks passed: 34 helper tests, harness type checking, JavaScript/
+JSON lint, pilot Markdown lint, workflow actionlint and skill contract checks.
+A configuration-only Playwright listing with a nonconnecting mock endpoint
+confirmed 1/1/1/1/39 selected cases, zero retries and updates enabled only for the
+disposable update phase while `CI=true`. No browser or native comparison was
+run by that listing. The native launcher correctly refused unavailable Docker.
+The documentation corpus build passed after regenerating its existing inputs;
+the edited CI guide has no additional Markdown lint findings relative to HEAD.
+All 39 canonical image hashes and original fixture/capture inputs remain unchanged.
