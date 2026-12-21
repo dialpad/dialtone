@@ -461,6 +461,26 @@ describe('DtComboboxMultiSelect Tests', () => {
     });
   });
 
+  describe('clearSearch Tests', () => {
+    beforeEach(async () => {
+      await input.setValue('typed text');
+    });
+
+    it('should clear the search input', async () => {
+      wrapper.vm.clearSearch();
+      await flushPromises();
+      expect(input.element.value).toBe('');
+    });
+
+    it('should not emit update:modelValue or select', async () => {
+      const modelValueEmits = wrapper.emitted('update:modelValue').length;
+      wrapper.vm.clearSearch();
+      await flushPromises();
+      expect(wrapper.emitted('update:modelValue').length).toBe(modelValueEmits);
+      expect(wrapper.emitted('select')).toBeUndefined();
+    });
+  });
+
   describe('Duplicate Items Tests', () => {
     beforeEach(async () => {
       await wrapper.setProps({ selectedItems: ['item1', 'item1', 'item1'] });

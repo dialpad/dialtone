@@ -421,10 +421,11 @@ export default {
 
   emits: [
     /**
-     * Event fired to sync the modelValue prop with the parent component
+     * Event fired when the user types in the search input. The payload is the native input `Event`,
+     * not a string: read the search text from `event.target.value`.
      *
      * @event update:modelValue
-     * @type {String}
+     * @type {Event}
      */
     'update:modelValue',
 
@@ -688,6 +689,15 @@ export default {
       if (this.loading) return;
       this.value = '';
       this.$emit('select', i);
+    },
+
+    /**
+     * Clears the search input without emitting `update:modelValue` or `select`.
+     * Call it on the component ref from your own option click handler, the same step
+     * keyboard selection performs before it emits `select`.
+     */
+    clearSearch () {
+      this.value = '';
     },
 
     showComboboxList () {
