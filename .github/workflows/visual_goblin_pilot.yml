@@ -20,7 +20,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: test-goblin-pilot-${{ inputs.source_sha }}
+  # Preserve the pilot key while isolating queued requests for the candidate batch.
+  group: test-goblin-pilot-${{ inputs.source_sha }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || '' }}
   cancel-in-progress: false
 
 env:

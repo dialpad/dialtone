@@ -96,6 +96,10 @@ explicit candidate batch without adding it to `pilot.json` or changing coverage
 acceptance. Selecting a batch on a merged source that predates its support fails
 before private dependency installation. Unknown batch names fail; input values cannot select arbitrary files.
 
+Pilot and Avatar Group requests use separate concurrency groups for each source
+SHA, so one batch cannot replace the other's pending run. Omitting the input or
+selecting `pilot` preserves the original pilot group. Active runs are not canceled.
+
 The first batch, `avatar-group`, selects the six pending Avatar Group stories:
 Custom Avatar, Default, Device Icon, Expand, Live and Variants. It uses the
 unchanged story defaults and resolved screenshot args, bundled photos and seeded
