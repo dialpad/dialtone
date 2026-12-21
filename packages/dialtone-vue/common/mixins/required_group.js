@@ -56,15 +56,13 @@ export const RequiredGroupMixin = {
   mounted () {
     this.$el.addEventListener('change', this.applyRequiredValidity);
     // Options added or removed, or a checkbox disabled, by a child that re-renders on its own.
-    if (typeof MutationObserver !== 'undefined') {
-      this.requirementObserver = new MutationObserver(this.applyRequiredValidity);
-      this.requirementObserver.observe(this.$el, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['disabled'],
-      });
-    }
+    this.requirementObserver = new MutationObserver(this.applyRequiredValidity);
+    this.requirementObserver.observe(this.$el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['disabled'],
+    });
     this.applyRequiredValidity();
   },
 
@@ -74,7 +72,7 @@ export const RequiredGroupMixin = {
 
   beforeUnmount () {
     this.$el.removeEventListener('change', this.applyRequiredValidity);
-    this.requirementObserver?.disconnect();
+    this.requirementObserver.disconnect();
   },
 
   methods: {
