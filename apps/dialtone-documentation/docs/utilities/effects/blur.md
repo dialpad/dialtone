@@ -1,0 +1,97 @@
+---
+title: Blur
+description: Utilities for blurring the content behind an element or the element itself.
+keywords: ["blur", "filter", "backdrop blur", "frosted glass", "translucent surface"]
+---
+
+Both utility families use the same `--dt-blur-{stop}` tokens. For example, stop `50` applies a 4 px blur at Dialtone’s reference font size. An active filter utility sets the CSS filter list for that property. If your own CSS sets a separate filter list, put the blur on a different element to preserve both.
+
+## Backdrop blur
+
+Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-overlay` with a background opacity utility such as `d-bgo85` to tint the surface while keeping the text opaque. Use `d-bd-blur-none` to clear the blur set by Dialtone utilities. Use `d-bd-filter-none` to clear the entire backdrop filter.
+
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" gap="200" wrap>
+  <div class="d-d-grid d-g-cols1 d-fl-grow1 d-w-300 d-bar-400 d-of-hidden d-bgc-secondary">
+    <img class="d-gcs1 d-grs1 d-w100p d-h-auto" src="/assets/images/puffin.jpg" alt="" width="1024" height="681">
+    <div class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bar-350 d-p-100 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-none">
+      No blur
+    </div>
+  </div>
+  <div class="d-d-grid d-g-cols1 d-fl-grow1 d-w-300 d-bar-400 d-of-hidden d-bgc-secondary">
+    <img class="d-gcs1 d-grs1 d-w100p d-h-auto" src="/assets/images/puffin.jpg" alt="" width="1024" height="681">
+    <div class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bar-350 d-p-100 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50">
+      4 px
+    </div>
+  </div>
+  <div class="d-d-grid d-g-cols1 d-fl-grow1 d-w-300 d-bar-400 d-of-hidden d-bgc-secondary">
+    <img class="d-gcs1 d-grs1 d-w100p d-h-auto" src="/assets/images/puffin.jpg" alt="" width="1024" height="681">
+    <div class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bar-350 d-p-100 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-100">
+      8 px
+    </div>
+  </div>
+</dt-stack>
+```
+
+Check text and control contrast against the backgrounds users will see. Use an opaque surface when users prefer reduced transparency.
+
+## Element blur
+
+Use `d-blur-{stop}` to blur an element and its contents. For a decorative background behind readable text, apply the blur to the background element. Use `d-blur-none` to clear the blur set by Dialtone utilities. Use `d-filter-none` to clear the entire element filter.
+
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" gap="400" wrap>
+  <dt-stack gap="100">
+    <dt-text aria-hidden="true" class="d-blur-none">Dialtone</dt-text>
+    <dt-text variant="code-xs">d-blur-none</dt-text>
+  </dt-stack>
+  <dt-stack gap="100">
+    <dt-text aria-hidden="true" class="d-blur-50">Dialtone</dt-text>
+    <dt-text variant="code-xs">d-blur-50</dt-text>
+  </dt-stack>
+  <dt-stack gap="100">
+    <dt-text aria-hidden="true" class="d-blur-100">Dialtone</dt-text>
+    <dt-text variant="code-xs">d-blur-100</dt-text>
+  </dt-stack>
+</dt-stack>
+```
+
+## Layout and performance
+
+Use `d-bd-blur-0` or `d-blur-0` for a zero-radius blur that keeps the filter active. Use `d-bd-blur-none` or `d-blur-none` to remove only blur from the filter list. Use `d-bd-filter-none` or `d-filter-none` to clear the entire filter.
+
+Filters create a stacking context and can change the containing block for fixed or absolutely positioned descendants. Put blur on a dedicated visual element when overlays or fixed controls need to stay positioned relative to the viewport. A filtered ancestor can also limit which content a nested backdrop filter sees. Use the smallest radius that achieves the effect when the backdrop is large, moving, or repeated.
+
+## Classes
+
+<utility-class-table show-rendered>
+  <template #content>
+    <tbody>
+      <tr v-for="{ name, output, rem, px } in blurClasses" :key="name">
+        <th scope="row">
+          <dt-text as="span" kind="code" :size="100" class="d-docsite-code">{{ name }}</dt-text>
+        </th>
+        <td class="d-code--sm d-ws-break-spaces">{{ output }}</td>
+        <td class="d-code--sm d-fc-tertiary d-ta-right">{{ rem }}</td>
+        <td class="d-code--sm d-fc-tertiary d-ta-right">{{ px }}</td>
+      </tr>
+    </tbody>
+  </template>
+</utility-class-table>
+
+<script setup>
+  import { inject } from 'vue';
+  import { compareBlurUtilityGroups, describeBlurUtility } from '@utilities';
+
+  const utilityClassDocs = inject('utilityClassDocs', {});
+  const tokensDocs = inject('tokensDocs', {});
+  const blurClasses = Object.keys(utilityClassDocs).flatMap(name => {
+    const output = describeBlurUtility(name);
+    if (!output) return [];
+    const stop = name.split('-').at(-1);
+    const rem = tokensDocs[`--dt-blur-${stop}`]?.['base-light']?.value;
+    return [{ name, output, rem: rem ?? '—', px: rem ? parseFloat(rem) * 10 : '—' }];
+  }).sort((a, b) => compareBlurUtilityGroups(a.name, b.name));
+</script>

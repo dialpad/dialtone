@@ -361,7 +361,8 @@ module.exports = () => {
       root.walkDecls(/^--(.+)/, decl => {
         const token = decl.prop;
 
-        if (tokensDocs[token]) return;
+        // Filter slots are implementation variables, not published design tokens.
+        if (tokensDocs[token] || /^--d-(?:backdrop-)?filter-/.test(token)) return;
 
         tokensDocs[token] = {
           'dp-light': {

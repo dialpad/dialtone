@@ -706,6 +706,10 @@
           "link": "/utilities/effects/box-shadow.html",
           "children": [
             {
+              "text": "Blur",
+              "link": "/utilities/effects/blur.html"
+            },
+            {
               "text": "Box shadow",
               "link": "/utilities/effects/box-shadow.html"
             },
