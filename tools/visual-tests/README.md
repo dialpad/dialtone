@@ -97,13 +97,18 @@ Do not generate canonical baselines with a host browser or another architecture.
 
 Canonical PNGs belong beside `e2e/pilot.visual.spec.ts`. Stable story IDs name
 them. Compare never updates an existing baseline; CI fails on missing baselines.
-The [initial visual review](baseline-review.json) prepares nine native AMD64
-references. Popover/Tooltip variants now have 30 individually framed captures
-awaiting native image review. All 11 stories remain selected: nine retain one
-full-page capture, Popover has 11 states and Tooltip has 19 states, for 39 visual
-tests. The full pilot stays red on missing baselines until the new images are
-captured and reviewed. Initial references do not establish repeatability,
-existing-service image parity or cutover readiness.
+The [initial visual review](baseline-review.json) prepares 39 native AMD64
+references for all 11 selected stories: nine retain one full-page capture,
+Popover has 11 states and Tooltip has 19 states. The 30 individual overlay PNGs
+were inspected and copied byte-for-byte from the
+[native candidate run](https://github.com/dialpad/dialtone/actions/runs/50410177366).
+The record pins both capture runs and every image hash. These references are
+ready for the first complete native comparison; they do not establish
+repeatability, existing-service image parity or cutover readiness.
+
+Selected popup frames and content are visible within the viewport. Scrollable
+body text and dropdown items retain the source story's max-height limits; these
+initial captures do not claim coverage of every scroll position.
 
 Each overlay state reloads the unchanged story with its existing source args.
 The pilot scrolls the selected anchor into view and dismisses sibling overlays
@@ -117,9 +122,9 @@ include the anchor context; the other nine captures remain full-page.
 
 This deliberate isolation replaces the overlapping all-open sheets; it does not
 claim image parity with the existing service. No CSS masks, source-story edits,
-argument changes or relaxed comparison thresholds are used. Canonical PNGs for
-the 30 revised states must come from a subsequent native AMD64 run, never ARM64
-diagnostics.
+argument changes or relaxed comparison thresholds are used. The 30 revised canonical PNGs
+come from the reviewed native AMD64 run, never ARM64 diagnostics. New or updated
+references still require native capture and image review.
 The launcher blocks inventory, fixture and baseline update modes in CI.
 Unset, empty, `false` and `0` are local values; `true`, `1` and other nonempty
 values retain update protection.
