@@ -1,0 +1,29 @@
+packages:
+  - '.'
+
+autoInstallPeers: false
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+minimumReleaseAgeExclude:
+  - '@dialpad/*'
+
+# GitHub Packages omits optional-peer metadata from this version's registry response.
+# Mirror the declarations in the installed package without pulling unrelated capabilities.
+packageExtensions:
+  '@dialpad/test-goblin@6.1.2':
+    peerDependenciesMeta:
+      '@axe-core/playwright':
+        optional: true
+      '@dialpad/mockserver':
+        optional: true
+      '@vue/devtools-api':
+        optional: true
+      jsdom:
+        optional: true
+      pinia:
+        optional: true
+      vitest:
+        optional: true
+      vue:
+        optional: true

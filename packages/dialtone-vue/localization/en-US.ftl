@@ -21,6 +21,24 @@ DIALTONE_ATTACHMENT_CAROUSEL_PROGRESS_BAR_ARIA_LABEL = Uploading
 DIALTONE_ATTACHMENT_CAROUSEL_LEFT_ARROW_ARIA_LABEL = Previous
 DIALTONE_ATTACHMENT_CAROUSEL_RIGHT_ARROW_ARIA_LABEL = Next
 
+# Screen-reader text for people in an avatar group who aren't named.
+# Used as the last item of a list of names ("John Doe, Jane Smith, and 134 more")
+# and alone as the name of the "+N" button. $count is a number, or a short form such as 1.2K.
+DIALTONE_AVATAR_GROUP_MORE =
+  { $count ->
+    [one] { $count } more
+   *[other] { $count } more
+  }
+# Screen-reader text for an avatar group where nobody shown has a name. $count is a number.
+DIALTONE_AVATAR_GROUP_PEOPLE =
+  { $count ->
+    [one] { $count } person
+   *[other] { $count } people
+  }
+# Screen-reader name of an avatar group. $label is the consumer's group name ("Participants");
+# $names is an already formatted list of names.
+DIALTONE_AVATAR_GROUP_LABEL = { $label }: { $names }
+
 DIALTONE_CALLBAR_BUTTON_WITH_DROPDOWN_ARROW_BUTTON_ARIA_LABEL = Open dropdown
 DIALTONE_CALLBAR_BUTTON_WITH_POPOVER_ARROW_BUTTON_ARIA_LABEL = Open popover
 

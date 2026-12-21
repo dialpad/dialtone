@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, DOMWrapper } from '@vue/test-utils';
 import DtComboboxMultiSelect from './ComboboxMultiSelect.vue';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { flushPromises } from '@/common/utils';
@@ -606,6 +606,48 @@ describe('DtComboboxMultiSelect Tests', () => {
 
     it('should apply the class to the popover dialog element', () => {
       expect(dialog.classList.contains('custom-dialog-class')).toBe(true);
+    });
+  });
+
+  describe('When keyboard focus moves while the list is open', () => {
+    let outsideButton;
+
+    const _isListVisible = () => {
+      const popover = document.querySelector('[data-qa="dt-popover"]');
+      return !!popover && new DOMWrapper(popover).isVisible();
+    };
+
+    beforeEach(async () => {
+      props = { ...baseProps, showList: null, selectedItems: ['1'] };
+      wrapper?.unmount();
+      _setWrappers();
+      const mountedAt = Date.now();
+      outsideButton = document.createElement('button');
+      document.body.appendChild(outsideButton);
+      // Vue drops an event stamped in the same millisecond its listener was attached,
+      // so wait for the clock to move past mount before focusing.
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(mountedAt));
+      input.element.focus();
+      await vi.waitFor(() => expect(_isListVisible()).toBe(true));
+    });
+
+    afterEach(() => {
+      outsideButton.remove();
+    });
+
+    it('shows the list again when focus moves from the last chip back to the input', async () => {
+      await input.trigger('keydown', { key: 'Backspace' });
+      // Moving onto a chip closes the list, so the key press below is what reopens it.
+      await vi.waitFor(() => expect(_isListVisible()).toBe(false));
+      await wrapper.find('[data-qa="dt-chip"]').trigger('keydown', { code: 'arrowright' });
+      await flushPromises();
+      expect(_isListVisible()).toBe(true);
+    });
+
+    it('closes the list when focus moves outside the field', async () => {
+      outsideButton.focus();
+      await flushPromises();
+      expect(_isListVisible()).toBe(false);
     });
   });
 });

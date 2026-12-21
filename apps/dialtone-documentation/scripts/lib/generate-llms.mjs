@@ -25,23 +25,22 @@ export const SECTION_META = {
   downloads: 'Downloads',
 };
 
-/**
- * Extract the first heading and first non-empty paragraph from a markdown file.
- */
-function extractTitleAndDescription (filePath) {
-  const content = readFileSync(filePath, 'utf-8');
-  const titleMatch = content.match(/^#\s+(.+)$/m);
-  const title = titleMatch ? titleMatch[1] : basename(filePath, '.md');
+// Keep the index label and full page heading in sync, even for untitled pages.
+function readPage (filePath) {
+  const content = readFileSync(filePath, 'utf-8').trim();
+  const [firstLine] = content.split('\n', 1);
+  const hasHeading = /^#(?:\s|$)/.test(firstLine);
+  const body = hasHeading ? content.slice(firstLine.length).trim() : content;
+  if (!body) return null;
 
-  // Find first non-empty line after the title that isn't a metadata bullet or heading
-  const lines = content.split('\n');
-  let description = '';
-  let pastTitle = false;
-  for (const line of lines) {
-    if (!pastTitle) {
-      if (/^#\s+/.test(line)) pastTitle = true;
-      continue;
-    }
+  const slug = basename(filePath, '.md');
+  const heading = hasHeading && firstLine.slice(1).trim();
+  const title = heading || (slug === 'index' ? 'Home' : titleCase(slug));
+  return { title, body, markdown: heading ? content : `# ${title}\n\n${body}` };
+}
+
+function extractDescription (body) {
+  for (const line of body.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     // Skip metadata lines (- **Key**: value) and headings
@@ -53,12 +52,10 @@ function extractTitleAndDescription (filePath) {
     // Skip bare placeholder text
     if (trimmed === 'Description') continue;
     // Strip inline HTML/Vue tags but preserve markdown autolinks (<https://...>)
-    description = trimmed.replace(/<(?!https?:\/\/)[^>]*>/g, '').trim();
-    if (!description) continue;
-    break;
+    const description = trimmed.replace(/<(?!https?:\/\/)[^>]*>/g, '').trim();
+    if (description) return description;
   }
-
-  return { title, description };
+  return '';
 }
 
 /**
@@ -72,13 +69,10 @@ function titleCase (slug) {
  * Build a single llms.txt list entry for a file.
  * @param {string} sectionName
  * @param {string} relFile
- * @param {string} sectionDir
- * @param {Map<string,{title:string,description:string}>} [cache] - Optional pre-built cache
+ * @param {Map<string,{title:string,description:string}>} cache
  */
-function llmsTxtEntry (sectionName, relFile, sectionDir, cache) {
-  const { title, description } = cache
-    ? cache.get(relFile)
-    : extractTitleAndDescription(resolve(sectionDir, relFile));
+function llmsTxtEntry (sectionName, relFile, cache) {
+  const { title, description } = cache.get(relFile);
   const url = `${BASE_URL}/md/${sectionName}/${relFile}`;
   const descSuffix = description ? `: ${description}` : '';
   return `- [${title}](${url})${descSuffix}`;
@@ -99,23 +93,23 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
     '',
     '> Dialpad\'s design system: Vue components, CSS utilities, design tokens, and icons for consistent, accessible product experiences.',
     '',
-    `Docs: ${BASE_URL}`,
+    `Site: ${BASE_URL} | Repository: https://github.com/dialpad/dialtone | AI tooling: [MCP server](${BASE_URL}/md/guides/mcp-server.md), [CLI](${BASE_URL}/md/guides/cli.md)`,
     '',
   ];
 
   const sectionOrder = Object.keys(SECTION_META);
 
   for (const sectionName of sectionOrder) {
-    const files = sectionFiles[sectionName];
-    if (!files || files.length === 0) continue;
-
     const sectionDir = resolve(mdBase, sectionName);
 
     // Build title/description cache — read each file once for this section
     const cache = new Map();
-    for (const relFile of files) {
-      cache.set(relFile, extractTitleAndDescription(resolve(sectionDir, relFile)));
+    for (const relFile of sectionFiles[sectionName] ?? []) {
+      const page = readPage(resolve(sectionDir, relFile));
+      if (page) cache.set(relFile, { title: page.title, description: extractDescription(page.body) });
     }
+    const files = [...cache.keys()];
+    if (!files.length) continue;
 
     lines.push(`## ${SECTION_META[sectionName]}`, '');
 
@@ -145,7 +139,7 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
         return a.localeCompare(b);
       });
       for (const relFile of sorted) {
-        lines.push(llmsTxtEntry(sectionName, relFile, sectionDir, cache));
+        lines.push(llmsTxtEntry(sectionName, relFile, cache));
       }
       lines.push('');
       continue;
@@ -162,7 +156,6 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
       .filter(d => !topLevel.includes(d + '.md'))
       .sort();
 
-    // Phase 1 — H3 groups with parent files: parent page as first entry, then children
     const parentEntries = topLevel.filter(f => parentFiles.has(f)).sort();
 
     // Adopt standalone files whose title shares the first word with a parent
@@ -184,31 +177,7 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
       }
     }
 
-    for (const relFile of parentEntries) {
-      const stem = basename(relFile, '.md');
-      const children = nested[stem];
-      const { title: parentTitle } = cache.get(relFile);
-      lines.push(`### ${parentTitle}`, '');
-      lines.push(llmsTxtEntry(sectionName, relFile, sectionDir, cache));
-      for (const af of (adoptedByDir[stem] ?? []).sort()) {
-        lines.push(llmsTxtEntry(sectionName, af, sectionDir, cache));
-      }
-      for (const child of children) {
-        lines.push(llmsTxtEntry(sectionName, child, sectionDir, cache));
-      }
-      lines.push('');
-    }
-
-    // Phase 2 — Orphan directory groups (no parent .md)
-    for (const dirName of orphanDirs) {
-      lines.push(`### ${titleCase(dirName)}`, '');
-      for (const child of nested[dirName]) {
-        lines.push(llmsTxtEntry(sectionName, child, sectionDir, cache));
-      }
-      lines.push('');
-    }
-
-    // Phase 3 — Standalone files (no matching subdirectory), index.md first
+    // Keep standalone pages under the section heading, before any H3 groups.
     const standalone = topLevel
       .filter(f => !parentFiles.has(f) && !adopted.has(f))
       .sort((a, b) => {
@@ -218,7 +187,32 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
       });
     if (standalone.length > 0) {
       for (const relFile of standalone) {
-        lines.push(llmsTxtEntry(sectionName, relFile, sectionDir, cache));
+        lines.push(llmsTxtEntry(sectionName, relFile, cache));
+      }
+      lines.push('');
+    }
+
+    // Groups with a parent page list it first, followed by its children.
+    for (const relFile of parentEntries) {
+      const stem = basename(relFile, '.md');
+      const children = nested[stem];
+      const { title: parentTitle } = cache.get(relFile);
+      lines.push(`### ${parentTitle}`, '');
+      lines.push(llmsTxtEntry(sectionName, relFile, cache));
+      for (const af of (adoptedByDir[stem] ?? []).sort()) {
+        lines.push(llmsTxtEntry(sectionName, af, cache));
+      }
+      for (const child of children) {
+        lines.push(llmsTxtEntry(sectionName, child, cache));
+      }
+      lines.push('');
+    }
+
+    // Orphan directory groups (no parent .md)
+    for (const dirName of orphanDirs) {
+      lines.push(`### ${titleCase(dirName)}`, '');
+      for (const child of nested[dirName]) {
+        lines.push(llmsTxtEntry(sectionName, child, cache));
       }
       lines.push('');
     }
@@ -250,7 +244,8 @@ export function generateLlmsFullTxt (mdBase, sectionFiles) {
 
     for (const relFile of files) {
       const filePath = resolve(sectionDir, relFile);
-      const content = readFileSync(filePath, 'utf-8');
+      const page = readPage(filePath);
+      if (!page) continue;
       const fileRef = `${sectionName}/${relFile}`;
       const url = `${BASE_URL}/md/${fileRef}`;
 
@@ -260,7 +255,7 @@ export function generateLlmsFullTxt (mdBase, sectionFiles) {
         `url: ${url}`,
         '---',
         '',
-        content.trimEnd(),
+        page.markdown,
         '',
       );
     }

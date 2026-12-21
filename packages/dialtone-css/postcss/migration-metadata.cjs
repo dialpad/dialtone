@@ -1,7 +1,7 @@
 // Consume the preferred migration-helper authority; do not maintain a second stop map.
 const {
   SIZING_MAP, SPACING_MAP, NEGATIVE_SPACING_MAP, RADIUS_MAP, RADIUS_PAIR_PREFIX_MAP, UTILITY_REVIEW_REQUIRED,
-  MIGRATION_GUIDES,
+  MIGRATION_GUIDES, BASE_COLOR_FOREGROUND_MAP, BASE_COLOR_SURFACE_MAP, BASE_COLOR_BORDER_MAP,
 } = require('./migration-guidance.json');
 const LEGACY_GAP_PREFIXES = { flg: 'g', gg: 'g', grg: 'rg', gcg: 'cg' };
 // Physical side/inset prefix -> logical twin (logical-naming rule). The generators emit both names
@@ -21,7 +21,67 @@ function preferLogicalReplacement (replacement, hasClass) {
   return twin && hasClass(twin) ? twin : replacement;
 }
 
+// Base color utilities answer with the class for the same property: a foreground stop maps through the
+// foreground map, a background stop through the surface map, a border or divide stop through the border map.
+// A stop the helper does not map has no single semantic class, so it gets none rather than a guess.
+const BASE_COLOR_MAPS = {
+  fc: BASE_COLOR_FOREGROUND_MAP,
+  bgc: BASE_COLOR_SURFACE_MAP,
+  bc: BASE_COLOR_BORDER_MAP,
+  divide: BASE_COLOR_BORDER_MAP,
+};
+const BASE_COLOR_DOCS = 'https://dialtone.dialpad.com/utilities/backgrounds/color.html';
+const MODE_ISLAND_DOCS = 'https://dialtone.dialpad.com/components/mode-island.html#inverting';
+
+function baseColorMetadata (name, hasClass) {
+  const match = /^d-(bgc|fc|bc|divide)-(\w+)-(\d{2,4})$/.exec(name);
+  if (!match) return null;
+  const semantic = BASE_COLOR_MAPS[match[1]][`${match[2]}-${match[3]}`];
+  const replacement = semantic && `d-${match[1]}-${semantic}`;
+  const alternatives = replacement && hasClass(replacement) ? [replacement] : [];
+  // The maps pair a stop with its nearest semantic class and do not record whether the color is identical.
+  const guidance = alternatives.length
+    ? `${alternatives[0]} is the closest semantic class; check the color.`
+    : 'No automatic mapping; choose a semantic color class by hand.';
+  return {
+    deprecated: true,
+    discouraged: true,
+    category: 'color',
+    reason: `Base color utilities are deprecated and will be removed in the future. ${guidance}`,
+    alternatives,
+    docs: BASE_COLOR_DOCS,
+  };
+}
+
+// d-{fc|bgc|bc|divide}-success* are renamed d-{fc|bgc|bc|divide}-positive*, the same rename the success-to-positive
+// helper applies to the other properties. The color docs say to avoid -inverted classes, so an inverted class gets
+// no replacement class: the positive base class goes inside the v-dt-mode:invert directive.
+function successColorMetadata (name, hasClass) {
+  const match = /^d-(fc|bgc|bc|divide)-success((?:-(?:subtle|strong|opaque|inverted|hover))*)$/.exec(name);
+  if (!match) return null;
+  if (match[2].includes('-inverted')) {
+    const base = `d-${match[1]}-positive${match[2].replace('-inverted', '')}`;
+    return {
+      deprecated: true,
+      category: 'color',
+      reason: `The success color utilities are deprecated, and the -inverted variants are discouraged. Use ${base} inside the v-dt-mode:invert directive.`,
+      alternatives: [],
+      docs: MODE_ISLAND_DOCS,
+    };
+  }
+  const replacement = `d-${match[1]}-positive${match[2]}`;
+  return {
+    deprecated: true,
+    category: 'color',
+    reason: 'The success color utilities are deprecated. Use the positive equivalent.',
+    alternatives: hasClass(replacement) ? [replacement] : [],
+    docs: BASE_COLOR_DOCS,
+  };
+}
+
 function utilityMetadata (name, hasClass = () => false) {
+  const color = baseColorMetadata(name, hasClass) ?? successColorMetadata(name, hasClass);
+  if (color) return color;
   let match;
   let replacement;
   let layoutReview = false;

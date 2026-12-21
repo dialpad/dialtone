@@ -14,6 +14,7 @@ on:
       - 'packages/figma-styles-sync/**'
       - 'packages/dialtone-claude-design/**'
       - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.github/workflows/claude-design.yml'
       - '.lintstagedrc.js'
       - 'eslint.config.js'
       - 'packages/combinator/**'
@@ -26,6 +27,7 @@ on:
       - 'packages/eslint-plugin-dialtone/**'
       - 'packages/language-server/**'
       - 'apps/dialtone-documentation/docs/**/*.md'
+      - 'apps/dialtone-documentation/docs/_data/new-items.json'
       - 'apps/dialtone-documentation/package.json'
       - 'scripts/retrieval/**'
       - 'scripts/tests/**'
@@ -52,6 +54,8 @@ on:
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+      - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js'
+      - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/componentCombinator.js'
       - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
       - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
       - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
@@ -70,6 +74,7 @@ on:
       - 'packages/figma-styles-sync/**'
       - 'packages/dialtone-claude-design/**'
       - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+      - '.github/workflows/claude-design.yml'
       - '.lintstagedrc.js'
       - 'eslint.config.js'
       - 'packages/combinator/**'
@@ -82,6 +87,7 @@ on:
       - 'packages/eslint-plugin-dialtone/**'
       - 'packages/language-server/**'
       - 'apps/dialtone-documentation/docs/**/*.md'
+      - 'apps/dialtone-documentation/docs/_data/new-items.json'
       - 'apps/dialtone-documentation/package.json'
       - 'scripts/retrieval/**'
       - 'scripts/tests/**'
@@ -108,6 +114,8 @@ on:
       - '.github/workflows/dialtone-documentation-tests.yml'
       - 'scripts/build-dialtone-vue-docs.mjs'
       - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+      - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js'
+      - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/componentCombinator.js'
       - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
       - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
       - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
@@ -153,11 +161,12 @@ jobs:
             figma_styles_sync:
               - 'packages/figma-styles-sync/**'
               - 'packages/dialtone-tokens/**'
-            # Its tests include the scrub check over the package and its guide page; the lint-staged and ESLint configs
-            # run the same scrub and lint.
+            # Its tests include the scrub check over the package, its guide page and its release workflow; the
+            # lint-staged and ESLint configs run the same scrub and lint.
             claude_design:
               - 'packages/dialtone-claude-design/**'
               - 'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md'
+              - '.github/workflows/claude-design.yml'
               - '.lintstagedrc.js'
               - 'eslint.config.js'
               - 'pnpm-lock.yaml'
@@ -191,6 +200,7 @@ jobs:
               - 'packages/dialtone-docs/**'
               - 'packages/eslint-plugin-dialtone/**'
               - 'apps/dialtone-documentation/docs/**/*.md'
+              - 'apps/dialtone-documentation/docs/_data/new-items.json'
               - 'apps/dialtone-documentation/package.json'
               - 'scripts/retrieval/**'
               - 'scripts/tests/**'
@@ -212,6 +222,8 @@ jobs:
               - 'packages/dialtone-vue/**'
               - 'scripts/build-dialtone-vue-docs.mjs'
               - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/componentCombinator.js'
               - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
               - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
               - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
@@ -226,6 +238,8 @@ jobs:
               - 'packages/dialtone-docs/src/utils/**'
               - 'apps/dialtone-documentation/docs/.vuepress/plugins/fenced-demo-shared.js'
               - 'apps/dialtone-documentation/docs/.vuepress/site-reference.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js'
+              - 'apps/dialtone-documentation/docs/.vuepress/theme/utils/componentCombinator.js'
               - 'apps/dialtone-documentation/scripts/lib/frontmatter.mjs'
               - 'apps/dialtone-documentation/scripts/lib/source-page.mjs'
               - 'scripts/lib/**'
@@ -442,6 +456,9 @@ jobs:
           scripts/tests/vue-doc-data.test.mjs
           scripts/tests/vue-deprecated-values.test.mjs
           scripts/tests/vue-accessible-name-props.test.mjs
+
+      - name: Test umbrella icon entry points
+        run: node --test scripts/tests/umbrella-icon-entries.test.mjs
 
       - name: Run shared fixture and cache contracts
         run: node --test scripts/retrieval/*.test.mjs

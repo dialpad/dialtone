@@ -13,6 +13,21 @@
 //    • SIZES
 //    • VARIANTS
 //
+//  USED BY DtAvatarGroup
+//  avatar-group.less (and the DtAvatarGroup Vue component) read these from this file, so
+//  changing one here changes the group too:
+//  • --avatar-size-shape: the avatar's size, which sets the group's overlap, gap and spread,
+//    and the tile's minimum width.
+//  • --avatar-border-radius: the corner radius, which sets the cut-out's corner circles.
+//  • --avatar-size-text: the text size of the avatar's initials, which the "+N" count uses.
+//  • .d-avatar__canvas-inner: the avatar's fill, which the "+N" tile grows to fill.
+//  • .d-avatar--clickable: the button avatar, which the group raises when it is focused or
+//    pressed, and gives the "+N" button its hover and pressed fills.
+//  • .d-avatar--size-100 to .d-avatar--size-600 (and .d-avatar--xs): the size classes the
+//    group puts on every item, and reads to pick the tile's small text.
+//  • .d-avatar and .d-avatar__canvas: the group raises a hovered .d-avatar, and sets the
+//    "+N" tile's inline size on its .d-avatar__canvas.
+//
 //  ============================================================================
 //  $   BASE STYLE
 //  ----------------------------------------------------------------------------

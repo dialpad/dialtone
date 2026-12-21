@@ -101,19 +101,22 @@ export default {
       type: Number,
       default: 0,
     },
+    history: {
+      type: Object,
+      default: () => ({}),
+    },
   },
   setup (props) {
     const { appContext } = getCurrentInstance();
-    // Last template that compiled: shown while the current one doesn't.
-    let lastValidRender = null;
     // Definition for lastValidRender and the current library. A new one replaces the slot's
     // elements, losing focus and any state held inside the demo.
     let definition = null;
 
     return () => {
+      const { history } = props;
       const entry = compileTemplate(props.template, appContext);
       if (entry.render) {
-        lastValidRender = entry.render;
+        history.lastValidRender = entry.render;
       } else if (!entry.warned) {
         entry.warned = true;
         console.warn(
@@ -121,6 +124,7 @@ export default {
           props.template,
         );
       }
+      const { lastValidRender } = history;
       if (!lastValidRender) return null;
 
       if (definition?.render !== lastValidRender || definition.components !== props.library) {

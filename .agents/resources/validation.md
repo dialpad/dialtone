@@ -55,6 +55,7 @@ Report-only runs only `no` and `output` rows. Skip the rest and say why.
 |                                                             | `node apps/dialtone-documentation/scripts/lint-frontmatter.mjs` (the docs build's page frontmatter gate; add `--base origin/staging` for the new-component-page check, which sees committed pages only)                                                                                                                                                                                                              | no                                                             |
 |                                                             | `node .agents/evals/deprecated-names.mjs --docs` (the docs CI gate that fails on deprecated pixel utilities in docs pages, Vue files and the site's responsive config)                                                                                                                                                                                                                                               | no                                                             |
 |                                                             | `pnpm nx run dialtone-documentation:build`                                                                                                                                                                                                                                                                                                                                                                           | themes, keywords, output                                       |
+|                                                             | `node apps/dialtone-documentation/scripts/verify-llms.mjs` (run after the build to check `dist/llms.txt` and `dist/llms-full.txt`)                                                                                                                                                                                                                                                                                   | no                                                             |
 | `packages/dialtone-docs/**`                                 | `pnpm --dir packages/dialtone-docs exec vitest run` (needs builds to exist); `pnpm nx run dialtone-docs:check-freshness` when standards change                                                                                                                                                                                                                                                                       | no                                                             |
 |                                                             | `pnpm nx run dialtone-docs:build`; `pnpm nx run dialtone-docs:test` (CI form; the test script builds `dialtone-vue` first)                                                                                                                                                                                                                                                                                           | keywords, output                                               |
 | `packages/dialtone-query-core/**`                           | `pnpm --dir packages/dialtone-query-core test` (vitest; needs the build below)                                                                                                                                                                                                                                                                                                                                       | no                                                             |
@@ -76,6 +77,7 @@ Report-only runs only `no` and `output` rows. Skip the rest and say why.
 |                                                             | `pnpm nx run dialtone-claude-design:check` when the generator, a check or a fixture changes: needs the network (npm) and Playwright's headless Chromium, about 5 minutes                                                                                                                                                                                                                                             | output                                                         |
 | `scripts/**`                                                | `pnpm exec eslint <changed .js, .mjs, .cjs>`; `node --test` on each changed `*.test.mjs` that still exists, plus tests that import a changed file                                                                                                                                                                                                                                                                    | no                                                             |
 |                                                             | `scripts/retrieval/**` and root `lookup-release.config.cjs` also: the CLI and MCP build above, then `node --test scripts/retrieval/*.test.mjs`, `pnpm --dir packages/dialtone-mcp-server test:release-paths` and `node scripts/retrieval/run.mjs`; for example profile, validator, probe or publication changes, `node scripts/retrieval/qualify-release-examples.mjs --mode candidate --out .temp/lookup-candidate` | themes, keywords, output (build); no (tests, run); ? (qualify) |
+| `tools/visual-tests/**`                                     | `pnpm --dir tools/visual-tests test`; `pnpm --dir tools/visual-tests typecheck`; `pnpm exec eslint <changed .js, .mjs, .cjs>`. See [Isolated visual pilot](#isolated-visual-pilot) for renderer checks and workflow lint.                                                                                                                                                                                            | no                                                             |
 | Root `package.json`, `pnpm-lock.yaml`, `nx.json`, `common/` | the test of each package whose dependencies changed                                                                                                                                                                                                                                                                                                                                                                  | per row                                                        |
 | `.github/**`                                                | Read the workflow change; run workflow-specific local checks if present                                                                                                                                                                                                                                                                                                                                              | no                                                             |
 
@@ -86,6 +88,35 @@ cfg="${TMPDIR:-/tmp}/stylelint-nofix.cjs"
 echo "module.exports = { ...require('$PWD/stylelint.config.cjs'), fix: false };" > "$cfg"
 pnpm --dir packages/dialtone-css exec stylelint --config "$cfg" 'lib/build/less/**/*.less'
 ```
+
+## Isolated visual pilot
+
+| Command                                       | Writes                   |
+| --------------------------------------------- | ------------------------ |
+| `pnpm nx run dialtone-vue:build-visual-pilot` | themes, keywords, output |
+| `pnpm nx run dialtone-vue:visual-pilot`       | themes, keywords, output |
+| `pnpm nx run dialtone-vue:visual-inventory`   | themes, keywords, output |
+
+Report-only runs must skip these three commands. Their uncached dependency chain
+runs the token build's `git clean -fx themes/` and regenerates tracked icon keyword
+files. Before an author run, preserve untracked/ignored theme files and existing
+keyword edits, or use a disposable checkout. Baseline updates and fixture
+recording are deliberate author operations, never report-only gates.
+
+For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
+`pnpm --dir tools/visual-tests typecheck`. Lint its JavaScript with the root ESLint
+configuration. Run `renderer:check` on native AMD64, or
+`renderer:check --diagnostic-arm64` for the separate native ARM64 control.
+Lint `.github/workflows/visual_goblin_pilot.yml` with actionlint; dispatch remains
+a separate maintainer action for commits already merged into `staging`. The
+pilot producer bypasses Nx cache and binds source/output hashes; it does not
+change the existing Percy build target. The pilot builds Storybook and runs
+the opt-in Docker captures with committed PNG baselines. Its reports are ignored,
+but the build has the source-file effects classified above. Updating baselines
+is an explicit separate command. See
+`tools/visual-tests/README.md` for package access, inventory review, the ARM64
+diagnostic limitation and post-merge private-pilot policy. Public/fork PRs keep
+the existing checks. Percy remains authoritative during this pilot.
 
 ## Done when
 

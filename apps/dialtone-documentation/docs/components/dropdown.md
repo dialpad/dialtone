@@ -173,6 +173,30 @@ app.provide(DROPDOWN_SCROLLBAR_DEFAULT_KEY, true);
 
 The menus inside other components have it on by default: a DtSplitButton's, a DtFilterPill's with `useDropdown`, and the More menus of DtTabGroup and DtSegmentedControl. Set their `dropdownScrollbar` prop (a DtTabGroup's `overflowMenuProps.scrollbar`) to `false` to opt one out, or provide the default as `false` to turn it off for every menu that doesn't set its own; a component's own setting, or a dropdown's own `scrollbar`, still wins. DtSegmentedControl's More menu has no setting of its own: providing the default as `false` is its only opt-out.
 
+### Opening on a row
+
+Set `initialHighlightId` to the `id` of the row the menu starts on, such as the current choice. As the menu opens, that row takes the highlight and focus and scrolls into view, so the first frame already shows it. A pointer or key used after the menu opens wins over it, and every open starts on that row again, including one that begins while the last is still closing. Unset, the menu opens as it always did: on the first row for an arrow key, on none for a click. If no row has the id, it opens that way too. It applies with `navigationType="arrow-keys"` only, and it can name a disabled row, which takes focus as an arrow key would. A consumer `initialFocusElement` still decides where focus goes. Set it before or together with `open`: it is read when the menu opens.
+
+```vue demo
+<dt-dropdown navigation-type="arrow-keys" initial-highlight-id="starting-row-3">
+  <template #anchor="anchorAttrs">
+    <dt-button
+      :aria-expanded="anchorAttrs['aria-expanded']"
+      :aria-controls="anchorAttrs['aria-controls']"
+      :aria-haspopup="anchorAttrs['aria-haspopup']"
+    >
+      Click to open
+    </dt-button>
+  </template>
+  <template #list="{ close }">
+    <dt-list-item id="starting-row-1" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 1</dt-list-item>
+    <dt-list-item id="starting-row-2" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 2</dt-list-item>
+    <dt-list-item id="starting-row-3" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 3</dt-list-item>
+    <dt-list-item id="starting-row-4" role="menuitem" navigation-type="arrow-keys" @click="close">Menu item 4</dt-list-item>
+  </template>
+</dt-dropdown>
+```
+
 ## Content mode
 
 Dropdown content renders outside the DOM tree. Use the `contentMode` prop to apply color mode (invert, light, dark) to the positioned content. See [Positioned components](/components/mode-island.html#positioned-components) for details.
@@ -323,9 +347,9 @@ With `navigationType="arrow-keys"`, `UP` and `DOWN` move focus through the appli
 
 The built-in Close command is not part of arrow, `HOME` or `END` navigation. The visually hidden Close stays in the menu for screen reader users who can't press `ESC`, such as on touch devices. It has `tabindex="-1"`, so `TAB` skips it, and it stays visually hidden even if assistive technology moves focus onto it. If focus is on Close, `UP` returns to the last row and `DOWN` to the first. With `showCloseButton`, the visible Close stays a normal tabbable button.
 
-Keyboard opening starts on the first application row. An empty menu keeps focus on the menu itself, or on the visible Close with `showCloseButton`. `ESC` closes the menu and returns focus to the trigger. `ENTER` and `SPACE` activate the focused command. Activating Close does not emit an application-row `highlight` index or activate a row; existing row indexes and checked choices stay unchanged. Dismissal still clears the highlight with `-1`.
+Keyboard opening starts on the first application row, or on the row named by `initialHighlightId` ([Opening on a row](#opening-on-a-row)). An empty menu keeps focus on the menu itself, or on the visible Close with `showCloseButton`. `ESC` closes the menu and returns focus to the trigger. `ENTER` and `SPACE` activate the focused command. Activating Close does not emit an application-row `highlight` index or activate a row; existing row indexes and checked choices stay unchanged. Dismissal still clears the highlight with `-1`.
 
-The shared keyboard-navigation mixin accepts a string or array of roles through `listItemRole`; its default remains `option`. Dropdown collects `menuitem` and `menuitemradio` in document order. Built-in ListItem IDs are generated and remain stable. Use `li` rows, or ListItem [link rows](list-item.md#links), for pointer-driven Dropdown navigation. A hand-authored `menuitemradio` must have a nonempty unique ID to participate; id-less radio rows are excluded. Other non-`li` rows retain their existing pointer behavior: hover does not transfer menu focus or emit `highlight`. Headings and separators stay outside the navigable collection. Hovering an ID-bearing group heading clears the navigation highlight and emits `highlight(-1)` without moving focus or changing the checked choice. Hovering a ListItem with `disabled` moves the highlight to it but gives focus to the menu instead of the row, so no keyboard focus ring appears under the pointer and Enter can't activate a different row; the arrow keys continue from the hovered row. If the menu can't take focus (`content-tabindex` set to `null`), the hovered row takes focus instead, so its focus ring can appear. Opening with the keyboard focuses the first row even when it's a disabled ListItem, unless you set `initial-focus-element`. Direct calls to the exported mixin's `setHighlightId` retain legacy behavior: a nonempty ID is stored even before its row renders; an unmatched ID in a rendered collection clears the highlighted index.
+The shared keyboard-navigation mixin accepts a string or array of roles through `listItemRole`; its default remains `option`. Dropdown collects `menuitem` and `menuitemradio` in document order. Built-in ListItem IDs are generated and remain stable. Use `li` rows, or ListItem [link rows](list-item.md#links), for pointer-driven Dropdown navigation. A hand-authored `menuitemradio` must have a nonempty unique ID to participate; id-less radio rows are excluded. Other non-`li` rows retain their existing pointer behavior: hover does not transfer menu focus or emit `highlight`. Headings and separators stay outside the navigable collection. Hovering an ID-bearing group heading clears the navigation highlight and emits `highlight(-1)` without moving focus or changing the checked choice. Hovering a ListItem with `disabled` moves the highlight to it but gives focus to the menu instead of the row, so no keyboard focus ring appears under the pointer and Enter can't activate a different row; the arrow keys continue from the hovered row. If the menu can't take focus (`content-tabindex` set to `null`), the hovered row takes focus instead, so its focus ring can appear. Opening with the keyboard focuses the first row even when it's a disabled ListItem, or the row named by `initialHighlightId` when it matches a row ([Opening on a row](#opening-on-a-row)). Setting `initial-focus-element` overrides both. Direct calls to the exported mixin's `setHighlightId` retain legacy behavior: a nonempty ID is stored even before its row renders; an unmatched ID in a rendered collection clears the highlighted index.
 
 <script setup>
 import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';

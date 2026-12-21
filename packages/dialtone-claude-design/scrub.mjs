@@ -20,8 +20,9 @@ const REPO_ROOT = path.resolve(HERE, '../..');
 const SCOPE = [
   'packages/dialtone-claude-design/',
   'packages/dialtone-docs/src/content/workflows/workflow-claude-design.md',
+  '.github/workflows/claude-design.yml',
 ];
-const SKIP_DIRS = new Set(['node_modules', '.work', 'out', '.build']);
+const SKIP_DIRS = new Set(['node_modules', '.work', '.work-b', 'out', 'out-b', 'release', '.build']);
 
 const PATTERNS = [
   { id: 'local path', re: /(?:\/Users\/|\/home\/(?!runner\/)|[A-Za-z]:\\Users\\)[A-Za-z0-9._-]+/ },

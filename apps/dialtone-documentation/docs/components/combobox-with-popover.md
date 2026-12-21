@@ -161,6 +161,10 @@ Combobox popover content renders outside the DOM tree. Use the `contentMode` pro
 
 A screen reader visible only close button is added by default.
 
+The list closes when focus moves outside the input and the list, by keyboard or by a click. When `showList` is set, you control when the list closes.
+
+The popover is appended to the body by default, so header and footer controls aren't in the page's `TAB` order. To let keyboard users reach them with `TAB`, set `appendTo="parent"`.
+
 <script setup>
 import { ref } from 'vue';
 

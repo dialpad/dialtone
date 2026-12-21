@@ -5,7 +5,8 @@
  * Reads source .md files from multiple sections (components, foundations,
  * dialtone, functions-and-utilities, ui-kits, guides, tokens, utilities),
  * transforms them into clean markdown (no Vue components), and writes them to
- * docs/.vuepress/public/md/{section}/.
+ * docs/.vuepress/public/md/{section}/. It also writes public/llms.txt and
+ * public/llms-full.txt via generate-llms.mjs.
  *
  * Usage:
  *   node scripts/generate-raw-markdown.mjs

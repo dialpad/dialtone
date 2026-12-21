@@ -41,7 +41,6 @@
         {
           "text": "Tooling",
           "link": "/guides/mcp-server/",
-          "status": "new",
           "children": [
             {
               "text": "Dialtone CLI",
@@ -349,6 +348,10 @@
         {
           "text": "Avatar",
           "link": "/components/avatar.html"
+        },
+        {
+          "text": "Avatar Group",
+          "link": "/components/avatar-group.html"
         },
         {
           "text": "Badge",
