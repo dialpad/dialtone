@@ -7,12 +7,21 @@ on:
         description: Full commit SHA already merged into staging
         required: true
         type: string
+      capture_batch:
+        description: Capture set; new batches retain candidates and fail until baselines are reviewed
+        required: false
+        default: pilot
+        type: choice
+        options:
+          - pilot
+          - avatar-group
 
 permissions:
   contents: read
 
 concurrency:
-  group: test-goblin-pilot-${{ inputs.source_sha }}
+  # Preserve the pilot key while isolating queued requests for the candidate batch.
+  group: test-goblin-pilot-${{ inputs.source_sha }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || '' }}
   cancel-in-progress: false
 
 env:
@@ -60,6 +69,16 @@ jobs:
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
 
+      - name: Verify capture batch support
+        env:
+          VISUAL_CAPTURE_BATCH: ${{ inputs.capture_batch || 'pilot' }}
+        shell: bash
+        run: |
+          if [[ "$VISUAL_CAPTURE_BATCH" != pilot ]]; then
+            node --input-type=module -e \
+              "import('./tools/visual-tests/lib/capture-batches.mjs').then(({ readCaptureBatch }) => readCaptureBatch())"
+          fi
+
       - name: Install isolated visual dependencies
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
@@ -93,13 +112,15 @@ jobs:
         run: pnpm --dir tools/visual-tests inventory
 
       - name: Compare reviewed baselines
+        env:
+          VISUAL_CAPTURE_BATCH: ${{ inputs.capture_batch || 'pilot' }}
         run: pnpm --dir tools/visual-tests visual
 
       - name: Preserve pilot evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-goblin-pilot-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          name: test-goblin-pilot-${{ inputs.source_sha }}-${{ github.run_attempt }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || '' }}
           path: tools/visual-tests/test-output/
           if-no-files-found: warn
           retention-days: 7

@@ -6,8 +6,10 @@ import path from 'node:path';
 import { assertNativeRenderer, inspectRenderer, visualCliPath } from '../lib/renderer.mjs';
 import { buildProvenance } from '../lib/provenance.mjs';
 import { runRegressionCycle } from '../lib/regression.mjs';
+import { assertRegressionBatch } from '../lib/capture-batches.mjs';
 
 if (process.argv.length !== 2) throw new Error('regression:validate accepts no arguments');
+assertRegressionBatch();
 for (const name of ['VISUAL_DIAGNOSTIC_ARM64', 'VISUAL_RECORD_ASSETS', 'VISUAL_UPDATE_INVENTORY']) {
   assert.ok(!process.env[name] || process.env[name] === '0', 'Unsupported mode: ' + name);
 }

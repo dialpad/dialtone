@@ -88,6 +88,53 @@ Keep those parameters and the existing exclusions until their replacement is
 reviewed. Runtime metadata collection uses the current Storybook preview API;
 a Storybook upgrade must pass the inventory and pilot before adoption.
 
+## Migration candidate batches
+
+The default manual run still selects the 11 pilot stories and compares their
+39 reviewed capture states. An optional `capture_batch` input selects an
+explicit candidate batch without adding it to `pilot.json` or changing coverage
+acceptance. Selecting a batch on a merged source that predates its support fails
+before private dependency installation. Unknown batch names fail; input values cannot select arbitrary files.
+
+Pilot and Avatar Group requests use separate concurrency groups for each source
+SHA, so one batch cannot replace the other's pending run. Omitting the input or
+selecting `pilot` preserves the original pilot group. Active runs are not canceled.
+
+The first batch, `avatar-group`, selects the six pending Avatar Group stories:
+Custom Avatar, Default, Device Icon, Expand, Live and Variants. It uses the
+unchanged story defaults and resolved screenshot args, bundled photos and seeded
+identities. Visible-group assertions expect one group per ordinary story, two
+in Expand and 23 across Variants. These are initial states: Live controls,
+hover/focus expansion and the Variants overflow popover are not exercised by
+these six captures. Additional interaction coverage needs separate review.
+
+After this batch support is reviewed and merged, collect candidates with the
+existing manual workflow on that merged source:
+
+```sh
+gh workflow run visual_goblin_pilot.yml --ref staging \
+  -f source_sha=<merged-full-sha> -f capture_batch=avatar-group
+```
+
+On an exclusively prepared maintainer checkout, the same selection is:
+
+```sh
+VISUAL_CAPTURE_BATCH=avatar-group pnpm --dir tools/visual-tests visual
+```
+
+The normal build/provenance, fixture, inventory, asset and missing-baseline
+checks still apply. The six comparisons must fail for missing baselines until
+reviewed native PNGs are accepted; that failure retains candidate images rather
+than accepting them. Inspect readiness failures separately from expected missing
+references. The artifact name gains `-avatar-group`; the default artifact name
+is unchanged. No batch-specific snapshot updates are enabled in CI.
+
+All six stories remain `pending` in the coverage inventory. Candidate selection
+alone does not establish migration or Percy image parity. Review each saved
+native image and its capture state before adding references and deliberately
+promoting coverage. The regression/update/restore self-test accepts only the
+reviewed `pilot` selection and retains all 39 original cases.
+
 ## Renderer and baseline review
 
 The default renderer is the version-matched Playwright 1.64.1 Docker image,
