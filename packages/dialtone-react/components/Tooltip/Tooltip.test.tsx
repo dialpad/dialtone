@@ -2457,5 +2457,32 @@ describe('DtTooltip React port', () => {
 
       expect(tippyRoots()).toBe(0);
     });
+
+    it('should not let a hover on the rendered anchor show on the first external anchor or close another tooltip',
+      async () => {
+        const pair = (anchorEl: HTMLElement | null) => (
+          <>
+            <DtTooltip appendTo={document.body} transition={false} delay={false}
+              anchor={<button data-qa="other">Other</button>}>Other tip</DtTooltip>
+            {ui(anchorEl)}
+          </>
+        );
+        const view = render(pair(null));
+        await flushPromises();
+        mouseEnter(view.container.querySelector('[data-qa="other"]')!);
+        await flushPromises();
+        expect(tippyRoots()).toBe(1);
+
+        await act(async () => {
+          // The second anchor in the tree is this tooltip's; the first belongs to the other one.
+          mouseEnter(view.container.querySelectorAll<HTMLElement>('[data-qa="dt-tooltip-anchor"]')[1]);
+          view.rerender(pair(external));
+        });
+        await flushPromises();
+
+        expect(external.getAttribute('aria-describedby')).toBeNull();
+        expect(document.body.textContent).toContain('Other tip');
+        expect(tippyRoots()).toBe(1);
+      });
   });
 });

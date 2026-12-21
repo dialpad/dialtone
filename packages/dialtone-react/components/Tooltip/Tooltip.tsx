@@ -698,6 +698,10 @@ export function DtTooltip ({
     const tip = tipRef.current;
     if (!tip) return;
     if (show) {
+      // This commit's `show` can be stale: a rebind in the same commit may have cleared the request. Vue's
+      // showOnNewAnchor checks the live request too, so the successor instance never claims the shared slot.
+      const liveShow = live.current.open === null ? internalShowRef.current : live.current.open;
+      if (!liveShow) return;
       // A show still pending when its external anchor left the document has nothing to open on.
       if (isAnchorRemoved()) {
         onAnchorRemoved();
