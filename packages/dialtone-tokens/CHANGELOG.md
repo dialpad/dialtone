@@ -1,3 +1,16 @@
+# [2.5.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.4.0...dialtone-tokens/v2.5.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Dialtone Tokens:** DLT-3678 clamp oklch lightness of colour modifier results ([#1891](https://github.com/dialpad/dialtone/issues/1891)) ([ebdacc0](https://github.com/dialpad/dialtone/commit/ebdacc027c63b390e357cb740e5255d9262e0eab))
+* **Dialtone Tokens:** DLT-3955 write doc.json with a stable key order ([#1756](https://github.com/dialpad/dialtone/issues/1756)) ([bdabce9](https://github.com/dialpad/dialtone/commit/bdabce969c7d37c1b7c5852b07ec41b083dbfd18))
+
+
+### Features
+
+* **Tokens:** DLT-4173 motion duration and easing tokens ([#1887](https://github.com/dialpad/dialtone/issues/1887)) ([b28c9a6](https://github.com/dialpad/dialtone/commit/b28c9a6ead3d7d56ab2ddebc13e1829673b1d84a))
+
 # [2.4.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.3.0...dialtone-tokens/v2.4.0) (2026-12-15)
 
 

@@ -556,7 +556,9 @@ export function mountedItems (config, apis, docs) {
     for (const k of Object.keys(c.set ?? {})) if (!api.props.some(p => p.label === k)) errors.push(`mounted: ${c.component} has no prop ${k} to set`);
     // Text props (text: [labels]): a string prop that lists no values and that the component draws as text
     // (DtEmptyState's header-text), drawn where its stand-in lands in the renders. A required one is set in every
-    // render; an optional one is filled or not, as a slot is.
+    // render; an optional one is filled or not, as a slot is. needs: [labels], a text Dialtone's API no longer marks
+    // required but that the component still warns without, except in a navigation group (DtTab's panel-id), so every
+    // render sets it, as when it was required.
     const texts = [];
     // initials: { text, by, samples }: a string prop Dialtone draws as its initials (DtAvatar's full-name), how many
     // set by another prop (by: size), rendered with each sample name; the first is its stand-in.
@@ -566,7 +568,7 @@ export function mountedItems (config, apis, docs) {
       if (!p || p.values?.length || !(p.types ?? []).includes('string')) { errors.push(`mounted: ${c.component} has no string prop ${label} that lists no values, to draw as text`); continue; }
       const n = p.name ?? camel(label);
       // stands: { <label>: <stand-in> }, for a text the renders must load (DtAvatar's image-src: a picture).
-      texts.push({ key: `text:${n}`, label, n, required: !!p.required, ...(ini?.text === label ? { stand: ini.samples[0], f: 'initials' } : { stand: c.stands?.[label] ?? `«${label}»` }) });
+      texts.push({ key: `text:${n}`, label, n, required: !!p.required || !!c.needs?.includes(label), ...(ini?.text === label ? { stand: ini.samples[0], f: 'initials' } : { stand: c.stands?.[label] ?? `«${label}»` }) });
     }
     if (ini && !api.props.some(p => p.label === ini.by)) errors.push(`mounted: ${c.component} has no prop ${ini.by} its initials depend on`);
     for (const p of api.props) {

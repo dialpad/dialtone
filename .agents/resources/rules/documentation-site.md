@@ -12,11 +12,12 @@ Apply to `apps/dialtone-documentation/**`.
 ## Page frontmatter
 
 - Every page needs a `title`. Component pages (`docs/components/<name>.md` or `docs/components/<name>/index.md`) also need a `description` and a `status`.
-- `status`, on any page or `site-nav.json` item, is one of `ready` (shipped and stable), `planned` (not built yet), `deprecated` (still available, being replaced), `new` (recently shipped; renders a "New" badge) or `beta` (renders a "Beta" badge).
+- `status`, on any page or `site-nav.json` item, is one of `ready` (shipped and stable), `planned` (not built yet), `deprecated` (still available, being replaced) or `beta` (renders a "Beta" badge).
 - `beta` keeps the page out of CLI/MCP lookup and examples until it's promoted. An example with an explicit ID on a `beta` page fails the lookup build unless it has an authored exclusion.
-- A new component page starts at `new`. Use `beta` only on purpose, while the API settles; the component owner moves it off `beta` in the PR that declares the API stable.
+- Start a component page at `status: ready` and add an entry to `apps/dialtone-documentation/docs/_data/new-items.json`: `{ "page": "/components/slider.html", "date": "2026-10-27" }`. `page` is always `/components/<name>.html`, including for `<name>/index.md` pages. `date` is the first release date, prereleases included. If it hasn't shipped yet, use the merge date and correct it to the release tag date once the release lands. Insert the entry at the top; the list is newest first. An optional `"label"` overrides the card name. While the API settles, use `beta` and add no entry. When the owner promotes a `beta` component to `ready`, add an entry dated by the release that makes it ready; the lint requires it.
+- Only components in the first nine positions get New. Badges retire automatically. Before deprecating or removing any component with an entry, set `"withdrawn": true` to hide it without promoting an older component. When renaming any component with an entry, update `page` in that entry. Never author `status: new` on pages or nav items.
 - A component page's `description` is 90 characters or fewer, as the component card shows it.
-- The docs build checks `status` and the component page fields (`dialtone-documentation:lint-frontmatter`), and the docs CI workflow checks that a component page a PR adds starts at `new` or `beta`.
+- `dialtone-documentation:lint-frontmatter` checks page fields, nav statuses and the full list. PR checks also enforce the starting status for added components and list membership for additions and promotions.
 
 ## Updates
 

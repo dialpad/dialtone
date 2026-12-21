@@ -576,6 +576,8 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 
 A menu with more tabs than fit shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) by default, so people can see there are more tabs to scroll to; `:overflow-menu-props="{ scrollbar: false }"` keeps the native one, and an app that turns the dropdown scrollbar off with `DROPDOWN_SCROLLBAR_DEFAULT_KEY` turns it off here too. It needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage); without them the menu keeps the native scrollbar.
 
+When More shows alone, the menu opens on the selected tab's row: that row is scrolled into view and has focus, whether you click or use the keyboard, so the arrow keys continue from it. `Up` still opens on the last row. When tabs show beside More, the selected tab is one of them, and the menu opens as any dropdown does (`Enter`, `Space` and `Down` focus its first row).
+
 ```vue demo
 <dt-box inline-size="400">
   <dt-tab-group aria-label="Channels" overflow="menu" selected="channel-panel-0">
@@ -950,7 +952,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu` (or `
 | `Right` | More, in a row | Moves to the first tab in the row. |
 | `Left` | More, in a row | Moves to the last tab in the row. |
 | `Up` | More, in a column | Moves to the last tab in the column. |
-| `Enter`, `Space`, `Down` | More | Opens the menu on its first row. |
+| `Enter`, `Space`, `Down` | More | Opens the menu on its first row, or on the selected tab's row when every tab is in More. |
 | `Up` | More, in a row | Opens the menu on its last row. |
 | `Up`, `Down`, `Home`, `End` | Menu | Move between rows. A letter moves to the next row starting with it (A to Z). |
 | `Enter`, `Space` | Plain row | Selects the tab, closes the menu and focuses the tab. When More shows alone, focus returns to More. |

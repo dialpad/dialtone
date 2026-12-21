@@ -36,19 +36,16 @@ For detailed instructions on using the icons, check the [DtIcon component](/comp
 </div>
 </div>
 
-### Vue 2
-
-```js
-import { DtIconCreditCard } from '@dialpad/dialtone-icons/vue2';
-<dt-icon-credit-card size="500" aria-label="Description" />
-```
-
 ### Vue 3
 
+Import icons through `@dialpad/dialtone`, so your app shares the icons copy Dialtone's components use.
+
 ```js
-import { DtIconCreditCard } from '@dialpad/dialtone-icons/vue';
+import { DtIconCreditCard } from '@dialpad/dialtone/icons/vue';
 <dt-icon-credit-card size="500" aria-label="Description" />
 ```
+
+Apps that install `@dialpad/dialtone-icons` without `@dialpad/dialtone` import from `@dialpad/dialtone-icons/vue`.
 
 ## Choosing the right icon
 

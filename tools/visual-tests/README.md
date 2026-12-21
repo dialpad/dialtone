@@ -1,0 +1,285 @@
+# Visual testing pilot
+
+This opt-in harness evaluates a replacement for the existing visual service.
+The existing `dialtone-vue:test:visual` target and workflow remain authoritative.
+This pilot does not change required checks or integration credentials.
+See [initial evidence and remaining gates](EVIDENCE.md) for measured local results.
+
+## Maintainer setup
+
+Use the repository's Node version and pnpm 11.9.0. Docker must be running.
+The harness has an independent workspace and lockfile; ordinary root installs
+do not install its private dependencies.
+
+Configure GitHub Packages read access in your user configuration or environment.
+Do not put credentials in repository files. The harness's scoped registry entry
+applies only here. Then, from the repository root:
+
+```sh
+pnpm --dir tools/visual-tests install --frozen-lockfile
+pnpm --dir tools/visual-tests renderer:check
+pnpm --dir tools/visual-tests assets:fetch
+pnpm nx run dialtone-vue:visual-pilot
+```
+
+The pilot Nx target invokes the existing Storybook target with
+`--skip-nx-cache`, captures source state before and after the producer, and records
+hashes of the index and complete built output. A source edit during the build
+or a failed build leaves no accepted stamp. Direct harness commands reject old
+stamp formats, changed sources or changed bundles; rebuilding is the only way
+to create new provenance. Existing Percy/build targets keep their cache settings.
+
+Use a dedicated checkout exclusively from the start of the build until the
+last inventory, comparison or baseline-update command exits. Do not switch
+branches or run another Storybook build, watcher or Percy build in that checkout
+during this interval. The launch-time hash check does not make the shared output
+directory immutable. If another build overlaps or sources/output change during
+capture, discard the affected reports and candidate PNGs, then rebuild and
+recapture exclusively.
+
+The uncached dependency chain also cleans untracked/ignored token theme files
+and regenerates tracked icon keyword files. Preserve local work before running
+the build, or use a disposable checkout. These build commands are not report-only
+validation; see the validation map's write classifications.
+
+Direct commands require that build:
+
+```sh
+pnpm --dir tools/visual-tests inventory
+pnpm --dir tools/visual-tests visual
+pnpm --dir tools/visual-tests visual:update
+pnpm --dir tools/visual-tests report
+```
+
+## Coverage decisions
+
+`coverage.json` records the complete resolved Storybook inventory at its source
+revision. `pilot` identifies selected captures, `pending` means migration
+has not happened, and `excluded` records effective skips.
+Pending stories are visible work, not replacement coverage.
+
+The inventory resolves inherited parameters and reconciles actual capture names.
+`selection-policy.json` records a successful existing service run and pins the
+current configuration hash. That run rejects `storybook` as an unknown config
+property: its 62 configured exclusions are inactive, and only seven story-level
+skips take effect. That observed run selected 278 stories. Six Avatar Group stories
+added in PR #1746 are recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 284 selected stories: 11 pilot and
+273 pending. Nine stories are excluded, including two Tabs overflow interaction
+checks added after that run. Inactive configured patterns
+remain visible on their affected entries rather than silently reducing coverage.
+
+Before changing the observed selection, record a reviewed `include` or `exclude`
+entry with a reason in `intentionalDifferences`, or refresh the evidence from an
+existing successful run. Configuration changes require policy review. This pilot
+does not repair or change the existing service configuration. It rejects unsupported screenshot metadata. Compare
+with `inventory`; deliberately regenerate with
+`inventory --update-inventory` and review added, changed and removed entries.
+Keep `pilot.json` state assertions in sync with the resolved screenshot args.
+Never change args just to make a failing capture pass.
+
+The pilot reads the existing `parameters.percy.args` during coexistence and
+passes them through the Storybook URL helper and verifies the live resolved
+args. When Storybook drops an arg absent from inferred arg types, a small preview
+API adapter applies it after the initial render. Matching initial state is left
+alone to preserve native dialogs. Every capture also asserts its visible state.
+Unsupported URL argument values fail explicitly.
+Keep those parameters and the existing exclusions until their replacement is
+reviewed. Runtime metadata collection uses the current Storybook preview API;
+a Storybook upgrade must pass the inventory and pilot before adoption.
+
+## Renderer and baseline review
+
+The default renderer is the version-matched Playwright 1.64.1 Docker image,
+Linux AMD64, Chromium, 1280 by 720, with full-page captures for long stories
+and portaled overlays. Browser updates require a deliberate rebaseline.
+Do not generate canonical baselines with a host browser or another architecture.
+
+Canonical PNGs belong beside `e2e/pilot.visual.spec.ts`. Stable story IDs name
+them. Compare never updates an existing baseline; CI fails on missing baselines.
+The [initial visual review](baseline-review.json) prepares nine native AMD64
+references. Popover/Tooltip variants now have 30 individually framed captures
+awaiting native image review. All 11 stories remain selected: nine retain one
+full-page capture, Popover has 11 states and Tooltip has 19 states, for 39 visual
+tests. The full pilot stays red on missing baselines until the new images are
+captured and reviewed. Initial references do not establish repeatability,
+existing-service image parity or cutover readiness.
+
+Each overlay state reloads the unchanged story with its existing source args.
+The pilot scrolls the selected anchor into view and dismisses sibling overlays
+through Tippy v6's documented `hide()`/`unmount()` methods. It never forces the
+selected overlay to show or changes component styles. A nested capture retains
+its parent, and the click-open Tooltip is clicked only if it is not already open.
+After layout settles, assertions require the selected overlay and its parent,
+when present, to be nonempty, visible and fully within the 1280 by 720 viewport.
+The number of visible popup roots must match the selected state. Viewport PNGs
+include the anchor context; the other nine captures remain full-page.
+
+This deliberate isolation replaces the overlapping all-open sheets; it does not
+claim image parity with the existing service. No CSS masks, source-story edits,
+argument changes or relaxed comparison thresholds are used. Canonical PNGs for
+the 30 revised states must come from a subsequent native AMD64 run, never ARM64
+diagnostics.
+The launcher blocks inventory, fixture and baseline update modes in CI.
+Unset, empty, `false` and `0` are local values; `true`, `1` and other nonempty
+values retain update protection.
+
+The pilot starts with per-pixel threshold 0.2 and zero differing pixels allowed.
+These are provisional settings, not equivalence with the existing AI review.
+Review real text, icons, images, overlays and long variants in every initial PNG.
+Change thresholds only with repeatability evidence and deliberate-regression tests.
+
+Canonical capture and preflight now require a matching AMD64 Docker engine.
+The preflight needs no Storybook build: `renderer:check` starts the pinned browser,
+renders a small control, and writes environment/browser metadata and a PNG to
+`test-output/renderer-check/amd64/`. It creates no screenshot baselines.
+The isolated container investigation reproduced an AMD64 QEMU crash even on an
+empty page, while native ARM64 succeeded; see [gate investigation](GATE-INVESTIGATION.md).
+
+Some ARM laptops cannot run the AMD64 browser under emulation. Use
+`--diagnostic-arm64` explicitly for investigation. Diagnostic baselines and
+reports live under ignored `test-output/arm64/`, separate from canonical PNGs:
+
+```sh
+pnpm --dir tools/visual-tests renderer:check --diagnostic-arm64
+pnpm --dir tools/visual-tests visual:update --diagnostic-arm64
+pnpm --dir tools/visual-tests visual --diagnostic-arm64
+pnpm --dir tools/visual-tests inventory --diagnostic-arm64
+pnpm --dir tools/visual-tests exec playwright show-report test-output/arm64/visual/reports
+```
+
+ARM64 success does not establish parity with AMD64 CI. Until that gate passes,
+the pilot is experimental and cannot replace the existing visual check.
+
+## Fonts and images
+
+Fonts and avatars are served from the Storybook build. External image fixtures
+use the actual referenced content and a committed SHA-256 integrity manifest.
+Run `assets:fetch` to prepare the ignored binary cache; image binaries are not
+redistributed in this repository.
+Capture rejects unknown external requests, broken images and failed fonts.
+No screenshot masks or blank image replacements are used. Only bundled Season
+Sans and Season Mix fonts are required; the unused Windows-only fallback is optional.
+
+Interactive overlay and combobox stories use native timers: they have no wall-clock UI,
+and clock instrumentation stalled their lifecycle in local diagnostics. The
+remaining cases pin time. Emoji Picker explicitly clicks its open button because
+the current template does not consume its legacy `showPopover` argument. Review
+this intended open-state difference before extending coverage or cutting over.
+
+To refresh fixtures deliberately, run `visual --record-assets` locally, inspect
+the source URLs and binary changes, then compare again without recording.
+Asset recording permits only HTTPS on the listed public asset hosts and rejects redirects.
+Do not add private content or assets without redistribution rights.
+
+## Public and fork contributions
+
+Public and fork PRs keep the existing repository checks and maintainer visual
+review during this pilot. Contributors can use the ordinary repository install,
+tests and Storybook without private package-registry access. Percy remains the
+authoritative visual check under its existing workflow policy.
+
+Do not install or run the private harness in an environment that executes
+unmerged public/fork contributor code. Removing registry credentials does not
+remove the installed private package, which that code could read or export.
+Defer the private pilot for those revisions until the changes are reviewed,
+merged into `staging` and trusted. Do not expose private package contents in
+artifacts or use an elevated `pull_request_target` checkout of contributor code.
+
+Record the tested source revision, renderer, comparison result and report
+location in the review. Baseline changes require image review. This local slice
+prepares an optional manually triggered workflow for native AMD64 evidence.
+It has no automatic PR/push triggers and does not replace an existing check.
+
+## Native AMD64 manual workflow
+
+`.github/workflows/visual_goblin_pilot.yml` is an opt-in manual workflow.
+It accepts a full SHA already merged into `staging`, verifies that ancestry
+before executing any repository-local setup or code, and uses an AMD64
+`ubuntu-24.04` runner. For squash merges, use the merged commit SHA rather than
+the PR head SHA. It verifies the renderer before building, reconciles coverage,
+and compares baselines. It preserves reports, actual/diff PNGs, build provenance
+and renderer metadata as a seven-day artifact. It never updates baselines.
+
+The workflow file must first reach the repository's default branch before
+GitHub accepts `workflow_dispatch`; see
+[GitHub's manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+No publication or dispatch is performed by the local scripts.
+
+Select `staging` in the Actions **Run workflow** branch selector, or pass
+`--ref staging` to `gh workflow run`. This selects the trusted workflow definition;
+the separate `source_sha` input selects the merged code it checks out. Verify
+both before dispatch. Never select an unreviewed branch's workflow definition,
+even when its `source_sha` points to trusted code. The SHA/ancestry checks run
+inside the selected definition and cannot establish trust in that definition.
+This pilot establishes no independent repository restriction on dispatch refs.
+Before the first run, repository and package owners must confirm the access model:
+
+- Who can edit workflow-bearing branches and dispatch workflows, including any
+  bypass of branch protection or environment approval.
+- Which repositories have Actions access to the private package, and whether
+  repository writers or fork workflows could obtain that access.
+- Whether that repository-wide package grant is acceptable, rather than assuming
+  the selected-ref procedure is an enforced security boundary.
+
+Until that confirmation is recorded, do not dispatch this pilot or expand package
+access to make an install succeed. If repository-wide access is unacceptable, use
+a separately approved maintainer AMD64 environment instead. GitHub's
+[package access guidance](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+warns that granting a public repository private-package access may also expose
+that access to fork workflows.
+
+The job has read-only contents and package permissions for its entire lifetime.
+Explicit registry authentication is supplied only to the isolated frozen install,
+with lifecycle scripts disabled and the temporary user config removed afterward;
+this cleanup does not revoke the job's package-read authority. Therefore this
+workflow runs trusted, merged code only. Keep unmerged public/fork validation
+on the existing public checks; do not install the private harness alongside
+contributor-controlled code.
+
+The private install uses a separate store under `RUNNER_TEMP`, outside the
+default pnpm store cached by the shared setup action. Do not put private pilot
+packages in the shared cache. An always-run cleanup removes the harness
+`node_modules` and temporary store after evidence upload. Normal completion
+cleans up the renderer container and loopback server; the GitHub-hosted runner
+is disposable even if the job is interrupted.
+
+Reports and images are retained as the explicitly configured seven-day artifact.
+Workflow logs and ordinary root dependency caching follow existing repository
+settings; this pilot does not promise zero retained data. It does not commit
+files, update baselines, publish packages or upload to Percy.
+
+The root registry configuration is unchanged. Cross-repository package read
+access succeeded on the native pilot runner; any future 403 still needs
+resolution by a package owner through normal access management.
+
+Until canonical PNGs are reviewed and committed, the first comparison should
+fail on missing baselines. Before that failure, each ready story saves and
+attaches a `*-candidate.png` under ignored test output (full-page for the nine
+original cases, viewport-sized for isolated overlays). Candidate
+capture uses disabled animations and the pilot capture stylesheet, and never
+writes a baseline. These images are review candidates, not accepted baselines.
+Review the full source SHA, native renderer metadata, image content and coverage
+before importing any PNG into `e2e/pilot.visual.spec.ts-snapshots/`. Do not copy
+ARM64 diagnostic images into that directory. On a native AMD64 development host,
+`visual:update` remains the explicit update command.
+
+The workflow is not a required check. Public/fork PRs still require maintainer
+review and validation; no elevated fork event runs were added. Do not retire the
+existing integration until all cutover gates pass.
+
+## Validation and cutover gates
+
+Run focused helper tests and type checking:
+
+```sh
+pnpm --dir tools/visual-tests test
+pnpm --dir tools/visual-tests typecheck
+```
+
+Before expanding or replacing coverage: review initial canonical PNGs; prove
+three same-revision local and CI comparisons; demonstrate a visible regression
+fails with expected/actual/diff images; verify intentional updates restore a pass;
+and reconcile all pending stories. Keep runtime, storage and review-effort
+measurements with the evidence. CI integration, required-check coordination,
+removal of the old service and credential retirement are separate later work.

@@ -1,3 +1,16 @@
+# [9.13.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.12.0...dialtone-css/v9.13.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Dialtone Css:** DLT-4032 DLT-3975 flag typography utilities by the properties they set ([#1900](https://github.com/dialpad/dialtone/issues/1900)) ([d1761a3](https://github.com/dialpad/dialtone/commit/d1761a3d04f4dc23a2b4e67898847a5cc2fa4a0a))
+
+
+### Features
+
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-4118 point d-fw-wrap on DtStack at the wrap prop ([#1862](https://github.com/dialpad/dialtone/issues/1862)) ([2b19178](https://github.com/dialpad/dialtone/commit/2b19178c7ce4fe99329b4d1d10e4580d9ebb84df))
+* **Tokens:** DLT-4173 motion duration and easing tokens ([#1887](https://github.com/dialpad/dialtone/issues/1887)) ([b28c9a6](https://github.com/dialpad/dialtone/commit/b28c9a6ead3d7d56ab2ddebc13e1829673b1d84a))
+
 # [9.12.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.11.0...dialtone-css/v9.12.0) (2026-12-15)
 
 

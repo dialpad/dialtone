@@ -1,0 +1,4 @@
+.d-progress-bar, .d-progress-bar *, .d-progress-circle, .d-progress-circle * {
+  animation: none !important;
+  transition: none !important;
+}
