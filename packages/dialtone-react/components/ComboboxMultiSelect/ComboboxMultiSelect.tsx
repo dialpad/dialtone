@@ -592,7 +592,8 @@ export function DtComboboxMultiSelect ({
 
   // DtComboboxWithPopover's window mousedown listener: closes the list on a mousedown outside the input and the
   // popover, while it's shown.
-  const onWindowMouseDown = useEffectEvent((event: MouseEvent) => {
+  // A click outside closes the list, and so does focus landing outside (Vue gets this from DtComboboxWithPopover).
+  const onWindowMouseDown = useEffectEvent((event: Event) => {
     const popoverContent = listRef.current ?? headerRef.current ?? footerRef.current;
     const popoverEl = popoverContent?.closest('[data-tippy-root]');
     const comboboxEl = inputSlotWrapperRef.current?.parentElement;
@@ -601,9 +602,13 @@ export function DtComboboxMultiSelect ({
   });
   useEffect(() => {
     if (!listShown || showList != null) return undefined;
-    const listener = (event: MouseEvent) => onWindowMouseDown(event);
+    const listener = (event: Event) => onWindowMouseDown(event);
     window.addEventListener('mousedown', listener);
-    return () => window.removeEventListener('mousedown', listener);
+    window.addEventListener('focusin', listener);
+    return () => {
+      window.removeEventListener('mousedown', listener);
+      window.removeEventListener('focusin', listener);
+    };
   }, [listShown, showList]);
 
   const handleDisplayList = (next: string) => {
