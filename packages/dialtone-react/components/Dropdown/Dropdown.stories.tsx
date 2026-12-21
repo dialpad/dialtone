@@ -152,6 +152,16 @@ export const argTypesData = {
       type: 'boolean',
     },
   },
+  initialHighlightId: {
+    table: {
+      category: 'props',
+      type: { summary: 'string' },
+      defaultValue: { summary: 'undefined' },
+    },
+    control: {
+      type: 'text',
+    },
+  },
 
   // Action Event Handlers
   onOpened: {

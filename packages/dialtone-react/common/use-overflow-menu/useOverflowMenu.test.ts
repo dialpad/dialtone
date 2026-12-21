@@ -105,13 +105,38 @@ describe('useOverflowMenu', () => {
     expect([result.current.open, event.preventDefault.mock.calls.length]).toEqual([true, 1]);
   });
 
-  it('opens on the last row for Up, after DtDropdown has highlighted the first', () => {
+  it('opens on the last row for Up, which DtDropdown starts on', () => {
+    layout = { ...layout, menu: ['c', 'd'], order: ['a', 'b', 'c', 'd'] };
     const { result } = setup();
 
     act(() => result.current.onMenuKeydown(key('ArrowUp')));
-    act(() => result.current.onOpened(true));
 
-    expect(dropdown.onEndKey).toHaveBeenCalledTimes(1);
+    expect(result.current.initialHighlightId).toBe('row-d');
+  });
+
+  it('opens on no chosen row for Down, which DtDropdown starts on its own', () => {
+    const { result } = setup();
+
+    act(() => result.current.onMenuKeydown(key('ArrowDown')));
+
+    expect(result.current.initialHighlightId).toBeUndefined();
+  });
+
+  it('opens on the selected row with openOnSelected, when that row is in the menu', () => {
+    layout = { ...layout, menu: ['c', 'd'], order: ['a', 'b', 'c', 'd'] };
+    const { result } = renderHook(() => useOverflowMenu({ ...options(), openOnSelected: true, selectedId: () => 'c' }));
+
+    act(() => result.current.setOpen(true));
+
+    expect(result.current.initialHighlightId).toBe('row-c');
+  });
+
+  it('opens on no chosen row with openOnSelected when the selected item shows in the row', () => {
+    const { result } = renderHook(() => useOverflowMenu({ ...options(), openOnSelected: true, selectedId: () => 'a' }));
+
+    act(() => result.current.setOpen(true));
+
+    expect(result.current.initialHighlightId).toBeUndefined();
   });
 
   it('closes on Escape and focuses More', () => {
