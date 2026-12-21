@@ -40,6 +40,8 @@ export const RequiredGroupMixin = {
     // The one input this group wrote a message on, so a group that stops being required clears only its own
     // message and leaves an app's custom validity alone.
     this.requirementAnchor = null;
+    // The text the group wrote on that input, to tell it from an app message that replaced it.
+    this.requirementMessage = '';
     this.requirementMounted = false;
     this.requirementStops = [];
   },
@@ -57,12 +59,20 @@ export const RequiredGroupMixin = {
   beforeUnmount () {
     this.stopRequirementTracking();
     // An input the app keeps (moved elsewhere) must not carry this group's message, and nothing queued may write one.
-    this.requirementAnchor?.setCustomValidity('');
+    this.releaseRequirementMessage(this.requirementAnchor);
     this.requirementAnchor = null;
     this.requirementMounted = false;
   },
 
   methods: {
+    // Clears the input's message only while it is still the one this group wrote.
+    releaseRequirementMessage (input) {
+      if (input && input === this.requirementAnchor && input.validity.customError &&
+        input.validationMessage === this.requirementMessage) {
+        input.setCustomValidity('');
+      }
+    },
+
     startRequirementTracking () {
       if (this.requirementStops.length) return;
       const stops = this.requirementStops;
@@ -130,14 +140,18 @@ export const RequiredGroupMixin = {
         : 'DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE';
       const needsMessage = unanswered && (this.isMultipleChoice || inputs.some(input => input.checked));
       const message = needsMessage ? new DialtoneLocalization().$t(key) : '';
-      const anchor = message ? enabled[0] : null;
-      // The previous anchor may have left the group's inputs (removed, renamed or moved), so clear it directly.
-      if (this.requirementAnchor && this.requirementAnchor !== anchor) this.requirementAnchor.setCustomValidity('');
-      inputs.forEach(input => {
-        if (!this.required && input !== this.requirementAnchor) return;
-        input.setCustomValidity(input === anchor ? message : '');
-      });
+      const candidate = message ? enabled[0] : null;
+      const previous = this.requirementAnchor;
+      // The previous anchor may have left the group's inputs (removed, renamed or moved), so release it directly.
+      // Only the group's own message is ever cleared; an app's error on any input stays.
+      if (previous !== candidate) this.releaseRequirementMessage(previous);
+      // An input already holding an app's error is blocked anyway, so the group leaves it alone.
+      const ours = candidate === previous && candidate?.validity.customError &&
+        candidate.validationMessage === this.requirementMessage;
+      const anchor = candidate && (ours || !candidate.validity.customError) ? candidate : null;
+      anchor?.setCustomValidity(message);
       this.requirementAnchor = anchor;
+      this.requirementMessage = anchor ? message : '';
     },
   },
 };

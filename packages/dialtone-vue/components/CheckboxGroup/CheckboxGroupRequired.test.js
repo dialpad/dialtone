@@ -419,6 +419,41 @@ describe('DtCheckboxGroup required', () => {
     });
   });
 
+  describe('When an app replaces the group\'s message with its own', () => {
+    it('keeps the app message after the group stops being required', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const first = wrapper.find('input').element;
+      first.setCustomValidity('App message');
+      await wrapper.setProps({ required: false });
+      await flushPromises();
+      expect(first.validationMessage).toBe('App message');
+    });
+
+    it('keeps the app message when the group re-checks while still required', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const [first, second] = wrapper.findAll('input');
+      first.element.setCustomValidity('App message');
+      await second.setValue(true);
+      await flushPromises();
+      expect(first.element.validationMessage).toBe('App message');
+    });
+
+    it('keeps the app message when the group unmounts', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const first = wrapper.find('input').element;
+      document.body.appendChild(first);
+      first.setCustomValidity('App message');
+      wrapper.unmount();
+      wrapper = null;
+      await flushPromises();
+      expect(first.validationMessage).toBe('App message');
+      first.remove();
+    });
+  });
+
   describe('When not required', () => {
     beforeEach(() => { wrapper = mountGroup(); });
 

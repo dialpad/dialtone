@@ -69,8 +69,35 @@ describe('DtRadioGroup required', () => {
     it('still reports invalid, as ChoiceCard does', async () => {
       wrapper = mountGroup({ required: true, modelValue: 'pear' }, { disabled: true });
       await nextTick();
-      const inputs = wrapper.findAll('input');
-      expect(inputs.some(input => !input.element.validity.valid)).toBe(true);
+      // The enabled radio carries the error: a disabled input is exempt from constraint validation.
+      const kiwi = wrapper.findAll('input')[1].element;
+      expect(kiwi.willValidate).toBe(true);
+      expect(kiwi.checkValidity()).toBe(false);
+    });
+  });
+
+  describe('When an app sets its own error on a radio of a required group', () => {
+    it('keeps that error when the selection changes', async () => {
+      wrapper = mountGroup({ required: true });
+      wrapper.findAll('input')[1].element.setCustomValidity('App message');
+      await wrapper.setProps({ modelValue: 'pear' });
+      await nextTick();
+      expect(wrapper.findAll('input')[1].element.validationMessage).toBe('App message');
+    });
+  });
+
+  describe('When a radio of another question sits in a required group', () => {
+    it('is not made required by the group', () => {
+      wrapper = mount(DtRadioGroup, {
+        props: { name: 'fruit', legend: 'Fruit', modelValue: 'pear', required: true },
+        slots: {
+          default: () => [
+            h(DtRadio, { value: 'pear', label: 'Pear' }),
+            h(DtRadio, { value: 'yes', name: 'newsletter', label: 'Yes' }),
+          ],
+        },
+      });
+      expect(wrapper.findAll('input').map(input => input.element.required)).toEqual([true, false]);
     });
   });
 

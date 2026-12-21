@@ -242,7 +242,8 @@ export const GroupableMixin = {
     },
 
     groupRequired () {
-      return this.groupContext?.required ?? false;
+      // Only a radio of the group's own question, not another question's radio slotted beside it.
+      return (this.groupContext?.required ?? false) && this.internalName === this.groupName;
     },
 
     internalName () {
