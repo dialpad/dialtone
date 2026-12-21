@@ -2,7 +2,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import base from './playwright.visual.config.js';
 import { regressionPaths, regressionTarget } from './lib/regression.mjs';
+import { assertRegressionBatch } from './lib/capture-batches.mjs';
 
+assertRegressionBatch();
 const harness = fileURLToPath(new URL('.', import.meta.url));
 const phase = process.env.VISUAL_REGRESSION_PHASE;
 const paths = regressionPaths(harness, process.env.VISUAL_REGRESSION_RUN, phase);
