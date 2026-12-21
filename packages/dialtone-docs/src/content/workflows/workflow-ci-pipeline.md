@@ -134,9 +134,13 @@ phase. The ordinary pilot's CI update guard remains enabled. Original component
 fixtures, canonical images, Percy and required checks are unchanged. Phase
 reports, images, renderer metadata and a summary are retained for seven days;
 workspace copies are excluded. Always-run cleanup removes disposable copies and
-the isolated private dependency directory/store. The original 39-case native
-cycle passed on its recorded source; native confirmation of the expanded
-45-case cycle remains pending after the six-reference acceptance merges.
+the isolated private dependency directory/store. The expanded native cycle
+[passed all five phases](https://github.com/dialpad/dialtone/actions/runs/50912823038),
+including all 45 restored comparisons, on tested source
+`c8bad2bab144a47f154f18805555df71a34e4d0d`. Three ordinary native pilot runs on
+that same source passed 135/135 comparisons with zero retries, skips or flakes.
+These results cover that recorded source; broader coverage, existing-service
+parity and cutover remain separate gates.
 
 ---
 
