@@ -45,16 +45,16 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
 ```html
 <dt-combobox-multi-select
   ref="comboboxMultiSelect"
+  label="Colors"
   :loading-message="loadingMessage"
   :selected-items="selectedItems"
-  @input="onInput"
+  @update:model-value="onInput"
   @select="onSelect"
   @remove="onRemove"
   @max-selected="onMaxSelected"
 >
-  <template #list="{ listProps }">
+  <template #list>
     <ul
-      v-bind="listProps"
       class="d-p-0"
     >
       <dt-list-item
@@ -62,7 +62,7 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onSelect(i)"
+        @click="onOptionClick(i)"
       >
         {{ item.value }}
         <template #end>
@@ -74,16 +74,66 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
 </dt-combobox-multi-select>
 ```
 
-When not passing `showList` and `hasSuggestionList` is `true`,
-to close the list with the `select` event,
-use the `closeComboboxList` method:
+### Filtering and clearing the search
+
+`update:modelValue` carries the native input `Event`, not a string. Read the search text from `event.target.value`.
+
+Keyboard selection clears the search before it emits `select`. Clicking an option in your `list` slot doesn't.
+To clear the search on click, call `clearSearch()` on the component ref, then run your own selection logic.
+`clearSearch()` empties the input without emitting `update:modelValue` or `select`.
 
 ```jsx
+data () {
+  return {
+    allItems: [
+      { id: 'color-sky', value: 'Sky', type: 'Cool' },
+      { id: 'color-fog', value: 'Fog', type: 'Neutral' },
+    ],
+    items: [],
+    selectedItems: [],
+  };
+},
+
+created () {
+  this.items = this.allItems;
+},
+
 methods: {
+  onInput (event) {
+    this.items = this.allItems.filter(item => item.value.includes(event.target.value));
+  },
+
   onSelect (i) {
-    this.$refs.comboboxMultiSelect.closeComboboxList();
+    // Enter with no matches still emits select(0), so check the item exists.
+    const item = this.items[i];
+    if (item) this.selectedItems.push(item.value);
+    // Keyboard and click selection both end here and the input is empty again,
+    // so restore the unfiltered list.
+    this.items = this.allItems;
+  },
+
+  onOptionClick (i) {
+    this.$refs.comboboxMultiSelect.clearSearch();
+    this.onSelect(i);
+  },
+
+  onRemove (item) {
+    this.selectedItems = this.selectedItems.filter(selected => selected !== item);
   },
 }
+```
+
+When not passing `showList` and `hasSuggestionList` is `true`,
+to close the list with the `select` event,
+call the `closeComboboxList` method from your `onSelect`:
+
+```jsx
+onSelect (i) {
+  const item = this.items[i];
+  if (item) this.selectedItems.push(item.value);
+  this.items = this.allItems;
+  this.$refs.comboboxMultiSelect.closeComboboxList();
+},
 ```
 
 ### With Max Selected Validation
@@ -96,17 +146,17 @@ Adds validation for max selection. Make sure to provide the following props:
 ```html
 <dt-combobox-multi-select
   ref="comboboxMultiSelect"
+  label="Colors"
   :selected-items="selectedItems"
   :max-selected="maxSelected"
   :max-selected-message="maxSelectedMessage"
-  @input="onInput"
+  @update:model-value="onInput"
   @select="onSelect"
   @remove="onRemove"
   @max-selected="onMaxSelected"
 >
-  <template #list="{ listProps }">
+  <template #list>
     <ul
-      v-bind="listProps"
       class="d-p-0"
     >
       <dt-list-item
@@ -114,7 +164,7 @@ Adds validation for max selection. Make sure to provide the following props:
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onSelect(i)"
+        @click="onOptionClick(i)"
       >
         {{ item.value }}
         <template #end>

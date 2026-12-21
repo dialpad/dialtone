@@ -880,8 +880,8 @@ function createComboboxState (itemsData) {
   const items = ref([...itemsData]);
   const selectedItems = ref([]);
 
-  function onInput (value) {
-    const normalizedValue = value.toLowerCase();
+  function onInput (event) {
+    const normalizedValue = event.target.value.toLowerCase();
     items.value = itemsData.filter(item => item.value.toLowerCase().includes(normalizedValue));
   }
 
