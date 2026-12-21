@@ -3,7 +3,7 @@
 This opt-in harness evaluates a replacement for the existing visual service.
 The existing `dialtone-vue:test:visual` target and workflow remain authoritative.
 This pilot does not change required checks or integration credentials.
-See [initial evidence and remaining gates](EVIDENCE.md) for measured local results.
+See [initial evidence and remaining gates](EVIDENCE.md) for measured local and native results.
 
 ## Maintainer setup
 
@@ -107,8 +107,11 @@ passed three complete native AMD64 comparisons on merged source
 `a318df3c031fca002fb3a1508c23482b977020c1`: 117 passes, with no skips,
 retries or flakes. See [native repeatability evidence](EVIDENCE.md#native-amd64-repeatability).
 This establishes repeatability for the pilot's selected states under its current
-comparison policy. Native deliberate regression/update validation, existing-service
-image parity and cutover readiness remain separate gates.
+comparison policy. The separate native regression/update/restore cycle also
+[passed all five phases](EVIDENCE.md#successful-native-regression-update-and-restore),
+including all 39 restored comparisons after the EmojiPicker readiness fix.
+Existing-service image parity, broader coverage and cutover readiness remain
+separate gates.
 
 Selected popup frames and content are visible within the viewport. Scrollable
 body text and dropdown items retain the source story's max-height limits; these
@@ -293,7 +296,7 @@ before repository code runs, uses native AMD64 and the same isolated private
 dependency install, and runs the normal build, fixtures and coverage gates.
 It adds no PR/push triggers or required checks and does not call Percy.
 
-After merge, run the new workflow with the merged commit SHA:
+To repeat the validation, run the workflow with a reviewed merged commit SHA:
 
 ```sh
 gh workflow run visual_goblin_regression.yml --ref staging -f source_sha=<merged-full-sha>
@@ -331,8 +334,11 @@ renderer metadata and `summary.json`. Workspace files are excluded from upload.
 The job also checks the original pilot inputs with `git diff` and removes its
 private dependency directory and separate temporary store.
 
-The workflow is prepared for native execution after merge. Its presence and
-local helper/config checks do not count as a native regression/update pass.
+The [completed native run](EVIDENCE.md#successful-native-regression-update-and-restore)
+passed all five phases on merged source `0688226b178ddb83e5539fab9c4ed257de3a2f4d`,
+including all 39 restored comparisons with no retries, skips or flakes.
+Original inputs stayed unchanged and workspace/private dependency cleanup
+succeeded. Local helper/config checks remain separate from this native evidence.
 
 ## Validation and cutover gates
 
@@ -344,11 +350,10 @@ pnpm --dir tools/visual-tests typecheck
 ```
 
 The initial PNG review and three same-revision native CI comparisons are
-recorded in [the evidence](EVIDENCE.md#native-amd64-repeatability). Before expanding
-or replacing coverage, complete a deliberate native regression/update cycle:
-demonstrate a visible regression fails with expected/actual/diff images, verify an
-intentional update restores a pass, then restore the original fixture and
-baselines and confirm all 39 comparisons pass. Reconcile all pending stories
-before cutover. Keep runtime, storage and review-effort measurements with the
-evidence. CI integration, required-check coordination, removal of the old service
+recorded in [the evidence](EVIDENCE.md#native-amd64-repeatability). The deliberate
+[native regression/update/restore cycle](EVIDENCE.md#successful-native-regression-update-and-restore)
+is also complete: the intended mismatch was detected, the temporary update
+passed, and all 39 restored comparisons passed. Reconcile pending stories,
+broader visual states and existing-service image/content parity before cutover.
+Keep runtime, storage and review-effort measurements with the evidence. CI integration, required-check coordination, removal of the old service
 and credential retirement are separate later work.

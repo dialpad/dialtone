@@ -1,6 +1,10 @@
 # Initial pilot evidence
 
-Recorded on December 17, 2026. This is an opt-in foundation and pilot, not a cutover.
+Initially recorded on December 17, 2026; native results updated on December 21.
+This remains an opt-in pilot. Native repeatability and the
+[regression/update/restore cycle](#successful-native-regression-update-and-restore)
+are complete for the 11-story, 39-capture slice; broader coverage and cutover
+gates remain open.
 
 ## Source and coverage
 
@@ -277,11 +281,12 @@ remained 0.2 with zero differing pixels allowed. The machine-readable
 build provenance separately from the earlier baseline capture provenance.
 
 The initial native baseline comparison and repeatability gates are complete for
-this 11-story, 39-capture slice. The native deliberate regression/update/restore
-cycle remains pending. The original manual pilot runs comparisons only and
-blocks baseline updates in CI. A separate self-test is prepared below; comparison
-successes do not stand in for deliberate failure and update evidence. Earlier ARM64 regression experiments
-remain diagnostic evidence only.
+this 11-story, 39-capture slice. The separate native deliberate regression/update/
+restore cycle is [complete below](#successful-native-regression-update-and-restore).
+The original manual pilot still runs comparisons only and blocks baseline
+updates in CI. Its comparison successes remain separate from deliberate failure
+and disposable-update evidence. Earlier ARM64 regression experiments remain
+diagnostic evidence only.
 
 No component fixtures, canonical images, capture code, workflows, comparison
 thresholds, Percy configuration, credentials or required checks changed while
@@ -304,9 +309,9 @@ It retains the mismatch images, temporary updated image, HTML/JSON reports and
 a summary while removing the disposable workspace on success or failure.
 Original fixtures and canonical baseline hashes must remain unchanged.
 
-The first native execution is recorded below. The native regression/update
-gate stays open until all five phases, including the restored 39 comparisons,
-pass on merged source. The three completed repeatability runs above remain valid
+Both native executions are recorded below: the first identified the EmojiPicker
+readiness gap; the second passed all five phases, including the restored 39
+comparisons. The three completed repeatability runs above remain valid
 independently.
 
 Preparation checks passed: 34 helper tests, harness type checking, JavaScript/
@@ -351,6 +356,62 @@ additional functional checks in host ARM64 Chromium verified offscreen, hidden
 and broken lazy images with the actual SDK settling helper. They confirmed that
 loading finishes without changing URLs or element bounds and that failed images
 are still reported. These checks took no screenshots and do not establish
-canonical AMD64 parity. After this fix merges, rerun the manual native regression
-workflow and require all five phases, including all 39 restored comparisons,
-before closing the gate.
+canonical AMD64 parity. The successful native confirmation after PR #1947
+merged is recorded next.
+
+## Successful native regression, update and restore
+
+On December 21, 2026,
+[run 50873934881](https://github.com/dialpad/dialtone/actions/runs/50873934881)
+completed the manual native AMD64 cycle on merged source
+`0688226b178ddb83e5539fab9c4ed257de3a2f4d` (PR #1947). The merged tree
+matched the reviewed readiness fix exactly.
+
+| Phase | Result | Visual duration |
+| ----- | ------ | --------------- |
+| Control | Original inverted Tooltip comparison passed | 3.649 s |
+| Deliberate regression | Required screenshot mismatch with expected/actual/diff evidence | 3.860 s |
+| Disposable update | Updated only the copied Tooltip baseline and passed | 3.555 s |
+| Confirm update | Passed against the updated copy with updates disabled | 3.508 s |
+| Restore originals | All 39 comparisons passed, including EmojiPicker | 114.344 s |
+
+Every selected case had one attempt, with zero retries, skipped cases or flakes.
+The deliberate mismatch was required negative evidence, not an unexpected
+failure. The normal comparison phases used `updateSnapshots: none`; only the
+dedicated disposable update phase used `all`. Threshold 0.2 and zero allowed
+differing pixels were unchanged.
+
+The reports confirm native AMD64, Docker 28.0.4, Playwright 1.64.1, the pinned
+Noble image and Chromium 156.0.8078.80 at 1280 by 720. The run recorded source
+fingerprint `fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4`,
+index hash `c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed`
+and output hash `1cb8854e9469fdfe7dc584ab6b7e45c1b827ab787e734b2982935daa47b56352`.
+These identify this run; the earlier three same-revision repeatability runs
+remain separate evidence on their recorded source.
+
+The saved expected, actual and diff images were visually inspected. The actual
+capture adds the deliberate red Tooltip outline, and the diff isolates that
+outline. The saved temporary updated baseline has the same SHA-256 as the
+changed capture. The [machine-readable record](baseline-review.json) preserves
+all three evidence hashes, the updated-image hash, phase results and provenance
+separately from the original per-image acceptance records.
+
+Original fixture and canonical baseline hashes stayed unchanged throughout.
+The runner restored its copied stylesheet and all copied baselines, then removed
+the disposable workspace. The workflow's original-input diff check, evidence
+upload and private dependency cleanup all passed. Helper tests (37), type
+checking, renderer preflight, Storybook build, verified fixtures and coverage
+reconciliation also passed.
+
+The job took about 7 minutes 36 seconds. Artifact `17469632705`, named
+`test-goblin-regression-0688226b178ddb83e5539fab9c4ed257de3a2f4d-1`,
+contains the phase reports/logs, mismatch images, temporary updated image,
+renderer metadata and summary. Its compressed size was 1,792,025 bytes with
+seven-day retention; the hashes and result provenance are retained here.
+
+The native regression/update/restore gate is complete for this pilot slice.
+This does not establish full-service image parity or approve cutover. Broader
+visual-state coverage and the 273 pending migrations still need reconciliation.
+Percy, canonical PNGs and per-image review records, fixture contents, production
+components, capture behavior, workflows, thresholds, required checks and
+credentials are unchanged by this evidence update.
