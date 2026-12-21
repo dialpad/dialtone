@@ -191,7 +191,7 @@ npx dialtone-migration-helper --cwd ./src --force
 
 After renaming stops, many base color usages have a direct semantic equivalent. For example, `d-fc-red-600` is the same color as `d-fc-critical`. The semantic version is theme-aware, adapting automatically to dark mode, high contrast, and brand variants.
 
-The base-to-semantic migration tool auto-replaces a base color when a semantic token has the same light-mode value. A few stops have no identical semantic token, so the tool maps them to the closest semantic of their own color; the reference tables below mark these rows "(closest)". It uses context to determine the correct semantic category:
+The base-to-semantic migration tool auto-replaces a base color when a semantic token has the same light-mode value. A few stops have no identical semantic token, so the tool maps them to the closest semantic of their own color; the reference tables below mark these rows "(closest)", or "(approximate)" where another semantic is nearly as close. It uses context to determine the correct semantic category:
 
 - **Utility class prefix** tells the category: `d-fc-*` → foreground, `d-bgc-*` → surface, `d-bc-*` → border
 - **CSS property** tells the category: `color:` → foreground, `background[-color]:` → surface, `border[-*][-color]:` → border
@@ -313,7 +313,7 @@ These tables list the most common mappings and are partial. The migration tool a
 | Base Color | Semantic Class | Semantic Token |
 | --- | --- | --- |
 | `black-600` (closest) | `d-fc-tertiary` | `var(--dt-color-foreground-tertiary)` |
-| `black-700` (closest) | `d-fc-secondary` | `var(--dt-color-foreground-secondary)` |
+| `black-700` (approximate) | `d-fc-secondary` | `var(--dt-color-foreground-secondary)` |
 | `black-900` | `d-fc-primary` | `var(--dt-color-foreground-primary)` |
 | `red-600` | `d-fc-critical` | `var(--dt-color-foreground-critical)` |
 | `red-700` | `d-fc-critical-strong` | `var(--dt-color-foreground-critical-strong)` |
