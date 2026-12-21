@@ -76,6 +76,10 @@ export async function assertAssets(page: Page) {
   return page.evaluate(async () => {
     await Promise.all(['Season Sans', 'Season Mix'].map((family) => document.fonts.load(`16px "${family}"`)));
     await document.fonts.ready;
+    // Start offscreen lazy loads before decoding: screenshot settling also waits for every image.
+    for (const image of document.images) {
+      if (image.loading === 'lazy') image.loading = 'eager';
+    }
     await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
     const broken = [...document.images]
       .filter((image) => image.currentSrc && (!image.complete || image.naturalWidth === 0))

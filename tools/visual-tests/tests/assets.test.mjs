@@ -6,7 +6,7 @@ import { mkdtempSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { request } from '@playwright/test';
-import { fixtureAssets } from '../lib/assets.ts';
+import { fixtureAssets, assertAssets } from '../lib/assets.ts';
 
 function recording(t) {
   const previous = process.env.VISUAL_RECORD_ASSETS;
@@ -75,4 +75,72 @@ test('recording blocks cleartext requests even to an approved host', async (t) =
   });
   assert.equal(aborted, 'blockedbyclient');
   assert.equal(failures.length, 1);
+});
+
+function readinessPage(t, images, failedFonts = []) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const fonts = failedFonts.map((family) => ({ family, status: 'error' }));
+  fonts.load = async () => [];
+  fonts.ready = Promise.resolve();
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { images, fonts } });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'document', previous);
+    else delete globalThis.document;
+  });
+  return { evaluate: (callback) => callback() };
+}
+
+function deferredImage(url, broken = false) {
+  let loading = 'lazy';
+  let begin;
+  const ready = new Promise((resolve) => { begin = resolve; });
+  const image = {
+    currentSrc: url, complete: false, naturalWidth: 0, requestsStarted: 0,
+    get loading() { return loading; },
+    set loading(value) {
+      loading = value;
+      if (value === 'eager') {
+        image.requestsStarted++;
+        queueMicrotask(() => {
+          image.complete = true;
+          image.naturalWidth = broken ? 0 : 1;
+          begin();
+        });
+      }
+    },
+    // Native offscreen lazy images cannot finish decode until loading starts.
+    async decode() {
+      await ready;
+      if (broken) throw new Error('Image failed to decode');
+    },
+  };
+  return image;
+}
+
+test('readiness completes deferred images without changing URLs or eager images', { timeout: 1000 }, async (t) => {
+  const lazy = deferredImage('https://static.dialpadcdn.com/offscreen.png');
+  const eager = {
+    currentSrc: 'https://static.dialpadcdn.com/eager.png',
+    loading: 'eager', complete: true, naturalWidth: 1, decode: async () => {},
+  };
+  const page = readinessPage(t, [lazy, eager]);
+  assert.equal(lazy.complete, false);
+  assert.deepEqual(await assertAssets(page), { broken: [], fonts: [] });
+  assert.equal(lazy.requestsStarted, 1);
+  assert.equal(lazy.complete, true);
+  assert.equal(lazy.naturalWidth, 1);
+  assert.equal(lazy.currentSrc, 'https://static.dialpadcdn.com/offscreen.png');
+  assert.equal(eager.loading, 'eager');
+});
+
+test('a failed lazy image is still reported as broken', { timeout: 1000 }, async (t) => {
+  const image = deferredImage('https://static.dialpadcdn.com/broken.png', true);
+  const page = readinessPage(t, [image]);
+  assert.deepEqual(await assertAssets(page), { broken: [image.currentSrc], fonts: [] });
+  assert.equal(image.requestsStarted, 1);
+});
+
+test('image readiness preserves required-font failure reporting', { timeout: 1000 }, async (t) => {
+  const page = readinessPage(t, [], ['Season Sans', 'Season Mix', 'Segoe UI']);
+  assert.deepEqual(await assertAssets(page), { broken: [], fonts: ['Season Sans', 'Season Mix'] });
 });
