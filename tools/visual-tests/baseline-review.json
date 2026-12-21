@@ -1,7 +1,7 @@
 {
   "reviewed_on": "2026-12-18",
   "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability.",
-  "readiness": "initial pilot baseline set prepared: 39 native PNGs for 11 stories; complete native comparison and cutover gates remain pending",
+  "readiness": "39 initial native baselines passed three same-revision AMD64 comparisons; native deliberate regression/update validation and coverage cutover gates remain pending",
   "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
   "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
   "renderer": {
@@ -27,8 +27,7 @@
   },
   "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
   "remaining_gates": [
-    "Run the complete native AMD64 pilot against all 39 prepared baselines.",
-    "Prove three same-revision comparisons and a deliberate regression/update cycle on the canonical renderer.",
+    "Complete a deliberate native AMD64 regression/update cycle, restore the original fixture and all baselines, and confirm a clean 39-case pass.",
     "Reconcile the 273 pending migrations and visual content before any cutover."
   ],
   "stories": [
@@ -409,5 +408,91 @@
     },
     "native_run_result": "Nine existing comparisons passed. All 30 revised states passed readiness and framing checks, saved candidates, then failed only for missing baselines. The complete 39-baseline comparison has not yet run.",
     "image_review": "All 30 native PNGs inspected individually. The selected frames and text are visible; source-defined scrolling is preserved. Sibling-anchor overlap is expected context, with no sibling popup covering the selected state."
+  },
+  "native_validation": {
+    "validated_on": "2026-12-21",
+    "source_sha": "a318df3c031fca002fb3a1508c23482b977020c1",
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "comparison_policy": "threshold 0.2, maxDiffPixels 0, updateSnapshots none; unchanged",
+    "repeatability": {
+      "status": "passed",
+      "runs": [
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50820850187",
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 101.068,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "a318df3c031fca002fb3a1508c23482b977020c1",
+            "sourceFingerprint": "c18e057752031f1fa2fb651083751929c5e11919261d9b8ccdfefe5ad179e557",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "617cbfeba1c4ef31681ca063044178d4bdebd18edd1fb089c214f6529e0e679e",
+            "captureCommit": "a318df3c031fca002fb3a1508c23482b977020c1"
+          },
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success"
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50829460539",
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 122.607,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "a318df3c031fca002fb3a1508c23482b977020c1",
+            "sourceFingerprint": "c18e057752031f1fa2fb651083751929c5e11919261d9b8ccdfefe5ad179e557",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "08a193896beb09afbc304601ff4ea5ec47dcdb69f7bb0f6a777d919a4e4e4425",
+            "captureCommit": "a318df3c031fca002fb3a1508c23482b977020c1"
+          },
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success"
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50829476878",
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 121.122,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "a318df3c031fca002fb3a1508c23482b977020c1",
+            "sourceFingerprint": "c18e057752031f1fa2fb651083751929c5e11919261d9b8ccdfefe5ad179e557",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "3fd5870f1197b03575fdd755bd88cfd1e4312bc21adf523650e56eda08d3c34c",
+            "captureCommit": "a318df3c031fca002fb3a1508c23482b977020c1"
+          },
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success"
+        }
+      ],
+      "total_passed": 117
+    },
+    "regression_update_cycle": {
+      "status": "pending",
+      "workflow": ".github/workflows/visual_goblin_regression.yml",
+      "reason": "Separate manual native self-test prepared; execution awaits its reviewed merge and dispatch. Canonical inputs and the normal CI update guard remain unchanged."
+    }
   }
 }

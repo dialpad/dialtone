@@ -107,8 +107,13 @@ For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
 `pnpm --dir tools/visual-tests typecheck`. Lint its JavaScript with the root ESLint
 configuration. Run `renderer:check` on native AMD64, or
 `renderer:check --diagnostic-arm64` for the separate native ARM64 control.
-Lint `.github/workflows/visual_goblin_pilot.yml` with actionlint; dispatch remains
-a separate maintainer action for commits already merged into `staging`. The
+Lint `.github/workflows/visual_goblin_pilot.yml` and
+`.github/workflows/visual_goblin_regression.yml` with actionlint. Dispatch remains
+a separate maintainer action for commits already merged into `staging`.
+The native-only `pnpm --dir tools/visual-tests regression:validate` command writes
+only ignored self-test copies/reports and needs the prepared exclusive build.
+It validates a deliberate mismatch, a temporary update and restoration; the
+normal comparison/update guard and canonical PNGs remain unchanged. The
 pilot producer bypasses Nx cache and binds source/output hashes; it does not
 change the existing Percy build target. The pilot builds Storybook and runs
 the opt-in Docker captures with committed PNG baselines. Its reports are ignored,

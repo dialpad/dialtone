@@ -102,9 +102,13 @@ references for all 11 selected stories: nine retain one full-page capture,
 Popover has 11 states and Tooltip has 19 states. The 30 individual overlay PNGs
 were inspected and copied byte-for-byte from the
 [native candidate run](https://github.com/dialpad/dialtone/actions/runs/50410177366).
-The record pins both capture runs and every image hash. These references are
-ready for the first complete native comparison; they do not establish
-repeatability, existing-service image parity or cutover readiness.
+The record pins both capture runs and every image hash. All 39 references
+passed three complete native AMD64 comparisons on merged source
+`a318df3c031fca002fb3a1508c23482b977020c1`: 117 passes, with no skips,
+retries or flakes. See [native repeatability evidence](EVIDENCE.md#native-amd64-repeatability).
+This establishes repeatability for the pilot's selected states under its current
+comparison policy. Native deliberate regression/update validation, existing-service
+image parity and cutover readiness remain separate gates.
 
 Selected popup frames and content are visible within the viewport. Scrollable
 body text and dropdown items retain the source story's max-height limits; these
@@ -273,6 +277,56 @@ The workflow is not a required check. Public/fork PRs still require maintainer
 review and validation; no elevated fork event runs were added. Do not retire the
 existing integration until all cutover gates pass.
 
+## Native AMD64 regression self-test
+
+`.github/workflows/visual_goblin_regression.yml` is a separate manual-only
+self-test. Select the trusted `staging` workflow ref and supply a full SHA already
+merged into `staging`. Other workflow refs are skipped. The job checks ancestry
+before repository code runs, uses native AMD64 and the same isolated private
+dependency install, and runs the normal build, fixtures and coverage gates.
+It adds no PR/push triggers or required checks and does not call Percy.
+
+After merge, run the new workflow with the merged commit SHA:
+
+```sh
+gh workflow run visual_goblin_regression.yml --ref staging -f source_sha=<merged-full-sha>
+```
+
+On a prepared native AMD64 maintainer checkout, the same cycle is available as
+`pnpm --dir tools/visual-tests regression:validate`. Run `renderer:check`, the
+exclusive pilot build, fixture preparation and inventory first. The command
+accepts no arguments or ARM64 diagnostic mode.
+
+The runner copies all 39 reviewed baselines and the capture stylesheet into
+ignored `test-output/regression-validation/run-*/workspace/`. Its dedicated
+Playwright config points screenshots and styles at these copies. Five phases
+run with zero retries:
+
+1. Compare the original inverted Tooltip against its copied reference.
+2. Add a red outline to the copied stylesheet and require one screenshot
+   mismatch, with expected/actual/diff PNGs and an HTML report.
+3. Explicitly update the copied Tooltip baseline and require it to change.
+4. Compare again with updates disabled and require a pass.
+5. Restore the copied stylesheet and all copied baselines, then require all
+   39 original comparisons to pass.
+
+Only the dedicated self-test's `update` phase allows snapshot updates, and its
+path is fixed inside the disposable workspace. `CI` stays enabled. The normal
+launcher, comparison config and CI update guard are unchanged. No component,
+source fixture or canonical baseline is edited. Hash checks cover original
+fixtures, baselines and the source/build provenance throughout the cycle.
+
+A phase failure, missing evidence, retry, skipped case or unexpected input
+change fails the self-test. A finalizer removes the workspace on success or
+failure, with additional always-run workflow cleanup. The seven-day artifact
+keeps each phase's reports/logs, the mismatch PNGs, the temporary updated PNG,
+renderer metadata and `summary.json`. Workspace files are excluded from upload.
+The job also checks the original pilot inputs with `git diff` and removes its
+private dependency directory and separate temporary store.
+
+The workflow is prepared for native execution after merge. Its presence and
+local helper/config checks do not count as a native regression/update pass.
+
 ## Validation and cutover gates
 
 Run focused helper tests and type checking:
@@ -282,9 +336,12 @@ pnpm --dir tools/visual-tests test
 pnpm --dir tools/visual-tests typecheck
 ```
 
-Before expanding or replacing coverage: review initial canonical PNGs; prove
-three same-revision local and CI comparisons; demonstrate a visible regression
-fails with expected/actual/diff images; verify intentional updates restore a pass;
-and reconcile all pending stories. Keep runtime, storage and review-effort
-measurements with the evidence. CI integration, required-check coordination,
-removal of the old service and credential retirement are separate later work.
+The initial PNG review and three same-revision native CI comparisons are
+recorded in [the evidence](EVIDENCE.md#native-amd64-repeatability). Before expanding
+or replacing coverage, complete a deliberate native regression/update cycle:
+demonstrate a visible regression fails with expected/actual/diff images, verify an
+intentional update restores a pass, then restore the original fixture and
+baselines and confirm all 39 comparisons pass. Reconcile all pending stories
+before cutover. Keep runtime, storage and review-effort measurements with the
+evidence. CI integration, required-check coordination, removal of the old service
+and credential retirement are separate later work.
