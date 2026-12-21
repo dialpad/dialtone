@@ -47,7 +47,7 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
   ref="comboboxMultiSelect"
   :loading-message="loadingMessage"
   :selected-items="selectedItems"
-  @input="onInput"
+  @update:model-value="onInput"
   @select="onSelect"
   @remove="onRemove"
   @max-selected="onMaxSelected"
@@ -62,7 +62,7 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onSelect(i)"
+        @click="onOptionClick(i)"
       >
         {{ item.value }}
         <template #end>
@@ -72,6 +72,27 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
     </ul>
   </template>
 </dt-combobox-multi-select>
+```
+
+### Filtering and clearing the search
+
+`update:modelValue` carries the native input `Event`, not a string. Read the search text from `event.target.value`.
+
+Keyboard selection clears the search before it emits `select`. Clicking an option in your `list` slot doesn't.
+To clear the search on click, call `clearSearch()` on the component ref, then run your own selection logic.
+`clearSearch()` empties the input without emitting `update:modelValue` or `select`.
+
+```jsx
+methods: {
+  onInput (event) {
+    this.items = allItems.filter(item => item.value.includes(event.target.value));
+  },
+
+  onOptionClick (i) {
+    this.$refs.comboboxMultiSelect.clearSearch();
+    this.onSelect(i);
+  },
+}
 ```
 
 When not passing `showList` and `hasSuggestionList` is `true`,
@@ -99,7 +120,7 @@ Adds validation for max selection. Make sure to provide the following props:
   :selected-items="selectedItems"
   :max-selected="maxSelected"
   :max-selected-message="maxSelectedMessage"
-  @input="onInput"
+  @update:model-value="onInput"
   @select="onSelect"
   @remove="onRemove"
   @max-selected="onMaxSelected"
@@ -114,7 +135,7 @@ Adds validation for max selection. Make sure to provide the following props:
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="onSelect(i)"
+        @click="onOptionClick(i)"
       >
         {{ item.value }}
         <template #end>

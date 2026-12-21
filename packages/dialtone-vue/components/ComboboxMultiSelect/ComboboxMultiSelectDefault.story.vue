@@ -49,7 +49,7 @@
           :key="item.id"
           role="option"
           navigation-type="arrow-keys"
-          @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
+          @click="onOptionClick(i)"
         >
           {{ item.value }}
           <template #end>
@@ -87,9 +87,13 @@ export default {
 
   methods: {
     onComboboxInput (input) {
-      const query = typeof input === 'string' ? input : input.target.value;
-      this.items = ITEMS_LIST_DATA.filter(item => item.value.includes(query));
+      this.items = ITEMS_LIST_DATA.filter(item => item.value.includes(input.target.value));
       this.$attrs.onInput(input);
+    },
+
+    onOptionClick (i) {
+      this.$refs.comboboxMultiSelect.clearSearch();
+      this.onComboboxSelect(i);
     },
 
     onComboboxSelect (i) {

@@ -32,7 +32,7 @@ Until then, the code samples appear after JavaScript loads.
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="comboboxMultiSelect.onComboboxSelect(i)"
+        @click="onComboboxOptionClick(i)"
       >
         {{ item.value }}
         <template #right>
@@ -53,13 +53,12 @@ Until then, the code samples appear after JavaScript loads.
 >
   <template #list>
     <dt-stack as="ul" class="d-ps-relative d-m-50 d-px-0">
-      <!-- Demo wiring: use the internal selection handler to clear the search on click. -->
       <dt-list-item
         v-for="(item, i) in items"
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
+        @click="onOptionClick(i)"
       >
         {{ item.value }}
         <template #right>
@@ -77,9 +76,22 @@ Until then, the code samples appear after JavaScript loads.
 
 The Combobox Multi-Select component combines an input element with a dropdown list, allowing users to select multiple items. Selected items appear as chips within the input field. It is commonly used for multi-select user pickers — for example, selecting team members, recipients, or participants.
 
-### Closing the list after selection
+### Filtering and clearing the search
 
-In these demos, option clicks use the component's internal `onComboboxSelect` method. It clears the search before emitting `select`, just as keyboard selection does.
+`update:modelValue` carries the native input `Event`, not a string. Read the search text from `event.target.value` and use it to filter your list.
+
+Keyboard selection clears the search before it emits `select`. Clicking an option in your `list` slot doesn't, so the typed text stays in the input. To clear it on click, call `clearSearch()` on the component ref, then run your own selection logic. `clearSearch()` empties the input without emitting `update:modelValue` or `select`, so reset your filtered list yourself.
+
+```javascript
+methods: {
+  onOptionClick (i) {
+    this.$refs.comboboxMultiSelect.clearSearch();
+    this.onSelect(i);
+  },
+}
+```
+
+### Closing the list after selection
 
 When not passing `showList` and `hasSuggestionList` is `true`, to close the list with the `select` event, use the `closeComboboxList` method:
 
@@ -121,7 +133,7 @@ Adds validation for max selection. Make sure to provide the following props:
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="maxSelectedCombobox.onComboboxSelect(i)"
+        @click="onMaxSelectOptionClick(i)"
       >
         {{ item.value }}
         <template #right>
@@ -146,13 +158,12 @@ Adds validation for max selection. Make sure to provide the following props:
 >
   <template #list>
     <dt-stack as="ul" class="d-ps-relative d-m-50 d-px-0">
-      <!-- Demo wiring: use the internal selection handler to clear the search on click. -->
       <dt-list-item
         v-for="(item, i) in items"
         :key="item.id"
         role="option"
         navigation-type="arrow-keys"
-        @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
+        @click="onOptionClick(i)"
       >
         {{ item.value }}
         <template #right>
@@ -204,10 +215,19 @@ const maxSelectItems = ref([...ITEMS_LIST_DATA]);
 const maxSelectedItems = ref(['item1', 'item2', 'item3']);
 const maxSelectedCombobox = ref(null);
 
-function filterItems (input) {
-  // Multi-Select currently forwards the native input event when typing.
-  const query = typeof input === 'string' ? input : input.target.value;
-  return ITEMS_LIST_DATA.filter(item => item.value.includes(query));
+function filterItems (event) {
+  // update:modelValue carries the native input event.
+  return ITEMS_LIST_DATA.filter(item => item.value.includes(event.target.value));
+}
+
+function onComboboxOptionClick (i) {
+  comboboxMultiSelect.value.clearSearch();
+  onComboboxSelect(i);
+}
+
+function onMaxSelectOptionClick (i) {
+  maxSelectedCombobox.value.clearSearch();
+  onMaxSelectSelect(i);
 }
 
 function onComboboxInput (input) {
