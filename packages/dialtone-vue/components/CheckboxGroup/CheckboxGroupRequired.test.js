@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { flushPromises } from '@/common/utils';
-import { h, nextTick } from 'vue';
+import { h, nextTick, reactive } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { DtCheckbox } from '../Checkbox';
 import DtCheckboxGroup from './CheckboxGroup.vue';
@@ -163,6 +163,50 @@ describe('DtCheckboxGroup required', () => {
       wrapper.find('input').element.disabled = true;
       await flushPromises();
       expect(wrapper.findAll('input')[1].element.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
+  describe('When the group name changes after mount', () => {
+    it('still validates the checkboxes it provided the original name to', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      await wrapper.setProps({ name: 'renamed' });
+      await flushPromises();
+      await wrapper.findAll('input')[1].setValue(true);
+      expect(wrapper.findAll('input').every(input => input.element.validity.valid)).toBe(true);
+    });
+  });
+
+  describe('When the bound array is edited in place', () => {
+    it('is valid after a single tick, with the DOM already patched', async () => {
+      const values = reactive([]);
+      wrapper = mountGroup({ required: true, modelValue: values });
+      await nextTick();
+      values.push('banana');
+      await nextTick();
+      expect(wrapper.findAll('input')[1].element.checked).toBe(true);
+      expect(wrapper.findAll('input').every(input => input.element.validity.valid)).toBe(true);
+    });
+  });
+
+  describe('When part of the slot sits in a disabled fieldset', () => {
+    const mountWithDisabledSection = () => mount(DtCheckboxGroup, {
+      attachTo: document.body,
+      props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+      slots: {
+        default: () => [
+          h('fieldset', { disabled: true }, [h(DtCheckbox, { value: 'apple', label: 'Apple' })]),
+          h(DtCheckbox, { value: 'banana', label: 'Banana' }),
+        ],
+      },
+    });
+
+    it('puts the message on the first checkbox that can be submitted', async () => {
+      wrapper = mountWithDisabledSection();
+      await flushPromises();
+      const [inSection, outside] = wrapper.findAll('input').map(input => input.element);
+      expect(inSection.validity.customError).toBe(false);
+      expect(outside.validationMessage).toBe(REQUIRED_MESSAGE);
     });
   });
 

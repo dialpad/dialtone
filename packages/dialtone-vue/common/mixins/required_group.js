@@ -28,15 +28,20 @@ export const RequiredGroupMixin = {
       },
     },
 
-    disabled () {
-      this.$nextTick(this.applyRequiredValidity);
+    // Post-flush watchers run after the checkboxes have patched, in the same tick as the change.
+    disabled: {
+      flush: 'post',
+      handler () {
+        this.applyRequiredValidity();
+      },
     },
 
     // A checkbox group's value is mutated in place, which a shallow watch doesn't see.
     internalValue: {
       deep: true,
+      flush: 'post',
       handler () {
-        this.$nextTick(this.applyRequiredValidity);
+        this.applyRequiredValidity();
       },
     },
   },
@@ -79,11 +84,18 @@ export const RequiredGroupMixin = {
       if (!this.$el?.querySelectorAll) return;
       // A group that isn't required and holds no message of its own has nothing to do.
       if (!this.required && !this.hasRequirementMessage) return;
-      // Only this group's own inputs: its type and its name, not a control of another question in the slot.
+      // Only this group's own inputs: its type and the name it provided to them (which a later change to the
+      // `name` prop doesn't update), not a control of another question in the slot.
       const type = this.isMultipleChoice ? 'checkbox' : 'radio';
       const inputs = [...this.$el.querySelectorAll('input')]
-        .filter(input => input.type === type && input.name === this.name);
-      const enabled = inputs.filter(input => !input.disabled);
+        .filter(input => input.type === type && input.name === this.provideObj.name);
+      // A disabled fieldset inside the group bars its inputs from submission too. One outside it (an app
+      // disabling the whole form section) is left to the browser, which re-checks it on its own.
+      const isDisabled = input => {
+        const section = input.closest('fieldset[disabled]');
+        return input.disabled || (!!section && section !== this.$el && this.$el.contains(section));
+      };
+      const enabled = inputs.filter(input => !isDisabled(input));
       const unanswered = this.required && !enabled.some(input => input.checked);
       let message = '';
       if (unanswered && this.isMultipleChoice) {
