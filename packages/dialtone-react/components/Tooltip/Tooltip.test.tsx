@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within, type RenderResult } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import type { Instance, Placement, ReferenceElement } from 'tippy.js';
 import type { Mock } from 'vitest';
 import { DtTooltip, type DtTooltipProps } from './Tooltip';
@@ -558,6 +559,49 @@ describe('DtTooltip tests', () => {
         });
 
         it('should still wait for the delay on pointer hover', async () => {
+          mouseEnter(anchorWrapper());
+          await advance(TOOLTIP_DELAY_MS - 1);
+          expect(isVisible()).toBe(false);
+
+          await advance(1);
+          expect(isVisible()).toBe(true);
+        });
+      });
+
+      describe('When enterDelay is set', () => {
+        const mountWith = (props: DtTooltipProps) => {
+          // unmount the render from the outer beforeEach before rendering the replacement, so two tooltips never share
+          // document.body
+          result.unmount();
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+          mockProps = { open: null, ...props };
+          updateWrapper();
+        };
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        it('should show on hover after the enter delay and not before', async () => {
+          mountWith({ delay: true, enterDelay: 500 });
+          mouseEnter(anchorWrapper());
+          await advance(499);
+          expect(isVisible()).toBe(false);
+
+          await advance(1);
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should show at once when delay is false', async () => {
+          mountWith({ delay: false, enterDelay: 500 });
+          mouseEnter(anchorWrapper());
+          await advance(0);
+
+          expect(isVisible()).toBe(true);
+        });
+
+        it('should use the default delay for a negative value', async () => {
+          mountWith({ delay: true, enterDelay: -1 });
           mouseEnter(anchorWrapper());
           await advance(TOOLTIP_DELAY_MS - 1);
           expect(isVisible()).toBe(false);
@@ -1349,6 +1393,34 @@ describe('DtTooltip one open at a time', () => {
     expect(transitionDurationOf(hold)).toBe('0ms');
   });
 
+  it('should show a neighbor with a long enterDelay as soon as the open tooltip closes', async () => {
+    const mute = mountTooltip('Mute');
+    const hold = mountTooltip('Hold', { enterDelay: 500 });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_LEAVE_DELAY_MS);
+
+    expect(isShown('Hold')).toBe(true);
+  });
+
+  it.each([0, 500])('should wait at most 300 ms for a leaving neighbor whatever its enterDelay (%s)', async (enterDelay) => {
+    const mute = mountTooltip('Mute', { leaveDelay: 2000 });
+    const hold = mountTooltip('Hold', { delay: false, enterDelay });
+    await hover(mute);
+
+    mouseLeave(mute.anchor());
+    mouseEnter(hold.anchor());
+    await advance(TOOLTIP_DELAY_MS - 1);
+
+    expect(isShown('Hold')).toBe(false);
+
+    await advance(1);
+
+    expect(isShown('Hold')).toBe(true);
+  });
+
   it('should keep the open tooltip when the pointer crosses a neighbor with a hover delay on its way to the bubble', async () => {
     const mute = mountTooltip('Mute');
     const hold = mountTooltip('Hold');
@@ -1743,6 +1815,345 @@ describe('DtTooltip one open at a time', () => {
   });
 });
 
+// A parent that decides what an `open` tooltip does when it asks to close: it follows it (Vue's v-model:open), or
+// unmounts the tooltip while it hears it.
+function Parent ({ anchor, unmountOnClose = false, onOpenChange }: {
+  anchor: HTMLElement;
+  unmountOnClose?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const [mounted, setMounted] = useState(true);
+  if (!mounted) return null;
+  return (
+    <DtTooltip appendTo={document.body} delay={false} transition={false} externalAnchorElement={anchor} open={open}
+      onOpenChange={(next) => {
+        onOpenChange?.(next);
+        if (!unmountOnClose) setOpen(next);
+        else if (!next) setMounted(false);
+      }}>
+      Mute
+    </DtTooltip>
+  );
+}
+
+describe('DtTooltip when its external anchor changes', () => {
+  interface Mounted {
+    setProps: (props: DtTooltipProps) => void;
+    unmount: () => void;
+  }
+  let first: HTMLButtonElement;
+  let second: HTMLButtonElement;
+
+  const mountTooltip = async (props: DtTooltipProps, message = 'Mute'): Promise<Mounted> => {
+    // transition off: a fading tooltip waits for transitionend, which jsdom never fires
+    let current: DtTooltipProps = { appendTo: document.body, delay: false, transition: false, ...props };
+    const ui = () => <DtTooltip {...current}>{message}</DtTooltip>;
+    const view = render(ui());
+    await flushPromises();
+    return {
+      setProps: (next) => {
+        current = { ...current, ...next };
+        view.rerender(ui());
+      },
+      unmount: view.unmount,
+    };
+  };
+
+  const hover = async (element: Element) => {
+    dispatch(element, new MouseEvent('mouseenter'));
+    await flushPromises();
+  };
+
+  const tippyRoots = () => document.body.querySelectorAll('[data-tippy-root]').length;
+
+  const describedText = (element: Element) =>
+    document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent?.trim();
+
+  const addButton = (id: string) => {
+    const button = document.createElement('button');
+    button.id = id;
+    document.body.appendChild(button);
+    return button;
+  };
+
+  beforeEach(() => {
+    first = addButton('first-anchor');
+    second = addButton('second-anchor');
+  });
+
+  afterEach(() => {
+    cleanup();
+    first.remove();
+    second.remove();
+  });
+
+  it('should close when its anchor is removed while open', async () => {
+    await mountTooltip({ externalAnchorElement: first });
+    await hover(first);
+
+    first.remove();
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should ask a controlled parent to close when its anchor is removed while open', async () => {
+    const onOpenChange = vi.fn();
+    await mountTooltip({ externalAnchorElement: first, open: true, onOpenChange });
+
+    first.remove();
+    await flushPromises();
+
+    expect(onOpenChange.mock.calls.at(-1)).toEqual([false]);
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should not open when its anchor is removed while waiting out the enter delay', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const onShown = vi.fn();
+    render(<DtTooltip appendTo={document.body} transition={false} externalAnchorElement={first} delay onShown={onShown}>
+      Mute
+    </DtTooltip>);
+    await advance(0);
+    dispatch(first, new MouseEvent('mouseenter'));
+
+    first.remove();
+    await advance(TOOLTIP_DELAY_MS);
+    vi.useRealTimers();
+
+    expect(tippyRoots()).toBe(0);
+    expect(onShown).not.toHaveBeenCalled();
+  });
+
+  it('should close when its anchor is removed with a shadow host it sits in', async () => {
+    const outerHost = document.createElement('div');
+    document.body.appendChild(outerHost);
+    const innerHost = document.createElement('div');
+    outerHost.attachShadow({ mode: 'open' }).appendChild(innerHost);
+    const shadowButton = document.createElement('button');
+    innerHost.attachShadow({ mode: 'open' }).appendChild(shadowButton);
+    await mountTooltip({ externalAnchorElement: shadowButton });
+    await hover(shadowButton);
+
+    innerHost.remove();
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+    outerHost.remove();
+  });
+
+  it('should close a controlled tooltip when its anchor prop becomes null', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: true });
+
+    view.setProps({ externalAnchorElement: null });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should open a controlled tooltip again on a new anchor after its anchor was removed', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: true });
+    first.remove();
+    await flushPromises();
+
+    view.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(describedText(second)).toBe('Mute');
+  });
+
+  it('should close a v-model:open tooltip when its anchor is swapped while open', async () => {
+    const onOpenChange = vi.fn();
+    const view = render(<Parent anchor={first} onOpenChange={onOpenChange} />);
+    await flushPromises();
+
+    view.rerender(<Parent anchor={second} onOpenChange={onOpenChange} />);
+    await flushPromises();
+
+    expect(onOpenChange.mock.calls).toContainEqual([false]);
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should say it closed when its anchor is removed along with the box mid-fade', async () => {
+    const container = document.createElement('div');
+    container.appendChild(first);
+    document.body.appendChild(container);
+    const onShown = vi.fn();
+    await mountTooltip({ externalAnchorElement: first, appendTo: 'parent', transition: true, onShown });
+    await hover(first);
+
+    container.remove();
+    await flushPromises();
+
+    expect(onShown.mock.calls).toContainEqual([false]);
+  });
+
+  it('should not fail when its parent unmounts it while hearing that its anchor was removed', async () => {
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => errors.push(event.error);
+    window.addEventListener('error', onError);
+    render(<Parent anchor={first} unmountOnClose />);
+    await flushPromises();
+
+    first.remove();
+    await flushPromises();
+    window.removeEventListener('error', onError);
+
+    expect(errors).toEqual([]);
+  });
+
+  it('should not bind the new anchor when its parent unmounts it while hearing that a swap closed it', async () => {
+    const view = render(<Parent anchor={first} unmountOnClose />);
+    await flushPromises();
+
+    view.rerender(<Parent anchor={second} unmountOnClose />);
+    await flushPromises();
+
+    // tippy keeps its instance on the element it binds, as element._tippy
+    expect((second as ReferenceElement)._tippy).toBeUndefined();
+  });
+
+  it('should not throw when its parent unmounts it while hearing that a swap closed it', async () => {
+    const rejections: unknown[] = [];
+    const onRejection = (reason: unknown) => rejections.push(reason);
+    process.on('unhandledRejection', onRejection);
+    const view = render(<Parent anchor={first} unmountOnClose />);
+    await flushPromises();
+
+    view.rerender(<Parent anchor={second} unmountOnClose />);
+    await flushPromises();
+    // unhandled rejections are reported after the microtasks that raised them
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    process.off('unhandledRejection', onRejection);
+
+    expect(rejections).toEqual([]);
+  });
+
+  it('should not show when mounted open on an anchor outside the document', async () => {
+    await mountTooltip({ externalAnchorElement: document.createElement('button'), open: true });
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should show a tooltip whose open stays true on its new anchor', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: true });
+
+    view.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(describedText(second)).toBe('Mute');
+  });
+
+  it('should not show a controlled tooltip on a new anchor that is outside the document', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: true });
+
+    view.setProps({ externalAnchorElement: document.createElement('button') });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should let Escape close a controlled tooltip shown again on its new anchor', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: true });
+    // the parent keeps open true, so the first Escape leaves it shown
+    dispatch(document, new KeyboardEvent('keydown', { key: 'Escape' }));
+    view.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    const press = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    dispatch(document, press);
+
+    expect(press.defaultPrevented).toBe(true);
+  });
+
+  it('should not show an empty controlled tooltip on its new anchor', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: false }, '');
+    view.setProps({ open: true });
+    await flushPromises();
+
+    view.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should close when its anchor is swapped while open', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first });
+    await hover(first);
+
+    view.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  it('should describe the new anchor, not the old one, after externalAnchorElement changes while open', async () => {
+    const view = await mountTooltip({ externalAnchorElement: document.getElementById('first-anchor') });
+    await hover(first);
+    view.setProps({ externalAnchorElement: document.getElementById('second-anchor') });
+    await flushPromises();
+
+    await hover(first);
+    await hover(second);
+
+    expect(first.hasAttribute('aria-describedby')).toBe(false);
+    expect(describedText(second)).toBe('Mute');
+  });
+
+  // React has no externalAnchor: it is deprecated in Vue, so the port takes the element only (see skips.json).
+  it.skip('should describe the new anchor, not the old one, after externalAnchor changes while open', () => {});
+
+  it('should leave nothing behind when unmounted after a swap while open', async () => {
+    const view = await mountTooltip({ externalAnchorElement: first, open: true });
+    view.setProps({ externalAnchorElement: second });
+    await flushPromises();
+
+    view.unmount();
+
+    expect(tippyRoots()).toBe(0);
+  });
+
+  describe('When it stops watching for its anchor being removed', () => {
+    // Each observer the tooltip starts, and whether it is still observing.
+    let observing: Set<MutationObserver>;
+
+    beforeEach(() => {
+      observing = new Set();
+      const { observe, disconnect } = MutationObserver.prototype;
+      vi.spyOn(MutationObserver.prototype, 'observe').mockImplementation(function (
+        this: MutationObserver, ...args: Parameters<MutationObserver['observe']>
+      ) {
+        observing.add(this);
+        return observe.apply(this, args);
+      });
+      vi.spyOn(MutationObserver.prototype, 'disconnect').mockImplementation(function (this: MutationObserver) {
+        observing.delete(this);
+        return disconnect.call(this);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      ['it closes', () => dispatch(first, new MouseEvent('mouseleave'))],
+      ['its anchor is swapped', (view: Mounted) => view.setProps({ externalAnchorElement: second })],
+      ['it is unmounted', (view: Mounted) => view.unmount()],
+    ])('should observe nothing once %s', async (_, run) => {
+      const view = await mountTooltip({ externalAnchorElement: first, leaveDelay: 0 });
+      await hover(first);
+      expect(observing.size).toBe(1);
+
+      run(view);
+      await flushPromises();
+
+      expect(observing.size).toBe(0);
+    });
+  });
+});
+
 // Behaviour the Vue suite doesn't cover. Each expectation was checked against dialtone-vue's DtTooltip in jsdom, except
 // the text anchor: jsdom has no innerText, so there Vue keeps the text and appends an empty <span> as the anchor.
 describe('DtTooltip React port', () => {
@@ -1861,5 +2272,217 @@ describe('DtTooltip React port', () => {
     expect(tippyRoot()).toBeNull();
     expect((external as ReferenceElement)._tippy).toBeUndefined();
     external.remove();
+  });
+
+  // defaultOpen and the first external anchor: Vue has no defaultOpen, but its first external anchor is a rebind
+  // (Tooltip.vue rebindAnchor), so these follow that path.
+  describe('defaultOpen and an external anchor that arrives later', () => {
+    let external: HTMLButtonElement;
+    const tippyRoots = () => document.body.querySelectorAll('[data-tippy-root]').length;
+    const rendered = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>('[data-qa="dt-tooltip-anchor"]')!;
+    const ui = (anchorEl: HTMLElement | null, props: DtTooltipProps = {}, message = 'Mute') => (
+      <DtTooltip appendTo={document.body} transition={false} delay={false} externalAnchorElement={anchorEl}
+        anchor={<button>Rendered</button>} {...props}>{message}</DtTooltip>
+    );
+
+    beforeEach(() => {
+      external = document.body.appendChild(document.createElement('button'));
+    });
+
+    afterEach(() => {
+      cleanup();
+      external.remove();
+    });
+
+    it('should show on hover once a defaultOpen tooltip\'s detached anchor is inserted', async () => {
+      const detached = document.createElement('button');
+      render(ui(detached, { defaultOpen: true }));
+      await flushPromises();
+      expect(tippyRoots()).toBe(0);
+
+      document.body.appendChild(detached);
+      dispatch(detached, new MouseEvent('mouseenter'));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(1);
+      detached.remove();
+    });
+
+    it('should open a defaultOpen tooltip whose external anchor arrives after the first render', async () => {
+      const view = render(ui(null, { defaultOpen: true }));
+      await flushPromises();
+
+      view.rerender(ui(external, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(1);
+      expect(document.getElementById(external.getAttribute('aria-describedby') ?? '')?.textContent?.trim())
+        .toBe('Mute');
+    });
+
+    it('should not show on the first external anchor for a hover the rendered anchor was still waiting on', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const view = render(ui(null, { delay: true }));
+        mouseEnter(rendered(view.container));
+
+        view.rerender(ui(external, { delay: true }));
+        await advance(TOOLTIP_DELAY_MS + 100);
+
+        expect(tippyRoots()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('should close a hover-opened tooltip when the first external anchor arrives', async () => {
+      const view = render(ui(null));
+      mouseEnter(rendered(view.container));
+      await flushPromises();
+      expect(tippyRoots()).toBe(1);
+
+      view.rerender(ui(external));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should close a tooltip the pointer left within the leave delay when the first external anchor arrives',
+      async () => {
+        const view = render(ui(null));
+        mouseEnter(rendered(view.container));
+        await flushPromises();
+        mouseLeave(rendered(view.container));
+
+        view.rerender(ui(external));
+        await flushPromises();
+
+        expect(tippyRoots()).toBe(0);
+      });
+
+    it('should show no bubble for an empty defaultOpen tooltip on a late anchor', async () => {
+      const view = render(ui(null, { defaultOpen: true }, ''));
+      await flushPromises();
+
+      view.rerender(ui(external, { defaultOpen: true }, ''));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should end on onShown(true) after a late anchor with defaultOpen', async () => {
+      const onShown = vi.fn();
+      const onOpenChange = vi.fn();
+      const props = { defaultOpen: true, onShown, onOpenChange };
+      const view = render(ui(null, props));
+      await flushPromises();
+
+      view.rerender(ui(external, props));
+      await flushPromises();
+
+      expect(onShown.mock.calls.at(-1)?.[0]).toBe(true);
+    });
+
+    it('should close a defaultOpen tooltip when the external anchor changes from first to second', async () => {
+      const second = document.body.appendChild(document.createElement('button'));
+      const view = render(ui(external, { defaultOpen: true }));
+      await flushPromises();
+      expect(tippyRoots()).toBe(1);
+
+      view.rerender(ui(second, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+      second.remove();
+    });
+
+    it('should stay closed when a defaultOpen tooltip loses its external anchor and gets another', async () => {
+      const second = document.body.appendChild(document.createElement('button'));
+      const view = render(ui(external, { defaultOpen: true }));
+      await flushPromises();
+
+      view.rerender(ui(null, { defaultOpen: true }));
+      await flushPromises();
+      view.rerender(ui(second, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+      second.remove();
+    });
+
+    it('should end closed when a defaultOpen tooltip\'s rendered anchor was hovered before the late anchor', async () => {
+      const view = render(ui(null, { defaultOpen: true }));
+      await flushPromises();
+      mouseEnter(rendered(view.container));
+      await flushPromises();
+
+      view.rerender(ui(external, { defaultOpen: true }));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should end on onOpenChange(true) for a controlled open tooltip with a late anchor', async () => {
+      const onOpenChange = vi.fn();
+      const view = render(ui(null, { open: true, onOpenChange }));
+      await flushPromises();
+
+      view.rerender(ui(external, { open: true, onOpenChange }));
+      await flushPromises();
+
+      expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(true);
+    });
+
+    it('should show no bubble for an empty controlled open tooltip on a late anchor', async () => {
+      const view = render(ui(null, { open: true }, ''));
+      await flushPromises();
+
+      view.rerender(ui(external, { open: true }, ''));
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should close a tooltip whose parent follows onOpenChange when the first external anchor arrives', async () => {
+      const Parent = ({ anchorEl }: { anchorEl: HTMLElement | null }) => {
+        const [open, setOpen] = useState(true);
+        return ui(anchorEl, { open, onOpenChange: setOpen });
+      };
+      const view = render(<Parent anchorEl={null} />);
+      await flushPromises();
+
+      view.rerender(<Parent anchorEl={external} />);
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    });
+
+    it('should not let a hover on the rendered anchor show on the first external anchor or close another tooltip',
+      async () => {
+        const pair = (anchorEl: HTMLElement | null) => (
+          <>
+            <DtTooltip appendTo={document.body} transition={false} delay={false}
+              anchor={<button data-qa="other">Other</button>}>Other tip</DtTooltip>
+            {ui(anchorEl)}
+          </>
+        );
+        const view = render(pair(null));
+        await flushPromises();
+        mouseEnter(view.container.querySelector('[data-qa="other"]')!);
+        await flushPromises();
+        expect(tippyRoots()).toBe(1);
+
+        await act(async () => {
+          // The second anchor in the tree is this tooltip's; the first belongs to the other one.
+          mouseEnter(view.container.querySelectorAll<HTMLElement>('[data-qa="dt-tooltip-anchor"]')[1]);
+          view.rerender(pair(external));
+        });
+        await flushPromises();
+
+        expect(external.getAttribute('aria-describedby')).toBeNull();
+        expect(document.body.textContent).toContain('Other tip');
+        expect(tippyRoots()).toBe(1);
+      });
   });
 });

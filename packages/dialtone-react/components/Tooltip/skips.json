@@ -1,0 +1,3 @@
+{
+  "DtTooltip when its external anchor changes › should describe the new anchor, not the old one, after externalAnchor changes while open": "Tests the deprecated externalAnchor selector prop, which the port doesn't have (conventions: deprecated API isn't ported unless another component uses it); the externalAnchorElement variant of the same test is ported."
+}
