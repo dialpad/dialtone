@@ -205,6 +205,80 @@ describe('DtCheckboxGroup required', () => {
     });
   });
 
+  describe('When the group unmounts while holding the message', () => {
+    it('leaves no message on an input the app keeps', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const anchor = wrapper.find('input').element;
+      document.body.appendChild(anchor);
+      wrapper.unmount();
+      wrapper = null;
+      await flushPromises();
+      expect(anchor.validity.valid).toBe(true);
+      anchor.remove();
+    });
+  });
+
+  describe('When a checkbox is renamed by the child that renders it', () => {
+    const Renamable = {
+      data: () => ({ name: 'fruit' }),
+      render () {
+        return h(DtCheckbox, { value: 'apple', label: 'Apple', name: this.name });
+      },
+    };
+
+    it('stops counting as an answer to this group', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: ['apple'], required: true },
+        slots: { default: () => [h(Renamable)] },
+      });
+      await flushPromises();
+      expect(wrapper.find('input').element.validity.valid).toBe(true);
+      wrapper.findComponent(Renamable).vm.name = 'other';
+      await flushPromises();
+      wrapper.findComponent(Renamable).vm.name = 'fruit';
+      await flushPromises();
+      expect(wrapper.find('input').element.validity.valid).toBe(true);
+    });
+
+    it('stops carrying the message once it leaves this group', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: { default: () => [h(Renamable)] },
+      });
+      await flushPromises();
+      expect(wrapper.find('input').element.validationMessage).toBe(REQUIRED_MESSAGE);
+      wrapper.findComponent(Renamable).vm.name = 'other';
+      await flushPromises();
+      expect(wrapper.find('input').element.validity.valid).toBe(true);
+    });
+  });
+
+  describe('When disabled fieldsets nest inside the group', () => {
+    it('keeps an input barred by the outer one out of the answer even when the inner legend exempts it', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: {
+          default: () => [
+            h('fieldset', { disabled: true }, [
+              h('fieldset', { disabled: true }, [
+                h('legend', [h(DtCheckbox, { value: 'apple', label: 'Apple' })]),
+              ]),
+            ]),
+            h(DtCheckbox, { value: 'banana', label: 'Banana' }),
+          ],
+        },
+      });
+      await flushPromises();
+      const [barred, outside] = wrapper.findAll('input').map(input => input.element);
+      expect(barred.validity.customError).toBe(false);
+      expect(outside.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
   describe('When the form is reset', () => {
     it('clears the message when the browser restores a checked input', async () => {
       const form = document.createElement('form');

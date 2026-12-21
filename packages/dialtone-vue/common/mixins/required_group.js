@@ -56,6 +56,10 @@ export const RequiredGroupMixin = {
 
   beforeUnmount () {
     this.stopRequirementTracking();
+    // An input the app keeps (moved elsewhere) must not carry this group's message, and nothing queued may write one.
+    this.requirementAnchor?.setCustomValidity('');
+    this.requirementAnchor = null;
+    this.requirementMounted = false;
   },
 
   methods: {
@@ -73,9 +77,14 @@ export const RequiredGroupMixin = {
         form.addEventListener('reset', onReset);
         stops.push(() => form.removeEventListener('reset', onReset));
       }
-      // Options added or removed, or a checkbox disabled, by a child that re-renders on its own.
+      // Options added or removed, or a checkbox disabled or renamed, by a child that re-renders on its own.
       const observer = new MutationObserver(apply);
-      observer.observe(this.$el, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+      observer.observe(this.$el, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['disabled', 'name'],
+      });
       stops.push(() => observer.disconnect());
       // Post-flush watchers run after the checkboxes have patched, in the same tick as the change. A checkbox
       // group's value is mutated in place, which a shallow watch doesn't see.
@@ -92,14 +101,19 @@ export const RequiredGroupMixin = {
     // re-checks it on its own.
     isInputDisabled (input) {
       if (input.disabled) return true;
-      const section = input.closest('fieldset[disabled]');
-      if (!section || section === this.$el || !this.$el.contains(section)) return false;
-      return !section.querySelector(':scope > legend')?.contains(input);
+      // Each disabled fieldset between the input and the group bars it, unless the input is in that one's first legend.
+      let section = input.closest('fieldset[disabled]');
+      while (section && section !== this.$el && this.$el.contains(section)) {
+        const firstLegend = [...section.children].find(child => child.tagName === 'LEGEND');
+        if (!firstLegend?.contains(input)) return true;
+        section = section.parentElement?.closest('fieldset[disabled]');
+      }
+      return false;
     },
 
     applyRequiredValidity () {
-      // Server rendering runs the `required` watcher too, and there is no DOM to validate.
-      if (!this.$el?.querySelectorAll) return;
+      // Server rendering runs the `required` watcher too, and there is no DOM to validate. Nor is there after unmount.
+      if (!this.requirementMounted || !this.$el?.querySelectorAll) return;
       // A group that isn't required and holds no message of its own has nothing to do.
       if (!this.required && !this.requirementAnchor) return;
       // Only this group's own inputs: its type and the name it provided to them (which a later change to the
