@@ -778,6 +778,26 @@ describe('DtEmojiPicker Tests', () => {
       expect(document.activeElement).toBe(firstCustoms.element);
     });
 
+    it('Should jump to the first shown custom emoji when the first one failed to load', async () => {
+      const [shipit] = MOCK_CUSTOM_EMOJIS;
+      mockProps = {
+        customEmojis: [
+          { ...shipit, name: 'shipit one', shortname: ':shipit_one:' },
+          { ...shipit, name: 'shipit two', shortname: ':shipit_two:' },
+        ],
+      };
+      updateWrapper();
+
+      const groups = wrapper.findAll('[data-qa="dt-emoji-picker-group"]');
+      const customButtons = groups.at(-1).findAll('[data-qa="dt-emoji-picker-emoji"]');
+      const firstFlag = groups.at(-2).find('[data-qa="dt-emoji-picker-emoji"]');
+
+      await customButtons.at(0).find('[data-qa="dt-emoji-picker-emoji-image"]').trigger('error');
+      await firstFlag.trigger('keydown.Tab');
+
+      expect(document.activeElement).toBe(customButtons.at(1).element);
+    });
+
     it('Should jump to skin selector from emoji-selector', async () => {
       const firstCustoms = wrapper.findAll('[data-qa="dt-emoji-picker-group"]').at(-1).find('[data-qa="dt-emoji-picker-emoji"]');
       const skinSelector = wrapper.find('[data-qa="dt-emoji-picker-skin-toggle"]');

@@ -210,7 +210,7 @@ const {
   hoverFirstEmoji,
   setEmojiRef,
   setFilteredRef,
-  focusEmoji,
+  focusFirstEmoji,
   focusNeighborEmoji,
   handleArrowNavigationFiltered,
   handleArrowNavigation,
@@ -377,7 +377,7 @@ const handleScroll = () => {
  * @listens skinTone
  */
 watch(currentEmojis, () => {
-  searchByNameAndKeywords();
+  runSearch();
 }, { immediate: true });
 
 /**
@@ -485,7 +485,7 @@ function isEmojiShown (emoji) {
 /**
  * Scroll to the selected tab
  */
-function scrollToTab (tabIndex, focusFirstEmoji = true) {
+function scrollToTab (tabIndex, shouldFocusEmoji = true) {
   // Look the tab up after the render: selecting a tab clears the search, which shows the tabs again
   nextTick(() => {
     const tabElement = tabLabels.value[tabIndex - 1].ref.value[0];
@@ -494,8 +494,8 @@ function scrollToTab (tabIndex, focusFirstEmoji = true) {
 
     container.scrollTop = offsetTop;
 
-    if (focusFirstEmoji) {
-      focusEmoji((tabIndex - 1), 0);
+    if (shouldFocusEmoji) {
+      focusFirstEmoji(tabIndex - 1);
     }
   });
 }
@@ -630,14 +630,14 @@ const handleKeyDown = (event, indexTab, indexEmoji, emoji) => {
   switch (event.key) {
     case 'Tab':
       if (event.shiftKey) {
-        if (focusEmoji(indexTab, 0) && indexTab > 0) {
+        if (focusFirstEmoji(indexTab) && indexTab > 0) {
           scrollToTab(indexTab, true);
         } else {
           scrollToTab(1, false);
           emits('focus-search-input');
         }
       } else {
-        if (focusEmoji(indexTab + 1, 0)) {
+        if (focusFirstEmoji(indexTab + 1)) {
           scrollToTab(indexTab + 1 + 1, false);
         } else {
           // We are on the last emoji tabset, jump to the skin selector
@@ -664,7 +664,7 @@ function highlightEmoji (emoji) {
 }
 
 function focusEmojiSelector () {
-  focusEmoji(0, 0);
+  focusFirstEmoji(0);
 }
 
 function focusLastEmoji () {

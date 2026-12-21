@@ -91,17 +91,14 @@ export function useKeyboardNavigation () {
     }
   }
 
-  function focusEmoji (indexTab, indexEmoji) {
-    const emojiRef = isFiltering.value
-      ? emojiFilteredRefs.value?.[indexEmoji]
-      : emojiRefs.value?.[indexTab]?.[indexEmoji];
-
-    if (_isShown(emojiRef)) {
-      emojiRef.focus();
-      return true;
-    }
-
-    return false;
+  /**
+   * Focuses a tab's first shown emoji, or the first result while searching. Returns whether one was focused.
+   */
+  function focusFirstEmoji (indexTab) {
+    const list = isFiltering.value ? emojiFilteredRefs.value : emojiRefs.value?.[indexTab];
+    const emojiRef = (list ?? []).find(_isShown);
+    emojiRef?.focus();
+    return Boolean(emojiRef);
   }
 
   /**
@@ -147,7 +144,7 @@ export function useKeyboardNavigation () {
     hoverFirstEmoji,
     setEmojiRef,
     setFilteredRef,
-    focusEmoji,
+    focusFirstEmoji,
     focusNeighborEmoji,
     handleArrowNavigationFiltered,
     handleArrowNavigation,
