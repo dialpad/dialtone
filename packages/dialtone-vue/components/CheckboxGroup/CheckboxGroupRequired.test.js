@@ -172,6 +172,7 @@ describe('DtCheckboxGroup required', () => {
       await nextTick();
       await wrapper.setProps({ name: 'renamed' });
       await flushPromises();
+      expect(wrapper.find('input').element.validationMessage).toBe(REQUIRED_MESSAGE);
       await wrapper.findAll('input')[1].setValue(true);
       expect(wrapper.findAll('input').every(input => input.element.validity.valid)).toBe(true);
     });
