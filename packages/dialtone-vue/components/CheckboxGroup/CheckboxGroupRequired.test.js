@@ -454,6 +454,62 @@ describe('DtCheckboxGroup required', () => {
     });
   });
 
+  describe('When the input holding the group\'s message is barred from validation', () => {
+    // A disabled input reports an empty validationMessage while its custom error stays set, so the group has to
+    // release by what it recorded writing rather than by reading the message back.
+    it('does not leave its message behind when the input is disabled, answered elsewhere and re-enabled', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const [first, second] = wrapper.findAll('input');
+      first.element.disabled = true;
+      await flushPromises();
+      await second.setValue(true);
+      await flushPromises();
+      first.element.disabled = false;
+      await flushPromises();
+      expect(first.element.validity.valid).toBe(true);
+    });
+
+    it('does not leave its message behind when a disabled fieldset bars the input', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: {
+          default: () => [
+            h('fieldset', { 'data-qa': 'section' }, [h(DtCheckbox, { value: 'apple', label: 'Apple' })]),
+            h(DtCheckbox, { value: 'banana', label: 'Banana' }),
+          ],
+        },
+      });
+      await nextTick();
+      const section = wrapper.find('[data-qa="section"]').element;
+      const [first, second] = wrapper.findAll('input');
+      section.disabled = true;
+      await flushPromises();
+      await second.setValue(true);
+      await flushPromises();
+      section.disabled = false;
+      await flushPromises();
+      expect(first.element.validity.valid).toBe(true);
+    });
+
+    it('keeps an app message that replaced the group\'s before the input was disabled', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      const [first, second] = wrapper.findAll('input');
+      first.element.setCustomValidity('App message');
+      // A pass while the message is still readable shows the group no longer owns it.
+      await second.setValue(true);
+      await second.setValue(false);
+      await flushPromises();
+      first.element.disabled = true;
+      await flushPromises();
+      first.element.disabled = false;
+      await flushPromises();
+      expect(first.element.validationMessage).toBe('App message');
+    });
+  });
+
   describe('When not required', () => {
     beforeEach(() => { wrapper = mountGroup(); });
 

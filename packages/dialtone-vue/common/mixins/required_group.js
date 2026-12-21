@@ -65,12 +65,13 @@ export const RequiredGroupMixin = {
   },
 
   methods: {
-    // Clears the input's message only while it is still the one this group wrote.
+    // Clears the input's message only while it is still the one this group wrote. An input barred from validation
+    // (disabled, or in a disabled fieldset) reports an empty validationMessage while its custom error stays set, so
+    // there the group's own record is the only evidence: the last pass that could read the message found it ours.
+    // Known limit: an app that replaces the message while the input is barred is not seen and gets cleared.
     releaseRequirementMessage (input) {
-      if (input && input === this.requirementAnchor && input.validity.customError &&
-        input.validationMessage === this.requirementMessage) {
-        input.setCustomValidity('');
-      }
+      if (!input || input !== this.requirementAnchor || !input.validity.customError) return;
+      if (!input.willValidate || input.validationMessage === this.requirementMessage) input.setCustomValidity('');
     },
 
     startRequirementTracking () {
