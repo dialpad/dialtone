@@ -98,16 +98,12 @@ export default {
 
     onComboboxSelect (i) {
       // Vue forwards the select action to the root component through the story args.
-      if (this.items[i]) {
-        const item = this.items[i].value;
-        if (!this.$attrs.selectedItems.includes(item)) {
-          this.$attrs.selectedItems.push(item);
-        }
-        this.items = ITEMS_LIST_DATA;
-      } else {
-        const item = this.$refs.comboboxMultiSelect.$refs.input.value;
-        item && this.$attrs.selectedItems.push(item);
+      if (!this.items[i]) return;
+      const item = this.items[i].value;
+      if (!this.$attrs.selectedItems.includes(item)) {
+        this.$attrs.selectedItems.push(item);
       }
+      this.items = ITEMS_LIST_DATA;
     },
 
     onComboboxRemove (item) {
