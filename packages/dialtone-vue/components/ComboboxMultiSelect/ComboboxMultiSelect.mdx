@@ -45,6 +45,7 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
 ```html
 <dt-combobox-multi-select
   ref="comboboxMultiSelect"
+  label="Colors"
   :loading-message="loadingMessage"
   :selected-items="selectedItems"
   @update:model-value="onInput"
@@ -52,9 +53,8 @@ import { DtComboboxMultiSelect } from '@dialpad/dialtone-vue';
   @remove="onRemove"
   @max-selected="onMaxSelected"
 >
-  <template #list="{ listProps }">
+  <template #list>
     <ul
-      v-bind="listProps"
       class="d-p-0"
     >
       <dt-list-item
@@ -83,35 +83,54 @@ To clear the search on click, call `clearSearch()` on the component ref, then ru
 `clearSearch()` empties the input without emitting `update:modelValue` or `select`.
 
 ```jsx
+data () {
+  return {
+    allItems: [
+      { id: 'color-sky', value: 'Sky', type: 'Cool' },
+      { id: 'color-fog', value: 'Fog', type: 'Neutral' },
+    ],
+    items: [],
+    selectedItems: [],
+  };
+},
+
+created () {
+  this.items = this.allItems;
+},
+
 methods: {
   onInput (event) {
-    this.items = allItems.filter(item => item.value.includes(event.target.value));
+    this.items = this.allItems.filter(item => item.value.includes(event.target.value));
   },
 
   onSelect (i) {
     this.selectedItems.push(this.items[i].value);
     // Keyboard and click selection both end here and the input is empty again,
     // so restore the unfiltered list.
-    this.items = allItems;
+    this.items = this.allItems;
   },
 
   onOptionClick (i) {
     this.$refs.comboboxMultiSelect.clearSearch();
     this.onSelect(i);
   },
+
+  onRemove (item) {
+    this.selectedItems = this.selectedItems.filter(selected => selected !== item);
+  },
 }
 ```
 
 When not passing `showList` and `hasSuggestionList` is `true`,
 to close the list with the `select` event,
-use the `closeComboboxList` method:
+call the `closeComboboxList` method from your `onSelect`:
 
 ```jsx
-methods: {
-  onSelect (i) {
-    this.$refs.comboboxMultiSelect.closeComboboxList();
-  },
-}
+onSelect (i) {
+  this.selectedItems.push(this.items[i].value);
+  this.items = this.allItems;
+  this.$refs.comboboxMultiSelect.closeComboboxList();
+},
 ```
 
 ### With Max Selected Validation
@@ -124,6 +143,7 @@ Adds validation for max selection. Make sure to provide the following props:
 ```html
 <dt-combobox-multi-select
   ref="comboboxMultiSelect"
+  label="Colors"
   :selected-items="selectedItems"
   :max-selected="maxSelected"
   :max-selected-message="maxSelectedMessage"
@@ -132,9 +152,8 @@ Adds validation for max selection. Make sure to provide the following props:
   @remove="onRemove"
   @max-selected="onMaxSelected"
 >
-  <template #list="{ listProps }">
+  <template #list>
     <ul
-      v-bind="listProps"
       class="d-p-0"
     >
       <dt-list-item
