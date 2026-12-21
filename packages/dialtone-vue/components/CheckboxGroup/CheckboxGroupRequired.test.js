@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { DtCheckbox } from '../Checkbox';
 import DtCheckboxGroup from './CheckboxGroup.vue';
 
@@ -65,6 +66,18 @@ describe('DtCheckboxGroup required', () => {
       const [first, second] = wrapper.findAll('input').map(input => input.element);
       expect(first.validity.valid).toBe(true);
       expect(second.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
+  describe('When rendered on the server', () => {
+    it('renders without a DOM to validate', async () => {
+      const unhandled = vi.fn();
+      process.on('unhandledRejection', unhandled);
+      const html = await renderToString(h(DtCheckboxGroup, { name: 'fruit', legend: 'Fruit', required: true }));
+      await nextTick();
+      process.off('unhandledRejection', unhandled);
+      expect(html).toContain('<fieldset');
+      expect(unhandled).not.toHaveBeenCalled();
     });
   });
 

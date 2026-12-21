@@ -62,6 +62,8 @@ export const RequiredGroupMixin = {
 
   methods: {
     applyRequiredValidity () {
+      // Server rendering runs the `required` watcher too, and there is no DOM to validate.
+      if (!this.$el?.querySelectorAll) return;
       const inputs = [...this.$el.querySelectorAll('input[type="radio"], input[type="checkbox"]')];
       const enabled = inputs.filter(input => !input.disabled);
       const unanswered = this.required && !enabled.some(input => input.checked);
