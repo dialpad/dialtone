@@ -135,6 +135,24 @@ describe('DtEmojiPicker Tests', () => {
     result.rerender(element());
   };
 
+  // The search shows its results in the grid's own buttons, so the matches are the buttons that aren't hidden.
+  const isVisible = (el: HTMLElement) => !el.closest('[style*="display: none"], .d-d-none');
+  const searchResults = () => findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').filter(isVisible);
+  const emojiImage = (button: HTMLElement) => button.querySelector<HTMLImageElement>(
+    '[data-qa="dt-emoji-picker-emoji-image"]',
+  )!;
+  const groupEmojis = (index: number) => Array.from(
+    findAll('[data-qa="dt-emoji-picker-group"]').at(index)!
+      .querySelectorAll<HTMLElement>('[data-qa="dt-emoji-picker-emoji"]'),
+  );
+  const shipitEmojis = () => {
+    const [shipit] = MOCK_CUSTOM_EMOJIS;
+    return [
+      { ...shipit, name: 'shipit one', shortname: ':shipit_one:' },
+      { ...shipit, name: 'shipit two', shortname: ':shipit_two:' },
+    ];
+  };
+
   const tabs = () => findAll('[data-qa="dt-emoji-picker-tabset"] [data-qa="dt-tab"]');
   const searchInput = () => find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]')!;
   const firstEmoji = () => find('[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji"]')!;
@@ -165,6 +183,69 @@ describe('DtEmojiPicker Tests', () => {
 
     it('Should render the emoji selector', () => {
       expect(find('[data-qa="dt-emoji-picker-selector"]')).not.toBeNull();
+    });
+
+    it('Should hide a custom emoji whose image fails to load', () => {
+      const image = find(
+        '[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji-image"][alt="shipit"]',
+      )!;
+
+      fireEvent.error(image);
+
+      expect(image.parentElement!.style.display).toBe('none');
+    });
+
+    it('Should keep a failed custom emoji hidden after a search is cleared', async () => {
+      const image = find(
+        '[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji-image"][alt="shipit"]',
+      )!;
+      fireEvent.error(image);
+
+      fireEvent.change(searchInput(), { target: { value: 'tube' } });
+      fireEvent.change(searchInput(), { target: { value: '' } });
+      await act(async () => {});
+
+      expect(image.parentElement!.style.display).toBe('none');
+    });
+
+    it('Should move the focus to the next emoji when the focused custom emoji fails to load', () => {
+      const customButtons = groupEmojis(-1);
+
+      act(() => customButtons[0].focus());
+      fireEvent.error(emojiImage(customButtons[0]));
+
+      expect(document.activeElement).toBe(customButtons[1]);
+    });
+
+    it('Should move the focus to the closest shown emoji when no custom emoji is left', () => {
+      mockProps = { customEmojis: shipitEmojis() };
+      updateWrapper();
+
+      const customButtons = groupEmojis(-1);
+      const lastFlag = groupEmojis(-2).at(-1);
+
+      fireEvent.error(emojiImage(customButtons[1]));
+      act(() => customButtons[0].focus());
+      fireEvent.error(emojiImage(customButtons[0]));
+
+      expect(document.activeElement).toBe(lastFlag);
+    });
+
+    it('Should keep a standard emoji whose image fails to load', () => {
+      const image = find(
+        '[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji-image"][src$="/1f600.png"]',
+      )!;
+
+      fireEvent.error(image);
+
+      expect(image.parentElement!.style.display).not.toBe('none');
+    });
+
+    it('Should load the emoji images only as they scroll into view', () => {
+      const images = findAll('[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji-image"]');
+
+      expect(images.length).toBeGreaterThan(0);
+      expect(images.every(image => image.getAttribute('loading') === 'lazy')).toBe(true);
     });
 
     it('Should render the skin selector', () => {
@@ -338,7 +419,7 @@ describe('DtEmojiPicker Tests', () => {
           .from(picker.container.querySelectorAll('[data-qa="dt-emoji-picker-tabset"] [data-qa="dt-tab"]'))
           .map(tab => tab.getAttribute('aria-label'));
         const lastIndex = tabLabels().length - 1;
-        const target = within('#d-emoji-picker-list')!.children[lastIndex] as HTMLElement;
+        const target = picker.container.querySelectorAll<HTMLElement>('[data-qa="dt-emoji-picker-group"]')[lastIndex - 1];
 
         expect(target.dataset.index).toBe(String(lastIndex));
 
@@ -444,10 +525,10 @@ describe('DtEmojiPicker Tests', () => {
 
         // wait for the debounced search to narrow the results down
         await waitFor(() => {
-          expect(findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length).toBeLessThan(50);
+          expect(searchResults().length).toBeLessThan(50);
         });
 
-        const firstResult = find('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')!;
+        const firstResult = searchResults()[0];
 
         await user.click(firstResult);
 
@@ -457,6 +538,56 @@ describe('DtEmojiPicker Tests', () => {
         expect(Array.isArray(payload.keywords)).toBe(true);
         expect(source).toBeDefined();
         expect(payload.keywords).toStrictEqual(source?.keywords);
+      });
+
+      it('Should show only the matching emojis right after the first keystroke', () => {
+        fireEvent.change(searchInput(), { target: { value: 'tube' } });
+
+        const results = searchResults();
+        expect(results.length).toBeGreaterThan(0);
+        expect(results.length).toBeLessThan(50);
+      });
+
+      it('Should show the search results with the emoji images already in the picker', () => {
+        const image = find(
+          '[data-qa="dt-emoji-picker-selector"] [data-qa="dt-emoji-picker-emoji-image"][src$="/1f600.png"]',
+        )!;
+
+        fireEvent.change(searchInput(), { target: { value: 'grinning face' } });
+
+        const resultImages = searchResults().map(emojiImage);
+        expect(resultImages).toContain(image);
+      });
+
+      it('Should hide the category headings while searching', () => {
+        fireEvent.change(searchInput(), { target: { value: 'tube' } });
+
+        const headings = findAll('[data-qa="dt-emoji-picker-group-label"]');
+        expect(headings.length).toBeGreaterThan(0);
+        expect(headings.every(heading => !isVisible(heading))).toBe(true);
+      });
+
+      it('Should show the emoji categories when a tab is selected during a search', async () => {
+        fireEvent.change(searchInput(), { target: { value: 'tube' } });
+
+        fireEvent.click(tabs()[3]);
+        await act(async () => {});
+
+        expect(find('[data-qa="dt-emoji-picker-group"]')).not.toBeNull();
+        expect(find('[data-qa="filtered-emojis"]')).toBeNull();
+      });
+
+      it('Should load the search result images only as they scroll into view', async () => {
+        fireEvent.change(searchInput(), { target: { value: 'tube' } });
+
+        await waitFor(() => {
+          expect(searchResults().length).toBeLessThan(50);
+        });
+
+        const images = searchResults().map(emojiImage);
+
+        expect(images.length).toBeGreaterThan(0);
+        expect(images.every(image => image.getAttribute('loading') === 'lazy')).toBe(true);
       });
     });
 
@@ -535,6 +666,64 @@ describe('DtEmojiPicker Tests', () => {
       expect(document.activeElement).toBe(firstEmoji());
     });
 
+    describe('When the picker fits 8 emojis per row', () => {
+      const EMOJIS_PER_ROW_IN_LAYOUT = 8;
+      let rectSpy: ReturnType<typeof vi.spyOn>;
+
+      beforeEach(() => {
+        // jsdom has no layout, so each emoji is placed in rows of 8 within its own list
+        rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+          const visibleSiblings = Array.from(this.parentElement!.children)
+            .filter(el => (el as HTMLElement).style.display !== 'none');
+          const row = Math.floor(visibleSiblings.indexOf(this) / EMOJIS_PER_ROW_IN_LAYOUT);
+          return { top: row * 38, left: 0, width: 36, height: 36 } as DOMRect;
+        });
+      });
+
+      afterEach(() => {
+        rectSpy.mockRestore();
+      });
+
+      it('Should move the focus straight down with the down arrow', () => {
+        const people = groupEmojis(1);
+
+        act(() => people[0].focus());
+        fireEvent.keyDown(people[0], { key: 'ArrowDown' });
+
+        expect(document.activeElement).toBe(people[EMOJIS_PER_ROW_IN_LAYOUT]);
+      });
+
+      it('Should move the focus straight up with the up arrow', () => {
+        const people = groupEmojis(1);
+
+        act(() => people[EMOJIS_PER_ROW_IN_LAYOUT + 2].focus());
+        fireEvent.keyDown(people[EMOJIS_PER_ROW_IN_LAYOUT + 2], { key: 'ArrowUp' });
+
+        expect(document.activeElement).toBe(people[2]);
+      });
+
+      it('Should move straight down past a hidden emoji', () => {
+        const people = groupEmojis(1);
+        people[5].style.display = 'none';
+
+        act(() => people[2].focus());
+        fireEvent.keyDown(people[2], { key: 'ArrowDown' });
+
+        // The hidden emoji takes no place, so the emoji below is one further along the list
+        expect(document.activeElement).toBe(people[EMOJIS_PER_ROW_IN_LAYOUT + 3]);
+      });
+
+      it('Should leave hidden emojis out of the row length', () => {
+        const people = groupEmojis(1);
+        people[0].style.display = 'none';
+
+        act(() => people[1].focus());
+        fireEvent.keyDown(people[1], { key: 'ArrowDown' });
+
+        expect(document.activeElement).toBe(people[EMOJIS_PER_ROW_IN_LAYOUT + 1]);
+      });
+    });
+
     it('Should jump through all the first emojis of each tab', () => {
       const [
         firstRecentlyUsed, // Thumbs up emoji - Recently used
@@ -587,6 +776,34 @@ describe('DtEmojiPicker Tests', () => {
       expect(document.activeElement).toBe(firstCustoms);
     });
 
+    it('Should jump to the first shown custom emoji when the first one failed to load', () => {
+      mockProps = { customEmojis: shipitEmojis() };
+      updateWrapper();
+
+      const customButtons = groupEmojis(-1);
+      const firstFlag = groupEmojis(-2)[0];
+
+      fireEvent.error(emojiImage(customButtons[0]));
+      fireEvent.keyDown(firstFlag, { key: 'Tab' });
+
+      expect(document.activeElement).toBe(customButtons[1]);
+    });
+
+    it('Should jump to the skin selector when no custom emoji is left in the page', () => {
+      const [shipitOne, shipitTwo] = shipitEmojis();
+      mockProps = { customEmojis: [shipitOne, shipitTwo] };
+      updateWrapper();
+
+      const firstFlag = groupEmojis(-2)[0];
+      const skinSelector = find('[data-qa="dt-emoji-picker-skin-toggle"]');
+
+      fireEvent.error(emojiImage(groupEmojis(-1)[0]));
+      setProps({ customEmojis: [shipitOne] });
+      fireEvent.keyDown(firstFlag, { key: 'Tab' });
+
+      expect(document.activeElement).toBe(skinSelector);
+    });
+
     it('Should jump to skin selector from emoji-selector', () => {
       const firstCustoms = findAll('[data-qa="dt-emoji-picker-group"]').at(-1)!
         .querySelector<HTMLElement>('[data-qa="dt-emoji-picker-emoji"]')!;
@@ -636,22 +853,38 @@ describe('DtEmojiPicker Tests', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('Should show the search results after the debounce', () => {
+    it('Should show the search results at once on the first keystroke', () => {
       vi.useFakeTimers();
       mockProps = { searchQuery: '' };
       updateWrapper();
 
       setProps({ searchQuery: 'tube' });
 
-      // Before the debounce, the results are still the previous search's (every emoji), as in Vue.
-      expect(findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]').length).toBeGreaterThan(100);
-
-      act(() => { vi.advanceTimersByTime(300); });
-
-      const results = findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]');
+      const results = searchResults();
       expect(results.length).toBeGreaterThan(0);
       expect(results.length).toBeLessThan(10);
       expect(results[0]).toHaveClass('hover-emoji');
+    });
+
+    it('Should show the search results after the debounce when a search changes', () => {
+      vi.useFakeTimers();
+      mockProps = { searchQuery: '' };
+      updateWrapper();
+
+      setProps({ searchQuery: 'tube' });
+      const tubeResults = searchResults().map(result => result.getAttribute('aria-label'));
+
+      setProps({ searchQuery: 'sun' });
+
+      // Before the debounce, the results are still the previous search's, as in Vue.
+      expect(searchResults().map(result => result.getAttribute('aria-label'))).toEqual(tubeResults);
+
+      act(() => { vi.advanceTimersByTime(300); });
+
+      const sunResults = searchResults();
+      expect(sunResults.length).toBeGreaterThan(0);
+      expect(sunResults.map(result => result.getAttribute('aria-label'))).not.toEqual(tubeResults);
+      expect(sunResults[0]).toHaveClass('hover-emoji');
     });
 
     it('Should highlight the first result again when the previous search returns before the debounce', () => {
