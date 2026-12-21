@@ -687,7 +687,7 @@ export default {
 
     onComboboxSelect (i) {
       if (this.loading) return;
-      this.value = '';
+      this.clearSearch();
       this.$emit('select', i);
     },
 
