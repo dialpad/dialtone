@@ -50,6 +50,16 @@
     </dt-radio-group>
     <!-- Disabled -->
 
+    <!-- Required -->
+    <dt-radio-group
+      name="radio-group-required"
+      legend="Required"
+      required
+    >
+      <radios-decorator />
+    </dt-radio-group>
+    <!-- Required -->
+
     <!-- With Positive Message -->
     <dt-radio-group
       name="radio-group-with-positive-message"

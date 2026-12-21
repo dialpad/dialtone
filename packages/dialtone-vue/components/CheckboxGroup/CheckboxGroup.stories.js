@@ -86,6 +86,9 @@ export const argTypesData = {
   disabled: {
     control: { type: 'boolean' },
   },
+  required: {
+    control: { type: 'boolean' },
+  },
   messages: {
     control: 'object',
   },

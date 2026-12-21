@@ -5,6 +5,7 @@
     :legend="$attrs.legend"
     :model-value="$attrs.modelValue"
     :disabled="$attrs.disabled"
+    :required="$attrs.required"
     :messages="$attrs.messages"
     :show-messages="$attrs.showMessages"
     :legend-class="$attrs.legendClass"
