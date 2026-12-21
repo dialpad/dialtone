@@ -1,11 +1,5 @@
 import { DialtoneLocalization } from '@/localization';
 
-const i18n = new DialtoneLocalization();
-
-// Inputs this mixin wrote a message on, so a group that stops being required clears only its own messages
-// and leaves an app's custom validity alone.
-const inputsWithRequirement = new WeakSet();
-
 /**
  * Required behavior for the checkbox and radio groups, matching DtChoiceCardGroup's `required`.
  * Radios get native `required` from the group context (see GroupableMixin). Native validation can't say "at least
@@ -47,8 +41,26 @@ export const RequiredGroupMixin = {
     },
   },
 
+  created () {
+    // Plain properties, not data: the group only reads them inside its own validity pass.
+    // The inputs this group wrote a message on, so a group that stops being required clears only its own
+    // messages and leaves an app's custom validity alone.
+    this.requirementInputs = new WeakSet();
+    this.hasRequirementMessage = false;
+  },
+
   mounted () {
     this.$el.addEventListener('change', this.applyRequiredValidity);
+    // Options added or removed, or a checkbox disabled, by a child that re-renders on its own.
+    if (typeof MutationObserver !== 'undefined') {
+      this.requirementObserver = new MutationObserver(this.applyRequiredValidity);
+      this.requirementObserver.observe(this.$el, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['disabled'],
+      });
+    }
     this.applyRequiredValidity();
   },
 
@@ -58,28 +70,35 @@ export const RequiredGroupMixin = {
 
   beforeUnmount () {
     this.$el.removeEventListener('change', this.applyRequiredValidity);
+    this.requirementObserver?.disconnect();
   },
 
   methods: {
     applyRequiredValidity () {
       // Server rendering runs the `required` watcher too, and there is no DOM to validate.
       if (!this.$el?.querySelectorAll) return;
-      const inputs = [...this.$el.querySelectorAll('input[type="radio"], input[type="checkbox"]')];
+      // A group that isn't required and holds no message of its own has nothing to do.
+      if (!this.required && !this.hasRequirementMessage) return;
+      // Only this group's own inputs: its type and its name, not a control of another question in the slot.
+      const type = this.isMultipleChoice ? 'checkbox' : 'radio';
+      const inputs = [...this.$el.querySelectorAll('input')]
+        .filter(input => input.type === type && input.name === this.name);
       const enabled = inputs.filter(input => !input.disabled);
       const unanswered = this.required && !enabled.some(input => input.checked);
       let message = '';
       if (unanswered && this.isMultipleChoice) {
-        message = i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE');
+        message = new DialtoneLocalization().$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE');
       } else if (unanswered && inputs.some(input => input.checked)) {
-        message = i18n.$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE');
+        message = new DialtoneLocalization().$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE');
       }
       const anchor = message ? enabled[0] : null;
       inputs.forEach(input => {
-        if (!this.required && !inputsWithRequirement.has(input)) return;
+        if (!this.required && !this.requirementInputs.has(input)) return;
         input.setCustomValidity(input === anchor ? message : '');
-        if (input === anchor) inputsWithRequirement.add(input);
-        else inputsWithRequirement.delete(input);
+        if (input === anchor) this.requirementInputs.add(input);
+        else this.requirementInputs.delete(input);
       });
+      this.hasRequirementMessage = !!anchor;
     },
   },
 };

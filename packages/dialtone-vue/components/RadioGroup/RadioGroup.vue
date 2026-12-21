@@ -93,6 +93,8 @@ export default {
      * slotted radios will change this value and need to emit new value up.
      */
     setGroupValue (newValue) {
+      // Before the event, so a listener that reads the form sees the choice being emitted.
+      this.applyRequiredValidity();
       this.$emit('update:modelValue', newValue);
     },
 

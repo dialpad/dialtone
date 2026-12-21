@@ -97,6 +97,8 @@ export default {
      * slotted checkbox will change this value and need to emit new value up.
      */
     setGroupValue (value, checked) {
+      // Before the event, so a listener that reads the form sees the selection being emitted.
+      this.applyRequiredValidity();
       if (!checked) {
         this.internalValue = this.internalValue.filter(checkedValue => checkedValue !== value);
       } else if (!this.internalValue.includes(value)) {

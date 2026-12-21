@@ -53,9 +53,14 @@ describe('DtRadioGroup required', () => {
   });
 
   describe('When a radio sets its own required attribute', () => {
-    it('keeps the radio\'s own value', () => {
+    it('lets a required group win, as ChoiceCard does', () => {
       wrapper = mountGroup({ required: true }, { required: false });
-      expect(wrapper.find('input').element.required).toBe(false);
+      expect(wrapper.find('input').element.required).toBe(true);
+    });
+
+    it('keeps the radio\'s own value in a group that is not required', () => {
+      wrapper = mountGroup({}, { required: true });
+      expect(wrapper.findAll('input').map(input => input.element.required)).toEqual([true, false]);
     });
   });
 

@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { flushPromises } from '@/common/utils';
 import { h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { DtCheckbox } from '../Checkbox';
@@ -69,6 +70,102 @@ describe('DtCheckboxGroup required', () => {
     });
   });
 
+  describe('When a listener reads the form during the selection event', () => {
+    it('sees the validity of the selection being emitted', async () => {
+      const form = document.createElement('form');
+      document.body.appendChild(form);
+      const seen = [];
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: form,
+        props: {
+          name: 'fruit',
+          legend: 'Fruit',
+          modelValue: [],
+          required: true,
+          'onUpdate:modelValue': () => seen.push(form.checkValidity()),
+        },
+        slots: { default: () => [h(DtCheckbox, { value: 'apple', label: 'Apple' })] },
+      });
+      const input = wrapper.find('input');
+      await input.setValue(true);
+      await input.setValue(false);
+      expect(seen).toEqual([true, false]);
+      form.remove();
+    });
+  });
+
+  describe('When a checkbox of another group sits in the slot', () => {
+    it('does not count as an answer', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: {
+          default: () => [
+            h(DtCheckbox, { value: 'apple', label: 'Apple' }),
+            h(DtCheckbox, { value: 'news', label: 'Newsletter', name: 'other', checked: true }),
+          ],
+        },
+      });
+      await flushPromises();
+      expect(wrapper.find('input').element.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
+  describe('When groups are nested', () => {
+    it('keeps an inner required group invalid while an optional outer group is checked', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'outer', legend: 'Outer', modelValue: ['x'] },
+        slots: {
+          default: () => [
+            h(DtCheckbox, { value: 'x', label: 'Outer choice' }),
+            h(DtCheckboxGroup, { name: 'inner', legend: 'Inner', required: true, modelValue: [] }, {
+              default: () => [h(DtCheckbox, { value: 'a', label: 'Inner A' })],
+            }),
+          ],
+        },
+      });
+      await nextTick();
+      await wrapper.setProps({ modelValue: [] });
+      await flushPromises();
+      const inner = wrapper.findAll('input').find(input => input.element.value === 'a');
+      expect(inner.element.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
+  describe('When options come and go without the group re-rendering', () => {
+    const Options = {
+      data: () => ({ values: ['apple', 'banana'] }),
+      render () {
+        return this.values.map(value => h(DtCheckbox, { key: value, value, label: value }));
+      },
+    };
+
+    it('moves the message to the new first enabled checkbox', async () => {
+      wrapper = mount(DtCheckboxGroup, {
+        attachTo: document.body,
+        props: { name: 'fruit', legend: 'Fruit', modelValue: [], required: true },
+        slots: { default: () => [h(Options, { ref: 'options' })] },
+      });
+      await nextTick();
+      wrapper.findComponent(Options).vm.values = ['banana'];
+      await flushPromises();
+      const inputs = wrapper.findAll('input');
+      expect(inputs).toHaveLength(1);
+      expect(inputs[0].element.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
+  describe('When a checkbox is disabled after mount', () => {
+    it('moves the message to the next enabled checkbox', async () => {
+      wrapper = mountGroup({ required: true });
+      await nextTick();
+      wrapper.find('input').element.disabled = true;
+      await flushPromises();
+      expect(wrapper.findAll('input')[1].element.validationMessage).toBe(REQUIRED_MESSAGE);
+    });
+  });
+
   describe('When rendered on the server', () => {
     it('renders without a DOM to validate', async () => {
       const unhandled = vi.fn();
@@ -95,6 +192,14 @@ describe('DtCheckboxGroup required', () => {
 
   describe('When not required', () => {
     beforeEach(() => { wrapper = mountGroup(); });
+
+    it('never scans its inputs for validity', async () => {
+      const second = wrapper.findAll('input')[1];
+      const scan = vi.spyOn(wrapper.element, 'querySelectorAll');
+      await second.setValue(true);
+      await flushPromises();
+      expect(scan).not.toHaveBeenCalled();
+    });
 
     it('renders no required or aria-required', () => {
       expect(wrapper.find('input').attributes('required')).toBeUndefined();
