@@ -93,6 +93,8 @@ export default {
 
     onOptionClick (i) {
       this.$refs.comboboxMultiSelect.clearSearch();
+      // Clicks don't emit select, so notify the Storybook action here.
+      this.$attrs.onSelect?.(i);
       this.onComboboxSelect(i);
     },
 

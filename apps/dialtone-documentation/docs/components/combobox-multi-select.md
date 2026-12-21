@@ -85,7 +85,9 @@ Keyboard selection clears the search before it emits `select`. Clicking an optio
 ```javascript
 methods: {
   onSelect (i) {
-    this.selectedItems.push(this.items[i].value);
+    // Enter with no matches still emits select(0), so check the item exists.
+    const item = this.items[i];
+    if (item) this.selectedItems.push(item.value);
     // Keyboard and click selection both end here and the input is empty again,
     // so restore the unfiltered list.
     this.items = this.allItems;
