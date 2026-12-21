@@ -2,10 +2,10 @@ import { ref } from 'vue';
 import { EMOJIS_PER_ROW, ARROW_KEYS } from '@/components/EmojiPicker/EmojiPickerConstants';
 
 /**
- * Whether an emoji button can take focus: it is rendered and not hidden
+ * Whether an emoji button can take focus: it is still in the page and not hidden
  */
 function _isShown (button) {
-  return Boolean(button) && button.style.display !== 'none';
+  return Boolean(button?.isConnected) && button.style.display !== 'none';
 }
 
 export function useKeyboardNavigation () {
