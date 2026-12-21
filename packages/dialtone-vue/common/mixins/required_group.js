@@ -48,10 +48,9 @@ export const RequiredGroupMixin = {
 
   created () {
     // Plain properties, not data: the group only reads them inside its own validity pass.
-    // The inputs this group wrote a message on, so a group that stops being required clears only its own
-    // messages and leaves an app's custom validity alone.
-    this.requirementInputs = new WeakSet();
-    this.hasRequirementMessage = false;
+    // The one input this group wrote a message on, so a group that stops being required clears only its own
+    // message and leaves an app's custom validity alone.
+    this.requirementAnchor = null;
   },
 
   mounted () {
@@ -79,38 +78,38 @@ export const RequiredGroupMixin = {
   },
 
   methods: {
+    // A disabled fieldset inside the group bars its inputs from submission too. One outside it (an app
+    // disabling the whole form section) is left to the browser, which re-checks it on its own.
+    isInputDisabled (input) {
+      const section = input.closest('fieldset[disabled]');
+      return input.disabled || (!!section && section !== this.$el && this.$el.contains(section));
+    },
+
     applyRequiredValidity () {
       // Server rendering runs the `required` watcher too, and there is no DOM to validate.
       if (!this.$el?.querySelectorAll) return;
       // A group that isn't required and holds no message of its own has nothing to do.
-      if (!this.required && !this.hasRequirementMessage) return;
+      if (!this.required && !this.requirementAnchor) return;
       // Only this group's own inputs: its type and the name it provided to them (which a later change to the
       // `name` prop doesn't update), not a control of another question in the slot.
       const type = this.isMultipleChoice ? 'checkbox' : 'radio';
       const inputs = [...this.$el.querySelectorAll('input')]
         .filter(input => input.type === type && input.name === this.provideObj.name);
-      // A disabled fieldset inside the group bars its inputs from submission too. One outside it (an app
-      // disabling the whole form section) is left to the browser, which re-checks it on its own.
-      const isDisabled = input => {
-        const section = input.closest('fieldset[disabled]');
-        return input.disabled || (!!section && section !== this.$el && this.$el.contains(section));
-      };
-      const enabled = inputs.filter(input => !isDisabled(input));
+      const enabled = inputs.filter(input => !this.isInputDisabled(input));
       const unanswered = this.required && !enabled.some(input => input.checked);
-      let message = '';
-      if (unanswered && this.isMultipleChoice) {
-        message = new DialtoneLocalization().$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE');
-      } else if (unanswered && inputs.some(input => input.checked)) {
-        message = new DialtoneLocalization().$t('DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE');
-      }
+      // Radios need the custom message only when a disabled radio is the checked one; otherwise native `required`
+      // already blocks.
+      const key = this.isMultipleChoice
+        ? 'DIALTONE_CHOICE_CARD_GROUP_REQUIRED_MULTIPLE'
+        : 'DIALTONE_CHOICE_CARD_GROUP_REQUIRED_SINGLE';
+      const needsMessage = unanswered && (this.isMultipleChoice || inputs.some(input => input.checked));
+      const message = needsMessage ? new DialtoneLocalization().$t(key) : '';
       const anchor = message ? enabled[0] : null;
       inputs.forEach(input => {
-        if (!this.required && !this.requirementInputs.has(input)) return;
+        if (!this.required && input !== this.requirementAnchor) return;
         input.setCustomValidity(input === anchor ? message : '');
-        if (input === anchor) this.requirementInputs.add(input);
-        else this.requirementInputs.delete(input);
       });
-      this.hasRequirementMessage = !!anchor;
+      this.requirementAnchor = anchor;
     },
   },
 };
