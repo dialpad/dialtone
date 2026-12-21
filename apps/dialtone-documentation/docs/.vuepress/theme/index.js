@@ -74,49 +74,6 @@ function _blogPostsFrontmatter(app) {
   }
 }
 
-function _overviewFileName(name) {
-  return name
-    .toLowerCase()
-    .replaceAll('&', 'and')
-    .replaceAll(/['’]/g, '')
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-|-$/g, '');
-}
-
-function _getDialtoneOverviewItems(sidebar) {
-  const navItems = sidebar?.nav || [];
-
-  return navItems.filter((item) => item.link !== '/dialtone/');
-}
-
-function _injectOverviewPages(app, options) {
-  const dialtoneIndexPage = app.pages.find(
-    (page) => page.path === '/dialtone/',
-  );
-  if (!dialtoneIndexPage) return;
-
-  dialtoneIndexPage.data.overviewPages = _getDialtoneOverviewItems(
-    options.sidebar,
-  )
-    .map((item) => {
-      const page = app.pages.find((p) => p.path === item.link);
-      if (!page) return null;
-
-      return {
-        title: page.frontmatter.title,
-        shortTitle: item.text || page.frontmatter.shortTitle,
-        description: page.frontmatter.description,
-        status: item.status || page.frontmatter.status,
-        thumb: true,
-        fileName: _overviewFileName(
-          item.text || page.frontmatter.shortTitle || page.frontmatter.title,
-        ),
-        link: item.link,
-      };
-    })
-    .filter(Boolean);
-}
-
 function _extractFrontmatter(app, path, options, exceptions = []) {
   const children = getChildrenPageNames(path, options.sidebar);
 
@@ -277,7 +234,6 @@ function initializePages(app, options, selected) {
   }
 
   _blogPostsFrontmatter(app);
-  _injectOverviewPages(app, options);
   _extractFrontmatter(app, '/guides/', options, [
     '/guides/content/action-language/',
     '/guides/content/error-messages/',
@@ -359,9 +315,6 @@ const createTheme = (options, selected) => ({
     switch (page.path) {
       case '/':
         page.data.blogPosts = [];
-        break;
-      case '/dialtone/':
-        page.data.overviewPages = [];
         break;
       case '/dialtone/whats-new/':
         page.data.blogPosts = [];
