@@ -304,10 +304,10 @@ It retains the mismatch images, temporary updated image, HTML/JSON reports and
 a summary while removing the disposable workspace on success or failure.
 Original fixtures and canonical baseline hashes must remain unchanged.
 
-Native execution of this cycle has not happened yet. After the workflow and
-runner are reviewed and merged, dispatch the merged SHA, review all five phase
-results and image evidence, and only then close the native regression/update
-gate. The three completed repeatability runs above remain valid independently.
+The first native execution is recorded below. The native regression/update
+gate stays open until all five phases, including the restored 39 comparisons,
+pass on merged source. The three completed repeatability runs above remain valid
+independently.
 
 Preparation checks passed: 34 helper tests, harness type checking, JavaScript/
 JSON lint, pilot Markdown lint, workflow actionlint and skill contract checks.
@@ -318,3 +318,39 @@ run by that listing. The native launcher correctly refused unavailable Docker.
 The documentation corpus build passed after regenerating its existing inputs;
 the edited CI guide has no additional Markdown lint findings relative to HEAD.
 All 39 canonical image hashes and original fixture/capture inputs remain unchanged.
+
+## Native regression attempt and lazy-image readiness
+
+On December 21, 2026, manual native AMD64
+[run 50864885321](https://github.com/dialpad/dialtone/actions/runs/50864885321)
+tested merged source `d8913fd8b0e2c7299eb6f29691e78f2ebdebc5fa`.
+The control passed, the deliberate Tooltip outline produced the required
+expected/actual/diff images, the disposable baseline update passed, and its
+subsequent comparison passed without updating. The saved temporary baseline
+matched the changed capture exactly.
+
+The restored phase passed 38 of 39 comparisons with no retries, skips or flakes.
+EmojiPicker timed out while decoding images in `assertAssets`, before reaching
+its baseline assertion. Upstream PR #1932 introduced native lazy loading for
+emoji images; offscreen requests can remain deferred while the pilot and SDK
+settling both wait for every image. This run therefore does not close the native
+regression/update gate.
+
+Original fixture and canonical baseline hashes stayed unchanged, and the
+disposable workspace was removed. The workflow's original-input diff check,
+evidence upload and private dependency cleanup succeeded. The three earlier
+same-source repeatability passes remain separate, valid evidence.
+
+The pilot now starts native lazy image requests eagerly in its test page before
+decoding them. It keeps the existing fixture integrity, unknown-request,
+broken-image and font checks, and leaves component code, image URLs, layout,
+canonical baselines, capture selection, thresholds and Percy unchanged.
+
+Local validation passed all 37 helper tests and harness type checking. Three
+additional functional checks in host ARM64 Chromium verified offscreen, hidden
+and broken lazy images with the actual SDK settling helper. They confirmed that
+loading finishes without changing URLs or element bounds and that failed images
+are still reported. These checks took no screenshots and do not establish
+canonical AMD64 parity. After this fix merges, rerun the manual native regression
+workflow and require all five phases, including all 39 restored comparisons,
+before closing the gate.

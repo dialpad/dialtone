@@ -170,6 +170,13 @@ Capture rejects unknown external requests, broken images and failed fonts.
 No screenshot masks or blank image replacements are used. Only bundled Season
 Sans and Season Mix fonts are required; the unused Windows-only fallback is optional.
 
+Before decoding images, the pilot changes native lazy images to eager loading
+in the test page, including offscreen and hidden images. This starts the requests
+that both asset validation and screenshot settling wait for. Image URLs, content
+and layout remain unchanged; fixture integrity, unknown-request, broken-image
+and font checks still apply. This capture preparation does not change production
+lazy loading or validate its performance.
+
 Interactive overlay and combobox stories use native timers: they have no wall-clock UI,
 and clock instrumentation stalled their lifecycle in local diagnostics. The
 remaining cases pin time. Emoji Picker explicitly clicks its open button because
