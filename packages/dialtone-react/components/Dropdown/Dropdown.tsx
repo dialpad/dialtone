@@ -1,5 +1,6 @@
 import {
   useContext,
+  useEffect,
   useId,
   useImperativeHandle,
   useRef,
@@ -42,6 +43,24 @@ const isFocused = (element: Element | null | undefined) =>
 
 /** Vue's `$nextTick`: resolves once the render React has queued has been committed to the DOM. */
 const nextTick = () => Promise.resolve();
+
+/** What an open that starts on a row (initialHighlightId) has done so far. */
+interface StartState {
+  /** The row's id as this open read it; empty: none. */
+  id: string;
+  /** Counts opens, so work deferred from one can tell it was replaced by the next. */
+  generation: number;
+  /** The row took the highlight as this open began. */
+  applied: boolean;
+  /** What DtPopover focuses once its enter transition ends: the start row, then wherever the person's input left focus. */
+  focusTarget: HTMLElement | null;
+  /** Tab took focus out of a non-modal menu: the end of the enter transition leaves it there. */
+  focusLeft: boolean;
+  /** A pointer or key moved the highlight since this open began, so the start row no longer applies. */
+  inputSince: boolean;
+}
+
+const NO_START: StartState = { id: '', generation: 0, applied: false, focusTarget: null, focusLeft: false, inputSince: false };
 
 /**
  * What the anchor slot gets to bind on the element that opens the dropdown: the popover's anchor attrs, spread into
@@ -195,6 +214,18 @@ export interface DtDropdownProps extends PopoverPassThrough {
   /** Native keydown event, from the anchor (Enter, Space, ArrowUp, ArrowDown) and from the open dropdown (every key). */
   onKeyDown?: (event: KeyboardEvent) => void;
 
+  /**
+   * The `id` of the list row the menu starts on. As the menu opens, that row takes the highlight and focus and
+   * scrolls into view, before the first frame paints. A pointer or key used after the menu opens wins over it,
+   * and each open starts on it again, even one that begins while the last is still closing. Unset, the menu
+   * opens as it always did: on the first row for an arrow key, on none for a click. If no row has the id
+   * (or the navigation type isn't arrow-keys), it opens that way too. It can name a disabled row, which takes
+   * focus as an arrow key would, and a consumer `initialFocusElement` still decides where focus goes. Read when
+   * the menu opens, so set it before or with `open`.
+   * @default undefined
+   */
+  initialHighlightId?: string;
+
   /** Called with the highlighted item's index when the highlight changes. */
   onHighlight?: (index: number) => void;
 
@@ -233,6 +264,7 @@ export function DtDropdown ({
   tether = true,
   transition = 'fade',
   dialogClass,
+  initialHighlightId,
   anchor,
   list,
   footer,
@@ -279,12 +311,15 @@ export function DtDropdown ({
   const getActiveItem = (highlightId: string | undefined) =>
     (highlightId ? getListItemNodes().find(item => item.id === highlightId) ?? null : null);
 
+  // Vue assigns highlightIndex and highlightId directly when a start begins, which reports nothing.
+  const silentHighlight = useRef(false);
+
   const nav = useKeyboardListNavigation({
     listItemRole: LIST_ITEM_ROLES,
     getListElement,
     getActiveItem,
     afterHighlightMethod: (index) => {
-      if (index === itemsLength() - 1) {
+      if (index === itemsLength() - 1 || silentHighlight.current) {
         return;
       }
       onHighlight?.(index);
@@ -306,9 +341,106 @@ export function DtDropdown ({
     getItemIndex: (id: string) => (getListElement() ? getListItemNodes().findIndex(item => item.id === id) : undefined),
   }));
 
+  // initialHighlightId: what this open started on, kept in state for the render and mirrored in a ref for the handlers,
+  // which read what they just wrote, as Vue's synchronous data does. Read as the open begins, so a later change of the
+  // prop applies to the next open. The latest props, for callbacks that run between renders.
+  const latest = useRef({ initialHighlightId, isArrowKeyNav, consumerFocus: rest.initialFocusElement !== undefined });
+  latest.current = { initialHighlightId, isArrowKeyNav, consumerFocus: rest.initialFocusElement !== undefined };
+  const [start, setStart] = useState<StartState>(NO_START);
+  const startRef = useRef(start);
+  const updateStart = (patch: Partial<StartState>) => {
+    startRef.current = { ...startRef.current, ...patch };
+    setStart(startRef.current);
+  };
+  // This opening has a start row: the id it read when it began, still matching a row.
+  const ownsStart = Boolean(start.id);
+  // With a start row, the row it chose or the person's own input already decided the highlight.
+  const startDecided = () => Boolean(startRef.current.id) && (startRef.current.applied || startRef.current.inputSince);
+  // Where DtPopover focuses when its enter transition ends. With a start row it's where focus already is, so that
+  // it never overrides what the person did during the fade.
+  const initialFocusTarget = (() => {
+    if (ownsStart && (start.applied || start.inputSince)) {
+      if (start.focusLeft && !modal) return 'none';
+      return start.focusTarget ?? 'dialog';
+    }
+    return openedWithKeyboard ? 'first' : 'dialog';
+  })();
+
+  // An unset binding in rest would overwrite the start row's focus target with DtPopover's default.
+  const startFocus: Pick<DtPopoverProps, 'initialFocusElement'> =
+    ownsStart && rest.initialFocusElement === undefined ? { initialFocusElement: initialFocusTarget } : {};
+
+  const resetStart = () => {
+    updateStart({ applied: false, focusTarget: null, focusLeft: false, inputSince: false });
+  };
+
+  // Every open, including one that begins while the last is closing (DtPopover then never reports that close, so
+  // the last open's highlight would stay): drop what the last open left. The start row applies from the effect on
+  // the generation, once the open has rendered.
+  const beginStart = (id: string) => {
+    updateStart({
+      id, generation: startRef.current.generation + 1, applied: false, focusTarget: null, focusLeft: false,
+      inputSince: false,
+    });
+    // Nothing was highlighted by anyone. Without a list there's no highlight to drop.
+    if (!listRef.current) return;
+    silentHighlight.current = true;
+    try {
+      nav.setHighlightIndex(-1);
+    } finally {
+      silentHighlight.current = false;
+    }
+  };
+
+  // The start row takes the highlight and focus, a disabled DtListItem row too, as an arrow key does.
+  const applyStart = (generation: number) => {
+    const current = startRef.current;
+    if (generation !== current.generation || !isLogicallyOpenRef.current || current.inputSince || current.applied ||
+      !listRef.current) return;
+    const row = getListItemNodes().find(item => item.id === current.id);
+    if (!row) {
+      // No row has the id: this opening is an unset one, and DtDropdown's own start and focus apply.
+      updateStart({ id: '' });
+      return;
+    }
+    const takesFocus = !latest.current.consumerFocus;
+    updateStart({ applied: true, focusTarget: takesFocus ? row : null });
+    nav.setHighlightId(row.id);
+    if (takesFocus) row.focus({ preventScroll: true });
+    // Only the nearest edge: a centered row would scroll every ancestor too, the page included.
+    row.scrollIntoView?.({ block: 'nearest' });
+  };
+
+  // After the render of the open, and one tick on: the show (the dialog has no height until it lands) finishes before
+  // the first frame paints.
+  useEffect(() => {
+    if (!start.generation) return;
+    const { generation } = start;
+    nextTick().then(() => applyStart(generation));
+    // applyStart reads the latest state through refs, and only a new open starts one: it's left out of the dependencies.
+  }, [start.generation]);
+
   const onVisibilityChange = (isOpen: boolean) => {
     isLogicallyOpenRef.current = isOpen;
+    if (isOpen) {
+      const id = latest.current.isArrowKeyNav ? latest.current.initialHighlightId ?? '' : '';
+      if (id) beginStart(id);
+      else if (startRef.current.id) updateStart({ id: '' });
+    }
     visibilityChangeCallback?.(isOpen);
+  };
+
+  // The person moved the highlight, by pointer or key: the start row no longer applies, and DtPopover's focus when
+  // the enter transition ends is wherever that input left focus in the menu.
+  const markInput = () => {
+    if (!startRef.current.id) return;
+    const content = getPopoverContentEl();
+    const active = (content?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+    updateStart({
+      inputSince: true,
+      focusLeft: false,
+      focusTarget: active && content?.contains(active) ? active as HTMLElement : null,
+    });
   };
 
   // Focuses the menu container; false when it can't take focus (contentTabindex null).
@@ -354,17 +486,19 @@ export function DtDropdown ({
   const onMouseHighlight = (event: ReactMouseEvent<HTMLUListElement>) => {
     const liElement = getHoveredRow(event.target as Element);
 
-    if (liElement?.getAttribute('role') && liElement.id && nav.highlightId !== liElement.id) {
+    if (!liElement?.getAttribute('role') || !liElement.id) return;
+    if (nav.highlightId !== liElement.id) {
       nav.setHighlightId(liElement.id);
       if (getListItemNodes().includes(liElement)) focusHoveredRow(liElement);
     }
+    markInput();
   };
 
   const updateInitialHighlightIndex = (isPopoverOpen: boolean) => {
     isOpenRef.current = isPopoverOpen;
 
     if (isPopoverOpen) {
-      if (openedWithKeyboard && isArrowKeyNav) {
+      if (openedWithKeyboard && isArrowKeyNav && !startDecided()) {
         const hasItems = itemsLength() > 0;
         nav.setHighlightIndex(0);
         // DtPopover's default first-element focus skips aria-disabled rows, but a DtListItem disabled row stays
@@ -377,6 +511,7 @@ export function DtDropdown ({
     } else {
       clearHighlightIndex();
       setOpenedWithKeyboard(false);
+      if (startRef.current.id) resetStart();
       onOpened?.(false);
     }
   };
@@ -397,44 +532,61 @@ export function DtDropdown ({
     }
   };
 
-  const onUpKeyPress = () => {
-    if (!isOpenRef.current) {
+  // DtPopover reports keydown from its anchor wrapper and from its content element; the list is in the content.
+  const isFromAnchor = (event: KeyboardEvent) => !getPopoverContentEl()?.contains(event.target as Node);
+
+  // The menu takes navigation keys once DtPopover reports it opened. With a start row it takes them from the moment
+  // it opens, so a key during the enter transition isn't lost. A key on the trigger is the one that opens the menu
+  // (or reopens it while the last close is unfinished, when isOpen is still the last open's): it navigates only once
+  // the person has used the menu this open.
+  const isMenuActive = (event: KeyboardEvent) => {
+    if (!startRef.current.id) return Boolean(isOpenRef.current);
+    if (isFromAnchor(event)) return Boolean(isOpenRef.current) && startRef.current.inputSince;
+    return Boolean(isOpenRef.current) || isLogicallyOpenRef.current;
+  };
+
+  const onUpKeyPress = (event: KeyboardEvent) => {
+    if (!isMenuActive(event)) {
       setOpenedWithKeyboard(true);
       return;
     }
     if (isArrowKeyNav) {
-      if (isMenuCloseFocused()) return nav.onEndKey();
-      nav.onUpKey();
+      if (isMenuCloseFocused()) nav.onEndKey();
+      else nav.onUpKey();
+      markInput();
     }
   };
 
-  const onDownKeyPress = () => {
-    if (!isOpenRef.current) {
+  const onDownKeyPress = (event: KeyboardEvent) => {
+    if (!isMenuActive(event)) {
       setOpenedWithKeyboard(true);
       return;
     }
     if (isArrowKeyNav) {
-      if (isMenuCloseFocused()) return nav.onHomeKey();
-      nav.onDownKey();
+      if (isMenuCloseFocused()) nav.onHomeKey();
+      else nav.onDownKey();
+      markInput();
     }
   };
 
-  const onHomeKeyPress = () => {
-    if (!isOpenRef.current || !isArrowKeyNav) {
+  const onHomeKeyPress = (event: KeyboardEvent) => {
+    if (!isMenuActive(event) || !isArrowKeyNav) {
       return;
     }
     nav.onHomeKey();
+    markInput();
   };
 
-  const onEndKeyPress = () => {
-    if (!isOpenRef.current || !isArrowKeyNav) {
+  const onEndKeyPress = (event: KeyboardEvent) => {
+    if (!isMenuActive(event) || !isArrowKeyNav) {
       return;
     }
     nav.onEndKey();
+    markInput();
   };
 
   const onKeyPress = (event: KeyboardEvent) => {
-    if (!isOpenRef.current || !isArrowKeyNav || !nav.isValidLetter(event.key)) {
+    if (!isMenuActive(event) || !isArrowKeyNav || !nav.isValidLetter(event.key)) {
       return;
     }
 
@@ -442,10 +594,34 @@ export function DtDropdown ({
     event.preventDefault();
 
     nav.onNavigationKey(event.key);
+    markInput();
   };
 
-  // DtPopover reports keydown from its anchor wrapper and from its content element; the list is in the content.
-  const isFromAnchor = (event: KeyboardEvent) => !getPopoverContentEl()?.contains(event.target as Node);
+  // Tab moves focus to the footer or Close, or out of a non-modal menu. The browser moves it right after this keydown,
+  // so the focus event is what the end of the enter transition has to keep, not a timer that could run after it.
+  const onTabKey = (event: KeyboardEvent) => {
+    if (!startRef.current.id || !isMenuActive(event)) return;
+    markInput();
+    const content = getPopoverContentEl();
+    if (!content) return;
+    const root = content.getRootNode() as Document | ShadowRoot;
+    const onFocusIn = (focused: Event) => {
+      stop();
+      const inside = content.contains(focused.target as Node);
+      updateStart({ focusLeft: !inside, focusTarget: inside ? focused.target as HTMLElement : null });
+    };
+    // No focus event came: focus stayed put or went to the browser's own controls.
+    const timer = setTimeout(() => {
+      stop();
+      const active = root.activeElement;
+      if (isLogicallyOpenRef.current && !(active && content.contains(active))) updateStart({ focusLeft: true });
+    }, 0);
+    function stop () {
+      root.removeEventListener('focusin', onFocusIn, true);
+      clearTimeout(timer);
+    }
+    root.addEventListener('focusin', onFocusIn, true);
+  };
 
   // The popover's keydown: from the anchor, and from the open content.
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -468,13 +644,13 @@ export function DtDropdown ({
     switch (event.code) {
       case 'Up':
       case 'ArrowUp':
-        onUpKeyPress();
+        onUpKeyPress(event);
         event.stopPropagation();
         event.preventDefault();
         break;
       case 'Down':
       case 'ArrowDown':
-        onDownKeyPress();
+        onDownKeyPress(event);
         event.stopPropagation();
         event.preventDefault();
         break;
@@ -486,14 +662,17 @@ export function DtDropdown ({
         onEnterKey();
         break;
       case 'Home':
-        onHomeKeyPress();
+        onHomeKeyPress(event);
         event.stopPropagation();
         event.preventDefault();
         break;
       case 'End':
-        onEndKeyPress();
+        onEndKeyPress(event);
         event.stopPropagation();
         event.preventDefault();
+        break;
+      case 'Tab':
+        onTabKey(event);
         break;
       default:
         onKeyPress(event);
@@ -518,7 +697,7 @@ export function DtDropdown ({
         forwardAnchorArrowKeys={forwardAnchorArrowKeys}
         visibilityChangeCallback={onVisibilityChange}
         placement={placement}
-        initialFocusElement={openedWithKeyboard ? 'first' : 'dialog'}
+        initialFocusElement={initialFocusTarget}
         fallbackPlacements={fallbackPlacements}
         padding="none"
         role="menu"
@@ -530,6 +709,7 @@ export function DtDropdown ({
         openWithArrowKeys={!openOnContext}
         openOnContext={openOnContext}
         {...rest}
+        {...startFocus}
         dialogClass={[dialogClass, {
           'd-dropdown__menu--arrow-keys': isArrowKeyNav && (!('role' in rest) || rest.role === 'menu'),
         }]}

@@ -109,6 +109,11 @@ export interface OverflowMenuOptions {
    * openKeys. Default false: Down opens the menu.
    */
   downToFirstInColumn?: boolean;
+  /**
+   * Whether the menu opens on the selected item's row, when it's in the menu, instead of the first: focus and the
+   * scroll position land on it, by click or key (Up still opens on the last row). Default false.
+   */
+  openOnSelected?: boolean;
   /** More arrows that open its menu on the first row, besides Down and Up (Up on the last row), read at each key. */
   openKeys?: () => string[] | undefined;
 }
@@ -213,12 +218,34 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
   // generated.
   const menuEl = (): HTMLElement | null => opts().dropdown.current?.popoverContentEl ?? null;
 
+  // The menu opens on the selected row: the option is on and that row is in the menu.
+  const opensOnSelected = () =>
+    Boolean(opts().openOnSelected) && opts().layout().menu.includes(opts().selectedId() as string);
+
+  // The row the menu starts on, which DtDropdown applies as the menu opens (its initialHighlightId) and from which
+  // the person's own pointer or key takes over. Chosen from how this open began: Up opens on the last row (APG menu
+  // button), another opening key (a column's arrow toward the menu) on the first, as Down does, a click or Down on
+  // the selected row with openOnSelected. None otherwise: DtDropdown's own start, the first row for a key.
+  const [initialHighlightId, setInitialHighlightId] = useState<string | undefined>(undefined);
+  // Decided as the menu opens, before the render that passes open down, so DtDropdown reads the row as it opens.
+  function chooseStartRow () {
+    const menuIds = opts().layout().menu;
+    let id: string | null | undefined;
+    if (openedWithUp.current) id = menuIds.at(-1);
+    else if (openedWithOtherKey.current) id = menuIds[0];
+    else if (opensOnSelected()) id = opts().selectedId();
+    openedWithUp.current = false;
+    openedWithOtherKey.current = false;
+    setInitialHighlightId(isId(id) && menuIds.includes(id) ? opts().rowId(id) : undefined);
+  }
+
   // Opening decides where the menu goes and which way it reads, before the render that passes open down, so DtPopover
   // builds its tippy instance with the placement decided here.
   const setOpen = (value: boolean) => {
     if (openRef.current === value) return;
     openRef.current = value;
     if (value) {
+      chooseStartRow();
       placeMenu();
       const container = opts().container;
       if (container) setIsRtl(getComputedStyle(container).direction === 'rtl');
@@ -255,8 +282,14 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
   };
 
   // Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
+  // Found by comparing ids rather than with a selector, so an id needs no escaping.
+  const rowEl = (id: string) => {
+    const rowId = opts().rowId(id);
+    return [...(menuEl()?.querySelectorAll<HTMLElement>('[id]') ?? [])].find(el => el.id === rowId);
+  };
+
   const focusRow = (id: string) => {
-    const row = menuEl()?.querySelector<HTMLElement>(`#${CSS.escape(opts().rowId(id))}`);
+    const row = rowEl(id);
     if (!row) return;
     opts().dropdown.current?.setHighlightId(row.id);
     row.focus({ preventScroll: true });
@@ -354,15 +387,6 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
   };
 
   const onOpened = (isOpen: boolean) => {
-    if (isOpen && openedWithUp.current) {
-      // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
-      afterCommit(() => opts().dropdown.current?.onEndKey());
-    } else if (isOpen && openedWithOtherKey.current) {
-      // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
-      afterCommit(() => opts().dropdown.current?.onHomeKey());
-    }
-    openedWithUp.current = false;
-    openedWithOtherKey.current = false;
     const active = activeElement();
     if (!isOpen && active && menuEl()?.contains(active)) focusTrigger();
   };
@@ -542,9 +566,12 @@ export function useOverflowMenu (options: OverflowMenuOptions) {
 
   return {
     open,
+    /** Whether the menu is open as of now, for callbacks between renders. */
+    isOpen: () => openRef.current,
     setOpen,
     inBody,
     menuMode,
+    initialHighlightId,
     defaultPlacement,
     defaultFallbackPlacements,
     menuEl,

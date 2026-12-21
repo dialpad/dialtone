@@ -213,6 +213,8 @@ export function DtTabGroupMenu ({
       },
       hasItem: id => tabsById().has(id),
       selectedId: () => selectedTabId(),
+      // With every tab in More, the menu opens on the selected tab's row, not the first.
+      openOnSelected: true,
       // More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
       // activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
       onHome: () => props().onHome(),
@@ -530,6 +532,7 @@ export function DtTabGroupMenu ({
             transition={menuProps.transition}
             listClass={['d-tablist__menu', menuProps.listClass]}
             scrollbar={scrollbar}
+            initialHighlightId={menu.initialHighlightId}
             forwardAnchorArrowKeys
             sticky="reference"
             onOpenChange={menu.onUpdateOpen}

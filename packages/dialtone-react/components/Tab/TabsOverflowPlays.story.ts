@@ -176,6 +176,54 @@ export async function overflowMenuLongPlay ({ canvasElement }: PlayContext) {
   }
 }
 
+// Every tab hidden in More, a late tab selected: the menu opens on the selected row, by key or by click, in the body
+// or in More's wrapper, with the Dialtone scrollbar or the native one.
+export async function overflowMenuAllHiddenPlay ({ canvasElement }: PlayContext) {
+  const doc = canvasElement.ownerDocument;
+  const view = need(doc.defaultView);
+  for (const name of ['body-scrollbar', 'body-native', 'parent-scrollbar', 'parent-native']) {
+    const box = need(canvasElement.querySelector<HTMLElement>(`[data-qa="tabs-hidden-${name}"]`));
+    for (const how of ['key', 'click']) {
+      // More just above the viewport's middle on a page that scrolls, so a page scroll on open would show.
+      box.scrollIntoView({ block: 'center' });
+      const pageScroll = view.scrollY;
+      expect(pageScroll).toBeGreaterThan(0);
+      if (how === 'key') {
+        await openMenuWith(box, '{ArrowDown}');
+      } else {
+        const more = need(box.querySelector<HTMLElement>('[data-qa="dt-tab-group-more"]'));
+        await waitFor(() => expect(getComputedStyle(more).visibility).toBe('visible'));
+        await userEvent.click(need(box.querySelector<HTMLElement>('[data-qa="dt-tab-overflow"]')));
+      }
+      const selected = need(menuRows(box).find(row => row.getAttribute('aria-checked') === 'true'));
+      await waitFor(() => expect(doc.activeElement).toBe(selected));
+      // The menu (More's aria-controls) holds the popover's content region, which scrolls.
+      const content = need(need(menuOf(box)).querySelector<HTMLElement>('.d-popover__content'));
+      expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+      // The Dialtone scrollbar is built a task after the focus move; a browser without scroll-driven animations
+      // (Firefox today) keeps the native one, as designed.
+      if (name.endsWith('-scrollbar') && 'ScrollTimeline' in view) {
+        await waitFor(() => expect(content.hasAttribute('data-overlayscrollbars')).toBe(true), { timeout: 3000 });
+      } else if (name.endsWith('-native')) {
+        expect(content.hasAttribute('data-overlayscrollbars')).toBe(false);
+      }
+      // Revealing the row scrolls the menu only: the page stays where it was.
+      expect(view.scrollY).toBe(pageScroll);
+      await waitFor(() => {
+        const row = selected.getBoundingClientRect();
+        const bounds = content.getBoundingClientRect();
+        expect(row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1).toBe(true);
+      });
+      // The arrow keys continue from the selected row, not from the first.
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(doc.activeElement).toBe(menuRows(box)[menuRows(box).indexOf(selected) + 1]));
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(moreOf(box).getAttribute('aria-expanded')).toBe('false'));
+    }
+  }
+}
+
 // overflow="menu" in a column: More at the bottom; its menu opens beside the column, on the inline-end side.
 export async function menuVerticalPlay ({ canvasElement }: PlayContext) {
   const group = need(canvasElement.querySelector<HTMLElement>('[data-qa="tabs-menu-vertical"]'));

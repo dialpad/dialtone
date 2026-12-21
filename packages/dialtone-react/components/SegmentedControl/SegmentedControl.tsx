@@ -838,6 +838,7 @@ export function DtSegmentedControl ({
             maxHeight={OVERFLOW_MENU_MAX_HEIGHT}
             maxWidth={OVERFLOW_MENU_MAX_WIDTH}
             scrollbar={menuScrollbar}
+            initialHighlightId={menu.initialHighlightId}
             forwardAnchorArrowKeys
             sticky="reference"
             onOpenChange={menu.onUpdateOpen}

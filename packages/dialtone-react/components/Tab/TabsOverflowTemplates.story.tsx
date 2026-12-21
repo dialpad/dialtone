@@ -31,6 +31,8 @@ export interface TabsOverflowStoryArgs {
   onChange?: (payload: DtTabGroupChangePayload) => void;
   /** Right-to-left (dir="rtl" on the container). */
   rtl?: boolean;
+  /** Every tab in More, with a late tab selected (TabsMenuLong). */
+  allHidden?: boolean;
   /** The group's overflow mode; the control also offers 'unset', for none. */
   overflow?: TabOverflow;
   orientation?: TabOrientation;
@@ -509,21 +511,44 @@ const LONG_EXAMPLES: MenuBoxExample[] = [
   },
 ];
 
+// Every tab in More: the same placements and scrollbars, with a late tab selected so its row is far below the first.
+const ALL_HIDDEN_EXAMPLES: MenuBoxExample[] = [
+  { name: 'body-scrollbar', description: 'Body, Dialtone scrollbar (default).', menuProps: {} },
+  { name: 'body-native', description: 'Body, native scrollbar.', menuProps: { scrollbar: false } },
+  { name: 'parent-scrollbar', description: 'Parent, Dialtone scrollbar.', menuProps: { appendTo: 'parent' } },
+  {
+    name: 'parent-native',
+    description: 'Parent, native scrollbar.',
+    menuProps: { appendTo: 'parent', scrollbar: false },
+  },
+];
+const lateTab = longTabs[longTabs.length - 3];
+// Narrower than More and the selected tab together, so no tab shows (DtBox's sizes are fixed stops).
+const allHiddenBoxStyle = { inlineSize: '120px' };
+const allHiddenSpacerStyle = { blockSize: '1500px' };
+
 export function TabsMenuLong (args: StoryArgs) {
-  const [selected, setSelected] = useState<Record<string, string>>(() => Object.fromEntries(
-    LONG_EXAMPLES.map(example => [example.name, `${example.name}-${longTabs[0].panelId}`]),
-  ));
+  const allHidden = Boolean(args.allHidden);
+  const examples = allHidden ? ALL_HIDDEN_EXAMPLES : LONG_EXAMPLES;
+  const [selected, setSelected] = useState<Record<string, string>>(() => Object.fromEntries([
+    ...LONG_EXAMPLES.map(example => [example.name, `${example.name}-${longTabs[0].panelId}`]),
+    ...ALL_HIDDEN_EXAMPLES.map(example => [example.name, `${example.name}-${lateTab.panelId}`]),
+  ]));
   return (
     <DtStack gap="500" dir={args.rtl ? 'rtl' : undefined}>
-      {LONG_EXAMPLES.map(example => (
+      {/* Space before the groups too, so the page can scroll with More mid-viewport: the play checks that opening
+          More doesn't move it. */}
+      {allHidden && <DtBox aria-hidden="true" style={allHiddenSpacerStyle} />}
+      {examples.map(example => (
         <DtStack key={example.name} gap="100">
           <DtText as="p" variant="body-sm" tone="tertiary">
             {example.description}
           </DtText>
           <DtBox
-            inlineSize={example.orientation ? undefined : '400'}
+            inlineSize={allHidden || example.orientation ? undefined : '400'}
             blockSize={example.orientation ? '500' : undefined}
-            data-qa={`tabs-long-${example.name}`}
+            style={allHidden ? allHiddenBoxStyle : undefined}
+            data-qa={`${allHidden ? 'tabs-hidden' : 'tabs-long'}-${example.name}`}
           >
             <DtTabGroup
               overflow="menu"
@@ -552,6 +577,8 @@ export function TabsMenuLong (args: StoryArgs) {
           </DtBox>
         </DtStack>
       ))}
+      {/* Space after the groups, so the page scrolls. */}
+      {allHidden && <DtBox aria-hidden="true" style={allHiddenSpacerStyle} />}
     </DtStack>
   );
 }

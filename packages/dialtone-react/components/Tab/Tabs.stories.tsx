@@ -18,6 +18,7 @@ import {
 import {
   menuVerticalPlay,
   overflowMenuClippedPlay,
+  overflowMenuAllHiddenPlay,
   overflowMenuLongPlay,
   overflowMenuPlay,
   scrollPlay,
@@ -350,6 +351,21 @@ export const OverflowMenuLong: Story = {
   play: overflowMenuLongPlay,
 };
 
+export const OverflowMenuAllHidden: Story = {
+  render: args => <TabsMenuLong {...args} />,
+  args: { allHidden: true },
+  // A check of where the open menu lands: the closed groups are no visual target.
+  parameters: { controls: { include: ['size'] }, percy: { skip: true } },
+  play: overflowMenuAllHiddenPlay,
+};
+
+export const OverflowMenuAllHiddenRightToLeft: Story = {
+  render: args => <TabsMenuLong {...args} />,
+  args: { allHidden: true, rtl: true },
+  parameters: { controls: { include: ['size'] }, percy: { skip: true } },
+  play: overflowMenuAllHiddenPlay,
+};
+
 export const OverflowMenuVertical: Story = {
   render: args => <TabsMenuVertical {...args} />,
   args: {},
@@ -372,14 +388,14 @@ const maxVisibleExamples = [
     orientation: 'horizontal',
     label: 'Workspace views',
     prefix: 'r-',
-    description: 'A row with room for more tabs: the cap decides. The selected tab, far down, takes the last place.',
+    description: 'Set the maximum number of horizontal tabs displayed with the maxVisible prop.',
   },
   {
     name: 'column',
     orientation: 'vertical',
     label: 'Settings sections',
     prefix: 'c-',
-    description: 'A column with no set height: the cap decides.',
+    description: 'Set the maximum number of vertical tabs displayed with the maxVisible prop.',
   },
 ] as const;
 

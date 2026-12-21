@@ -1007,4 +1007,247 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     expect(keydown).not.toHaveBeenCalled();
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
+
+  // DLT-4191: DtDropdown owns the menu's starting highlight.
+  describe('initialHighlightId', () => {
+    let scrolled: [string, string | undefined][];
+    let opened: ReturnType<typeof vi.fn<(open: boolean) => void>>;
+    const rowsOf = (disabledId?: string) => () => ['Alpha', 'Beta', 'Gamma', 'Delta'].map((label, i) => (
+      <DtListItem
+        key={label}
+        id={`r${i + 1}`}
+        role="menuitem"
+        navigationType="arrow-keys"
+        disabled={`r${i + 1}` === disabledId}
+      >
+        {label}
+      </DtListItem>
+    ));
+    // The popover's content element, which holds the menu's rows.
+    const menuOf = () => screen.getByTestId('dt-popover');
+    // DtPopover reports `opened` once its show transition ends, which jsdom never runs by itself.
+    const settleOpen = async () => {
+      await finishTransitions();
+      await flushPromises();
+    };
+    const key = (name: string, code = name) => fireEvent.keyDown(menuOf(), { key: name, code });
+    // The row DtListItem renders as highlighted.
+    const highlightedRow = () => document.querySelector('.d-list-item--highlighted')?.id ?? '';
+    const pointerOn = (id: string) => fireEvent.mouseMove(menuOf().querySelector(`[id="${id}"]`) as Element);
+    // The enter and leave transitions are held: nothing completes until `settleOpen`, as during a real fade.
+    const hold = (props: Partial<DtDropdownProps>, list = rowsOf()) => {
+      mountMenu({ open: null, onOpened: opened, ...props }, undefined, list);
+    };
+    const focused = () => document.activeElement?.id;
+
+    beforeEach(() => {
+      scrolled = [];
+      opened = vi.fn();
+      HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+        scrolled.push([this.id, typeof options === 'object' ? options.block : undefined]);
+      };
+    });
+    afterEach(() => { delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView; });
+
+    it.each([
+      ['a key', 'r1'],
+      ['a click', ''],
+    ])('opens as it always did without it: %s starts on %j', async (opening, highlighted) => {
+      mountMenu({ open: null, forwardAnchorArrowKeys: true }, undefined, rowsOf());
+      if (opening === 'a key') fireEvent.keyDown(trigger(), { key: 'ArrowDown', code: 'ArrowDown' });
+      else fireEvent.click(trigger());
+      await settleOpen();
+
+      expect(highlightedRow()).toBe(highlighted);
+    });
+
+    // The first open of a menu nobody controls: DtPopover has no list to show until it renders the open, so applying
+    // the row from a tick scheduled by its visibility callback came before the list and missed it.
+    it.each([
+      ['a click', () => fireEvent.click(trigger())],
+      ['ArrowDown', () => fireEvent.keyDown(trigger(), { key: 'ArrowDown', code: 'ArrowDown' })],
+    ])('highlights, focuses and scrolls to the row when %s opens a menu the first time, before it reports opened',
+      async (_, open) => {
+        hold({ initialHighlightId: 'r3' });
+
+        open();
+        await flushPromises();
+
+        expect([highlightedRow(), focused(), scrolled, opened.mock.calls])
+          .toEqual(['r3', 'r3', [['r3', 'nearest']], []]);
+      });
+
+    it('applies the row to a menu that is open when it mounts', async () => {
+      mountMenu({ open: true, initialHighlightId: 'r3' }, undefined, rowsOf());
+      await flushPromises();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+
+    it.each([
+      ['a pointer on the first row', () => pointerOn('r1'), 'r1'],
+      ['a pointer on another row', () => pointerOn('r2'), 'r2'],
+      ['ArrowDown', () => key('ArrowDown'), 'r4'],
+      ['ArrowUp', () => key('ArrowUp'), 'r2'],
+      ['Home', () => key('Home'), 'r1'],
+      ['End', () => key('End'), 'r4'],
+      ['typing a letter', () => key('d', 'KeyD'), 'r4'],
+    ])('lets %s during the enter transition win over the start row', async (_, input, expected) => {
+      hold({ initialHighlightId: 'r3' });
+      fireEvent.click(trigger());
+      await flushPromises();
+
+      input();
+      await flushPromises();
+      expect(opened.mock.calls).toEqual([]);
+      await settleOpen();
+
+      expect([highlightedRow(), focused()]).toEqual([expected, expected]);
+    });
+
+    // Tab moves focus out of the rows to the footer or Close: that is the person's input, and the end of the fade keeps
+    // it.
+    it.each(['Tab', 'Shift+Tab'])('keeps focus where %s moved it during the enter transition', async name => {
+      hold({ initialHighlightId: 'r3' }, () => [...rowsOf()(), <button key="foot" id="foot">Footer</button>]);
+      fireEvent.click(trigger());
+      await flushPromises();
+      expect(focused()).toBe('r3');
+
+      fireEvent.keyDown(menuOf(), { key: 'Tab', code: 'Tab', shiftKey: name === 'Shift+Tab' });
+      // The browser moves focus right after the keydown, before any timer, and the fade may end straight after it.
+      act(() => document.getElementById('foot')?.focus());
+      await flushPromises();
+      await settleOpen();
+
+      expect(focused()).toBe('foot');
+    });
+
+    it('leaves focus outside a non-modal menu that Tab left during the enter transition', async () => {
+      const outside = document.body.appendChild(document.createElement('button'));
+      outside.id = 'outside';
+      try {
+        hold({ initialHighlightId: 'r3', modal: false });
+        fireEvent.click(trigger());
+        await flushPromises();
+
+        fireEvent.keyDown(menuOf(), { key: 'Tab', code: 'Tab' });
+        act(() => outside.focus());
+        await flushPromises();
+        await settleOpen();
+
+        expect(focused()).toBe('outside');
+      } finally {
+        outside.remove();
+      }
+    });
+
+    // A disabled row is reachable by keyboard: DtDropdown focuses it, and the end of the fade keeps focus there.
+    it('keeps focus on a disabled row an arrow key reached during the enter transition', async () => {
+      hold({ initialHighlightId: 'r2' }, rowsOf('r3'));
+      fireEvent.click(trigger());
+      await flushPromises();
+
+      key('ArrowDown');
+      await settleOpen();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+
+    // DtPopover reports no close for a leave a reopen cancelled, so the arrow that reopens finds the last open's state.
+    it('starts on the row when an anchor arrow reopens the menu before its close finishes', async () => {
+      hold({ initialHighlightId: 'r3' });
+      fireEvent.click(trigger());
+      await settleOpen();
+      key('ArrowUp');
+      key('Escape');
+
+      fireEvent.keyDown(trigger(), { key: 'ArrowDown', code: 'ArrowDown' });
+      await flushPromises();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+
+    it('starts on the row again when the menu reopens before its close finishes', async () => {
+      hold({ open: false, initialHighlightId: 'r3' });
+      await update({ open: true });
+      await settleOpen();
+      key('ArrowUp');
+      // The person's own choice, which the next open must not take for a start.
+      expect(focused()).toBe('r2');
+
+      // Closed and opened again before DtPopover's leave transition ends: it never reports that close.
+      await update({ open: false });
+      await update({ open: true });
+      await settleOpen();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+
+    // An unset consumer binding counts as none, as the disabled-row focus correction already treats it.
+    it('keeps focus on the start row when the consumer binds initialFocusElement to undefined', async () => {
+      hold({ initialHighlightId: 'r3', initialFocusElement: undefined });
+      fireEvent.click(trigger());
+      await flushPromises();
+      await settleOpen();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+
+    // The prop is read when the menu opens: a change during the fade applies to the next open.
+    it('starts on the row the opening read when initialHighlightId is cleared during the fade', async () => {
+      hold({ initialHighlightId: 'r3', forwardAnchorArrowKeys: true });
+      fireEvent.keyDown(trigger(), { key: 'ArrowDown', code: 'ArrowDown' });
+      await flushPromises();
+
+      await update({ initialHighlightId: undefined });
+      await settleOpen();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+
+    it('opens as it always did when no row has the id and the pointer reaches a row during the fade', async () => {
+      hold({ initialHighlightId: 'missing' });
+      fireEvent.click(trigger());
+      await flushPromises();
+
+      pointerOn('r2');
+      await settleOpen();
+
+      expect(focused()).not.toBe('r2');
+    });
+
+    it('does not keep the last open\'s highlight when the next open has no row with the id', async () => {
+      hold({ open: false, initialHighlightId: 'r3' });
+      await update({ open: true });
+      await settleOpen();
+      key('ArrowUp');
+      expect(highlightedRow()).toBe('r2');
+
+      // Closed and opened again before DtPopover's leave transition ends, so no close was reported.
+      await update({ open: false });
+      await update({ initialHighlightId: 'missing' });
+      await update({ open: true });
+      await settleOpen();
+
+      expect(highlightedRow()).toBe('');
+    });
+
+    it('opens as it always did when no row has the id', async () => {
+      mountMenu({ open: null, initialHighlightId: 'missing', forwardAnchorArrowKeys: true }, undefined, rowsOf());
+      fireEvent.keyDown(trigger(), { key: 'ArrowDown', code: 'ArrowDown' });
+      await settleOpen();
+
+      expect(highlightedRow()).toBe('r1');
+    });
+
+    it('focuses a disabled start row, as an arrow key does', async () => {
+      hold({ initialHighlightId: 'r3' }, rowsOf('r3'));
+      fireEvent.click(trigger());
+      // Vue's `await trigger.click()` lets the render and the tick after it finish.
+      await flushPromises();
+      await settleOpen();
+
+      expect([highlightedRow(), focused()]).toEqual(['r3', 'r3']);
+    });
+  });
 });
