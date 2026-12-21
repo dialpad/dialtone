@@ -84,11 +84,16 @@ Keyboard selection clears the search before it emits `select`. Clicking an optio
 
 ```javascript
 methods: {
+  onSelect (i) {
+    this.selectedItems.push(this.items[i].value);
+    // Keyboard and click selection both end here and the input is empty again,
+    // so restore the unfiltered list.
+    this.items = this.allItems;
+  },
+
   onOptionClick (i) {
     this.$refs.comboboxMultiSelect.clearSearch();
     this.onSelect(i);
-    // The input is empty again, so restore the unfiltered list.
-    this.items = this.allItems;
   },
 }
 ```
