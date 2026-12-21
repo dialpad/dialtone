@@ -306,7 +306,7 @@ The tool leaves unmapped base colors unchanged. Dialtone's ESLint rule (`depreca
 
 ## Semantic color reference
 
-These tables list the most common mappings and are partial. The migration tool leaves any base color that is not listed unchanged.
+These tables list the most common mappings and are partial. The migration tool also maps some base colors that are not listed here; the complete mapping is in `base-to-semantic.mjs` in the `dialtone-css` package.
 
 ### Foreground
 

@@ -247,7 +247,7 @@ dialtone utility "display flex"
 dialtone utility "margin auto"
 ```
 
-Search results include the class name and its CSS declaration. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; JSON output has the same metadata.
+Search results include the class name and its CSS declaration, except an exact bare component class name such as `d-link`, which returns the component name and a discouraged notice only. General searches filter deprecated utilities; a deprecated or discouraged class in the results, such as an exact legacy name, prints its notice, any listed replacement, and its docs link in minimal and Markdown output; JSON output has the same metadata.
 
 ### Search documentation
 
