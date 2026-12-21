@@ -12,7 +12,7 @@ export function overviewFileName (name) {
 // (unlike page data, which is replaced by the serialized page).
 export function getDialtoneOverviewCards (sidebar) {
   return (sidebar?.nav || [])
-    .filter(item => item.link !== '/dialtone/')
+    .filter(item => item.link && item.link !== '/dialtone/')
     .map(item => ({
       title: item.text,
       shortTitle: item.text,

@@ -21,6 +21,16 @@ describe('getDialtoneOverviewCards', () => {
     assert.deepEqual(getDialtoneOverviewCards(sidebar).map(card => card.link), ['/ui-kits/', '/tokens/']);
   });
 
+  it('skips a top-level group that has no link of its own', () => {
+    const grouped = { nav: [
+      { text: 'Tokens', link: '/tokens/' },
+      { text: 'Resources', children: [{ text: 'Links', link: '/resources/links/' }] },
+      { text: 'Downloads', link: '/downloads/' },
+    ] };
+
+    assert.deepEqual(getDialtoneOverviewCards(grouped).map(card => card.link), ['/tokens/', '/downloads/']);
+  });
+
   it('maps a nav item onto the card shape Overview takes', () => {
     assert.deepEqual(getDialtoneOverviewCards(sidebar)[0], {
       title: 'UI kits',
