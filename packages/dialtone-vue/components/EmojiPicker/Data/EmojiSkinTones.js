@@ -38,24 +38,14 @@ export function findSkinToneVariant (emojiData, key, codepoint) {
 
 /**
  * The keys a category shows with a skin tone, in display order.
- * Each emoji is replaced by its variant in that skin tone, if it has one, with the exceptions EmojiOrder.js lists.
+ * Each emoji is replaced by its variant in that skin tone, if it has one.
  * @param {String[]} keys - The category's keys without a skin tone, in display order
  * @param {Object} emojiData - emoji_strategy.json
  * @param {String} codepoint - The skin tone modifier, or undefined for the default skin tone
- * @param {Object} exceptions
- * @param {Set<String>} exceptions.keepsBase - Keys shown untoned, followed by their variant
- * @param {Set<String>} exceptions.hides - Keys not shown with a skin tone
  * @returns {String[]}
  */
-export function skinToneKeys (keys, emojiData, codepoint, { keepsBase, hides }) {
+export function skinToneKeys (keys, emojiData, codepoint) {
   if (!codepoint) return keys;
 
-  return keys.flatMap((key) => {
-    if (hides.has(key)) return [];
-
-    const variant = findSkinToneVariant(emojiData, key, codepoint);
-
-    if (!variant) return [key];
-    return keepsBase.has(key) ? [key, variant] : [variant];
-  });
+  return keys.map(key => findSkinToneVariant(emojiData, key, codepoint) ?? key);
 }

@@ -1,7 +1,7 @@
 import { markRaw } from 'vue';
 import { emojiJson } from '@/common/emoji';
 import { getNativeEmojiFields, getNativeEmojiKeys, isNativeEmojiKey } from '@/common/emoji/native-emoji-fields';
-import { EMOJI_ORDER, SKIN_TONE_KEEPS_BASE, SKIN_TONE_HIDES } from './EmojiOrder';
+import { EMOJI_ORDER } from './EmojiOrder';
 import { SKIN_TONE_CODEPOINTS, skinToneKeys } from './EmojiSkinTones';
 
 // The keys the toolkit has, for choosing skin tone variants: only its keys are read, so a custom emoji,
@@ -12,11 +12,6 @@ const NATIVE_EMOJI_KEYS = Object.fromEntries(getNativeEmojiKeys().map(key => [ke
  * The picker's emoji categories, in display order.
  */
 export const EMOJI_CATEGORIES = Object.keys(EMOJI_ORDER);
-
-const SKIN_TONE_EXCEPTIONS = {
-  keepsBase: new Set(SKIN_TONE_KEEPS_BASE),
-  hides: new Set(SKIN_TONE_HIDES),
-};
 
 /**
  * Built once per module, on first use, and shared by every picker.
@@ -73,7 +68,7 @@ export function getEmojiList (category, skinTone) {
 
   return memoise(`${category}:${codepoint ?? ''}`, () => {
     // An emoji the installed emoji-toolkit lacks is left out, so an older toolkit doesn't break the picker.
-    return skinToneKeys(EMOJI_ORDER[category], NATIVE_EMOJI_KEYS, codepoint, SKIN_TONE_EXCEPTIONS)
+    return skinToneKeys(EMOJI_ORDER[category], NATIVE_EMOJI_KEYS, codepoint)
       .map(getEmoji)
       .filter(Boolean);
   });

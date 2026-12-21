@@ -252,20 +252,3 @@ export const EMOJI_ORDER = {
     '1f1f2-1f1eb', '1f1f8-1f1ef', '1f1f9-1f1e6', '1f1fa-1f1f2',
   ],
 };
-
-/**
- * With a skin tone, these are shown untoned, followed by their skin-toned variant.
- * Their variant's shortname isn't theirs plus a tone, so the picker has always shown both.
- */
-export const SKIN_TONE_KEEPS_BASE = [
-  '1f46b', '1f46d', '1f46c', '1f469-2764-1f469', '1f468-2764-1f468', '1f48f',
-  '1f469-2764-1f48b-1f469', '1f468-2764-1f48b-1f468', '1f6cc',
-];
-
-/**
- * With a skin tone, these aren't shown.
- * Their shortname is another emoji's skin-toned shortname without the tone, so the picker has always hidden them.
- */
-export const SKIN_TONE_HIDES = [
-  '1f48b',
-];

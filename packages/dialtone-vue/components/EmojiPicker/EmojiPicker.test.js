@@ -4,6 +4,7 @@ import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { DialtoneLocalization } from '@/localization';
 import { getEmojiData } from '@/common/emoji';
 import DtEmojiPicker from './EmojiPicker.vue';
+import { expectedList } from './Data/PackageLists';
 
 const MOCK_RECENTLY_USED_EMOJIS = [
   {
@@ -85,8 +86,9 @@ const MOCK_TAB_SET_LABELS = [
 const MOCK_SKIN_SELECTOR_BUTTON_TOOLTIP_LABEL = 'Change default skin tone';
 const MOCK_SEARCH_RESULTS_LABEL = 'Search results';
 const MOCK_SEARCH_PLACEHOLDER_LABEL = 'Search...';
-// The package's lists the picker showed in the Dark skin tone, in tab order.
-const DARK_LISTS = ['PeopleDark', 'Nature', 'Food', 'ActivityDark', 'Travel', 'ObjectsDark', 'Symbols', 'Flags'];
+// The package's lists in the Dark skin tone, in tab order, with the changes the picker made (see Data/PackageLists.js).
+const CATEGORIES = ['People', 'Nature', 'Food', 'Activity', 'Travel', 'Objects', 'Symbols', 'Flags'];
+const DARK_LISTS = CATEGORIES.map(category => expectedList(category, 'Dark'));
 
 const baseProps = {
   skinTone: 'Light',
@@ -443,7 +445,7 @@ describe('DtEmojiPicker Tests', () => {
 
         try {
           const expected = DARK_LISTS
-            .flatMap(list => emojisGrouped[list])
+            .flat()
             .filter(emoji => emoji.name.includes('thumb') || emoji.keywords.some(keyword => keyword.includes('thumb')))
             .map(emoji => emoji.name);
 
@@ -591,10 +593,10 @@ describe('DtEmojiPicker Tests', () => {
           .findAll('[data-qa="dt-emoji-picker-emoji"]')
           .map(button => button.attributes('aria-label')));
 
-        expect(groupLabels).toEqual(DARK_LISTS.map(list => emojisGrouped[list].map(emoji => emoji.name)));
+        expect(groupLabels).toEqual(DARK_LISTS.map(list => list.map(emoji => emoji.name)));
         // People, Activity and Objects have skin tones
         [0, 3, 5].forEach((index) => {
-          expect(groupLabels[index]).not.toEqual(emojisGrouped[DARK_LISTS[index].replace('Dark', 'Default')].map(emoji => emoji.name));
+          expect(groupLabels[index]).not.toEqual(expectedList(CATEGORIES[index], 'Default').map(emoji => emoji.name));
         });
       } finally {
         picker.unmount();

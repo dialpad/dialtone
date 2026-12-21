@@ -2,6 +2,7 @@ import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
+import { expectedList, expectedSearchList } from './PackageLists';
 
 // setCustomEmojiJson edits native emoji in place, and setCustomEmojiJson('') doesn't undo the edits.
 // Each test imports fresh modules, so it starts from the toolkit's data and empty lists, and leaves nothing behind.
@@ -20,18 +21,9 @@ afterAll(() => {
 
 const SKIN_TONES = Object.values(EMOJI_PICKER_SKIN_TONE_MODIFIERS);
 
-const packageList = (category, skinTone) => emojisGrouped[category + skinTone] ?? emojisGrouped[category];
+const packageList = expectedList;
 
-const packageSearchList = skinTone => [
-  ...emojisGrouped[`People${skinTone}`],
-  ...emojisGrouped.Nature,
-  ...emojisGrouped.Food,
-  ...emojisGrouped[`Activity${skinTone}`],
-  ...emojisGrouped.Travel,
-  ...emojisGrouped[`Objects${skinTone}`],
-  ...emojisGrouped.Symbols,
-  ...emojisGrouped.Flags,
-];
+const packageSearchList = expectedSearchList;
 
 // Edits to native emoji, as documented under "Modify data in native emojis", and one new custom emoji.
 const NATIVE_EDITS = {

@@ -1,6 +1,6 @@
 The picker builds its lists from emoji-toolkit's `emoji_strategy.json`, the data DtEmoji, DtEmojiTextWrapper and the rich text editor use.
 `Data/EmojiOrder.js` lists each category's emoji in display order; the picker finds skin-toned variants by codepoint (`Data/EmojiSkinTones.js`).
-`scripts/generate-emoji-order.mjs` generates `Data/EmojiOrder.js` by the rules below, which `@dialpad/dialtone-emojis`'s JSON files were built with.
+`scripts/generate-emoji-order.mjs` generates `Data/EmojiOrder.js` by the rules below.
 After upgrading emoji-toolkit, run `node packages/dialtone-vue/scripts/generate-emoji-order.mjs` from the repository root: `Data/EmojiOrder.test.js` fails until you do.
 
 ## Where the picker's data comes from
@@ -17,7 +17,9 @@ The component doesn't handle every emoji, so the generator picks the emoji to sh
   The picker's categories are Activity, Flags, Food, Nature, Objects, People, Symbols and Travel.
 * Each category lists, in `emoji_strategy.json`'s key order, the emoji whose shortname has no `_toneN` suffix: the default (yellow) emoji, and the ones that have no skin tone.
 * Emoji with two different skin tones (a shortname matching `_tone[1-5]_tone[1-5]`) are shown only in their default form.
-* With a skin tone selected, an emoji whose shortname ends in that tone replaces the emoji whose shortname is its own without the tone.
-  The tones are `_tone1` (light), `_tone2` (medium light), `_tone3` (medium), `_tone4` (medium dark) and `_tone5` (dark).
-  The picker finds the variant by codepoint (the modifier after the first codepoint, or after each person for two people), and the generator lists, in `EmojiOrder.js`, the few emoji where the shortname rule and the codepoints disagree.
+* With a skin tone selected, each emoji is replaced by its variant in that tone, if it has one.
+  The picker finds the variant by codepoint (the modifier after the first codepoint, or after each person for two people): `Data/EmojiSkinTones.js`.
+  The tones are light (`1f3fb`), medium light (`1f3fc`), medium (`1f3fd`), medium dark (`1f3fe`) and dark (`1f3ff`).
+  The former `@dialpad/dialtone-emojis` lists matched shortnames instead, so with a skin tone they also showed the couple emoji and the person in bed twice (untoned, then toned) and hid the kiss mark.
+  The picker shows each of them once, and the kiss mark in every tone.
 * Flags, Food, Nature, Symbols and Travel have no skin tones, so they are the same in every tone.

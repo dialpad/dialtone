@@ -3,13 +3,12 @@ import { emojisGrouped } from '@dialpad/dialtone-emojis';
 import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { emojiJson } from '@/common/emoji';
 import { EMOJI_CATEGORIES, getEmojiList, getAllEmojis } from './EmojiLists';
+import { KISS_MARK, UNTONED_DUPLICATES, expectedList, expectedSearchList } from './PackageLists';
 
 // The picker's lists used to come from @dialpad/dialtone-emojis.
 // These tests compare the lists built from emoji_strategy.json with that package, so it can be dropped later.
+// With a skin tone, the picker shows each emoji of a couple only toned, and shows the kiss mark (see PackageLists.js).
 const SKIN_TONES = Object.values(EMOJI_PICKER_SKIN_TONE_MODIFIERS);
-
-// The package's list for a category in a skin tone, as the picker used to pick it.
-const packageList = (category, skinTone) => emojisGrouped[category + skinTone] ?? emojisGrouped[category];
 
 const cases = EMOJI_CATEGORIES.flatMap(category => SKIN_TONES.map(skinTone => [category, skinTone]));
 
@@ -27,7 +26,7 @@ describe('Emoji picker lists', () => {
   });
 
   describe.each(cases)('%s in the %s skin tone', (category, skinTone) => {
-    const expected = packageList(category, skinTone);
+    const expected = expectedList(category, skinTone);
     const actual = getEmojiList(category, skinTone);
 
     it('has the same emojis in the same order, each deep-equal to the package\'s', () => {
@@ -41,18 +40,23 @@ describe('Emoji picker lists', () => {
   });
 
   it.each(SKIN_TONES)('searches the same emojis, in the same order, in the %s skin tone', (skinTone) => {
-    const expected = [
-      ...emojisGrouped[`People${skinTone}`],
-      ...emojisGrouped.Nature,
-      ...emojisGrouped.Food,
-      ...emojisGrouped[`Activity${skinTone}`],
-      ...emojisGrouped.Travel,
-      ...emojisGrouped[`Objects${skinTone}`],
-      ...emojisGrouped.Symbols,
-      ...emojisGrouped.Flags,
-    ];
+    expect(getAllEmojis(skinTone)).toStrictEqual(expectedSearchList(skinTone));
+  });
 
-    expect(getAllEmojis(skinTone)).toStrictEqual(expected);
+  describe.each(SKIN_TONES.filter(skinTone => skinTone !== 'Default'))('in the %s skin tone', (skinTone) => {
+    const shortnames = category => getEmojiList(category, skinTone).map(emoji => emoji.shortname);
+
+    it('shows each couple and person in bed only in its skin-toned form', () => {
+      const shown = [...shortnames('People'), ...shortnames('Objects')];
+
+      expect(shown.filter(shortname => UNTONED_DUPLICATES.includes(shortname))).toEqual([]);
+      expect(getEmojiList('People', skinTone)).toHaveLength(getEmojiList('People', 'Default').length);
+      expect(getEmojiList('Objects', skinTone)).toHaveLength(getEmojiList('Objects', 'Default').length);
+    });
+
+    it('shows the kiss mark once, which has no skin-toned variant', () => {
+      expect(shortnames('People').filter(shortname => shortname === KISS_MARK)).toHaveLength(1);
+    });
   });
 
   it('shows the default skin tone for a skin tone it doesn\'t know', () => {

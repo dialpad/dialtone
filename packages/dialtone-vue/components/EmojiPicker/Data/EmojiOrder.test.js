@@ -13,10 +13,9 @@ describe('EmojiOrder.js', () => {
 
   it('lists only keys of the installed emoji-toolkit, each once', () => {
     const { emojiData } = readInstalledToolkit();
-    const { order, keepsBase, hides } = buildEmojiOrder(emojiData);
-    const listed = [...Object.values(order).flat(), ...keepsBase, ...hides];
+    const listed = Object.values(buildEmojiOrder(emojiData)).flat();
 
     expect(listed.filter(key => !(key in emojiData))).toEqual([]);
-    expect(new Set(Object.values(order).flat()).size).toBe(Object.values(order).flat().length);
+    expect(new Set(listed).size).toBe(listed.length);
   });
 });
