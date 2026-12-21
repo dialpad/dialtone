@@ -87,6 +87,8 @@ methods: {
   onOptionClick (i) {
     this.$refs.comboboxMultiSelect.clearSearch();
     this.onSelect(i);
+    // The input is empty again, so restore the unfiltered list.
+    this.items = this.allItems;
   },
 }
 ```
