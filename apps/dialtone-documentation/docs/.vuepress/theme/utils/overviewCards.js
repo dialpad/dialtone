@@ -1,4 +1,3 @@
-// Thumbnail file name for an overview card: the nav label, lowercased and slugified.
 export function overviewFileName (name) {
   return name
     .toLowerCase()
