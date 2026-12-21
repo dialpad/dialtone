@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { DtFocustrapDirective } from './focustrap.js';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
+import { getTabbableElements } from './focustrap_utils.js';
 import { flushPromises } from '@/common/utils';
 
 // ── Helpers ─────────────────────────────────────────────────
@@ -250,6 +251,63 @@ describe('DtFocustrapDirective', () => {
       } finally {
         outside.remove();
       }
+    });
+
+    describe('Elements focus can\'t reach (inert or display:none ancestor)', () => {
+      const unreachable = {
+        'inert wrapper': '<div inert><input type="radio" name="g" value="b" data-qa="g-b" checked /></div>',
+        'display:none wrapper': '<div style="display: none"><input type="radio" name="g" value="b" data-qa="g-b" checked /></div>',
+      };
+
+      it('should leave out elements under an inert or display:none ancestor and keep their siblings', async () => {
+        await mountTrap(`
+          <button data-qa="outside-1">1</button>
+          <div inert><button data-qa="under-inert">x</button></div>
+          <button data-qa="is-inert" inert>x</button>
+          <div style="display: none"><button data-qa="under-none">x</button></div>
+          <div style="display: none"><div><button data-qa="under-nested-none">x</button></div></div>
+          <button data-qa="outside-2">2</button>
+        `);
+
+        const found = getTabbableElements(el('trap')).map(e => e.getAttribute('data-qa'));
+        expect(found).toEqual(['outside-1', 'outside-2']);
+      });
+
+      Object.entries(unreachable).forEach(([name, hidden]) => {
+        it(`should wrap Tab from the last button to the first radio when the checked radio is under an ${name}`, async () => {
+          await mountTrap(`
+            <input type="radio" name="g" value="a" data-qa="g-a" />
+            ${hidden}
+            <button data-qa="end">End</button>
+          `);
+
+          const event = await press('end');
+          expect(event.defaultPrevented).toBe(true);
+          expect(document.activeElement).toBe(el('g-a'));
+        });
+      });
+
+      it('should land initial focus on a reachable element, not on a checked radio under an inert wrapper', async () => {
+        await mountTrap(`
+          <input type="radio" name="g" value="a" data-qa="g-a" />
+          ${unreachable['inert wrapper']}
+          <button data-qa="end">End</button>
+        `);
+
+        expect(document.activeElement).toBe(el('g-a'));
+      });
+
+      it('should still wrap to a checked radio that is not hidden', async () => {
+        await mountTrap(`
+          <input type="radio" name="g" value="a" data-qa="g-a" />
+          <div><input type="radio" name="g" value="b" data-qa="g-b" checked /></div>
+          <button data-qa="end">End</button>
+        `);
+
+        const event = await press('end');
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(el('g-b'));
+      });
     });
 
     // Every layout, Tab and Shift+Tab from every element. A row either is not

@@ -13,7 +13,10 @@ const FOCUSABLE_ELEMENTS = 'button,[href],input,select,textarea,details,[tabinde
  * Returns all tabbable elements within a container, filtered by visibility and state.
  *
  * "Tabbable" means the element is focusable AND reachable via sequential Tab navigation
- * (excludes tabindex="-1"). Elements hidden via display:none or visibility:hidden are excluded.
+ * (excludes tabindex="-1"). Elements hidden via display:none or visibility:hidden are excluded,
+ * as are elements focus can't reach: those inside an [inert] subtree (or inert themselves) and
+ * those with an ancestor whose computed display is none (display isn't inherited, so the
+ * element's own style doesn't show it).
  *
  * @param {HTMLElement} container - DOM element to search within
  * @param {object} [options]
@@ -28,8 +31,23 @@ export function getTabbableElements (container, { includeNegativeTabIndex = fals
     const style = window.getComputedStyle(el);
     return style.getPropertyValue('display') !== 'none' &&
       style.getPropertyValue('visibility') !== 'hidden' &&
-      el.matches(attrs);
+      el.matches(attrs) &&
+      !el.closest('[inert]') &&
+      !hasDisplayNoneAncestor(el);
   });
+}
+
+/**
+ * Whether an ancestor of `el` has a computed display of none.
+ *
+ * @param {HTMLElement} el
+ * @returns {boolean}
+ */
+function hasDisplayNoneAncestor (el) {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    if (window.getComputedStyle(node).getPropertyValue('display') === 'none') return true;
+  }
+  return false;
 }
 
 /**
