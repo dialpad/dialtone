@@ -21,6 +21,10 @@ function write (path, content = '# Page\n\nText') {
 for (const page of ['components/link.md', 'guides/content.md', 'guides/content/forms.md', 'guides/content/errors.md', 'guides/migration.md', 'guides/migration/color.md', 'downloads/index.md']) {
   write(`.vuepress/public/md/${page}`);
 }
+// Sources: `x.md` is served as x.html, `x/index.md` as x/.
+write('components/a.md');
+write('components/index.md');
+write('.vuepress/public/md/components/index.md');
 write('design/icons/index.md');
 write('downloads/index.md');
 write('.vuepress/public/assets/images/sample.png', 'png');
@@ -38,7 +42,9 @@ test.each([
   ['a parent folder link', 'guides/content/forms.md', '[x](../)', `[x](${site}/md/guides/content.md)`],
   ['a child of a collapsed index page', 'guides/migration.md', '[x](./color/)', `[x](${site}/md/guides/migration/color.md)`],
   ['a root-relative link with a query', 'guides/content.md', '[x](/components/link.html?a=1#b)', `[x](${site}/md/components/link.md?a=1#b)`],
+  ['the folder of a page served as .html', 'components/a.md', '[x](./)', `[x](${site}/md/components/index.md)`],
   ['a page without Markdown', 'guides/content.md', '[x](/design/icons/)', `[x](${site}/design/icons/)`],
+  ['an .html address for a folder page', 'guides/content.md', '[x](/design/icons.html)', `[x](${site}/design/icons/)`],
   ['a section outside the raw links', 'guides/content.md', '[x](/downloads/#gradient)', `[x](${site}/downloads/#gradient)`],
   ['an HTML link to an asset', 'guides/content.md', '<a class="a" href="/assets/images/sample.png">x</a>', `<a class="a" href="${site}/assets/images/sample.png">x</a>`],
   ['a component link tag left in page text', 'guides/content.md', '<dt-link href="/assets/images/sample.png" target="_blank">x</dt-link>', `<dt-link href="${site}/assets/images/sample.png" target="_blank">x</dt-link>`],
@@ -73,6 +79,17 @@ test.each([
   assert.throws(() => verifyLlms(index, record(ref, body)), /relative page link.*components\/a\.md/s);
 });
 
-test('the check accepts links shown as code, full links and the known broken ones', () => {
-  verifyLlms(index, record('utilities/flex/columns-layouts.md', '`[x](link.md)` [a](https://example.com) [b](#b) [c](../stack.md)'));
+// The check parses the file itself, so it sees link forms the rewriter doesn't.
+test.each([
+  ['with spaces around the destination', '[x]( link.md )'],
+  ['with text wrapped over two lines', '[long\ntext](link.md)'],
+  ['in a reference definition with no space', '[x][y]\n\n[y]:link.md'],
+  ['between stray backticks in two list items', '- a ` b\n- [x](link.md)\n- c ` d'],
+  ['in a component link tag', '<dt-link href="link.md">x</dt-link>'],
+])('the check rejects a relative page link %s', (name, body) => {
+  assert.throws(() => verifyLlms(index, record('components/a.md', body)), /relative page link/);
+});
+
+test('the check accepts links shown as code, full links, images and the known broken ones', () => {
+  verifyLlms(index, record('utilities/flex/columns-layouts.md', 'Text\n\n    [x](link.md)\n\n`[x](link.md)` ![i](/a.png) <!-- [x](y.md) --> [a](https://example.com) [b](#b) [c](../stack.md)'));
 });

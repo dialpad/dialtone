@@ -57,22 +57,28 @@ export function createPageUrlResolver (mdBase) {
       return `${BASE_URL}/md/${raw.slice(2)}${search}${hash}`;
     }
 
-    const route = path.replace(/\/index\.(?:md|html)$/, '/').replace(/\.md$/, '.html');
-    const page = `.${route.replace(/\.html$|\/$/, '')}`;
-    const exists = /\.(?!html$)\w+$/.test(route)
-      ? existsSync(resolve(outputRoot, `.${route}`))
-      : [`${page}.md`, `${page}/index.md`].some(source => existsSync(resolve(docsRoot, source)));
-    return exists ? `${BASE_URL}${route}${search}${hash}` : null;
+    const route = siteRoute(path);
+    return route ? `${BASE_URL}${route}${search}${hash}` : null;
+  }
+
+  /** The address the site serves for a path, or null when it has no such page or file. */
+  function siteRoute (path) {
+    if (/\.(?!md$|html$)\w+$/.test(path)) return existsSync(resolve(outputRoot, `.${path}`)) ? path : null;
+    const page = path.replace(/(?:\/index)?\.(?:md|html)$|\/$/, '');
+    if (existsSync(resolve(docsRoot, `.${page}.md`))) return `${page}.html`;
+    return existsSync(resolve(docsRoot, `.${page}/index.md`)) ? `${page}/` : null;
   }
 
   return (href, fileRef) => {
     if (!isRelativeLink(href)) return null;
 
-    // Generated links are relative to the Markdown file. Authored links are relative
-    // to the page's address, which for an index source is a folder named after the file.
+    // Authored links are relative to the page's address: `x.md` is served beside its
+    // siblings, `x/index.md` as the folder `x/`. `.md` links are tried beside the
+    // Markdown file first, because the per-page step writes root links that way.
+    const page = existsSync(resolve(docsRoot, fileRef)) ? fileRef : fileRef.replace(/(\/index)?\.md$/, '/');
+    const fromPage = new URL(href, `${BASE_URL}/${page}`);
     const fromFile = new URL(href, `${BASE_URL}/md/${fileRef}`);
-    const fromPage = new URL(href, `${BASE_URL}/${fileRef.replace(/(\/index)?\.md$/, '/')}`);
-    const candidates = fromFile.pathname.endsWith('.md') ? [fromFile, fromPage] : [fromPage, fromFile];
-    return publicUrl(candidates[0]) ?? publicUrl(candidates[1]);
+    const [first, second] = fromFile.pathname.endsWith('.md') ? [fromFile, fromPage] : [fromPage, fromFile];
+    return publicUrl(first) ?? publicUrl(second);
   };
 }

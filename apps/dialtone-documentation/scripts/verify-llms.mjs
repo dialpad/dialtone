@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { isRelativeLink, rewriteLinks } from './lib/llms-links.mjs';
+import MarkdownIt from 'markdown-it';
+
+import { isRelativeLink } from './lib/llms-links.mjs';
 
 // Links to pages that don't exist, broken on the docs site too. Remove one when its page is fixed.
 const KNOWN_BROKEN = new Set([
@@ -18,6 +20,23 @@ const KNOWN_BROKEN = new Set([
   'guides/migration/logical-naming.md: ../../components/tab-group.md',
   'dialtone/whats-new/posts/2026-4-22.md: components/scrollbar.md',
 ]);
+
+const markdown = new MarkdownIt({ html: true });
+// Keep destinations as written, so they match the list above.
+markdown.normalizeLink = url => url;
+markdown.validateLink = () => true;
+
+/** Page link destinations, found by a Markdown parser rather than the generator's own scanner. */
+function linkHrefs (tokens) {
+  return tokens.flatMap(token => {
+    if (token.type === 'link_open') return [token.attrGet('href')];
+    if (token.type === 'html_inline' || token.type === 'html_block') {
+      const html = token.content.replace(/<!--[\s\S]*?-->/g, '');
+      return [...html.matchAll(/<(?:a|dt-link|dt-button)\s(?:[^<>]*?\s)?href=["']([^"'<>]*)/g)].map(match => match[1]);
+    }
+    return linkHrefs(token.children ?? []);
+  });
+}
 
 export function verifyLlms (index, full) {
   assert.ok(index.trim(), 'llms.txt is empty');
@@ -37,11 +56,10 @@ export function verifyLlms (index, full) {
   const records = full.split(/^---\nfile: (.+)\nurl: .+\n---\n/m);
   const relative = [];
   for (let i = 1; i < records.length; i += 2) {
-    rewriteLinks(records[i + 1], href => {
+    for (const href of linkHrefs(markdown.parse(records[i + 1], {}))) {
       const link = `${records[i]}: ${href}`;
       if (isRelativeLink(href) && !KNOWN_BROKEN.has(link)) relative.push(link);
-      return null;
-    });
+    }
   }
   assert.deepEqual(relative, [], `llms-full.txt has a relative page link:\n${relative.join('\n')}`);
 }
