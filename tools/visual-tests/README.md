@@ -110,8 +110,9 @@ exercised by these six captures; additional interaction coverage needs review.
 Their [native initial references](EVIDENCE.md#avatar-group-initial-baseline-acceptance)
 are accepted byte-for-byte from the reviewed batch.
 
-After this acceptance merges, first run the default pilot on that merged SHA
-and require all 45 comparisons to pass. A focused subset run is also available:
+The complete pilot [passed three native comparisons](EVIDENCE.md#expanded-45-capture-native-repeatability)
+on the recorded PR #1953 merge. To repeat validation, run the default selection
+on a reviewed merged SHA. A focused subset run is also available:
 
 ```sh
 gh workflow run visual_goblin_pilot.yml --ref staging \
@@ -153,9 +154,12 @@ Those runs establish repeatability for the original 39 states under the recorded
 comparison policy. The separate native regression/update/restore cycle also
 [passed all five phases](EVIDENCE.md#successful-native-regression-update-and-restore),
 including all 39 restored comparisons after the EmojiPicker readiness fix.
-That evidence covers the original slice. Native comparison, repeatability and
-regression/update/restore validation for all 45 current references remain pending
-after this acceptance merges. Existing-service image parity, broader coverage
+That evidence covers the original slice. All 45 current references subsequently
+[passed three native comparisons](EVIDENCE.md#expanded-45-capture-native-repeatability)
+on merged source `c8bad2bab144a47f154f18805555df71a34e4d0d`: 135 passes, with
+no skips, retries or flakes. The [expanded native regression/update/restore cycle](EVIDENCE.md#expanded-native-regression-update-and-restore)
+also passed all five phases, including all 45 restored comparisons. These results
+are scoped to that tested source. Existing-service image parity, broader coverage
 and cutover readiness remain separate gates.
 
 Selected popup frames and content are visible within the viewport. Scrollable
@@ -379,13 +383,13 @@ renderer metadata and `summary.json`. Workspace files are excluded from upload.
 The job also checks the original pilot inputs with `git diff` and removes its
 private dependency directory and separate temporary store.
 
-The [completed native run](EVIDENCE.md#successful-native-regression-update-and-restore)
-passed all five phases on merged source `0688226b178ddb83e5539fab9c4ed257de3a2f4d`,
-including all 39 restored comparisons with no retries, skips or flakes.
-Original inputs stayed unchanged and workspace/private dependency cleanup
-succeeded. This historical evidence covers the original 39 captures. The runner
-now requires 45 restored comparisons; the expanded native cycle is pending after
-merge. Local helper/config checks remain separate from native evidence.
+The [expanded native run](EVIDENCE.md#expanded-native-regression-update-and-restore)
+passed all five phases on merged source `c8bad2bab144a47f154f18805555df71a34e4d0d`,
+including all 45 restored comparisons with no retries, skips or flakes.
+All original canonical hashes matched their acceptance records. Original inputs
+stayed unchanged and workspace/private dependency cleanup succeeded. Historical
+39-case results are retained separately in the evidence. Local helper/config
+checks remain separate from native results on their recorded source.
 
 ## Validation and cutover gates
 
@@ -396,13 +400,12 @@ pnpm --dir tools/visual-tests test
 pnpm --dir tools/visual-tests typecheck
 ```
 
-The initial PNG review and three same-revision native CI comparisons are
-recorded in [the evidence](EVIDENCE.md#native-amd64-repeatability). The deliberate
-[native regression/update/restore cycle](EVIDENCE.md#successful-native-regression-update-and-restore)
-completed for the original 39 references: the intended mismatch was detected,
-the temporary update passed, and all original restored comparisons passed.
-The expanded 45-reference comparison, repeatability and regression cycle must
-be confirmed natively after merge. Reconcile pending stories,
+The PNG review and [three same-revision native CI comparisons](EVIDENCE.md#expanded-45-capture-native-repeatability)
+are complete for all 45 reviewed references: 135 passes with no skips, retries or
+flakes. The [expanded native regression/update/restore cycle](EVIDENCE.md#expanded-native-regression-update-and-restore)
+also passed: the intended mismatch was detected, the temporary update passed,
+and all 45 restored comparisons passed. Both gates identify their tested source;
+later revisions need their own applicable validation. Reconcile pending stories,
 broader visual states and existing-service image/content parity before cutover.
 Keep runtime, storage and review-effort measurements with the evidence. CI integration, required-check coordination, removal of the old service
 and credential retirement are separate later work.

@@ -1,12 +1,14 @@
 # Initial pilot evidence
 
 Initially recorded on December 17, 2026; native results updated on December 21.
-This remains an opt-in pilot. Native repeatability and the
-[regression/update/restore cycle](#successful-native-regression-update-and-restore)
-are complete for the 11-story, 39-capture slice; broader coverage and cutover
-gates remain open. The pilot now accepts
-[six additional Avatar Group references](#avatar-group-initial-baseline-acceptance);
-native validation of the expanded 17-story, 45-capture slice is pending.
+This remains an opt-in pilot. The expanded 17-story, 45-capture slice passed
+[three same-source native comparisons](#expanded-45-capture-native-repeatability)
+(135/135) and the [native regression/update/restore cycle](#expanded-native-regression-update-and-restore)
+on merged source `c8bad2bab144a47f154f18805555df71a34e4d0d`.
+Coverage remains 17 pilot stories, 267 pending and nine excluded; broader visual
+states, existing-service parity and cutover gates remain open. Earlier sections
+retain the original 39-case and initial diagnostic evidence at their recorded
+sources; the final sections record the completed expanded validation.
 
 ## Source and coverage
 
@@ -474,9 +476,88 @@ references included in the complete default pilot.
 
 The regression self-test's reviewed count and helper checks now require all 45
 references while retaining the same deliberate Tooltip target, disposable update
-path and original-input/cleanup guards. This acceptance does not claim a new
-native comparison pass. After merge, require all 45 comparisons to pass, repeat
-on the same source, and validate the expanded regression/update/restore cycle.
-The original 39-case native validation remains valid for its recorded slice.
+path and original-input/cleanup guards. At acceptance, expanded native comparison,
+repeatability and regression/update/restore validation were pending. Those gates
+subsequently passed on the merged source, as recorded below. The original
+39-case native validation remains valid for its recorded slice.
 Percy, production stories/components, image fixtures, capture preparation,
 comparison thresholds, workflows, required checks and credentials are unchanged.
+
+## Expanded 45-capture native repeatability
+
+On December 21, 2026, all 45 reviewed captures across 17 stories passed three
+complete native AMD64 runs on merged source
+`c8bad2bab144a47f154f18805555df71a34e4d0d` (PR #1953). Each used the trusted
+`staging` workflow ref and the complete `pilot` selection, including the six
+Avatar Group initial states. Existing same-source concurrency serialized runs.
+
+| Native run | Passed | Failed / skipped / retries / flakes | Visual phase |
+| ---------- | ------ | ---------------------------------- | ------------ |
+| [50900153397](https://github.com/dialpad/dialtone/actions/runs/50900153397) | 45 | 0 / 0 / 0 / 0 | 133.202 s |
+| [50902730853](https://github.com/dialpad/dialtone/actions/runs/50902730853) | 45 | 0 / 0 / 0 / 0 | 102.094 s |
+| [50902779147](https://github.com/dialpad/dialtone/actions/runs/50902779147) | 45 | 0 / 0 / 0 / 0 | 131.192 s |
+
+All 135 comparison results matched the exact committed 45-capture manifest.
+Every selected case had one passing attempt, with no runner-level errors or
+missing-reference candidates. Snapshot updates stayed disabled. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Threshold 0.2 and zero allowed differing pixels were unchanged.
+
+Source and capture commits matched the requested SHA in each run. Source
+fingerprint and built-index hash matched across runs; each complete built output
+has its own recorded hash. Helper tests (43), type checking, renderer preflight,
+Storybook build, verified fixtures and inventory reconciliation passed. Evidence
+upload and private dependency cleanup succeeded every time. Native job times
+were 8 minutes 17 seconds, 5 minutes 36 seconds and 7 minutes 33 seconds.
+
+Seven-day artifacts were 563,582, 561,407 and 562,621 compressed bytes. Their IDs,
+expiration dates and per-run build provenance are retained under
+`expanded_suite_validation.repeatability` in the [review record](baseline-review.json).
+The original 39-case repeatability results and all per-image acceptance records
+are preserved separately.
+
+## Expanded native regression, update and restore
+
+[Run 50912823038](https://github.com/dialpad/dialtone/actions/runs/50912823038)
+completed all five native phases on December 21, 2026, with the same tested
+source `c8bad2bab144a47f154f18805555df71a34e4d0d`. Its trusted `staging` workflow
+ref was `90c17782afb736656a1089fdf0600712b6c3b0d5`; the selected workflow
+was verified byte-identical to the reviewed definition before dispatch. That
+workflow ref and its explicitly checked-out test source are separate revisions.
+All five report Git commit hashes and the source/capture provenance identify the
+tested `c8bad2bab` revision. This evidence does not validate later source changes.
+
+| Phase | Result | Visual duration |
+| ----- | ------ | --------------- |
+| Control | Original inverted Tooltip comparison passed | 3.060 s |
+| Deliberate regression | Required mismatch with expected/actual/diff images | 3.357 s |
+| Disposable update | Changed only the copied Tooltip baseline and passed | 3.163 s |
+| Confirm update | Passed against the updated copy with updates disabled | 3.074 s |
+| Restore originals | All 45 comparisons passed | 112.377 s |
+
+Each selected case had one attempt, with zero retries, skips or flakes. The
+single deliberate mismatch is required negative evidence, not an unexpected
+workflow failure. Only the disposable update phase used `updateSnapshots: all`;
+all comparison phases used `none`. Renderer, viewport and comparison policy
+were unchanged, and source fingerprint/index hash match the repeatability runs.
+
+Actual and diff PNGs were visually inspected: the actual adds the deliberate
+red Tooltip outline and the diff isolates it. Expected matches the original
+canonical reference; the temporary updated PNG matches actual. Evidence hashes,
+phase results and full build provenance are retained under
+`expanded_suite_validation.regression_update_cycle` in the review record.
+
+All 45 canonical PNG hashes matched their acceptance records and original-input
+hashes. Original fixture/style/source inputs remained unchanged. Copied baselines
+were restored and the disposable workspace was removed. Original-input workflow
+verification, evidence upload and private dependency cleanup succeeded. The job
+took 6 minutes 52 seconds. Artifact `17486279153`, named
+`test-goblin-regression-c8bad2bab144a47f154f18805555df71a34e4d0d-1`, was
+1,804,073 compressed bytes with seven-day retention.
+
+Expanded native comparison, repeatability and regression/update/restore gates
+are complete for the recorded 17-story, 45-capture slice. The 267 pending story
+migrations, broader visual states and existing-service parity remain open before
+cutover. This evidence update changes no canonical PNG, per-image acceptance,
+fixture, component, capture behavior, comparison policy, workflow, Percy setting,
+required check or credential.
