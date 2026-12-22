@@ -83,10 +83,11 @@ test.each([
   ['with spaces around the destination', '[x]( link.md )'],
   ['between stray backticks in two list items', '- a ` b\n- [x](link.md)\n- c ` d'],
   ['in a component link tag', '<dt-link href="link.md">x</dt-link>'],
+  ['in a tag with a Vue listener, mid-sentence', 'See <dt-link @click="track" href="link.md">x</dt-link>'],
 ])('the check rejects a relative page link %s', (name, body) => {
   assert.throws(() => verifyLlms(index, record('components/a.md', body)), /relative page link/);
 });
 
 test('the check accepts links shown as code, full links, images and the known broken ones', () => {
-  verifyLlms(index, record('utilities/flex/columns-layouts.md', 'Text\n\n    [x](link.md)\n\n`[x](link.md)` ![i](/a.png) <!-- [x](y.md) --> [a](https://example.com) [b](#b) [c](../stack.md)'));
+  verifyLlms(index, record('utilities/flex/columns-layouts.md', 'Text\n\n    [x](link.md)\n\n`[x](link.md)` ![i](/a.png) ![[x](link.md)](/a.png) <!-- [x](y.md) --> [a](https://example.com) [b](#b) [c](../stack.md)'));
 });

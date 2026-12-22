@@ -30,7 +30,10 @@ markdown.validateLink = () => true;
 function linkHrefs (tokens) {
   return tokens.flatMap(token => {
     if (token.type === 'link_open') return [token.attrGet('href')];
-    if (token.type === 'html_inline' || token.type === 'html_block') {
+    // An image's alt text renders as plain text, links and all.
+    if (token.type === 'image') return [];
+    // Tags the parser rejects, such as ones with `@click`, stay in text tokens.
+    if (['text', 'html_inline', 'html_block'].includes(token.type)) {
       const html = token.content.replace(/<!--[\s\S]*?-->/g, '');
       return [...html.matchAll(/<(?:a|dt-link|dt-button)\s(?:[^<>]*?\s)?href=["']([^"'<>]*)/g)].map(match => match[1]);
     }
