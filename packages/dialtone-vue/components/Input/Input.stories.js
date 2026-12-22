@@ -411,7 +411,7 @@ export const AutoGrow = {
   },
 };
 
-const SearchVariantTemplate =(args, { argTypes }) => createTemplateFromVueFile(
+const SearchVariantTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   InputSearchVariant,
