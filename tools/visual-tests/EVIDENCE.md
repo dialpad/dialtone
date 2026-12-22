@@ -734,3 +734,52 @@ policy, workflow, Percy setting, required check or credential.
 The README and public CI guide reflect this validation. Existing contributor
 commands, validation routes and paired story rules remain accurate: no new
 workflow, command, public API or client-specific policy is introduced.
+
+## Core components candidate batch preparation
+
+Prepared on December 22, 2026, after PR #1960 merged as
+`a4eecb92f415aa5563f989da991a61eb44cdcc49`. That merge matched the reviewed
+four-file evidence update exactly. The successful 49-case native regression and
+147/147 repeatability results remain scoped to tested source `5a5edb45e`.
+
+This larger candidate batch selects 20 pending stories without changing the
+complete 49-reference pilot:
+
+| Component | Pending stories selected |
+| --------- | ------------------------ |
+| Banner | Seven: Critical, Custom Background, Default, Info, Pinned, Positive, Warning |
+| Button | Six: Default and five icon-slot examples |
+| Breadcrumbs | Four: Breadcrumb Item, Default, Router Destinations, Variants |
+| Link | Two: Default and Variants |
+| Icon | One: Default |
+
+All 20 entries preserve resolved screenshot args/globals and story defaults.
+Banners retain `show: true`; Icon retains `showSkeleton: false`. Additional
+readiness assertions require the source-defined Banner message/title/icon states,
+Button labels and SVG counts, Breadcrumb item lists and selected-page counts,
+all nine Link examples including unstyled, and one rendered Icon. The router
+example must show `/settings` and zero cancelled clicks. Breadcrumbs retain
+native lifecycle timers; other candidates keep ordinary frozen time. These are
+initial states, not additional interaction or navigation coverage. Full-page
+framing and normal font/image asset checks remain enabled.
+
+The new `core-components` dispatch choice has its own `-core-components`
+artifact suffix and per-source queue key. Existing pilot, Avatar Group and Badge
+keys/names remain unchanged. Older merged sources without batch support fail
+preflight before private installation. The regression self-test rejects every
+focused/candidate batch and continues to require all 49 reviewed references.
+
+Native candidate capture and visual review remain pending until this support
+is merged and dispatched on a reviewed merged SHA. Missing references must fail
+while retaining all 20 candidates; no PNG is accepted automatically. Coverage
+remains 21 pilot stories, 263 pending and nine excluded. Accepting all 20 later
+would yield 41 pilot stories / 69 captures and 243 pending stories, followed by
+expanded native comparison, repeatability and regression/update/restore validation.
+
+Existing 49 canonical PNGs, per-image review records, coverage inventory, selection
+policy, production components/stories, fixtures, comparison thresholds, Percy,
+required checks and credentials are unchanged. No automatic PR/push trigger is
+added. The README and public CI guide describe the new manual option; the guide's
+`last_updated` date is aligned with this update. Existing validation routes and
+paired story rules remain accurate because the trust/coexistence policy and
+contributor commands are retained.

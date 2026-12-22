@@ -13,6 +13,7 @@ const pilot = readCaptureBatch() as {
   clickButton?: string;
   clock?: string;
   visibleCount?: number;
+  checks?: { selector: string; count: number; text?: string | string[] }[];
   overlays?: OverlayCapture[];
 }[];
 
@@ -32,6 +33,12 @@ for (const capture of pilot) {
       if (capture.clickButton) await page.getByRole('button', { name: capture.clickButton, exact: true }).click();
       await expect(page.locator(capture.visible).first()).toBeVisible();
       if (capture.visibleCount) await expect(page.locator(capture.visible)).toHaveCount(capture.visibleCount);
+      for (const check of capture.checks ?? []) {
+        const elements = page.locator(check.selector);
+        await expect(elements).toHaveCount(check.count);
+        for (const element of await elements.all()) await expect(element).toBeVisible();
+        if (check.text !== undefined) await expect(elements).toHaveText(check.text);
+      }
       if (overlay) await isolateOverlay(page, overlay);
       expect(await assertAssets(page)).toEqual({ broken: [], fonts: [] });
       expect(externalFailures).toEqual([]);

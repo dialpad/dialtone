@@ -97,9 +97,9 @@ of that same pilot. Omitting the input or selecting `pilot` runs all 49 cases. U
 input values cannot select arbitrary files. A merged source that predates batch
 support fails its non-pilot compatibility check before private installation.
 
-Pilot, Avatar Group and Badge requests use separate concurrency groups for each
-source SHA, so one batch cannot replace another batch's pending run. Existing
-pilot and Avatar Group keys remain unchanged. Active runs are not canceled.
+Pilot, Avatar Group, Badge and Core Components requests use separate concurrency
+groups for each source SHA, so one batch cannot replace another batch's pending
+run. Existing pilot/subset keys remain unchanged. Active runs are not canceled.
 
 The six Avatar Group initial states are Custom Avatar, Default, Device Icon,
 Expand, Live and Variants. They use unchanged story defaults and resolved
@@ -163,6 +163,51 @@ candidate PNGs for review; normal CI never accepts them automatically. The Badge
 artifact name retains `-badge`; all existing queue keys and artifact names remain
 unchanged. The complete pilot now compares 49 references, and the self-test still
 rejects focused selections so its restore phase covers all 49.
+
+### Core components candidate batch
+
+`capture_batch=core-components` selects 20 pending stories outside the default
+pilot. It does not promote coverage or accept baseline images.
+
+| Component | Candidate stories |
+| --------- | ----------------- |
+| Banner | Critical, Custom Background, Default, Info, Pinned, Positive, Warning |
+| Button | Default, With Block End Icon, With Block Start Icon, With Both Icons, With End Icon, With Start Icon |
+| Breadcrumbs | Breadcrumb Item, Default, Router Destinations, Variants |
+| Link | Default, Variants |
+| Icon | Default |
+
+Captures preserve existing story defaults and resolved screenshot args/globals.
+Banners retain `show: true`; Icon retains `showSkeleton: false`. Readiness checks
+require Banner titles/messages/icons, Button labels and icon counts, every
+Breadcrumb item, and all nine Link examples including the unstyled link. The
+router example must show `/settings` and zero cancelled clicks. Breadcrumbs use
+native timers for the memory-router lifecycle; other candidates use the normal
+frozen-time path. Font/image checks and full-page screenshots apply to all 20.
+These are initial states; they do not exercise clicks, hover/focus or navigation.
+
+After this support merges, dispatch on its reviewed merged SHA:
+
+```sh
+gh workflow run visual_goblin_pilot.yml --ref staging \
+  -f source_sha=<merged-full-sha> -f capture_batch=core-components
+```
+
+On an exclusively prepared maintainer checkout:
+
+```sh
+VISUAL_CAPTURE_BATCH=core-components pnpm --dir tools/visual-tests visual
+```
+
+The artifact name and per-source concurrency key gain `-core-components`.
+Existing batch names/keys remain unchanged. Sources without this batch fail
+preflight before private installation. Missing references must fail comparison
+and retain candidates; normal CI never updates baselines. Review the exact native
+PNGs before a separate acceptance promotes coverage. The default pilot still
+compares its original 49 references, and regression validation rejects this batch.
+Coverage remains 21 pilot stories, 263 pending and nine excluded. If all 20 are
+accepted later, it would become 41 pilot stories, 243 pending and nine excluded,
+with 69 captures; this preparation does not claim that expanded validation.
 
 ## Renderer and baseline review
 
