@@ -610,6 +610,19 @@
     //  Instant state changes, like the tabs beside it.
     transition: none;
 
+    //  Focused by keyboard, the group's own trigger (the one with its chevron) looks as it does hovered, with its focus
+    //  ring: DtButton's hover tokens for its kind. Open, it keeps its pressed look. A consumer's own #overflow trigger
+    //  is left alone.
+    &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active, :active):where(:has(.d-tablist__more-chevron)) {
+        --button-color-text: var(--dt-action-color-foreground-base-hover);
+        --button-color-background: var(--dt-action-color-background-base-hover);
+
+        &:where(.d-btn--muted) {
+            --button-color-text: var(--dt-action-color-foreground-muted-hover);
+            --button-color-background: var(--dt-action-color-background-muted-hover);
+        }
+    }
+
     //  A badge and a chevron in #trailing sit as far apart as a tab's label and its badge: DtButton's gap plus the
     //  trailing region's own start margin.
     > :where(.d-btn__trailing) {

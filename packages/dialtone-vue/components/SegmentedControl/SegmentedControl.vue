@@ -622,7 +622,6 @@ const group = useOverflowGroup({
   canCollapse: false,
   maxVisible: () => maxVisible.value,
   holdsRow: true,
-  keepsMenuWhileClosing: true,
   // A value can be '' (an "Any" option, say).
   idsMayBeEmpty: true,
   contextKeys: () => [props.spread, props.orientation],
@@ -736,10 +735,7 @@ function pick (value, key) {
   if (!open.value || !item || props.disabled || item.disabled) return false;
   // Made inert (or inside an inert section) while the menu is open: the menu renders in the body, outside that lock,
   // so it doesn't block the pick itself. The pick doesn't go through, and the menu closes.
-  if (headEl.value?.closest('[inert]')) {
-    open.value = false;
-    return false;
-  }
+  if (menu.closeIfInert()) return false;
   if (!selectValue(value, { animate: false })) return false;
   menu.afterPick(key, () => {
     const el = item.$el;
@@ -784,25 +780,6 @@ watch(() => props.disabled, value => {
   if (value) open.value = false;
 });
 
-// While the menu is open, it closes once the control (or a section around it) is made inert: it renders in the body,
-// outside that lock. inert comes from the attribute (the property reflects to it); a modal dialog makes the menu
-// inert too. Watched only while the menu is open.
-let inertObserver = null;
-function stopWatchingInert () {
-  inertObserver?.disconnect();
-  inertObserver = null;
-}
-watch(open, value => {
-  stopWatchingInert();
-  if (!value || !headEl.value || typeof MutationObserver === 'undefined') return;
-  inertObserver = new MutationObserver(() => {
-    if (headEl.value?.closest('[inert]')) open.value = false;
-  });
-  inertObserver.observe(headEl.value.ownerDocument.documentElement, {
-    subtree: true, attributes: true, attributeFilter: ['inert'],
-  });
-});
-
 // The cap unset in a column with overflow="menu": the column is measured again with every item in it, as it was
 // capped, and with no set height it may have shrunk to the cap's items.
 watch(maxVisible, (value, previous) => {
@@ -828,7 +805,6 @@ onUpdated(() => {
 });
 
 onBeforeUnmount(() => {
-  stopWatchingInert();
   group.stop();
 });
 </script>
