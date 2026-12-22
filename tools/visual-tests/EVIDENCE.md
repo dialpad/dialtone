@@ -890,3 +890,80 @@ coverage, fixtures, stylesheet, workflows, queue/artifact names, required checks
 credentials and dependencies are unchanged. The README and public CI guide
 document the intentional normalization and remaining native gate. Existing
 contributor commands and trust/coexistence policy remain accurate.
+
+## Core components initial baseline acceptance
+
+The trusted manual [run 51141599850](https://github.com/dialpad/dialtone/actions/runs/51141599850)
+tested PR #1964 merge `9ae845a4bca1ac9b3b2a2138d013226855272ef5` on the same
+trusted workflow-ref SHA. All seven reviewed files landed byte-identically to
+the PR head; there were no inherited upstream changes. The native AMD64 renderer
+used Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by
+720. The fresh Storybook/provenance build, verified fixtures, inventory, 55 harness
+helper tests and typecheck passed before capture.
+
+All 20 candidates were saved: seven Banner, six Button, four Breadcrumbs, two
+Link and one Icon. Every case reached only its expected missing-reference error,
+with one attempt and no retries, skips, flakes or runner-level errors. All seven
+Banners had zero additional HTTP 404, console, request or asset errors, confirming
+the explicit ordinary background-argument normalization on native AMD64. The
+visual phase took 65.223 seconds. Upload and private dependency cleanup passed.
+Artifact `17582814038` is 948,811 compressed bytes and expires
+`2026-12-29T19:00:05Z`. Its name is
+`test-goblin-pilot-9ae845a4bca1ac9b3b2a2138d013226855272ef5-1-core-components`.
+The workflow was red only for missing references; no image was auto-accepted.
+
+On December 22, 2026, all 20 exact native PNGs were visually inspected:
+
+| Component | Review result |
+| --------- | ------------- |
+| Banner | Seven complete banners with source titles/messages, actions, close controls and expected semantic icons/colors. Custom Background retains its real, contain-sized repeating gradient and white message. Pinned matches Default at the initial scroll position. |
+| Button | All six labels and complete button bounds; send/arrow/phone icons appear at the expected inline or block positions without clipping. |
+| Breadcrumbs | Single item, five-item default, both variant rows and the router example are complete. Router starts at `/settings` with zero cancelled clicks and the Back control visible. |
+| Link | Default plus all nine variant examples, including mention, unstyled and no-underline, are visible. |
+| Icon | Complete accessibility icon with the skeleton disabled. |
+
+All 20 images are accepted as initial references and copied byte-for-byte into
+`e2e/pilot.visual.spec.ts-snapshots`, without cropping, resizing, masking or
+re-encoding. Every canonical hash matches the raw candidate and JSON/HTML report
+attachments. Per-image reasons, dimensions and SHA-256 values are recorded in
+`baseline-review.json`, with source/renderer metadata in `core_components_review`.
+All original 49 canonical PNGs and per-image acceptance records remain unchanged.
+The previous 49-case native validation is preserved without modification in
+`previous_49_suite_validation`; `current_suite_validation` records the pending
+69-case expansion. Historical 39/45-case evidence remains intact.
+
+The 20 selected coverage decisions change from `pending` to `pilot`; all other
+inventory fields and screenshot metadata remain unchanged. The complete pilot
+appends the exact focused-batch entries and now selects 41 stories / 69 captures.
+Coverage is 41 pilot, 243 pending and nine excluded out of 293 inventory entries.
+The Core Components batch remains a 20-reference focused subset. The regression
+helper's explicit count and existing tests now require all 69 restored cases;
+focused batches remain rejected and the temporary update stays disposable.
+
+These references cover prepared initial states. Existing screenshot args/globals
+remain verified unchanged; six standard Banners retain their explicit null-to-empty
+ordinary argument normalization and guarded use of the existing show button.
+Custom Background keeps its real image, Breadcrumbs keep native router timers,
+and all other entries keep ordinary frozen time/full-page framing. No broader
+hover/focus, scrolling, navigation or interaction coverage is claimed. Matching
+Pinned/Default pixels here do not establish pinned behavior during scrolling.
+
+Full 69-case native comparison, three same-source comparison runs and the expanded
+regression/update/restore cycle remain post-merge gates. The previous 49-reference
+147/147 repeatability and native regression results validate only their recorded
+`5a5edb45e` source, not these new captures. Percy configuration/selection/workflows,
+source components/stories, fixtures, capture styles, thresholds, normal update
+guards, credentials and required checks are unchanged. No new automatic trigger
+or workflow change is introduced. The README and public CI guide describe the
+expanded suite and its pending validation; contributor trust/coexistence rules
+and existing validation commands remain accurate.
+
+Local acceptance validation passed 55 harness tests, typecheck, changed
+JavaScript/JSON lint, pilot Markdownlint, the public-guide zero-new-findings
+comparison, documentation build and 236 documentation tests. Configuration-only
+checks list 69 / 6 / 4 / 20 cases for pilot / Avatar Group / Badge / Core Components,
+with ordinary updates disabled. Regression lists 1 / 1 / 1 / 1 / 69 and rejects all
+focused batches. Reclassifying the 293 native extracted stories produces no
+inventory differences beyond the 20 reviewed decision changes. All 61 preserved
+theme/keyword inputs remain unchanged. Docker is unavailable locally; these
+checks do not replace the pending native 69-case validation.

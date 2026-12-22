@@ -94,7 +94,7 @@ function summaries(root) {
   return readdirSync(parent).map((id) => JSON.parse(readFileSync(path.join(parent, id, 'summary.json'), 'utf8')));
 }
 
-test('cycle accepts only a real mismatch, one temporary update and a restored 49-case pass', (t) => {
+test('cycle accepts only a real mismatch, one temporary update and a restored 69-case pass', (t) => {
   const root = fixture(t);
   const before = originalHashes(root);
   const visited = [];
@@ -115,7 +115,7 @@ test('cycle accepts only a real mismatch, one temporary update and a restored 49
     assert.equal(hashBytes(readFileSync(path.join(run, value.path))), value.sha256);
   }
   assert.equal(existsSync(path.join(run, 'workspace')), false);
-  assert.equal(summary.phases.at(-1).stats.expected, 49);
+  assert.equal(summary.phases.at(-1).stats.expected, 69);
 });
 
 for (const [label, phase, mutate] of [
