@@ -458,9 +458,8 @@
 //  DtTabGroup with showOverflowArrows: a previous and next button over the ends of the scrolling row or column, in
 //  place of the scrollbar. Each shows only while the row can scroll its way; the tabs fade out before reaching it.
 .d-tablist__scroll--arrows {
-    //  One pair per size: a row's arrow is a square as tall as the tabs; a column's spans the column at the second height.
+    //  A row's arrow is a square as tall as the tabs, one per size; a column's spans the column at one height.
     --tablist-arrow-size: var(--dt-spacing-450);
-    --tablist-arrow-column-size: var(--dt-spacing-450);
     //  Under the tabs, where the indicator sits: the row's arrows stay level with the tabs.
     --tablist-arrow-row-gap: var(--dt-spacing-100);
     //  A percentage, not 0: these go into calc() with percentages, where a unitless zero voids the whole mask.
@@ -482,27 +481,23 @@
 
     &:where(.d-tablist__scroll--xs) {
         --tablist-arrow-size: var(--dt-spacing-300);
-        --tablist-arrow-column-size: var(--dt-spacing-300);
         --tablist-arrow-row-gap: var(--dt-spacing-75);
     }
 
     &:where(.d-tablist__scroll--sm) {
         --tablist-arrow-size: calc(var(--dt-spacing-300) + var(--dt-spacing-75));
-        --tablist-arrow-column-size: calc(var(--dt-spacing-300) + var(--dt-spacing-75));
     }
 
     &:where(.d-tablist__scroll--lg) {
         --tablist-arrow-size: var(--dt-spacing-550);
-        --tablist-arrow-column-size: var(--dt-spacing-550);
     }
 
     &:where(.d-tablist__scroll--xl) {
         --tablist-arrow-size: calc(var(--dt-spacing-600) + var(--dt-spacing-25));
-        --tablist-arrow-column-size: calc(var(--dt-spacing-600) + var(--dt-spacing-25));
     }
 
     &:where(.d-tablist__scroll--vertical) {
-        --tablist-arrow-size: var(--tablist-arrow-column-size);
+        --tablist-arrow-size: var(--dt-spacing-300);
 
         :where(.d-tablist__scroll-viewport) {
             scroll-padding-block: calc(var(--tablist-arrow-size) + var(--tablist-scroll-fade) + var(--dt-spacing-100));
@@ -525,9 +520,8 @@
     z-index: var(--zi-base1);
     display: flex;
     align-items: center;
+    //  No transition: the mask changes at once, so a fading arrow would sit over unmasked text.
     visibility: hidden;
-    opacity: 0;
-    transition: opacity var(--td100) var(--ttf-in-out), visibility var(--td100);
 
     //  As tall as the row's tabs, block-icon ones too.
     > .d-btn {
@@ -551,16 +545,11 @@
     :where(svg:dir(rtl)) {
         transform: scaleX(-1);
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
-    }
 }
 
 .d-tablist__scroll--fade-start > .d-tablist__scroll-arrow--start,
 .d-tablist__scroll--fade-end > .d-tablist__scroll-arrow--end {
     visibility: visible;
-    opacity: 1;
 }
 
 //  A column's arrows span it, over its top and bottom, clear of the divider and indicator gutter.

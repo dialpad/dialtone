@@ -468,14 +468,16 @@ Add `show-overflow-arrows` to give the row previous and next buttons, or a colum
           {{ view }}
         </dt-tab>
       </template>
-      <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-panel-${i}`" :key="view" :tab-id="`arrows-tab-${i}`">
-        <dt-text as="p" variant="code-xs" tone="muted" align="center">
-          <strong>{{ view }}</strong> tab content panel
-        </dt-text>
-      </dt-tab-panel>
+      <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+        <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-panel-${i}`" :key="view" :tab-id="`arrows-tab-${i}`">
+          <dt-text as="p" variant="code-xs" tone="muted" align="center">
+            <strong>{{ view }}</strong> tab content panel
+          </dt-text>
+        </dt-tab-panel>
+      </dt-box>
     </dt-tab-group>
   </dt-box>
-  <dt-box block-size="500">
+  <dt-box block-size="500" inline-size="100p">
     <dt-tab-group
       aria-label="Settings sections"
       orientation="vertical"
@@ -489,11 +491,13 @@ Add `show-overflow-arrows` to give the row previous and next buttons, or a colum
           {{ view }}
         </dt-tab>
       </template>
-      <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-column-panel-${i}`" :key="view" :tab-id="`arrows-column-tab-${i}`">
-        <dt-text as="p" variant="code-xs" tone="muted" align="center">
-          <strong>{{ view }}</strong> tab content panel
-        </dt-text>
-      </dt-tab-panel>
+      <dt-box border-width="200" border-color="subtle" inline-size="100p" padding-block="800" padding-inline="200" class="d-bas-dashed">
+        <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-column-panel-${i}`" :key="view" :tab-id="`arrows-column-tab-${i}`">
+          <dt-text as="p" variant="code-xs" tone="muted" align="center">
+            <strong>{{ view }}</strong> tab content panel
+          </dt-text>
+        </dt-tab-panel>
+      </dt-box>
     </dt-tab-group>
   </dt-box>
 </dt-stack>
