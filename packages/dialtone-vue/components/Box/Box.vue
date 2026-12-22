@@ -188,7 +188,7 @@ const props = defineProps({
 
   /**
    * Flex basis: the size a flex item starts from before it grows or shrinks.
-   * Maps to --dt-layout-* tokens.
+   * Maps to --dt-layout-* tokens. `auto` maps to `flex-basis: auto`.
    * @values auto, 0, 1px, 2px, 8px, 25, 20px, 24px, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1150, 1200, 1250, 1300, 1350, 1400, 1450, 1500, 1550, 1600
    */
   flexBasis: { type: String, default: undefined, validator: flexBasisValidator },

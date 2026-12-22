@@ -5,7 +5,7 @@
     "details": {
       "component": "Always prefer specific Vue components when one fits the use case (e.g., DtButton over composing a button manually)",
       "primitive": "When no specific component fits, reach for the primitive triad — DtBox (surface, padding, border, shadow, sizing, simple token-backed positioning), DtStack (layout: direction, gap, alignment), DtText (typography) — before composing with utility classes",
-      "utility-class": "Use utility classes for styling concerns the primitives intentionally don't cover (display, grid, flex-child grow and shrink, etc.; DtBox takes a flex-basis prop), for positioning outside DtBox's prop surface (responsive, calc, reset, arbitrary coordinates, non-DtBox elements, etc.), or for surgical adjustments (e.g., d-pie-25 for padding-inline-end)",
+      "utility-class": "Use utility classes for styling concerns the primitives intentionally don't cover (display, grid, flex-child grow, shrink, align-self and order, etc.; for a flex basis use DtBox's flex-basis prop, or a class such as d-fl-basis-200 on other elements), for positioning outside DtBox's prop surface (responsive, calc, reset, arbitrary coordinates, non-DtBox elements, etc.), or for surgical adjustments (e.g., d-pie-25 for padding-inline-end)",
       "token": "Write custom CSS only when components, primitives, and utilities don't fit; when you do, use design tokens instead of hard-coded values."
     }
   },

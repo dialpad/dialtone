@@ -30,7 +30,7 @@ Say you have a search field, a filter and a sort menu. You want them on one row 
 </dt-box>
 ```
 
-Two items need 328px to sit side by side. The second row is at most 352px wide: two fit, the third wraps, and `d-fl-grow1` lets it fill the new line. Below 328px, each item gets its own line.
+Two items need 328px to sit side by side. The top box can be up to 512px wide, which is enough for all three. The bottom one stops at 352px. Two fit, the third wraps, and `d-fl-grow1` lets it fill the new line. Narrower than 328px, each item gets its own line.
 
 `min-inline-size` can force a wrap too, but it also stops an item from ever getting narrower than that. A basis only says where to start.
 
@@ -39,17 +39,17 @@ Two items need 328px to sit side by side. The second row is at most 352px wide: 
 
 ## A starting width
 
-The size you set is where an item begins. It can end up wider when it grows, or narrower when the row is tight. Setting a basis doesn't make an item grow; add `d-fl-grow1` for that.
+The size you set is where an item begins. From there it can grow or shrink. When there's room left over, an item with `d-fl-grow1` takes a share of it. When there isn't enough room, items shrink below their basis by default. Setting a basis doesn't make an item grow.
 
-The first row below has a basis only. The second adds `d-fl-grow1`, and the leftover space is split between the two items.
+The first row below has a basis only. The second adds `d-fl-grow1`, and the two items split whatever space is left.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-stack gap="200">
     <dt-stack direction="row" gap="100">
-      <dt-box class="d-fl-basis-200" padding="100" surface="moderate" border-radius="300">Basis 128px</dt-box>
-      <dt-box class="d-fl-basis-200" padding="100" surface="moderate" border-radius="300">Basis 128px</dt-box>
+      <dt-box class="d-fl-basis-200" padding="100" surface="moderate" border-radius="300">Basis only</dt-box>
+      <dt-box class="d-fl-basis-200" padding="100" surface="moderate" border-radius="300">Basis only</dt-box>
     </dt-stack>
     <dt-stack direction="row" gap="100">
       <dt-box class="d-fl-basis-200 d-fl-grow1" padding="100" surface="moderate" border-radius="300">Basis and grow</dt-box>
@@ -63,7 +63,7 @@ The first row below has a basis only. The second adds `d-fl-grow1`, and the left
 
 `d-fl-basis-auto` starts an item from its own width, or from its content when it has no width. `d-fl-basis-0` starts every item from nothing, and the width of its text stops counting toward its share.
 
-With both rows set to grow, the `auto` row gives the longer label more room. The `0` row splits it evenly. That holds as long as each item's content and `min-` and `max-` sizes fit inside its share.
+Here every item can grow. The `auto` row gives the longer label more room. The `0` row splits it evenly, as long as each item's content and `min-` and `max-` sizes fit inside its share.
 
 ```vue demo
 <!-- @wrapper -->
@@ -81,17 +81,17 @@ With both rows set to grow, the `auto` row gives the longer label more room. The
 </dt-box>
 ```
 
-`auto` is mostly useful for undoing a basis at a breakpoint, as in `d-fl-basis-0 md:d-fl-basis-auto`.
+`auto` is mostly for putting a basis back to normal at a breakpoint. Dialtone doesn't ship breakpoint versions of these classes, but you can [generate them](#classes).
 
 ## Basis and width
 
-In a row, any basis other than `auto` replaces the width as the starting size. Both boxes below have `inline-size="100"` (64px). The first starts at 160px anyway. The second has `d-fl-basis-auto`, which keeps the 64px width.
+In a row, any basis other than `auto` replaces the width as the starting size. Both boxes below have `inline-size="100"` (64px). The first starts at 128px anyway. The second has `d-fl-basis-auto`, which keeps the 64px width.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-stack direction="row" gap="100">
-    <dt-box class="d-fl-basis-250" inline-size="100" padding="100" surface="moderate" border-radius="300">160px</dt-box>
+    <dt-box class="d-fl-basis-200" inline-size="100" padding="100" surface="moderate" border-radius="300">128px</dt-box>
     <dt-box class="d-fl-basis-auto" inline-size="100" padding="100" surface="moderate" border-radius="300">64px</dt-box>
   </dt-stack>
 </dt-box>
@@ -101,17 +101,17 @@ The `min-` and `max-` sizes still apply on top of the basis.
 
 ## When an item won't get smaller
 
-A flex item won't shrink below its content by default, whatever its basis says. A long URL or an unbroken file name can push the whole row wider than its container.
+By default, a long URL or an unbroken file name can hold a flex item wider than you asked for, even when its basis is `0`. That can push the whole row wider than its container.
 
-In the first row below, the file name pushes Share out of view. In the second, it truncates.
+Both file names below are set to truncate. In the first row it can't. The item stays as wide as the full name and pushes Share out of view. The second one truncates.
 
-Set `min-inline-size="0"` on the DtBox, or `min-inline-size: 0` in CSS, to remove that floor. Then decide what happens to the content, such as truncating it.
+The limit comes from `min-width`, which starts as `auto` on a flex item and means "no narrower than my content". Set `min-inline-size="0"` on the DtBox, or `min-inline-size: 0` in CSS, to remove it. Then decide what happens to the content, such as truncating it.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-stack gap="200">
-    <dt-box inline-size="550" max-inline-size="100p" overflow="auto">
+    <dt-box inline-size="550" max-inline-size="100p" overflow="hidden">
       <dt-stack direction="row" gap="100">
         <dt-box class="d-fl-basis-0 d-fl-grow1" padding="100" surface="moderate" border-radius="300">
           <dt-text as="div" truncate>quarterly-support-volume-by-region-final-v2.csv</dt-text>
@@ -131,11 +131,9 @@ Set `min-inline-size="0"` on the DtBox, or `min-inline-size: 0` in CSS, to remov
 </dt-box>
 ```
 
-In a column, the same floor is `min-block-size`.
-
 ## In a column
 
-A basis follows the direction of the flex container. In a column it sets the starting height. Growing and shrinking need the column to have a height, a minimum height or a constraint from outside it; without one there's no space to share.
+A basis follows the direction of the flex container. In a column it sets the starting height. To grow, items need spare height. Give the column a height or a minimum height. To shrink, the column needs a limit, such as a height or a maximum height. A parent that sizes the column can do either job. Without any of these, the column is as tall as its items.
 
 ```vue demo
 <!-- @wrapper -->
@@ -149,13 +147,15 @@ A basis follows the direction of the flex container. In a column it sets the sta
 </dt-box>
 ```
 
+The content limit from above applies to height too. If an item won't shrink in a column, set `min-block-size="0"`.
+
 ## Classes
 
-Use `d-fl-basis-{stop}` for a [layout stop](/utilities/sizing/width.html), plus `d-fl-basis-auto` and `d-fl-basis-0`. Bare numbers are scale-indexed on a 64px base (`250` = 160px); stops ending in `px` are literal pixels.
+Use `d-fl-basis-{stop}` for a [layout stop](/utilities/sizing/width.html), plus `d-fl-basis-auto` and `d-fl-basis-0`. A bare number is measured against 64px: `100` is 64px and `250` is 160px. A stop ending in `px` is named for its size in pixels.
 
-A basis class sets `flex-basis` only. Grow and shrink keep their defaults of 0 and 1, unless another class sets them. It also wins over the [flex shorthand classes](/utilities/flex/flex-grow-shrink.html#flex): `d-fl1 d-fl-basis-200` grows, shrinks and starts at 128px.
+A basis class sets `flex-basis` only. Unless another class says otherwise, an item still doesn't grow (`flex-grow: 0`) and can still shrink (`flex-shrink: 1`). A basis class also wins over the [flex shorthand classes](/utilities/flex/flex-grow-shrink.html#flex): `d-fl1 d-fl-basis-200` grows, shrinks and starts at 128px.
 
-To change a basis at a breakpoint, add the class to [postcss-responsive-variations](/utilities/responsive/breakpoints.html) and set `layer: 'dialtone.utilities'` when you use the layered Dialtone build. Repeat the basis class at any breakpoint where you use a responsive shorthand such as `md:d-fl1`, which resets the basis.
+To change a basis at a breakpoint, list the basis classes in the `classes` option of [postcss-responsive-variations](/utilities/responsive/breakpoints.html) in your own PostCSS config. On the layered Dialtone build, also set `layer: 'dialtone.utilities'`, or the breakpoint class can't override the one it replaces. If you use a breakpoint shorthand such as `md:d-fl1`, add the basis class at that breakpoint too, because the shorthand resets the basis.
 
 <new-utility-class-table :classes="flexBasis"></new-utility-class-table>
 
@@ -173,7 +173,7 @@ DtBox has a `flexBasis` prop with the same values as the classes: `flex-basis="2
 </dt-box>
 ```
 
-Pair the prop with `d-fl-grow*` or `d-fl-shrink*`. A `d-fl*` shorthand class, such as `d-fl1`, overrides the prop.
+Pair the prop with `d-fl-grow*` or `d-fl-shrink*`. A class that sets `flex` or `flex-basis`, such as `d-fl1`, `d-fl-none` or `d-fl-basis-200`, overrides the prop, and so does `d-fl-col*` on the parent.
 
 ## Further reading
 

@@ -49,6 +49,7 @@ test('emits one flex-basis utility for auto, 0 and every layout stop', () => {
     const { value, important } = declarationOf(rule, 'flex-basis');
     assert.equal(important, true, rule.selector);
     assert.equal(layerOf(rule), 'dialtone.utilities', rule.selector);
+    assert.ok(!found.has(match[1]), `duplicate ${rule.selector}`);
     found.set(match[1], value);
   }
   assert.deepEqual(found, UTILITY_VALUES);
@@ -65,6 +66,8 @@ test('emits a DtBox rule for every value the flexBasis prop accepts', async () =
     assert.notEqual(declaration.important, true, selector);
     assert.equal(layerOf(rule), 'dialtone.components', selector);
   }
+  const percentage = rulesOf(root).find(rule => /^\.d-box--flex-basis-\d+p$/.test(rule.selector));
+  assert.equal(percentage, undefined);
 });
 
 test('places every basis utility after every flex shorthand utility, so the basis wins', () => {
@@ -81,12 +84,16 @@ test('places every basis utility after every flex shorthand utility, so the basi
 for (const layer of ['dialtone.utilities', undefined]) {
   test(`keeps basis after the shorthand in responsive variants (layer: ${layer})`, async () => {
     const result = await postcss([
-      responsiveVariations({ classes: ['.d-fl1', '.d-fl-basis-200'], layer }),
+      responsiveVariations({ classes: ['.d-fl-basis-200', '.d-fl1'], layer }),
     ]).process(source, { from: undefined });
-    const variants = rulesOf(result.root).filter(rule => /^\.md\\:d-fl(1|-basis-200)$/.test(rule.selector));
+    const rules = rulesOf(result.root);
+    const variants = rules.filter(rule => /^\.md\\:d-fl(1|-basis-200)$/.test(rule.selector));
+    const lastBase = Math.max(...['.d-fl1', '.d-fl-basis-200']
+      .map(selector => rules.findIndex(rule => rule.selector === selector)));
 
     assert.deepEqual(variants.map(rule => rule.selector), ['.md\\:d-fl1', '.md\\:d-fl-basis-200']);
     for (const variant of variants) {
+      assert.ok(rules.indexOf(variant) > lastBase, `${variant.selector} comes before its base rules`);
       assert.equal(mediaOf(variant), '(min-width: 640px)');
       // Layered !important beats unlayered !important, so the layer option decides
       // whether a variant can override a layered base class at all.

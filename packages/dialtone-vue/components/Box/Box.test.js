@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { vi } from 'vitest';
 import DtBox from './Box.vue';
+import { LAYOUT_SIZE_VALUES } from '@/common/constants';
 import {
   DT_BOX_AS_VALUES,
   DT_BOX_INSET_VALUES,
@@ -14,6 +15,7 @@ import {
   DT_BOX_OVERFLOW_VALUES,
   DT_BOX_POSITION_VALUES,
   DT_BOX_Z_INDEX_VALUES,
+  DT_BOX_FLEX_BASIS_VALUES,
 } from './BoxConstants.js';
 
 describe('DtBox', () => {
@@ -396,9 +398,16 @@ describe('DtBox', () => {
   // ── Flex basis ───────────────────────────────────────────
 
   it.each(['auto', '0', '250'])('applies the flexBasis modifier class for %s', (flexBasis) => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
     const wrapper = mountComponent({ flexBasis });
 
     expect(wrapper.classes()).toContain(`d-box--flex-basis-${flexBasis}`);
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
+  it('accepts auto and the layout size stops for flexBasis', () => {
+    expect(DT_BOX_FLEX_BASIS_VALUES).toEqual(['auto', ...LAYOUT_SIZE_VALUES]);
   });
 
   it.each(['50p', '225', 'content'])('warns when flexBasis is %s', (flexBasis) => {

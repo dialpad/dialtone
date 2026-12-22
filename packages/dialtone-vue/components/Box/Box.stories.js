@@ -139,6 +139,7 @@ export const argTypesData = {
     description: 'Additional CSS classes applied to the scrollbar content wrapper element.',
   },
   flexBasis: {
+    description: 'The size a box starts from before it grows or shrinks. Takes effect inside a flex container.',
     control: 'select',
     options: [undefined, ...DT_BOX_FLEX_BASIS_VALUES],
   },

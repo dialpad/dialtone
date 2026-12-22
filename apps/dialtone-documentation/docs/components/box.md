@@ -196,8 +196,8 @@ Maps to Dialtone's **layout token scale** (`--dt-layout-*`). Supports both fixed
 <!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-stack direction="row" gap="200" wrap>
-    <dt-box class="d-fl-grow1" padding="200" surface="moderate" border-radius="300" flex-basis="300">300 (192px)</dt-box>
-    <dt-box class="d-fl-grow1" padding="200" surface="moderate" border-radius="300" flex-basis="300">300 (192px)</dt-box>
+    <dt-box padding="200" surface="moderate" border-radius="300" flex-basis="300">300 (192px)</dt-box>
+    <dt-box padding="200" surface="moderate" border-radius="300" flex-basis="300">300 (192px)</dt-box>
   </dt-stack>
 </dt-box>
 ```
