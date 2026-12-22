@@ -133,7 +133,8 @@ export default {
       label: { initialValue: 'Label' },
       type: { initialValue: 'textarea' },
       autoGrow: { initialValue: true },
-      maxRows: { initialValue: 6 },
+      minRows: { initialValue: 2 },
+      maxRows: { initialValue: 5 },
     },
     attributes: {
       placeholder: { initialValue: 'Placeholder' },
