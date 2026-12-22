@@ -1,5 +1,6 @@
 import { emojiPattern } from 'regex-combined-emojis';
 import emojiJsonLocal from 'emoji-toolkit/emoji_strategy.json' with { type: 'json' };
+import { recordNativeEmojiFields, recordNativeEmojiKeys } from './native-emoji-fields';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -15,6 +16,9 @@ export let emojiImageUrlLarge = defaultEmojiAssetUrl;
 export let emojiFileExtensionLarge = '.png';
 
 export const emojiJson = emojiJsonLocal;
+
+// Before any custom emoji json: the picker takes only these keys for native emoji.
+recordNativeEmojiKeys(Object.keys(emojiJsonLocal));
 
 export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
 
@@ -87,12 +91,18 @@ export function validateCustomEmojiJson (json) {
     }
   };
 
+  // Cleared before the loop, not after: if an entry throws partway, the entries before it have already changed
+  // the emoji data, and a lookup built before them would be wrong. Nothing reads the lookup during the loop.
+  shortcodeKeys = null;
+
   Object.entries(json).forEach((item) => {
     const [customEmojiKey, customEmojiValue] = item;
 
     if (customEmojiKey in emojiJson) {
       // custom emoji exists in emoji json which means to update some data in the native emoji
       const emojiData = emojiJson[customEmojiKey];
+
+      recordNativeEmojiFields(customEmojiKey, emojiData);
 
       for (const customEmojiPropertyName in customEmojiValue) {
         const customEmojiPropertyValue = customEmojiValue[customEmojiPropertyName];
@@ -118,29 +128,35 @@ export function validateCustomEmojiJson (json) {
   });
 }
 
-// recursively searches the emoji data object containing data for all emojis
-// and returns the object with the specified shortcode.
-export function shortcodeToEmojiData (shortcode) {
-  // eslint-disable-next-line complexity
-  function f (o, key) {
-    if (!o || typeof o !== 'object') {
-      return;
-    }
-    if ('shortname' in o) {
-      if (o.shortname === shortcode || o.shortname_alternates.includes(shortcode)) {
-        o.key = key;
-        reference = o;
-        return true;
-      }
-    }
-    Object.keys(o).some(function (k) {
-      return f(o[k], k);
-    });
-  }
+// Each shortcode's key in the emoji data, built on first use.
+// validateCustomEmojiJson clears it, since custom emoji add and change shortcodes.
+let shortcodeKeys = null;
 
-  let reference;
-  f(getEmojiData(), null);
-  return reference;
+function getShortcodeKeys () {
+  if (shortcodeKeys) return shortcodeKeys;
+
+  shortcodeKeys = new Map();
+  Object.keys(emojiJson).forEach((key) => {
+    const emoji = emojiJson[key];
+    if (!emoji || typeof emoji !== 'object' || !('shortname' in emoji)) return;
+
+    // The first emoji with a shortcode keeps it, as when the data was scanned in key order.
+    [emoji.shortname, ...(emoji.shortname_alternates || [])].forEach((shortcode) => {
+      if (!shortcodeKeys.has(shortcode)) shortcodeKeys.set(shortcode, key);
+    });
+  });
+  return shortcodeKeys;
+}
+
+// A copy of an emoji's data with its key, so the shared data is never written to.
+function emojiDataWithKey (key) {
+  return { ...emojiJson[key], key };
+}
+
+// Returns the data of the emoji with the specified shortcode (its shortname or an alternate), with its key.
+export function shortcodeToEmojiData (shortcode) {
+  const key = getShortcodeKeys().get(shortcode);
+  return key === undefined ? undefined : emojiDataWithKey(key);
 }
 
 export function getEmojiShortCode (emoji) {
@@ -188,9 +204,7 @@ export function codeToEmojiData (code) {
     return shortcodeToEmojiData(code);
   } else {
     const unicodeString = unicodeToString(code);
-    const result = emojiJson[unicodeString];
-    if (result) result.key = unicodeString;
-    return result;
+    return emojiJson[unicodeString] ? emojiDataWithKey(unicodeString) : emojiJson[unicodeString];
   }
 }
 
