@@ -103,7 +103,7 @@ The `min-` and `max-` sizes still apply on top of the basis.
 
 By default, a long URL or an unbroken file name can hold a flex item wider than you asked for, even when its basis is `0`. That can push the whole row wider than its container.
 
-Both file names below are set to truncate. In the first row it can't. The item stays as wide as the full name and pushes Share out of view. The second one truncates.
+Both file names below are set to truncate. In the first row, the name can't truncate: the item stays as wide as the full name and pushes Share out of view. The second one truncates.
 
 The limit comes from `min-width`, which starts as `auto` on a flex item and means "no narrower than my content". Set `min-inline-size="0"` on the DtBox, or `min-inline-size: 0` in CSS, to remove it. Then decide what happens to the content, such as truncating it.
 
@@ -133,7 +133,7 @@ The limit comes from `min-width`, which starts as `auto` on a flex item and mean
 
 ## In a column
 
-A basis follows the direction of the flex container. In a column it sets the starting height. To grow, items need spare height. Give the column a height or a minimum height. To shrink, the column needs a limit, such as a height or a maximum height. A parent that sizes the column can do either job. Without any of these, the column is as tall as its items.
+A basis follows the direction of the flex container. In a column it sets the starting height. For items to grow, the column needs spare height: give it a height or a minimum height. For them to shrink, it needs a limit, such as a height or a maximum height. A parent that sizes the column works for both. With none of these, the column is as tall as its items.
 
 ```vue demo
 <!-- @wrapper -->
