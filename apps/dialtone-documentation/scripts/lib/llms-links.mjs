@@ -9,7 +9,7 @@ import { resolveRawLink } from './utils.mjs';
 
 export const BASE_URL = 'https://dialtone.dialpad.com';
 
-// Code, comments and images come before links so their contents are never read as links.
+// Code and comments are matched too, so their contents are never read as links.
 const TOKENS = new RegExp([
   // Fenced code, also inside lists and quotes
   /^[ \t>]*(?<fence>`{3,}|~{3,})[^\n]*(?:\n[\s\S]*?(?:\n[ \t>]*\k<fence>[`~]*[ \t]*$|(?![\s\S])))/,
@@ -17,9 +17,9 @@ const TOKENS = new RegExp([
   /(?<tick>`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\k<tick>(?!`)/,
   /<!--[\s\S]*?-->/,
   // [text](href), not ![alt](src); the text may hold one level of brackets or an image
-  /(?<link>(?<!!)\[(?:[^[\]\n]|\[[^[\]\n]*\](?:\([^()\s]*\))?)*\]\()(?<linkHref>[^()\s]+)/,
+  /(?<link>(?<!!)\[(?:[^[\]\n]|\[[^[\]\n]*\](?:\([^()\s]*\))?)*\]\()[^()\s]+/,
   // [label]: href
-  /(?<ref>^[ \t]{0,3}\[[^\]^\n][^\]\n]*\]:[ \t]+)(?<refHref>\S+)/,
+  /(?<ref>^[ \t]{0,3}\[[^\]^\n][^\]\n]*\]:[ \t]+)\S+/,
   // <a href="…">, and the Dialtone tags that stay in page text
   /(?<a><(?:a|dt-link|dt-button)\s(?:[^<>]*?\s)?href=["'])[^"'<>]*/,
 ].map(pattern => pattern.source).join('|'), 'gm');
