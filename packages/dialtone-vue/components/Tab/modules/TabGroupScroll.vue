@@ -32,17 +32,20 @@
       </div>
     </div>
     <!-- Beside the scrollbar's host, so nothing of them sits inside role="tablist" or scrolls with it. CSS shows each
-         one while the row can scroll its way. -->
-    <template v-if="showArrows">
+         one while the row can scroll its way. Rendered in the browser only: a server-rendered label would keep the
+         server's language. -->
+    <template v-if="showArrows && mounted">
       <div
         v-for="arrow in arrows"
         :key="arrow.edge"
         :class="['d-tablist__scroll-arrow', `d-tablist__scroll-arrow--${arrow.edge}`]"
         :data-qa="`dt-tab-group-scroll-arrow-${arrow.edge}`"
         @wheel="onArrowWheel"
+        @pointerdown="holdSpot"
+        @pointerleave="releaseSpot"
       >
-        <!-- Not a Tab stop: the arrow keys already reach every tab. mousedown is prevented so focus stays put, and
-             can't be lost when an arrow hides. Muted, as the tabs are, in an inverted group too. -->
+        <!-- Not a Tab stop: the arrow keys already reach every tab. A mouse press never moves focus here. Muted, as
+             unselected tabs are, in an inverted group too. -->
         <dt-button
           :size="buttonSize"
           kind="muted"
@@ -145,6 +148,7 @@ const arrows = computed(() => {
 const rootEl = ref(null);
 const hostEl = ref(null);
 const viewportEl = ref(null);
+const mounted = ref(false);
 const fade = reactive({ start: false, end: false });
 const isVertical = computed(() => props.orientation === 'vertical');
 
@@ -243,13 +247,24 @@ function updateState () {
     ? viewport.scrollHeight - viewport.clientHeight
     : viewport.scrollWidth - viewport.clientWidth;
   fade.start = position >= 1;
-  fade.end = max - position >= 1;
+  // Chromium's smooth scroll can stop a pixel short of a column's end, which would leave an arrow with nowhere to go.
+  fade.end = props.showArrows ? max - position > 1 : max - position >= 1;
 
   const selected = props.selectedTab();
-  if (selected) selectedWasInView = inView(selected);
+  // With arrows, a row too narrow to hold the tab hasn't had it scrolled away, so what was true before stands.
+  if (selected && (!props.showArrows || fits(selected))) selectedWasInView = inView(selected);
   if (placed?.isConnected) placedWasInView = inView(placed);
   recordFocus();
   lastSize = rowSize();
+}
+
+/** Whether the viewport is big enough to hold the whole tab, within a pixel. */
+function fits (el) {
+  const view = viewportEl.value.getBoundingClientRect();
+  const tab = el.getBoundingClientRect();
+  return isVertical.value
+    ? tab.bottom - tab.top <= view.bottom - view.top + 1
+    : tab.right - tab.left <= view.right - view.left + 1;
 }
 
 /** Whether a tab is whole in the viewport, within a pixel. */
@@ -318,9 +333,29 @@ function stopScrollbar () {
   scrollbarStarted = false;
 }
 
+// A quick second click would land on the tab under an arrow the first one hid, so a mouse press holds the spot (see
+// tabs.less) until the pointer leaves. Not touch or pen: their pointerleave comes before the click.
+function holdSpot (event) {
+  if (event.pointerType === 'mouse') event.currentTarget.setAttribute('data-held', '');
+}
+
+function releaseSpot (event) {
+  event.currentTarget.removeAttribute('data-held');
+}
+
+// An arrow hides by visibility, which would drop a screen reader's or script's focus to the page. Runs before the DOM
+// updates, while the arrow still has it.
+watch([() => fade.start, () => fade.end], () => {
+  for (const edge of ['start', 'end']) {
+    const arrow = !fade[edge] && rootEl.value?.querySelector(`.d-tablist__scroll-arrow--${edge}`);
+    if (arrow && arrow.contains(arrow.getRootNode().activeElement)) props.selectedTab()?.focus({ preventScroll: true });
+  }
+});
+
 /**
  * One click brings the first tab hidden on that side to the other side of the clear area (the box inside the scroll
- * padding, so clear of both arrows and fades). A tab wider than that area moves a page instead.
+ * padding, so clear of both arrows and fades). A tab wider than that area is brought to the far edge first, and moves
+ * a page per click after that.
  */
 function page (direction) {
   const viewport = viewportEl.value;
@@ -373,8 +408,7 @@ function onArrowWheel (event) {
 watch(() => props.showArrows, shown => {
   if (!shown) return;
   stopScrollbar();
-  if (selectedWasInView) reveal(props.selectedTab());
-  else updateState();
+  onResize();
 }, { flush: 'post' });
 
 // The reader's ways of scrolling the row, watched without handling them.
@@ -389,6 +423,7 @@ function listenOnRoot () {
 }
 
 onMounted(() => {
+  mounted.value = true;
   reveal(props.selectedTab());
   listenOnRoot();
 

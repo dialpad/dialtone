@@ -318,6 +318,11 @@
       "name": "Components/Avatar Group: Variants",
       "action": "include",
       "reason": "Avatar Group story added in PR #1746 after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Tabs: Overflow Scroll Arrows",
+      "action": "include",
+      "reason": "Tabs overflow arrows story added after the observed capture run; keep visible as pending migration coverage."
     }
   ]
 }

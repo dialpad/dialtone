@@ -545,11 +545,18 @@
     :where(svg:dir(rtl)) {
         transform: scaleX(-1);
     }
+
+    //  Hidden but still taking the mouse, after a press on an arrow that has since hidden (TabGroupScroll).
+    &:where([data-held]) {
+        visibility: visible;
+        opacity: 0;
+    }
 }
 
 .d-tablist__scroll--fade-start > .d-tablist__scroll-arrow--start,
 .d-tablist__scroll--fade-end > .d-tablist__scroll-arrow--end {
     visibility: visible;
+    opacity: 1;
 }
 
 //  A column's arrows span it, over its top and bottom, clear of the divider and indicator gutter.
@@ -560,10 +567,6 @@
     > .d-btn {
         inline-size: 100%;
         block-size: var(--tablist-arrow-size);
-    }
-
-    :where(svg:dir(rtl)) {
-        transform: none;
     }
 }
 

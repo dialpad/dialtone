@@ -217,6 +217,12 @@ export const OverflowScroll = {
   play: scrollPlay,
 };
 
+// The same, with arrows in place of the scrollbar; the play's clear area is inside the arrows as well as the fades.
+export const OverflowScrollArrows = {
+  ...OverflowScroll,
+  args: { showOverflowArrows: true },
+};
+
 // The same, right to left.
 export const OverflowScrollRightToLeft = {
   render: ScrollTemplate,

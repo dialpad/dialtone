@@ -5,7 +5,7 @@ thumb: true
 description: Navigation for switching between related panels on one page.
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-tabs--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=2129-4760
-keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs", "too many tabs"]
+keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs", "too many tabs", "scroll arrows"]
 combinator: DtTabGroup
 ---
 
@@ -457,8 +457,9 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 </template>
 ```
 
-Add `show-overflow-arrows` to give the row previous and next buttons, or a column buttons at its top and bottom. They replace the scrollbar, and each shows only while there's more to scroll that way.
+Add `show-overflow-arrows` for previous and next buttons at the ends of the row, or, with `orientation="vertical"`, at the top and bottom of the column. The buttons replace the scrollbar, and each one shows only while there's more to scroll in its direction. They aren't Tab stops: the arrow keys already reach every tab.
 
+<!-- @example {"key":"arrows"} -->
 ```vue demo
 <dt-stack gap="500">
   <dt-box inline-size="600">

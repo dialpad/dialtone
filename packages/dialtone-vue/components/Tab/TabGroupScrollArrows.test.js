@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
-import { h } from 'vue';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { OverlayScrollbars } from 'overlayscrollbars';
 import { DtScrollbarDirective } from '@/directives/scrollbar_directive/scrollbar.js';
 import { DtButton } from '../Button';
@@ -21,6 +22,7 @@ vi.mock('overlayscrollbars', () => {
 
 const IDS = ['1', '2', '3', '4', '5'];
 const baseProps = { ariaLabel: 'Views', selected: 'p1', overflow: 'scroll', showOverflowArrows: true };
+const tabs = () => IDS.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`));
 
 let mockProps = {};
 let mockGlobal = {};
@@ -29,16 +31,20 @@ describe('DtTabGroup overflow arrows Tests', () => {
   let wrapper;
   let warn;
 
-  const updateWrapper = () => {
+  // The arrows render after mount, so one more tick.
+  const updateWrapper = async () => {
     wrapper = mount(DtTabGroup, {
       attachTo: document.body,
       props: { ...baseProps, ...mockProps },
-      slots: { tabs: () => IDS.map(id => h(DtTab, { key: id, id, panelId: `p${id}` }, () => `Tab ${id}`)) },
+      slots: { tabs },
       global: mockGlobal,
     });
+    await nextTick();
   };
 
   const root = () => wrapper.find('[data-qa="dt-tab-group-scroll"]');
+  const viewport = () => wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]');
+  const arrowWrap = edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"]`);
   const arrow = edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"] button`);
 
   beforeEach(() => {
@@ -59,16 +65,16 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
   describe('Presentation Tests', () => {
     // Without the prop the scroll mode's markup is what it was: a consumer contract.
-    it('adds no element or class when showOverflowArrows is unset', () => {
+    it('adds no element or class when showOverflowArrows is unset', async () => {
       mockProps = { showOverflowArrows: undefined };
-      updateWrapper();
+      await updateWrapper();
 
       expect([root().classes(), root().element.children.length]).toEqual([['d-tablist__scroll'], 1]);
     });
 
-    it.each([undefined, 'wrap'])('renders no arrows and warns once when overflow is %s', overflow => {
+    it.each([undefined, 'wrap'])('renders no arrows and warns once when overflow is %s', async overflow => {
       mockProps = { overflow };
-      updateWrapper();
+      await updateWrapper();
 
       expect([wrapper.findAll('[data-qa^="dt-tab-group-scroll-arrow"]').length, warn.mock.calls.length])
         .toEqual([0, 1]);
@@ -78,9 +84,9 @@ describe('DtTabGroup overflow arrows Tests', () => {
     it.each([
       ['horizontal', 'left', 'right'],
       ['vertical', 'up', 'down'],
-    ])('shows chevrons for a %s row: %s and %s', (orientation, start, end) => {
+    ])('shows chevrons for a %s row: %s and %s', async (orientation, start, end) => {
       mockProps = { orientation };
-      updateWrapper();
+      await updateWrapper();
 
       expect(['start', 'end'].map(edge => arrow(edge).find('svg').classes().join(' ')))
         .toEqual([expect.stringContaining(`chevron-${start}`), expect.stringContaining(`chevron-${end}`)]);
@@ -90,27 +96,26 @@ describe('DtTabGroup overflow arrows Tests', () => {
     it.each([
       [{ size: 100 }, 'd-tablist__scroll--xs'],
       [{ size: 'xl', inverted: true }, 'd-tablist__scroll--xl'],
-    ])('gives muted arrows the group\'s size for %o', (props, sizeClass) => {
+    ])('gives muted arrows the group\'s size for %o', async (props, sizeClass) => {
       mockProps = props;
-      updateWrapper();
+      await updateWrapper();
 
-      const button = wrapper.find('[data-qa="dt-tab-group-scroll-arrow-start"]').findComponent(DtButton);
+      const button = arrowWrap('start').findComponent(DtButton);
       expect([root().classes().includes(sizeClass), button.props('size'), button.props('kind')])
         .toEqual([true, props.size, 'muted']);
     });
 
     // DtButton has no "default" size; the legacy tab size is the middle one.
-    it('gives the arrows size 300 for the legacy default size', () => {
+    it('gives the arrows size 300 for the legacy default size', async () => {
       mockProps = { size: 'default' };
-      updateWrapper();
+      await updateWrapper();
 
-      expect(['start', 'end'].map(edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"]`)
-        .findComponent(DtButton).props('size'))).toEqual([300, 300]);
+      expect(['start', 'end'].map(edge => arrowWrap(edge).findComponent(DtButton).props('size'))).toEqual([300, 300]);
     });
 
     it('adds and removes the arrows as the prop changes', async () => {
       mockProps = { showOverflowArrows: false };
-      updateWrapper();
+      await updateWrapper();
       const count = () => root().findAll('[data-qa^="dt-tab-group-scroll-arrow"]').length;
       const counts = [count()];
 
@@ -121,12 +126,37 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       expect(counts).toEqual([0, 2, 0]);
     });
+
+    // The server has no locale to read, and hydration doesn't patch a label it got wrong.
+    it('leaves the arrows out of server-rendered markup', async () => {
+      const app = createSSRApp({ render: () => h(DtTabGroup, baseProps, { tabs }) });
+
+      const html = await renderToString(app);
+
+      expect([html.includes('d-tablist__scroll--arrows'), html.includes('dt-tab-group-scroll-arrow')])
+        .toEqual([true, false]);
+    });
+
+    // Chromium's smooth scroll can stop a pixel short of the end. Without the arrows, the fade stays as it was.
+    it.each([
+      [true, false],
+      [false, true],
+    ])('a pixel short of a column\'s end, with arrows %s, has more to scroll: %s', async (showOverflowArrows, more) => {
+      mockProps = { orientation: 'vertical', showOverflowArrows };
+      await updateWrapper();
+      Object.defineProperties(viewport().element, { scrollHeight: { value: 288 }, clientHeight: { value: 200 } });
+      viewport().element.scrollTop = 87;
+
+      await viewport().trigger('scroll');
+
+      expect(root().classes('d-tablist__scroll--fade-end')).toBe(more);
+    });
   });
 
   describe('Interactivity Tests', () => {
     it('never starts the overlay scrollbar', async () => {
       mockGlobal = { plugins: [DtScrollbarDirective] };
-      updateWrapper();
+      await updateWrapper();
 
       await root().trigger('pointerenter');
 
@@ -136,7 +166,7 @@ describe('DtTabGroup overflow arrows Tests', () => {
     it('stops a running overlay scrollbar when the arrows turn on', async () => {
       mockProps = { showOverflowArrows: false };
       mockGlobal = { plugins: [DtScrollbarDirective] };
-      updateWrapper();
+      await updateWrapper();
       await root().trigger('pointerenter');
 
       await wrapper.setProps({ showOverflowArrows: true });
@@ -145,7 +175,7 @@ describe('DtTabGroup overflow arrows Tests', () => {
     });
 
     it('doesn\'t change the selection on a click', async () => {
-      updateWrapper();
+      await updateWrapper();
 
       await arrow('end').trigger('click');
 
@@ -156,7 +186,7 @@ describe('DtTabGroup overflow arrows Tests', () => {
     it('ends an arrow\'s scroll where it is when the selection changes', async () => {
       const scrollTo = vi.fn();
       HTMLElement.prototype.scrollTo = scrollTo;
-      updateWrapper();
+      await updateWrapper();
       scrollTo.mockClear();
 
       await wrapper.setProps({ selected: 'p3' });
@@ -164,6 +194,27 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       // A step off and back: a scroll to the same position doesn't end it everywhere.
       expect(scrollTo.mock.calls.map(([{ left, behavior }]) => [left, behavior])).toEqual([[1, 'instant'], [0, 'instant']]);
+    });
+
+    // A second quick click would otherwise land on the tab under an arrow that just hid.
+    it('holds an arrow\'s spot from a mouse press until the pointer leaves', async () => {
+      await updateWrapper();
+      const held = () => arrowWrap('end').element.hasAttribute('data-held');
+
+      await arrowWrap('end').trigger('pointerdown', { pointerType: 'mouse' });
+      const pressed = held();
+      await arrowWrap('end').trigger('pointerleave');
+
+      expect([pressed, held()]).toEqual([true, false]);
+    });
+
+    // A finger's pointerleave comes before its click, so nothing would release it.
+    it('doesn\'t hold an arrow\'s spot for touch', async () => {
+      await updateWrapper();
+
+      await arrowWrap('end').trigger('pointerdown', { pointerType: 'touch' });
+
+      expect(arrowWrap('end').element.hasAttribute('data-held')).toBe(false);
     });
 
     // The arrows sit beside the scrolling viewport, so the wheel over one doesn't reach it by itself.
@@ -180,13 +231,12 @@ describe('DtTabGroup overflow arrows Tests', () => {
       });
 
       const wheel = async deltas => {
-        updateWrapper();
-        const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]');
-        Object.defineProperties(viewport.element, {
+        await updateWrapper();
+        Object.defineProperties(viewport().element, {
           scrollHeight: { value: 400 },
           clientHeight: { value: 200 },
         });
-        await viewport.trigger('scroll');
+        await viewport().trigger('scroll');
         scrollBy.mockClear();
         const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...deltas });
         arrow('end').element.dispatchEvent(event);
@@ -225,15 +275,23 @@ describe('DtTabGroup overflow arrows Tests', () => {
     let scrollBy;
     let tabSize;
     let hidden;
+    let viewSize;
+    let resize;
 
     beforeEach(() => {
+      vi.stubGlobal('ResizeObserver', class {
+        constructor (callback) { resize = callback; }
+        observe () {}
+        disconnect () {}
+      });
+      viewSize = 300;
       offset = 0;
       tabSize = 100;
       hidden = undefined;
       scrollBy = vi.fn();
       HTMLElement.prototype.scrollBy = scrollBy;
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-        if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: 300, top: 0, bottom: 300 };
+        if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: viewSize, top: 0, bottom: viewSize };
         const index = IDS.indexOf(this.id.replace('dt-tab-', ''));
         if (index < 0 || IDS[index] === hidden) return { left: 0, right: 0, top: 0, bottom: 0 };
         const start = index * 110 - offset;
@@ -257,7 +315,7 @@ describe('DtTabGroup overflow arrows Tests', () => {
     });
 
     const click = async (edge, { at = 0, dir } = {}) => {
-      updateWrapper();
+      await updateWrapper();
       if (dir) wrapper.element.setAttribute('dir', dir);
       offset = at;
       scrollBy.mockClear();
@@ -314,23 +372,62 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       expect(scrollBy.mock.calls[0][0].behavior).toBe('instant');
     });
+
+    // A row narrower than the selected tab can't show it whole; that isn't the reader scrolling it away.
+    it('reveals the selected tab again after a row too narrow to hold it', async () => {
+      await updateWrapper();
+      viewSize = 50;
+      resize();
+      viewSize = 300;
+      offset = 80;
+      scrollBy.mockClear();
+
+      resize();
+
+      expect(scrollBy).toHaveBeenCalled();
+    });
+
+    it('keeps a focused tab, not the selected one, in view when the arrows turn on', async () => {
+      mockProps = { showOverflowArrows: false };
+      viewSize = 330;
+      await updateWrapper();
+      wrapper.find('#dt-tab-3').element.focus();
+      scrollBy.mockClear();
+
+      await wrapper.setProps({ showOverflowArrows: true });
+
+      // The third tab is whole but ends at 320, 58 past the padded box.
+      expect(scrollBy.mock.calls).toEqual([[{ left: 58, behavior: 'instant' }]]);
+    });
   });
 
   describe('Accessibility Tests', () => {
-    it('names the arrows and keeps them out of the tab order', () => {
-      updateWrapper();
+    it('names the arrows and keeps them out of the tab order', async () => {
+      await updateWrapper();
 
       expect(['start', 'end'].map(edge => [arrow(edge).attributes('aria-label'), arrow(edge).attributes('tabindex')]))
         .toEqual([['Previous tabs', '-1'], ['Next tabs', '-1']]);
     });
 
-    it('keeps focus where it was when an arrow is pressed', () => {
-      updateWrapper();
+    it('keeps focus where it was when an arrow is pressed', async () => {
+      await updateWrapper();
       const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
 
       arrow('end').element.dispatchEvent(press);
 
       expect(press.defaultPrevented).toBe(true);
+    });
+
+    it('moves focus to the selected tab when a focused arrow is about to hide', async () => {
+      await updateWrapper();
+      Object.defineProperties(viewport().element, { scrollWidth: { value: 500 }, clientWidth: { value: 200 } });
+      await viewport().trigger('scroll');
+      arrow('end').element.focus();
+      viewport().element.scrollLeft = 300;
+
+      await viewport().trigger('scroll');
+
+      expect(document.activeElement.id).toBe('dt-tab-1');
     });
   });
 });

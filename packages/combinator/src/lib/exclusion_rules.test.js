@@ -272,6 +272,14 @@ describe('exclusion_rules', function () {
       ]).toEqual([true, false]);
     });
 
+    it('should keep DtTabGroup showOverflowArrows inactive unless overflow is scroll', function () {
+      expect.hasAssertions();
+      for (const overflow of [undefined, 'wrap', 'menu']) {
+        expectDisabledAndCleared('showOverflowArrows', variantsTabGroup.exclusions, { overflow });
+      }
+      expectEnabled('showOverflowArrows', variantsTabGroup.exclusions, { overflow: 'scroll' });
+    });
+
     it('should keep the DtTabGroup overflow prop enabled when its menu slots are off', function () {
       const info = {
         exclusions: variantsTabGroup.exclusions,
