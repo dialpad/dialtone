@@ -289,6 +289,17 @@
     min-block-size: var(--dt-spacing-175); // 112
 }
 
+//  $$  NOT RESIZABLE
+//  ----------------------------------------------------------------------------
+.d-textarea--no-resize {
+    resize: none;
+}
+
+// There is no resize handle to make room for.
+.d-input__wrapper:has(.d-textarea--no-resize) {
+    border-end-end-radius: var(--input-border-radius);
+}
+
 //  $$  AUTO-GROW
 //  Browsers without field-sizing keep the textarea above. Must stay after the
 //  sizes, which set their own min-block-size.
