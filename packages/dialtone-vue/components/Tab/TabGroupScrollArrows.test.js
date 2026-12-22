@@ -239,6 +239,31 @@ describe('DtTabGroup overflow arrows Tests', () => {
       expect([before, after]).toEqual([true, false]);
     });
 
+    // The timer that fired for an earlier hide mustn't stand in for the next one.
+    it('releases a spot held after the arrows were turned off and on', async () => {
+      await updateWrapper();
+      Object.defineProperties(viewport().element, { scrollWidth: { value: 500 }, clientWidth: { value: 200 } });
+      const scrollAt = async left => {
+        viewport().element.scrollLeft = left;
+        await viewport().trigger('scroll');
+      };
+      vi.useFakeTimers();
+      await scrollAt(150);
+      await scrollAt(300);
+      vi.advanceTimersByTime(500);
+      await wrapper.setProps({ showOverflowArrows: false });
+      await scrollAt(150);
+      await wrapper.setProps({ showOverflowArrows: true });
+      await arrowWrap('end').trigger('pointerdown', { pointerType: 'touch' });
+      await scrollAt(300);
+
+      vi.advanceTimersByTime(500);
+      const held = arrowWrap('end').element.hasAttribute('data-held');
+      vi.useRealTimers();
+
+      expect(held).toBe(false);
+    });
+
     // The arrows sit beside the scrolling viewport, so the wheel over one doesn't reach it by itself.
     describe('When the wheel turns over an arrow', () => {
       let scrollBy;
@@ -275,6 +300,7 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       it.each([
         ['a vertical wheel over a row', 'horizontal', { deltaY: 40 }],
+        ['a mostly vertical swipe over a row', 'horizontal', { deltaX: 1, deltaY: 40 }],
         ['a column that can\'t scroll that way', 'vertical', { deltaY: -40 }],
         ['a pinch zoom', 'vertical', { deltaY: 40, ctrlKey: true }],
       ])('leaves %s to the page', async (_, orientation, deltas) => {
@@ -401,6 +427,22 @@ describe('DtTabGroup overflow arrows Tests', () => {
       expect(scrollBy).toHaveBeenCalled();
     });
 
+    // Too wide to be whole there, but scrolled right out of sight by the reader: that stands.
+    it('leaves the row where the reader took it from a tab wider than the row', async () => {
+      await updateWrapper();
+      viewSize = 50;
+      resize();
+      await viewport().trigger('wheel');
+      offset = 300;
+      await viewport().trigger('scroll');
+      viewSize = 300;
+      scrollBy.mockClear();
+
+      resize();
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
     it('keeps a focused tab, not the selected one, in view when the arrows turn on', async () => {
       mockProps = { showOverflowArrows: false };
       viewSize = 330;
@@ -433,6 +475,19 @@ describe('DtTabGroup overflow arrows Tests', () => {
     });
 
     it('moves focus to the selected tab when a focused arrow is about to hide', async () => {
+      await updateWrapper();
+      Object.defineProperties(viewport().element, { scrollWidth: { value: 500 }, clientWidth: { value: 200 } });
+      await viewport().trigger('scroll');
+      arrow('end').element.focus();
+      viewport().element.scrollLeft = 300;
+
+      await viewport().trigger('scroll');
+
+      expect(document.activeElement.id).toBe('dt-tab-1');
+    });
+
+    it('moves that focus to a tab when none is selected', async () => {
+      mockProps = { selected: '' };
       await updateWrapper();
       Object.defineProperties(viewport().element, { scrollWidth: { value: 500 }, clientWidth: { value: 200 } });
       await viewport().trigger('scroll');

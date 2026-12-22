@@ -253,6 +253,8 @@ function updateState () {
   const selected = props.selectedTab();
   // With arrows, a row too narrow to hold the tab hasn't had it scrolled away, so what was true before stands.
   if (selected && (!props.showArrows || fits(selected))) selectedWasInView = inView(selected);
+  // The reader scrolling such a tab right out of sight is still the reader scrolling it away.
+  else if (selected && readerScrolled && !overlaps(selected)) selectedWasInView = false;
   if (placed?.isConnected) placedWasInView = inView(placed);
   recordFocus();
   lastSize = rowSize();
@@ -265,6 +267,15 @@ function fits (el) {
   return isVertical.value
     ? tab.bottom - tab.top <= view.bottom - view.top + 1
     : tab.right - tab.left <= view.right - view.left + 1;
+}
+
+/** Whether any of a tab is inside the viewport. */
+function overlaps (el) {
+  const view = viewportEl.value.getBoundingClientRect();
+  const tab = el.getBoundingClientRect();
+  return isVertical.value
+    ? tab.bottom > view.top && tab.top < view.bottom
+    : tab.right > view.left && tab.left < view.right;
 }
 
 /** Whether a tab is whole in the viewport, within a pixel. */
@@ -348,6 +359,15 @@ function releaseSpot (event) {
   event.currentTarget.removeAttribute('data-held');
 }
 
+// The selected tab, or with none selected the tablist's Tab stop.
+function focusATab () {
+  const viewport = viewportEl.value;
+  const tab = props.selectedTab()
+    ?? viewport.querySelector(`${props.tabSelector}[tabindex="0"]`)
+    ?? viewport.querySelector(props.tabSelector);
+  tab?.focus({ preventScroll: true });
+}
+
 // An arrow hides by visibility, which would drop a screen reader's or script's focus to the page. Runs before the DOM
 // updates, while the arrow still has it. The same change starts or cancels the hold's timer.
 watch([() => fade.start, () => fade.end], () => {
@@ -360,8 +380,11 @@ watch([() => fade.start, () => fade.end], () => {
       holdTimers[edge] = undefined;
       continue;
     }
-    if (arrow.contains(arrow.getRootNode().activeElement)) props.selectedTab()?.focus({ preventScroll: true });
-    holdTimers[edge] ??= setTimeout(() => arrow.removeAttribute('data-held'), HOLD_MS);
+    if (arrow.contains(arrow.getRootNode().activeElement)) focusATab();
+    holdTimers[edge] ??= setTimeout(() => {
+      arrow.removeAttribute('data-held');
+      holdTimers[edge] = undefined;
+    }, HOLD_MS);
   }
 });
 
@@ -411,6 +434,8 @@ function onArrowWheel (event) {
   if (event.ctrlKey) return;
   const vertical = isVertical.value;
   const delta = vertical ? event.deltaY : event.deltaX || (event.shiftKey ? event.deltaY : 0);
+  // A mostly vertical swipe over a row is the page's, whatever it drifts sideways.
+  if (!vertical && !event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) return;
   if (!delta || (vertical && !(delta < 0 ? fade.start : fade.end))) return;
   event.preventDefault();
   viewportEl.value?.scrollBy?.({ [vertical ? 'top' : 'left']: delta, behavior: 'instant' });
