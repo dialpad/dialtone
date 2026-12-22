@@ -790,7 +790,8 @@ const deprecatedClasses = {};
 for (const [cls, meta] of lessDeprecations(path.join(workDir, 'packages/dialtone-css/lib/build/less')).marked) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : (meta.reason ?? 'deprecated');
 for (const cls of [...cssClasses].sort()) {
   const meta = utilityMetadata(cls, (c) => cssClasses.has(c));
-  // Physical-direction classes are left to the role check's `logical` rule, which warns; legacy-class is an error.
+  // Left and right side classes are left to the role check's `logical` rule, which warns; the rest of this category
+  // stays unflagged here, as before.
   if (meta && meta.category !== 'logical-naming') deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : 'legacy Dialtone 9 class with no exact replacement';
 }
 Object.assign(deprecatedClasses, LEGACY_CLASSES);

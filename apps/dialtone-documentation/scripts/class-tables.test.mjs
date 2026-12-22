@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url';
 
 import { test } from 'vitest';
 
-import { spacing } from './data/metadata.mjs';
-
 // The class tables on component docs pages (<component-class-table>, <component-accessible-table>) come from these files.
 const dataDir = fileURLToPath(new URL('../docs/_data/', import.meta.url));
 // Built by dialtone-css:build, which this project's test target depends on.
@@ -66,9 +64,13 @@ const dataFile = (file) => JSON.parse(readFileSync(`${dataDir}${file}`, 'utf8'))
 
 // The pages build their "Deprecated" badges from these sources; CLI/MCP lookup flags them in dialtone-css.
 test('lookup flags the physical direction classes the docs badge, and no others', () => {
-  const sides = spacing.directions.filter(direction => direction.deprecated).map(direction => direction.suffix).join('');
-  // Margin and padding tables show every stop the page has, including negative, auto and unset.
-  const sideClasses = Object.keys(builtDocs).filter(name => new RegExp(`^d-[mp][${sides}]-(n?\\d+|auto|unset)$`).test(name));
+  // The margin and padding pages build one row per direction and stop, plus negative (margin), auto (margin) and unset.
+  const { directions, values } = dataFile('spacing.json');
+  const stops = values.map(({ value }) => value);
+  const sideClasses = directions.filter(direction => direction.deprecated).flatMap(({ suffix }) => [
+    ...[...stops, ...stops.slice(1).map(stop => `n${stop}`), 'auto', 'unset'].map(stop => `d-m${suffix}-${stop}`),
+    ...[...stops, 'unset'].map(stop => `d-p${suffix}-${stop}`),
+  ]);
   const textAlign = dataFile('type.json').align.filter(row => row.deprecated).map(row => `d-ta-${row.class}`);
   const resize = dataFile('interactivity.json').resize.filter(row => row.deprecated).map(row => row.class);
   const grid = [['ji', 'justify-items'], ['js', 'justify-self']].flatMap(([prefix, page]) => {
@@ -85,7 +87,7 @@ test('the resize and overflow tables show what the built CSS declares', () => {
   const declared = (name) => builtDocs[name].values.map(({ prop, value }) => `${prop}: ${value}`).join('; ');
   const shown = [
     ...dataFile('interactivity.json').resize.map(row => [row.class, row.output.replace(/;$/, '')]),
-    ...dataFile('overflow.json').map(row => [`d-of-${row.class}`, `${row.output} !important`]),
+    ...dataFile('overflow.json').map(row => [`d-of-${row.class}`, row.output]),
   ];
   assert.deepEqual(shown, shown.map(([name]) => [name, declared(name)]));
 });

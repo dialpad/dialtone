@@ -117,6 +117,8 @@ const directions: UtilityClassesData = {
   'd-ml-100': declare('margin-inline-start', 'var(--dt-spacing-100)', renamed(['d-mis-100'])),
   'd-mis-100': declare('margin-inline-start', 'var(--dt-spacing-100)'),
   'd-js-left': declare('justify-self', 'left', renamed([])),
+  // Deprecated for another reason: its alternative does not keep it in results.
+  'd-old-left': declare('text-align', 'left', { deprecated: true, category: 'legacy-class', reason: 'Old.', alternatives: ['d-ta-start'] }),
 };
 
 test.each([
@@ -130,10 +132,6 @@ test.each([
 test('a logical name takes the rank of the physical name it stands in for', () => {
   const data = { ...directions, 'd-bgg-pattern-html': declare('background-image', 'none') };
   expect(names('d-ml', data)[0]).toBe('d-mis-100');
-});
-
-test('a broad search says which physical name a logical one stands in for', () => {
-  expect(searchUtilityClasses('text align left', directions).notes).toContain('Showing d-ta-start in place of d-ta-left.');
 });
 
 test('an exact lookup of a physical name still returns it with its replacement', () => {

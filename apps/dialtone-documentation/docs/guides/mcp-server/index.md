@@ -26,7 +26,7 @@ Search across:
 
 ### Smart features
 
-- **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance. Utility searches show the logical name in place of a physical one; `d-ji-*` and `d-js-*` left and right stay listed, marked deprecated
+- **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance. Utility searches show the logical class in place of a physical margin, padding, text-align or resize class. `d-ji-left`, `d-ji-right`, `d-js-left` and `d-js-right` stay listed, marked deprecated, because you choose `-start` or `-end` yourself
 - **Recommends alternatives** - Suggests better patterns when discouraged classes are found
 - **AI-optimized results** - Smart scoring provides the most relevant matches first
 - **Design system aware** - Understands Dialtone's conventions and patterns

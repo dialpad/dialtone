@@ -190,27 +190,19 @@ function declarationRank(name: string, classData: ClassData, normalized: string,
   return (properties.size > 1 ? 4 : 0) + (noStop ? 2 : 0) + (physical ? 1 : 0);
 }
 
-/**
- * A broad search drops deprecated classes, which would leave "text align left" with nothing: put each physical class's
- * logical twin in its place. The class the query names stays, so its lookup still answers with its replacement.
- * `standsFor` maps each twin to its physical name, so it ranks no lower than that name did.
- */
-function withLogicalNames(results: SearchResult[], data: UtilityClassesData, exactName: string): { results: SearchResult[]; notes: string[]; standsFor: Map<string, string> } {
-  const listed = new Set(results.map(result => result.name));
-  const swaps: string[] = [];
-  const standsFor = new Map<string, string>();
-  const swapped = results.flatMap(result => {
-    const logical = result.metadata?.category === 'logical-naming' ? result.metadata.alternatives?.[0] : undefined;
-    if (!logical || !data[logical] || result.name.toLowerCase() === exactName) return [result];
-    standsFor.set(logical, result.name);
-    if (listed.has(logical)) return [result];
-    listed.add(logical);
-    swaps.push(`${logical} in place of ${result.name}`);
-    return [{ ...result, name: logical, details: { properties: data[logical].values }, metadata: data[logical].metadata || null }];
-  });
-  if (!swaps.length) return { results: swapped, notes: [], standsFor };
-  const more = swaps.length > 3 ? ` and ${swaps.length - 3} more logical names` : '';
-  return { results: swapped, notes: [`Showing ${swaps.slice(0, 3).join(', ')}${more}.`], standsFor };
+/** Show each physical class under its logical name, once, where it first ranks. The class the query names stays. */
+function withLogicalNames(results: SearchResult[], data: UtilityClassesData, exactName: string): SearchResult[] {
+  const rows = new Map<string, SearchResult>();
+  for (const result of results) {
+    const twin = result.metadata?.category === 'logical-naming' && result.name.toLowerCase() !== exactName
+      ? result.metadata.alternatives?.[0] : undefined;
+    const name = twin && data[twin] ? twin : result.name;
+    if (rows.has(name)) continue;
+    rows.set(name, name === result.name
+      ? result
+      : { ...result, name, details: { properties: data[name].values }, metadata: data[name].metadata || null });
+  }
+  return [...rows.values()];
 }
 
 const COMPONENT_CLASS_NAME = /^d-[a-z\d]+(?:-[a-z\d]+)*$/;
@@ -334,15 +326,13 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
   console.error(`[CLASS SEARCH DEBUG] Found ${results.length} raw matches`);
 
   // Apply smart filter (remove deprecated, swap discouraged with alternatives)
-  const logical = withLogicalNames(results, data, exactName);
-  const { results: filtered, notes: filterNotes } = applySmartFilterKeepingExact(logical.results, data, exactName);
-  const notes = [...logical.notes, ...filterNotes];
+  const { results: ranked, notes } = applySmartFilterKeepingExact(results, data, exactName);
   // Keep exact/name matches first and preserve source order within each tier.
-  sortExactFirst(filtered, exactName, name => {
-    const names = [name, logical.standsFor.get(name) ?? name];
-    if (names.some(candidate => regexArray.every(regex => regex.test(candidate)))) return 0;
-    return names.some(candidate => utilityMatches.has(candidate)) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2;
-  });
+  sortExactFirst(ranked, exactName, name => regexArray.every(regex => regex.test(name))
+    ? 0
+    : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2);
+  // Ranked under the physical name first, so a logical name takes its twin's place.
+  const filtered = withLogicalNames(ranked, data, exactName);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {
     notes.push('Physical/logical direction matches assume horizontal-tb and left-to-right writing; verify the writing mode.');
   }
