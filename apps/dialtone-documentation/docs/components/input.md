@@ -229,11 +229,15 @@ Add `auto-grow` to a textarea so it grows and shrinks with its content, from a m
 Auto-grow uses the CSS `field-sizing` property. Browsers without it show the standard textarea.
 
 ```vue demo
-<!-- @wrapper -->
-<dt-stack gap="200" class="d-w100p">
-  <dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow :min-rows="2" />
-  <dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
-</dt-stack>
+<dt-box inline-size="100p">
+  <dt-stack gap="200">
+    <dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow :min-rows="2" />
+    <dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
+  </dt-stack>
+</dt-box>
+<!-- @code -->
+<dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow :min-rows="2" />
+<dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
 ```
 
 ## Icon support
