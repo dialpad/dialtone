@@ -16,11 +16,11 @@ const UTILITY_VALUES = new Map([
 ]);
 
 let source;
-let root;
+let builtRules;
 
 before(() => {
   source = fs.readFileSync(BUILT_CSS, 'utf8');
-  root = postcss.parse(source);
+  builtRules = rulesOf(postcss.parse(source));
 });
 
 function ancestors (node) {
@@ -43,7 +43,7 @@ const declarationOf = (rule, prop) => rule.nodes.find(node => node.type === 'dec
 
 test('emits one flex-basis utility for auto, 0 and every layout stop', () => {
   const found = new Map();
-  for (const rule of rulesOf(root)) {
+  for (const rule of builtRules) {
     const match = rule.selector.match(/^\.d-fl-basis-(\w+)$/);
     if (!match) continue;
     const { value, important } = declarationOf(rule, 'flex-basis');
@@ -59,19 +59,19 @@ test('emits a DtBox rule for every value the flexBasis prop accepts', async () =
   const { LAYOUT_SIZE_VALUES } = await import('../../dialtone-vue/common/constants/layout.js');
   for (const value of ['auto', ...LAYOUT_SIZE_VALUES]) {
     const selector = `.d-box--flex-basis-${value}`;
-    const rule = rulesOf(root).find(candidate => candidate.selector === selector);
+    const rule = builtRules.find(candidate => candidate.selector === selector);
     assert.ok(rule, `missing ${selector}`);
     const declaration = declarationOf(rule, 'flex-basis');
     assert.equal(declaration.value, UTILITY_VALUES.get(value), selector);
     assert.notEqual(declaration.important, true, selector);
     assert.equal(layerOf(rule), 'dialtone.components', selector);
   }
-  const percentage = rulesOf(root).find(rule => /^\.d-box--flex-basis-\d+p$/.test(rule.selector));
+  const percentage = builtRules.find(rule => /^\.d-box--flex-basis-\d+p$/.test(rule.selector));
   assert.equal(percentage, undefined);
 });
 
 test('places every basis utility after every flex shorthand utility, so the basis wins', () => {
-  const rules = rulesOf(root);
+  const rules = builtRules;
   const shorthands = rules.filter(rule => SHORTHANDS.includes(rule.selector) && declarationOf(rule, 'flex'));
   assert.deepEqual(shorthands.map(rule => rule.selector).sort(), [...SHORTHANDS].sort());
   assert.ok(shorthands.every(rule => layerOf(rule) === 'dialtone.utilities'));
