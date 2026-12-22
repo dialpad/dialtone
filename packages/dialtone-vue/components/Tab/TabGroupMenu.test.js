@@ -1707,7 +1707,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         ],
       };
       await updateWrapper();
-      await resize(390);
+      // A wider sixth tab: picking it changes the count too.
+      await resize(390, { 6: 160 });
       await openMenu();
       // Held by reference: the closed popover takes the menu out of the document.
       const menu = document.getElementById(trigger().attributes('aria-controls'));
@@ -1722,10 +1723,24 @@ describe('DtTabGroup overflow="menu" Tests', () => {
 
       expect([whileClosing, strip, hidden, menuRows()]).toEqual([
         ['5', '6', '7', '8', '9', '10'],
-        ['1', '2', '3', '6'],
-        '6: 4,5,7,8,9,10',
-        ['4', '5', '7', '8', '9', '10'],
+        ['1', '2', '6'],
+        '7: 3,4,5,7,8,9,10',
+        ['3', '4', '5', '7', '8', '9', '10'],
       ]);
+    });
+
+    // An orientation change closes the menu and, in the same task, empties the layout's menu.
+    it('keeps the closing menu\'s rows when the orientation changes while it\'s open', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const menu = document.getElementById(trigger().attributes('aria-controls'));
+
+      await wrapper.setProps({ orientation: 'vertical' });
+      await flushPromises();
+
+      expect([...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].map(r => r.dataset.tabId))
+        .toEqual(['5', '6', '7', '8', '9', '10']);
     });
 
     it('asks nothing before re-picking the selected tab', async () => {

@@ -144,8 +144,6 @@ const group = useOverflowGroup({
   spread: () => (isVertical.value ? 'none' : props.spread),
   canTruncate: () => !isVertical.value,
   maxVisible: () => props.maxVisible,
-  // A pick reflows the row while the menu fades: its rows stay put.
-  keepsMenuWhileClosing: true,
   contextKeys: () => [props.spread, props.orientation],
   // With spread, a tab's content can change size while its grown box doesn't.
   observesContent: () => props.spread !== 'none' && !isVertical.value,

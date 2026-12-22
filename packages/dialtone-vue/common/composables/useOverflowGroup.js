@@ -20,8 +20,6 @@ import { useOverflowMenu } from './useOverflowMenu';
  * @param {() => string} options.spread overflowLayout's spread.
  * @param {() => boolean} options.canTruncate Whether the selected item may be shortened to fit beside More.
  * @param {boolean} [options.canCollapse] Whether only More may show. Default true.
- * @param {boolean} [options.keepsMenuWhileClosing] Whether the closing menu keeps the rows it had (menuIds).
- *   Default false.
  * @param {boolean} [options.holdsRow] Whether a new selection already in the row waits to reflow it until focus
  *   leaves the group (a resize still reflows, and never hides the selection). Default false.
  * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (an item's value, say). Default false: '' is no
@@ -368,11 +366,11 @@ export function useOverflowGroup (options) {
     return order;
   }
 
-  // keepsMenuWhileClosing: the closing menu keeps the rows it had. A pick reflows the row at once, and the fading
-  // menu would otherwise show the next hidden set. Released once the menu has closed (onMenuOpened(false)).
+  // The closing menu keeps the rows it had. A pick reflows the row at once, and the fading menu would otherwise show
+  // the next hidden set. Released once the menu has closed (onMenuOpened(false)).
   const closingMenu = ref(null);
   watch(menu.open, value => {
-    closingMenu.value = !value && options.keepsMenuWhileClosing ? layout.menu.slice() : null;
+    closingMenu.value = value ? null : layout.menu.slice();
   }, { flush: 'sync' });
   /** The ids the menu's rows show: the layout's menu, or the one the closing menu had. */
   const menuIds = computed(() => closingMenu.value ?? layout.menu);

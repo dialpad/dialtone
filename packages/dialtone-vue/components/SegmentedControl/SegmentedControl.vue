@@ -622,7 +622,6 @@ const group = useOverflowGroup({
   canCollapse: false,
   maxVisible: () => maxVisible.value,
   holdsRow: true,
-  keepsMenuWhileClosing: true,
   // A value can be '' (an "Any" option, say).
   idsMayBeEmpty: true,
   contextKeys: () => [props.spread, props.orientation],
