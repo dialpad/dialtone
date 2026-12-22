@@ -454,6 +454,134 @@
     }
 }
 
+//  OVERFLOW ARROWS
+//  DtTabGroup with showOverflowArrows: a previous and next button over the ends of the scrolling row or column, in
+//  place of the scrollbar. Each shows only while the row can scroll its way; the tabs fade out before reaching it.
+.d-tablist__scroll--arrows {
+    //  One pair per size: a row's arrow is a square as tall as the tabs; a column's spans the column at the second height.
+    --tablist-arrow-size: var(--dt-spacing-450);
+    --tablist-arrow-column-size: var(--dt-spacing-450);
+    //  Under the tabs, where the indicator sits: the row's arrows stay level with the tabs.
+    --tablist-arrow-row-gap: var(--dt-spacing-100);
+    --tablist-arrow-start: 0;
+    --tablist-arrow-end: 0;
+    --tablist-scroll-fade: var(--dt-spacing-300);
+
+    :where(.d-tablist__scroll-viewport) {
+        scroll-padding-inline: calc(var(--tablist-arrow-size) + var(--tablist-scroll-fade) + var(--dt-spacing-100));
+        scrollbar-width: none;
+        mask-image: linear-gradient(
+            var(--tablist-fade-direction),
+            transparent var(--tablist-arrow-start),
+            black calc(var(--tablist-arrow-start) + var(--tablist-fade-start)),
+            black calc(100% - var(--tablist-arrow-end) - var(--tablist-fade-end)),
+            transparent calc(100% - var(--tablist-arrow-end))
+        );
+    }
+
+    &:where(.d-tablist__scroll--xs) {
+        --tablist-arrow-size: var(--dt-spacing-300);
+        --tablist-arrow-column-size: var(--dt-spacing-300);
+        --tablist-arrow-row-gap: var(--dt-spacing-75);
+    }
+
+    &:where(.d-tablist__scroll--sm) {
+        --tablist-arrow-size: calc(var(--dt-spacing-300) + var(--dt-spacing-75));
+        --tablist-arrow-column-size: calc(var(--dt-spacing-300) + var(--dt-spacing-75));
+    }
+
+    &:where(.d-tablist__scroll--lg) {
+        --tablist-arrow-size: var(--dt-spacing-550);
+        --tablist-arrow-column-size: var(--dt-spacing-550);
+    }
+
+    &:where(.d-tablist__scroll--xl) {
+        --tablist-arrow-size: calc(var(--dt-spacing-600) + var(--dt-spacing-25));
+        --tablist-arrow-column-size: calc(var(--dt-spacing-600) + var(--dt-spacing-25));
+    }
+
+    &:where(.d-tablist__scroll--vertical) {
+        --tablist-arrow-size: var(--tablist-arrow-column-size);
+
+        :where(.d-tablist__scroll-viewport) {
+            scroll-padding-block: calc(var(--tablist-arrow-size) + var(--tablist-scroll-fade) + var(--dt-spacing-100));
+            scroll-padding-inline: 0;
+        }
+    }
+
+    &:where(.d-tablist__scroll--fade-start) {
+        --tablist-arrow-start: var(--tablist-arrow-size);
+    }
+
+    &:where(.d-tablist__scroll--fade-end) {
+        --tablist-arrow-end: var(--tablist-arrow-size);
+    }
+}
+
+.d-tablist__scroll-arrow {
+    position: absolute;
+    inset-block: 0 var(--tablist-arrow-row-gap);
+    z-index: var(--zi-base1);
+    display: flex;
+    align-items: center;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--td100) var(--ttf-in-out), visibility var(--td100);
+
+    > .d-btn {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        inline-size: var(--tablist-arrow-size);
+        min-block-size: 0;
+        block-size: var(--tablist-arrow-size);
+        padding: 0;
+    }
+
+    &--start {
+        inset-inline-start: 0;
+    }
+
+    &--end {
+        inset-inline-end: 0;
+    }
+
+    :where(svg:dir(rtl)) {
+        transform: scaleX(-1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+.d-tablist__scroll--fade-start > .d-tablist__scroll-arrow--start,
+.d-tablist__scroll--fade-end > .d-tablist__scroll-arrow--end {
+    visibility: visible;
+    opacity: 1;
+}
+
+//  A column's arrows span it, over its top and bottom, clear of the divider and indicator gutter.
+.d-tablist__scroll--vertical > .d-tablist__scroll-arrow {
+    inset-inline: 0 var(--dt-spacing-100);
+    inset-block: auto;
+
+    > .d-btn {
+        inline-size: 100%;
+    }
+
+    :where(svg:dir(rtl)) {
+        transform: none;
+    }
+}
+
+.d-tablist__scroll--vertical > .d-tablist__scroll-arrow--start {
+    inset-block-start: 0;
+}
+
+.d-tablist__scroll--vertical > .d-tablist__scroll-arrow--end {
+    inset-block-end: 0;
+}
+
 //  The tablist inside the scroll viewport: one row (or column) at its natural size, so the viewport scrolls it.
 .d-tablist--overflow-scroll {
     --tablist-border-opacity: 0;

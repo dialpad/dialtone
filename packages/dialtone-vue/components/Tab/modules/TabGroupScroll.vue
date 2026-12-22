@@ -4,8 +4,9 @@
     :class="[
       'd-tablist__scroll',
       hostClass,
+      showArrows && ['d-tablist__scroll--arrows', sizeClass],
       {
-        'd-tablist__scroll--overlay': overlay,
+        'd-tablist__scroll--overlay': overlay && !showArrows,
         'd-tablist__scroll--vertical': isVertical,
         'd-tablist__scroll--fade-start': fade.start,
         'd-tablist__scroll--fade-end': fade.end,
@@ -30,12 +31,46 @@
         <slot />
       </div>
     </div>
+    <!-- Beside the scrollbar's host, so nothing of them sits inside role="tablist" or scrolls with it. CSS shows each
+         one while the row can scroll its way. -->
+    <template v-if="showArrows">
+      <div
+        v-for="arrow in arrows"
+        :key="arrow.edge"
+        :class="['d-tablist__scroll-arrow', `d-tablist__scroll-arrow--${arrow.edge}`]"
+        :data-qa="`dt-tab-group-scroll-arrow-${arrow.edge}`"
+      >
+        <!-- Not a Tab stop: the arrow keys already reach every tab. mousedown is prevented so focus stays put, and
+             can't be lost when an arrow hides. Muted, as the tabs are, in an inverted group too. -->
+        <dt-button
+          :size="size"
+          kind="muted"
+          importance="clear"
+          tabindex="-1"
+          :aria-label="arrow.label"
+          @mousedown.prevent
+          @click="page(arrow.direction)"
+        >
+          <template #startIcon="{ iconSize }">
+            <component
+              :is="arrow.icon"
+              :size="iconSize"
+            />
+          </template>
+        </dt-button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import {
+  DtIconChevronDown, DtIconChevronLeft, DtIconChevronRight, DtIconChevronUp,
+} from '@dialpad/dialtone-icons/vue';
+import { DtButton } from '../../Button';
+import { DialtoneLocalization } from '@/localization';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `scroll`. The scrollbar's host wraps a viewport, which wraps
 // the tablist, so nothing of the scrollbar sits inside role="tablist", and the selection indicator scrolls with the tabs.
@@ -65,6 +100,43 @@ const props = defineProps({
     type: [String, Array, Object],
     default: '',
   },
+
+  // Previous and next buttons over the row's ends, instead of a scrollbar. They take the group's size.
+  showArrows: {
+    type: Boolean,
+    default: false,
+  },
+
+  size: {
+    type: [String, Number],
+    default: 300,
+  },
+});
+
+// As the tablist's size modifiers; 300, the default, has none.
+const SIZE_SUFFIXES = { 100: 'xs', 200: 'sm', 400: 'lg', 500: 'xl' };
+const sizeClass = computed(() => {
+  const suffix = SIZE_SUFFIXES[props.size] ?? (Object.values(SIZE_SUFFIXES).includes(props.size) ? props.size : null);
+  return suffix && `d-tablist__scroll--${suffix}`;
+});
+
+const i18n = new DialtoneLocalization();
+const arrows = computed(() => {
+  const vertical = props.orientation === 'vertical';
+  return [
+    {
+      edge: 'start',
+      direction: -1,
+      icon: vertical ? DtIconChevronUp : DtIconChevronLeft,
+      label: i18n.$t('DIALTONE_TABS_SCROLL_PREVIOUS'),
+    },
+    {
+      edge: 'end',
+      direction: 1,
+      icon: vertical ? DtIconChevronDown : DtIconChevronRight,
+      label: i18n.$t('DIALTONE_TABS_SCROLL_NEXT'),
+    },
+  ];
 });
 
 const rootEl = ref(null);
@@ -227,7 +299,7 @@ function onResize () {
 // already scrolled, and starting it at mount would show it for every arrival on a tab far down the row. Until then the
 // native scrollbar is hidden (d-tablist__scroll--overlay) and the edge fades say the row continues.
 function startScrollbar (event) {
-  if (scrollbarStarted || !overlay.value || event.pointerType === 'touch') return;
+  if (scrollbarStarted || !overlay.value || props.showArrows || event.pointerType === 'touch') return;
   try {
     scrollbarDirective.mounted(hostEl.value, scrollbarBinding);
     scrollbarStarted = true;
@@ -236,6 +308,59 @@ function startScrollbar (event) {
     console.error('DtTabGroup: the scrollbar directive failed to start; the row keeps its native scrollbar.', error);
   }
 }
+
+function stopScrollbar () {
+  if (!scrollbarStarted) return;
+  scrollbarDirective.unmounted?.(hostEl.value, scrollbarBinding);
+  scrollbarStarted = false;
+}
+
+/**
+ * One click brings the first tab hidden on that side to the other side of the clear area (the box inside the scroll
+ * padding, so clear of both arrows and fades). A tab wider than that area moves a page instead.
+ */
+function page (direction) {
+  const viewport = viewportEl.value;
+  if (!viewport) return;
+  const style = getComputedStyle(viewport);
+  const vertical = isVertical.value;
+  const rtl = !vertical && style.direction === 'rtl';
+  const inset = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart) || 0;
+  // Coordinates that grow from the row's start toward its end, in either direction of text.
+  const span = el => {
+    const rect = el.getBoundingClientRect();
+    if (vertical) return [rect.top, rect.bottom];
+    return rtl ? [-rect.right, -rect.left] : [rect.left, rect.right];
+  };
+  const [viewStart, viewEnd] = span(viewport);
+  const clearStart = viewStart + inset;
+  const clearEnd = viewEnd - inset;
+  const tabs = [...viewport.querySelectorAll('.d-tablist__item')].map(span);
+
+  let delta = 0;
+  if (direction === 1) {
+    const next = tabs.find(([, end]) => end > clearEnd + 1);
+    if (next) delta = next[0] - clearStart;
+  } else {
+    const previous = tabs.reverse().find(([start]) => start < clearStart - 1);
+    if (previous) delta = previous[1] - clearEnd;
+  }
+  if (delta * direction < 1) delta = direction * Math.max(clearEnd - clearStart, (viewEnd - viewStart) / 2);
+
+  // The reader's scroll, even from a click that sent no pointerdown (a screen reader's, voice control's).
+  readerScrolled = true;
+  const distance = rtl ? -delta : delta;
+  const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  viewport.scrollBy?.(vertical ? { top: distance, behavior } : { left: distance, behavior });
+}
+
+// Turned on after mount: the overlay scrollbar goes, and the wider scroll padding applies to a tab that was in view.
+watch(() => props.showArrows, shown => {
+  if (!shown) return;
+  stopScrollbar();
+  if (selectedWasInView) reveal(props.selectedTab());
+  else updateState();
+}, { flush: 'post' });
 
 // The reader's ways of scrolling the row, watched without handling them.
 const READER_INPUTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'];
@@ -272,7 +397,7 @@ function stopListeningOnRoot () {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   stopListeningOnRoot();
-  if (scrollbarStarted) scrollbarDirective.unmounted?.(hostEl.value, scrollbarBinding);
+  stopScrollbar();
 });
 
 defineExpose({ reveal });

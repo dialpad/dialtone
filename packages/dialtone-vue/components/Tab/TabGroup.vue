@@ -36,6 +36,8 @@
       :selected-tab="getSelectedTabElement"
       :host-class="scrollHostClass"
       :tab-selector="navigation ? '.d-tablist__item' : undefined"
+      :show-arrows="showOverflowArrows"
+      :size="size"
     >
       <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
       <div
@@ -401,6 +403,17 @@ export default {
     },
 
     /**
+     * Only applies when the `overflow` prop is `scroll`. Shows a previous and next arrow button at the ends of the row
+     * (top and bottom in a column) while there's more to scroll that way, and hides the scrollbar. The arrows take the
+     * group's size and aren't in the tab order: the arrow keys already move through every tab.
+     * @values true, false
+     */
+    showOverflowArrows: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
      * The most tabs the row (or column) shows; the rest go to the More menu. Set, it turns on `overflow="menu"` by
      * itself; an explicit `overflow="wrap"` or `"scroll"` ignores it, with a warning. A whole number, at least 1; it
      * counts tabs, not More, and the selected tab counts inside it. The row still shows fewer when fewer fit; in a
@@ -555,6 +568,10 @@ export default {
       return this.validMaxVisible !== undefined && (this.overflow === 'wrap' || this.overflow === 'scroll');
     },
 
+    ignoresOverflowArrows () {
+      return this.showOverflowArrows && !this.isScroll;
+    },
+
     allowedOverflowMenuProps () {
       const allowed = {};
       for (const [key, value] of Object.entries(this.overflowMenuProps ?? {})) {
@@ -683,6 +700,13 @@ export default {
       immediate: true,
       handler (ignored) {
         if (ignored) warn(`DtTabGroup: maxVisible needs the More menu, so overflow="${this.overflow}" ignores it.`);
+      },
+    },
+
+    ignoresOverflowArrows: {
+      immediate: true,
+      handler (ignored) {
+        if (ignored) warn('DtTabGroup: showOverflowArrows needs overflow="scroll", so it\'s ignored.');
       },
     },
 
