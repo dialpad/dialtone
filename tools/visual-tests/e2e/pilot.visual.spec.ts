@@ -5,14 +5,18 @@ import { fixtureAssets, assertAssets } from '../lib/assets.js';
 import { loadStory, openStory } from '../lib/storybook.js';
 import { isolateOverlay, type OverlayCapture } from '../lib/overlays.js';
 import { readCaptureBatch } from '../lib/capture-batches.mjs';
+import { prepareCaptureArgs, revealCaptureIfHidden } from '../lib/capture-readiness.js';
 
 const pilot = readCaptureBatch() as {
   id: string;
   visible: string;
   args?: Record<string, any>;
   clickButton?: string;
+  revealButton?: string;
+  normalizeBackgroundImage?: boolean;
   clock?: string;
   visibleCount?: number;
+  checks?: { selector: string; count: number; text?: string | string[] }[];
   overlays?: OverlayCapture[];
 }[];
 
@@ -28,10 +32,18 @@ for (const capture of pilot) {
       const story = await loadStory(page, capture.id);
       expect(story.percy.skip).not.toBe(true);
       expect(story.percy.args ?? {}).toEqual(capture.args ?? {});
-      await openStory(page, capture.id, story.percy.args, story.percy.globals);
+      const args = await prepareCaptureArgs(page, capture, story.percy.args);
+      await openStory(page, capture.id, args, story.percy.globals);
       if (capture.clickButton) await page.getByRole('button', { name: capture.clickButton, exact: true }).click();
+      await revealCaptureIfHidden(page, capture);
       await expect(page.locator(capture.visible).first()).toBeVisible();
       if (capture.visibleCount) await expect(page.locator(capture.visible)).toHaveCount(capture.visibleCount);
+      for (const check of capture.checks ?? []) {
+        const elements = page.locator(check.selector);
+        await expect(elements).toHaveCount(check.count);
+        for (const element of await elements.all()) await expect(element).toBeVisible();
+        if (check.text !== undefined) await expect(elements).toHaveText(check.text);
+      }
       if (overlay) await isolateOverlay(page, overlay);
       expect(await assertAssets(page)).toEqual({ broken: [], fonts: [] });
       expect(externalFailures).toEqual([]);

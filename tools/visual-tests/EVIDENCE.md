@@ -734,3 +734,159 @@ policy, workflow, Percy setting, required check or credential.
 The README and public CI guide reflect this validation. Existing contributor
 commands, validation routes and paired story rules remain accurate: no new
 workflow, command, public API or client-specific policy is introduced.
+
+## Core components candidate batch preparation
+
+Prepared on December 22, 2026, after PR #1960 merged as
+`a4eecb92f415aa5563f989da991a61eb44cdcc49`. That merge matched the reviewed
+four-file evidence update exactly. The successful 49-case native regression and
+147/147 repeatability results remain scoped to tested source `5a5edb45e`.
+
+This larger candidate batch selects 20 pending stories without changing the
+complete 49-reference pilot:
+
+| Component | Pending stories selected |
+| --------- | ------------------------ |
+| Banner | Seven: Critical, Custom Background, Default, Info, Pinned, Positive, Warning |
+| Button | Six: Default and five icon-slot examples |
+| Breadcrumbs | Four: Breadcrumb Item, Default, Router Destinations, Variants |
+| Link | Two: Default and Variants |
+| Icon | One: Default |
+
+All 20 entries preserve resolved screenshot args/globals and story defaults.
+Banners retain `show: true`; Icon retains `showSkeleton: false`. Additional
+readiness assertions require the source-defined Banner message/title/icon states,
+Button labels and SVG counts, Breadcrumb item lists and selected-page counts,
+all nine Link examples including unstyled, and one rendered Icon. The router
+example must show `/settings` and zero cancelled clicks. Breadcrumbs retain
+native lifecycle timers; other candidates keep ordinary frozen time. These are
+initial states, not additional interaction or navigation coverage. Full-page
+framing and normal font/image asset checks remain enabled.
+
+The new `core-components` dispatch choice has its own `-core-components`
+artifact suffix and per-source queue key. Existing pilot, Avatar Group and Badge
+keys/names remain unchanged. Older merged sources without batch support fail
+preflight before private installation. The regression self-test rejects every
+focused/candidate batch and continues to require all 49 reviewed references.
+
+Native candidate capture and visual review remain pending until this support
+is merged and dispatched on a reviewed merged SHA. Missing references must fail
+while retaining all 20 candidates; no PNG is accepted automatically. Coverage
+remains 21 pilot stories, 263 pending and nine excluded. Accepting all 20 later
+would yield 41 pilot stories / 69 captures and 243 pending stories, followed by
+expanded native comparison, repeatability and regression/update/restore validation.
+
+Existing 49 canonical PNGs, per-image review records, coverage inventory, selection
+policy, production components/stories, fixtures, comparison thresholds, Percy,
+required checks and credentials are unchanged. No automatic PR/push trigger is
+added. The README and public CI guide describe the new manual option; the guide's
+`last_updated` date is aligned with this update. Existing validation routes and
+paired story rules remain accurate because the trust/coexistence policy and
+contributor commands are retained.
+
+## Banner candidate visibility readiness
+
+The first complete Core Components request,
+[run 51120301892](https://github.com/dialpad/dialtone/actions/runs/51120301892),
+used merged source `833f6f43926c52aef5cc91bc0a2eba7e926ba17e` (PR #1962) on
+December 22, 2026. All setup, build, fixture and inventory gates passed. Thirteen
+candidates were saved: six Button, four Breadcrumbs, two Link and one Icon. Their
+content/count/route/asset checks passed, and each comparison failed only for its
+missing reference. Raw PNGs matched their JSON and HTML attachments.
+
+All seven Banner cases instead timed out at the visible-state check. The Banner
+root existed but stayed hidden; page contexts showed the existing **Click to show!**
+button. Resolved `show: true` had passed the adapter's argument assertion and was
+reflected by the story's `d-ps-sticky` class. The story copies `$attrs.show` once
+into `displayBanner`; updating args after creation does not update that local
+state. No Banner candidate was saved. The requested 20-image capture was not met.
+
+Every selected case had one attempt, with zero retries, skips, flakes or
+runner-level errors. The visual phase took 166.236 seconds. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Evidence upload and private dependency cleanup succeeded.
+Artifact `17575260762`, named
+`test-goblin-pilot-833f6f43926c52aef5cc91bc0a2eba7e926ba17e-1-core-components`,
+is 763,840 compressed bytes, with seven-day retention and expiration
+`2026-12-29T17:23:29Z`. Reports retain all seven Banner failure contexts and the
+13 saved PNGs. The run did not select or rerun the existing 49 comparisons.
+
+The pilot now opts only the seven Banner entries into `revealButton`. After
+source args are applied, the helper checks the configured content's visibility.
+If hidden, it activates the existing **Click to show!** story button; if already
+visible, it leaves the state alone. The normal visibility/count/content, font/image,
+request and missing-reference guards then run unchanged. Button/probe failures
+remain failures; there is no forced CSS, direct component-state mutation, fixed
+wait, arg override or guard relaxation. Other candidates and every existing
+pilot/subset entry do not opt in, so this helper makes no page calls for them.
+
+Focused helper checks cover the hidden late-arg state, already visible state,
+button/probe failure propagation and seven-entry opt-in boundary. Local Vue
+validation also reproduced the hidden late-arg state in all seven actual Banner
+stories, then used this helper and verified their exact manifest content/count
+guards. Those seven integration probes and 12 existing Banner component tests
+passed. These are jsdom checks, not native screenshots. Native confirmation
+remains pending a trusted post-merge rerun of all 20 candidates.
+This fix accepts no baseline image, promotes no coverage and claims no passing
+20-candidate run or expanded 69-case suite.
+
+Percy, all 49 canonical PNGs/per-image records, source components/stories,
+fixtures, capture stylesheet, screenshot args/globals, comparison thresholds,
+default pilot selection, coverage, workflows, queue/artifact names, required
+checks and credentials remain unchanged. The README and public CI guide explain
+the preparation step; contributor commands, trust policy and existing validation
+routes remain accurate.
+
+## Banner background HTTP 404 investigation
+
+After PR #1963 merged, native
+[run 51130694574](https://github.com/dialpad/dialtone/actions/runs/51130694574)
+on `42b964d6bc867654537e50f379a457cec252a386` saved all 20 candidates, including
+all seven Banners. The visibility fix worked. Every selected case had one attempt,
+with zero retries, skips, flakes or runner-level errors; all reached the expected
+missing-reference assertion. Fourteen cases failed only for missing references,
+while six standard Banner cases also reported a console HTTP 404. The Custom
+Background Banner had no extra error. Upload and private dependency cleanup passed.
+The visual phase took 62.967 seconds. Artifact `17577702855` is 929,400 compressed
+bytes and expires `2026-12-29T18:09:11Z`. All 20 PNGs were verified against raw,
+JSON and HTML attachments; no candidate was accepted as canonical.
+
+A separate local browser/network diagnostic identified the missing URL as `/null`,
+requested as an image when the standard Banners become visible. Their ordinary
+`backgroundImage` arg defaults to `null`; the component treats only the empty
+string as no image and otherwise constructs `background-image: url(value)`.
+That produces `url(null)`. The custom story supplies an actual bundled PNG URL
+and therefore does not make the bad request. The existing image-element/font
+check did not identify this CSS background failure; the console guard retained it.
+
+Only the six standard Banner candidate entries now opt into
+`normalizeBackgroundImage`. Before opening the screenshot state, the pilot reads
+the original resolved ordinary arg and requires it to still be `null`. It then
+prepares `backgroundImage: ''`, the component's existing no-image value. A non-Banner
+opt-in, unexpected source value or screenshot-controlled background is rejected.
+The Custom Background story, other candidates and all existing pilot/subset
+captures bypass normalization. Existing `parameters.percy` args/globals are still
+verified unchanged before preparation. This intentional ordinary render-arg
+normalization does not edit source stories, components or Percy metadata.
+
+The local network diagnostic reproduced `/null` HTTP 404s on all six affected
+stories before the fix. After the fix, all seven Banners passed configured
+visibility/count/content and font/image/request checks with zero HTTP failures,
+console errors or page errors. The six standard backgrounds computed to `none`;
+the custom PNG still loaded with HTTP 200. The diagnostic used local Chromium
+156.0.8078.4 on macOS ARM64 against freshly built source, without taking screenshots
+or invoking canonical capture. It is functional/network evidence, not native
+AMD64 screenshot or baseline validation. Native confirmation remains pending a
+trusted post-merge rerun of the full 20-story batch.
+
+Focused tests cover the null-to-empty conversion, input immutability, changed or
+real image source rejection, screenshot-controlled argument rejection, invalid
+component opt-in and the six-entry boundary. No console/request guard is weakened,
+no invalid URL is fulfilled or allowlisted, and no visibility/style assertion is
+removed. The earlier guarded Banner reveal step remains intact.
+
+Percy, all 49 canonical PNGs and acceptance records, default pilot selection,
+coverage, fixtures, stylesheet, workflows, queue/artifact names, required checks,
+credentials and dependencies are unchanged. The README and public CI guide
+document the intentional normalization and remaining native gate. Existing
+contributor commands and trust/coexistence policy remain accurate.
