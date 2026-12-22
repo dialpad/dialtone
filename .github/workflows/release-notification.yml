@@ -82,8 +82,10 @@ jobs:
                   items[-1] += ' ' + line.strip()  # wrapped BREAKING CHANGES text
 
           def bullet(item):
-              # Drop the trailing PR, commit and issue links, then convert to Slack formatting.
-              item = re.sub(r'(,? closes)? \(?\[[^\]]*\]\(https?://.*$', '', item)
+              # Drop the generated PR, commit and issue references from the end only,
+              # then reduce any remaining inline link to its text.
+              item = re.sub(r'(\s*\(\[(#\d+|[0-9a-f]{7,40})\]\([^)]*\)\)|,? closes( \[[^\]]*#\d+\]\([^)]*\)| \S*#\d+)+)+$', '', item)
+              item = re.sub(r'\[([^\]]*)\]\(https?://[^)]*\)', r'\1', item)
               item = item.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
               return '• ' + re.sub(r'\*\*(.+?)\*\*', r'*\1*', item)
 
