@@ -25,22 +25,6 @@ jobs:
         id: extract-release-notes
         uses: ffurrer2/extract-release-notes@v2.1.0
 
-      - name: Sanitize release notes
-        id: sanitize-notes
-        env:
-          EXTRACTED_NOTES: ${{ steps.extract-release-notes.outputs.release_notes }}
-        run: >
-          echo "RELEASE_NOTES=$(
-            echo ${EXTRACTED_NOTES//$'\n'/\\n} |
-            sed -e 's/[(][^)]*[)]//g' -e 's/"/\\"/g' |
-            tr -d '()'
-          )" >> $GITHUB_ENV;
-
-      - id: get-released-version
-        name: Get released version from tag
-        run: |
-          echo "RELEASE_VERSION=${GITHUB_REF#*dialtone/v}" >> $GITHUB_ENV
-
       - id: auth
         name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -51,13 +35,19 @@ jobs:
           id_token_audience: ${{ env.API_URL }}
 
       - name: Send sms
+        env:
+          NOTES: ${{ steps.extract-release-notes.outputs.release_notes }}
+          TAG: ${{ github.ref_name }}
+          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
         run: |
-          curl -m 70 -X POST ${{ env.API_URL }} \
-          -H "Authorization: bearer ${{ steps.auth.outputs.id_token }}" \
-          -H "Content-Type: application/json" \
-          -d '{
-            "message": "Dialtone ${{ env.RELEASE_VERSION }} has been published 🎉. Included changes:\n```markdown\n${{ env.RELEASE_NOTES }}```\nRead the full changelog: ${{ env.RELEASE_URL }}"
-          }'
+          # Release notes contain commit text: keep them in env, never interpolate them into this script.
+          NOTES=$(printf '%s' "$NOTES" | sed -e 's/[(][^)]*[)]//g' | tr -d '()')
+          jq -n --arg version "${TAG#dialtone/v}" --arg notes "$NOTES" --arg url "$RELEASE_URL" \
+            '{message: "Dialtone \($version) has been published 🎉. Included changes:\n```markdown\n\($notes)```\nRead the full changelog: \($url)"}' |
+            curl -m 70 -X POST "$API_URL" \
+              -H "Authorization: bearer $ID_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d @-
 
   post-slack:
     name: Post to Slack
