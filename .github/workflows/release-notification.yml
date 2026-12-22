@@ -52,51 +52,12 @@ jobs:
   post-slack:
     name: Post to Slack
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    permissions: {}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract release notes
-        id: extract-release-notes
-        uses: ffurrer2/extract-release-notes@v2.1.0
-
       - name: Post release to Slack
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_RELEASE_WEBHOOK_URL }}
-          NOTES: ${{ steps.extract-release-notes.outputs.release_notes }}
           TAG: ${{ github.ref_name }}
         run: |
-          python3 - <<'PY' | curl -fsS -m 30 -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
-          import json, os, re
-
-          LIMIT = 5
-          sections, items = {}, None
-          for line in os.environ['NOTES'].splitlines():
-              if line.startswith('### '):
-                  items = sections.setdefault(line[4:].strip(), [])
-              elif line.startswith('* ') and items is not None:
-                  items.append(line[2:])
-              elif line.strip() and items:
-                  items[-1] += ' ' + line.strip()  # wrapped BREAKING CHANGES text
-
-          def bullet(item):
-              # Drop the generated PR, commit and issue references from the end only,
-              # then reduce any remaining inline link to its text.
-              item = re.sub(r'(\s*\(\[(#\d+|[0-9a-f]{7,40})\]\([^)]*\)\)|,? closes( \[[^\]]*#\d+\]\([^)]*\)| \S*#\d+)+)+$', '', item)
-              item = re.sub(r'\[([^\]]*)\]\(https?://[^)]*\)', r'\1', item)
-              item = item.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-              return '• ' + re.sub(r'\*\*(.+?)\*\*', r'*\1*', item)
-
-          text = [f"*Dialtone {os.environ['TAG'].removeprefix('dialtone/')} has been published* 🎉"]
-          for name in ('BREAKING CHANGES', 'Features', 'Bug Fixes'):
-              items = sections.get(name)
-              if not items:
-                  continue
-              text += ['', f'*{name}*', *map(bullet, items[:LIMIT])]
-              if len(items) > LIMIT:
-                  text.append(f'_…{len(items) - LIMIT} more_')
-          text += ['', f"<{os.environ['RELEASE_URL']}|Read the full changelog>"]
-          print(json.dumps({'text': '\n'.join(text)}))
-          PY
+          jq -n --arg text "Dialtone ${TAG#dialtone/} has been published 🎉 <$RELEASE_URL|Read the full changelog>" '{text: $text}' |
+            curl -fsS -m 30 -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"
