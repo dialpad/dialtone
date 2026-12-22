@@ -611,6 +611,22 @@ describe('DtSegmentedControl overflow="menu" Tests', () => {
       expect([wrapper.emitted('update:modelValue'), more().attributes('aria-expanded')]).toEqual([undefined, 'false']);
     });
 
+    it('forgets an opening arrow that an inert control refused', async () => {
+      mockProps = { orientation: 'vertical' };
+      await updateWrapper();
+      await resize(300);
+      // Inert in the same task as the key, before the menu opens.
+      const refused = keydown(more().element, 'ArrowRight');
+      wrapper.element.setAttribute('inert', '');
+      await refused;
+      wrapper.element.removeAttribute('inert');
+
+      await openMenu();
+
+      // A click starts on no row; a remembered key would start on the first.
+      expect(rows()).not.toContain(document.activeElement);
+    });
+
     it('consumes Space on a disabled row', async () => {
       mockItemProps = { shared: { disabled: true } };
       await updateWrapper();
