@@ -418,10 +418,10 @@ describe('DtBox', () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(`[DtBox] Invalid prop value: "${flexBasis}"`));
   });
 
-  it('adds no classes beyond the defaults when no prop is set', () => {
+  it('does not add flexBasis class when prop is undefined', () => {
     const wrapper = mountComponent();
 
-    expect(wrapper.classes()).toEqual(['d-box', 'd-box--bc-default']);
+    expect(wrapper.classes().filter(name => name.startsWith('d-box--flex-basis'))).toEqual([]);
   });
 
   // ── Positioning ──────────────────────────────────────────

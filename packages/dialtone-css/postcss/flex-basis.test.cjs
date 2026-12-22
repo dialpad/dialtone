@@ -98,6 +98,8 @@ for (const layer of ['dialtone.utilities', undefined]) {
       // Layered !important beats unlayered !important, so the layer option decides
       // whether a variant can override a layered base class at all.
       assert.equal(layerOf(variant), layer);
+      const base = rules.find(rule => `.md\\:${rule.selector.slice(1)}` === variant.selector);
+      assert.deepEqual(variant.nodes.map(String), base.nodes.map(String), variant.selector);
     }
   });
 }
