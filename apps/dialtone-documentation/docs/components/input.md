@@ -1,12 +1,12 @@
 ---
 title: Input
 description: Text field for entering short or long-form values.
-last_updated: "2026-11-03"
+last_updated: "2026-12-22"
 status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-input--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=25665-5366
-keywords: ["text field", "form field", "textbox", "text box", "d-input", "DtInput", "dt-input", "text input", "form input"]
+keywords: ["text field", "form field", "textbox", "text box", "d-input", "DtInput", "dt-input", "text input", "form input", "autosize textarea"]
 combinator: DtInput
 ---
 
@@ -220,6 +220,24 @@ Use `type="search"` with a clear button in the `icon` slot. When the input is no
     </dt-stack>
   </template>
 </dt-input>
+```
+
+### Auto-grow
+
+Add `auto-grow` to a textarea so it grows and shrinks with its content, from a minimum of one line. A long placeholder can make it taller. Set `min-rows` to start taller, and `max-rows` to cap the height; the field scrolls past that. Without `max-rows`, there's no limit. If `min-rows` is larger than `max-rows`, `min-rows` wins. While auto-grow is active, `rows` is ignored, the field can't be resized by hand, and an end icon sits beside the text.
+
+Auto-grow uses the CSS `field-sizing` property. Browsers without it show the standard textarea.
+
+```vue demo
+<dt-box inline-size="100p">
+  <dt-stack gap="200">
+    <dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow :min-rows="2" />
+    <dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
+  </dt-stack>
+</dt-box>
+<!-- @code -->
+<dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow :min-rows="2" />
+<dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
 ```
 
 ## Icon support

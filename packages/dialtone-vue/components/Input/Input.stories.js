@@ -70,6 +70,25 @@ export const argTypesData = {
     },
   },
   // Props
+  autoGrow: {
+    control: { type: 'boolean' },
+  },
+  minRows: {
+    control: { type: 'number', min: 1, step: 1 },
+    table: {
+      defaultValue: {
+        summary: 'null',
+      },
+    },
+  },
+  maxRows: {
+    control: { type: 'number', min: 1, step: 1 },
+    table: {
+      defaultValue: {
+        summary: 'null',
+      },
+    },
+  },
   modelValue: {
     control: 'text',
   },
@@ -380,6 +399,15 @@ export const WithLengthValidation = {
         limitMaxLength: false,
       },
     },
+  },
+};
+
+export const AutoGrow = {
+  ...Default,
+  args: {
+    type: 'textarea',
+    autoGrow: true,
+    maxRows: 6,
   },
 };
 
