@@ -613,12 +613,12 @@
     //  Focused by keyboard, the group's own trigger (the one with its chevron) looks as it does hovered, with its focus
     //  ring: DtButton's hover tokens for its kind. Open, it keeps its pressed look. A consumer's own #overflow trigger
     //  is left alone.
-    &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active):where(:has(.d-tablist__more-chevron)) {
+    &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active, :active):where(:has(.d-tablist__more-chevron)) {
         --button-color-text: var(--dt-action-color-foreground-base-hover);
         --button-color-background: var(--dt-action-color-background-base-hover);
     }
 
-    &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active):where(.d-btn--muted):where(:has(.d-tablist__more-chevron)) {
+    &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active, :active):where(.d-btn--muted):where(:has(.d-tablist__more-chevron)) {
         --button-color-text: var(--dt-action-color-foreground-muted-hover);
         --button-color-background: var(--dt-action-color-background-muted-hover);
     }
