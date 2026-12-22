@@ -93,13 +93,15 @@ a Storybook upgrade must pass the inventory and pilot before adoption.
 The default manual run selects 17 pilot stories and compares their 45 reviewed
 capture states. The optional `capture_batch=avatar-group` selection compares the
 six reviewed Avatar Group references as a focused subset of that same pilot.
-Omitting the input or selecting `pilot` runs all 45 cases. Unknown names fail;
+The optional `capture_batch=badge` selection captures four pending Badge stories
+as review candidates outside the default pilot. Omitting the input or selecting
+`pilot` runs all 45 reviewed cases. Unknown names fail;
 input values cannot select arbitrary files. A merged source that predates batch
 support fails its non-pilot compatibility check before private installation.
 
-Pilot and Avatar Group requests use separate concurrency groups for each source
-SHA, so one batch cannot replace the other's pending run. Omitting the input or
-selecting `pilot` preserves the original pilot group. Active runs are not canceled.
+Pilot, Avatar Group and Badge requests use separate concurrency groups for each
+source SHA, so one batch cannot replace another batch's pending run. Existing
+pilot and Avatar Group keys remain unchanged. Active runs are not canceled.
 
 The six Avatar Group initial states are Custom Avatar, Default, Device Icon,
 Expand, Live and Variants. They use unchanged story defaults and resolved
@@ -131,6 +133,35 @@ they are never accepted automatically. The focused artifact name retains its
 `-avatar-group` suffix. No snapshot updates are enabled in normal CI comparisons.
 The regression/update/restore self-test accepts only the complete `pilot`
 selection and restores all 45 reviewed references, not just a selected subset.
+
+### Badge candidate batch
+
+`capture_batch=badge` selects Count, Default, Examples and Variants. Their
+existing story defaults and resolved screenshot args are unchanged; no args or
+globals are overridden. The ordinary frozen-time, font/image readiness and
+full-page capture paths apply. Badge counts are asserted before capture:
+one in Count, one in Default, 24 in Examples and 35 in Variants. The Variants
+page contains seven label types, six count types (no AI count) and 22 decorations;
+Examples contains 19 labels and five counts, including its existing icon slots.
+
+All four stories remain `pending` in the inventory. This batch does not add them
+to `pilot.json`, accept references or change Percy selection, including the three
+inactive legacy Badge exclusions. Native image/content/framing review is still
+required. These captures cover only the existing source-defined states.
+
+After batch support is reviewed and merged, collect candidates on that merged SHA:
+
+```sh
+gh workflow run visual_goblin_pilot.yml --ref staging \
+  -f source_sha=<merged-full-sha> -f capture_batch=badge
+```
+
+A merged source without Badge support fails the batch preflight before private
+dependency installation. The four missing references must fail comparison while
+retaining candidate PNGs for review; the artifact name gains `-badge`. Normal CI
+never accepts those images automatically. The complete 45-case pilot and focused
+six-case Avatar Group comparison keep their current selection and artifact names.
+The regression/update/restore self-test rejects this candidate selection.
 
 ## Renderer and baseline review
 
@@ -323,8 +354,8 @@ resolution by a package owner through normal access management.
 
 Until canonical PNGs are reviewed and committed, the first comparison should
 fail on missing baselines. Before that failure, each ready story saves and
-attaches a `*-candidate.png` under ignored test output (full-page for the nine
-original cases, viewport-sized for isolated overlays). Candidate
+attaches a `*-candidate.png` under ignored test output (full-page for ordinary
+stories, viewport-sized for isolated overlays). Candidate
 capture uses disabled animations and the pilot capture stylesheet, and never
 writes a baseline. These images are review candidates, not accepted baselines.
 Review the full source SHA, native renderer metadata, image content and coverage

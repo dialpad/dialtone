@@ -561,3 +561,33 @@ migrations, broader visual states and existing-service parity remain open before
 cutover. This evidence update changes no canonical PNG, per-image acceptance,
 fixture, component, capture behavior, comparison policy, workflow, Percy setting,
 required check or credential.
+
+## Badge candidate batch preparation
+
+Prepared on December 21, 2026, after PR #1955 merged as
+`f4bbe3c56d8d31d69664a3cc0f11337d67fa14ad`. That merge changed exactly the four
+reviewed evidence/documentation files; their bytes matched the reviewed head.
+The merge did not change canonical PNGs or Percy. Its recorded native results
+remain scoped to tested source `c8bad2bab`, not later component changes.
+
+The next bounded migration batch selects the four pending Badge stories:
+Count, Default, Examples and Variants. Reviewed the stories, templates, component
+markup and constants. Captures keep the existing defaults and resolved screenshot
+args/globals. Assertions require one Badge in each ordinary story, 24 in Examples
+(19 labels and five counts) and 35 in Variants (seven label types, six non-AI count
+types and 22 decorations). Existing bundled icon content is retained. The normal
+frozen-time, full-page capture, asset/readiness and missing-reference guards apply.
+
+The manual `badge` selection is allowlisted alongside the existing pilot/subset.
+Its concurrency key and artifact name gain `-badge`; existing pilot and Avatar
+Group keys/names remain unchanged. Older merged sources without Badge support
+fail before isolated private installation. Regression validation continues to
+require the complete 45-case pilot and rejects the candidate batch.
+
+Native candidate capture and visual review remain pending until this support
+is merged and dispatched on a reviewed merged SHA. Missing references must fail
+and preserve all four candidates; no baseline is accepted automatically. All four
+coverage decisions remain pending. The 17-story, 45-reference default pilot,
+coverage inventory, selection policy, canonical PNGs/per-image records, fixtures,
+comparison thresholds, production components/stories, Percy, required checks and
+credentials remain unchanged. The new batch adds no automatic PR/push trigger.
