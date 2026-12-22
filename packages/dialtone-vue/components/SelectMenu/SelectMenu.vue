@@ -20,7 +20,7 @@
         <slot name="label">{{ label }}</slot>
       </dt-text>
       <dt-text
-        v-if="hasSlotContent($slots.description) || description"
+        v-if="!isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         kind="body"
         :size="resolvedDescriptionSize"
@@ -75,6 +75,25 @@
           </slot>
         </select>
       </div>
+      <dt-text
+        v-if="isDescriptionBelow && hasDescription()"
+        :id="descriptionKey"
+        kind="body"
+        :size="resolvedDescriptionSize"
+        tone="tertiary"
+        :density="resolvedDescriptionDensity"
+        as="div"
+        :class="[
+          'd-description',
+          'd-description--block-end',
+          descriptionClass,
+        ]"
+        v-bind="descriptionChildProps"
+        data-qa="dt-select-description"
+      >
+        <!-- @slot Slot for description, defaults to description prop -->
+        <slot name="description">{{ description }}</slot>
+      </dt-text>
     </label>
     <dt-validation-messages
       v-bind="messagesChildProps"
@@ -104,7 +123,7 @@ import {
 import { MessagesMixin } from '@/common/mixins/input';
 import { optionsValidator } from './SelectMenuValidators.js';
 import { DtValidationMessages } from '../ValidationMessages';
-import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { DESCRIPTION_POSITIONS, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 
 /**
  * A select menu is an input control that allows users to choose one option from a list.
@@ -148,6 +167,18 @@ export default {
     description: {
       type: String,
       default: '',
+    },
+
+    /**
+     * Where the description sits: `blockStart` (aka top) between the label and the control,
+     * or `blockEnd` (aka bottom) below the control and above any validation messages.
+     * Only applies when there is a description.
+     * @values blockStart, blockEnd
+     */
+    descriptionPosition: {
+      type: String,
+      default: 'blockStart',
+      validator: (position) => DESCRIPTION_POSITIONS.includes(position),
     },
 
     /**
@@ -289,6 +320,10 @@ export default {
   },
 
   computed: {
+    isDescriptionBelow () {
+      return this.descriptionPosition === 'blockEnd';
+    },
+
     resolvedLabelSize () {
       if (this.labelSize != null) return this.labelSize;
       const sizeStr = String(this.size);
@@ -362,6 +397,11 @@ export default {
 
   methods: {
     removeClassStyleAttrs,
+    // A method, not a computed: $slots isn't reactive
+    hasDescription () {
+      return hasSlotContent(this.$slots.description) || !!this.description;
+    },
+
     emitValue (value, event) {
       this.$emit('update:modelValue', value, event);
     },

@@ -84,6 +84,18 @@ An input is normally paired with a label, but there are times when it can be use
 </div>
 ```
 
+### With description below the field
+
+Set `description-position="blockEnd"` to show the description below the field and above validation messages. The description stays inside the label, so moving it doesn't remove it from the field's accessible name. A length hint moves with it.
+
+```vue demo
+<!-- @wrapper -->
+<div class="d-d-grid d-g-200 d-g-cols2">
+  <dt-input label="Label" description="Helpful description text" description-position="blockEnd" placeholder="Placeholder"/>
+  <dt-input label="Label" description="Helpful description text" description-position="blockEnd" type="textarea" placeholder="Placeholder"/>
+</div>
+```
+
 ### With validation states
 
 Provides feedback to the user based on their interaction, or lack thereof, with an input. When a DtInput has an error message, it displays a red border to indicate the invalid state. The red border and error message appear when you pass a message with `type: "critical"` to the `messages` prop. Success states show a green border, and warnings show a yellow border.

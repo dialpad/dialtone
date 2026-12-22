@@ -26,7 +26,7 @@
         </dt-text>
       </slot>
       <dt-text
-        v-if="hasSlotContent($slots.description) || description || shouldValidateLength"
+        v-if="!isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         ref="description"
         kind="body"
@@ -130,6 +130,37 @@
           />
         </span>
       </div>
+      <dt-text
+        v-if="isDescriptionBelow && hasDescription()"
+        :id="descriptionKey"
+        ref="description"
+        kind="body"
+        :size="resolvedDescriptionSize"
+        tone="tertiary"
+        :density="resolvedDescriptionDensity"
+        as="div"
+        :class="[
+          'd-input__description',
+          'd-description',
+          'd-description--block-end',
+          descriptionClass,
+        ]"
+        data-qa="dt-input-description"
+      >
+        <div
+          v-if="hasSlotContent($slots.description) || description"
+        >
+          <!-- @slot Slot for description, defaults to description prop -->
+          <slot name="description">{{ description }}</slot>
+        </div>
+        <div
+          v-if="shouldValidateLength"
+          data-qa="dt-input-length-description"
+          class="d-input__length-description"
+        >
+          {{ validationProps.length.description }}
+        </div>
+      </dt-text>
     </label>
     <dt-validation-messages
       v-bind="messagesChildProps"
@@ -144,7 +175,7 @@
 
 <script>
 /* eslint-disable max-lines */
-import { DESCRIPTION_SIZE_TYPES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { DESCRIPTION_POSITIONS, DESCRIPTION_SIZE_TYPES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import {
   INPUT_TYPES,
   INPUT_SIZES,
@@ -282,6 +313,18 @@ export default {
     descriptionClass: {
       type: [String, Array, Object],
       default: '',
+    },
+
+    /**
+     * Where the description sits: `blockStart` (aka top) between the label and the control,
+     * or `blockEnd` (aka bottom) below the control and above any validation messages.
+     * Only applies when there is a description or a length hint (`validate.length.description`).
+     * @values blockStart, blockEnd
+     */
+    descriptionPosition: {
+      type: String,
+      default: 'blockStart',
+      validator: (position) => DESCRIPTION_POSITIONS.includes(position),
     },
 
     /**
@@ -477,6 +520,10 @@ export default {
 
     isTextarea () {
       return this.type === INPUT_TYPES.TEXTAREA;
+    },
+
+    isDescriptionBelow () {
+      return this.descriptionPosition === 'blockEnd';
     },
 
     isDefaultSize () {
@@ -706,6 +753,11 @@ export default {
   },
 
   methods: {
+    // A method, not a computed: $slots isn't reactive
+    hasDescription () {
+      return hasSlotContent(this.$slots.description) || !!this.description || this.shouldValidateLength;
+    },
+
     // Vue writes `value` to the element on every render. While composing, render the element's
     // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still
     // takes precedence over modelValue, so it's applied here rather than through $attrs.

@@ -529,8 +529,12 @@ export default {
     },
 
     inputListeners () {
+      const listeners = extractVueListeners(this.$attrs);
+      // `descripti[onP]osition` matches the listener filter, and the list is anchored under the input
+      delete listeners.descriptionPosition;
+
       return {
-        ...extractVueListeners(this.$attrs),
+        ...listeners,
         onInput: event => {
           this.$emit('update:modelValue', event);
           if (this.hasSuggestionList) {
