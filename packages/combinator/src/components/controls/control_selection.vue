@@ -107,7 +107,7 @@
               d-bs-none
             "
             @keydown="onSearchKeydown($event, close)"
-            @update:model-value="dropdown.clearHighlightIndex()"
+            @update:model-value="onQueryInput"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-search :size="iconSize" />
@@ -130,13 +130,17 @@
             </template>
           </dt-input>
         </dt-box>
-        <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+        <!-- Leaving the rows is pointer-only; onListArrowUp does the same for the keyboard. -->
+        <!-- eslint-disable-next-line max-len -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions, vuejs-accessibility/mouse-events-have-key-events -->
         <dt-box
+          ref="rows"
           max-block-size="400"
           padding="50"
           class="d-of-y-auto"
           @keydown.up="onListArrowUp"
           @mousemove="onRowsMouseMove"
+          @mouseleave="highlightCurrentRow"
         >
           <dt-stack gap="50">
             <dt-list-item
@@ -352,6 +356,8 @@ function onOpened (open) {
     collapseIfEmpty();
     return;
   }
+  // The popover already focused it; a second, later focus would undo a quick arrow key.
+  if (focusSearchAttrs.value.initialFocusElement) return;
   requestAnimationFrame(() => {
     searchInput.value?.$el?.querySelector('input')?.focus();
   });
@@ -442,8 +448,20 @@ function onListArrowUp (e) {
   e.preventDefault();
   e.stopPropagation();
   searchInput.value?.$el?.querySelector('input')?.focus();
-  // With nothing typed, Enter keeps the current value, so the highlight goes back to it.
+  highlightCurrentRow();
+}
+
+// With nothing typed, Enter keeps the current value, so the highlight goes back to it.
+function highlightCurrentRow () {
   if (!query.value.trim()) dropdown.value.setHighlightId(currentRowId.value);
+}
+
+const rows = ref(null);
+
+// A typed query starts over: no highlight, and the first match in view.
+function onQueryInput () {
+  dropdown.value.clearHighlightIndex();
+  rows.value.$el.scrollTop = 0;
 }
 
 /**

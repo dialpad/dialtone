@@ -154,7 +154,7 @@ describe('control_selection.vue test', function () {
       expect(menu.emitted('update:value')).toBeUndefined();
     });
 
-    it('moves the highlight to the row under the pointer, without taking focus', async function () {
+    it('highlights the row under the pointer, and the current row again once it leaves', async function () {
       await openMenu({ value: 'epsilon', validValues: manySelections });
 
       document.querySelector('[role="menuitem"] span')
@@ -163,6 +163,11 @@ describe('control_selection.vue test', function () {
 
       expect(highlighted()).toBe('alpha');
       expect(document.activeElement).toBe(searchInput());
+
+      document.querySelector('.d-of-y-auto').dispatchEvent(new MouseEvent('mouseleave'));
+      await flushPromises();
+
+      expect(highlighted()).toBe('epsilon');
     });
 
     it('returns the highlight to the current row when ArrowUp goes back to the search field', async function () {
@@ -176,7 +181,8 @@ describe('control_selection.vue test', function () {
     });
 
     it('drops the highlight once a query is typed, and restores it on reopening', async function () {
-      await openMenu({ value: 'epsilon', validValues: manySelections });
+      // 'beta' stays in the filtered list, so a highlight left on it would send ArrowDown past it.
+      await openMenu({ value: 'beta', validValues: manySelections });
 
       await type('eta');
 
@@ -189,7 +195,7 @@ describe('control_selection.vue test', function () {
       await press('Escape');
       await open();
 
-      expect(highlighted()).toBe('epsilon');
+      expect(highlighted()).toBe('beta');
     });
   });
 
