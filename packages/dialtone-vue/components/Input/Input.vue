@@ -83,13 +83,13 @@
           :name="name"
           :disabled="disabled"
           :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="inputClasses()"
+          :class="[inputClasses(), { 'd-textarea--auto-grow': autoGrow }]"
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
           :aria-describedby="ariaDescribedBy"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="textareaAttrs()"
           v-on="inputListeners"
         />
         <input
@@ -195,6 +195,7 @@ import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/componen
 import { MessagesMixin } from '@/common/mixins/input';
 
 const isValidInputSize = ordinalSizeValidator(INPUT_ICON_SIZES);
+const isValidRows = (rows) => Number.isInteger(rows) && rows > 0;
 
 /**
  * An input field is an input control that allows users to enter alphanumeric information.
@@ -231,6 +232,36 @@ export default {
       type: String,
       default: INPUT_TYPES.TEXT,
       validator: (t) => Object.values(INPUT_TYPES).includes(t),
+    },
+
+    /**
+     * When `type` is `textarea`, the field grows with its content, from a minimum of one line.
+     * Browsers without CSS `field-sizing` show the standard textarea.
+     * @values true, false
+     */
+    autoGrow: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
+     * Fewest lines an `autoGrow` textarea shows. One line when unset. Wins over `maxRows`.
+     * Only applies when `autoGrow` is true.
+     */
+    minRows: {
+      type: Number,
+      default: null,
+      validator: isValidRows,
+    },
+
+    /**
+     * Most lines an `autoGrow` textarea shows before it scrolls. No limit when unset.
+     * Only applies when `autoGrow` is true.
+     */
+    maxRows: {
+      type: Number,
+      default: null,
+      validator: isValidRows,
     },
 
     /**
@@ -722,8 +753,6 @@ export default {
   },
 
   methods: {
-    removeClassStyleAttrs,
-
     // A method, not a computed: $slots isn't reactive
     hasDescription () {
       return hasSlotContent(this.$slots.description) || !!this.description || this.shouldValidateLength;
@@ -741,6 +770,18 @@ export default {
     inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
+      return attrs;
+    },
+
+    // The style key is only added with a row limit: server rendering writes `style=""` for an
+    // undefined `:style`.
+    textareaAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      if (!this.autoGrow) return attrs;
+
+      const limits = { '--input-min-rows': this.minRows, '--input-max-rows': this.maxRows };
+      const style = Object.fromEntries(Object.entries(limits).filter(([, rows]) => isValidRows(rows)));
+      if (Object.keys(style).length) attrs.style = style;
       return attrs;
     },
 

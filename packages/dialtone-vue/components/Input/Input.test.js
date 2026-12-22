@@ -1,4 +1,6 @@
 import { mount } from '@vue/test-utils';
+import { h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { INPUT_SIZES } from './InputConstants';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { DtIcon } from '@/components/Icon';
@@ -1071,6 +1073,79 @@ describe('DtInput tests', () => {
           });
         });
       });
+    });
+  });
+
+  describe('Auto-grow Tests', () => {
+    const textarea = () => wrapper.find('[data-qa="dt-input-input"]');
+    const rowsVar = (limit) => textarea().element.style.getPropertyValue(`--input-${limit}-rows`);
+
+    const mountWith = (props) => {
+      mockProps = props;
+      updateWrapper();
+    };
+
+    it('should leave a textarea unchanged by default', () => {
+      mockAttrs = { rows: '5' };
+      mountWith({ type: 'textarea' });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+      expect(textarea().attributes('rows')).toBe('5');
+    });
+
+    it.each([false, true])('should server-render no style attribute without a row limit, autoGrow %s', async (autoGrow) => {
+      const html = await renderToString(h(DtInput, { type: 'textarea', label: 'label text', autoGrow }));
+
+      expect(html.match(/<textarea[^>]*>/)[0]).not.toContain('style=');
+    });
+
+    it('should add the auto-grow class without a row limit', () => {
+      mountWith({ type: 'textarea', autoGrow: true });
+
+      expect(textarea().classes()).toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it.each(['min', 'max'])('should follow %sRows changes', async (limit) => {
+      mountWith({ type: 'textarea', autoGrow: true, [`${limit}Rows`]: 4 });
+      expect(rowsVar(limit)).toBe('4');
+
+      await wrapper.setProps({ [`${limit}Rows`]: 6 });
+      expect(rowsVar(limit)).toBe('6');
+
+      await wrapper.setProps({ [`${limit}Rows`]: null });
+      expect(rowsVar(limit)).toBe('');
+    });
+
+    it('should keep a consumer style on the root, apart from the row limit', async () => {
+      mockAttrs = { style: 'margin-top: 4px' };
+      mountWith({ type: 'textarea', autoGrow: true });
+      expect(textarea().attributes('style')).toBeUndefined();
+
+      await wrapper.setProps({ maxRows: 4 });
+      expect(wrapper.attributes('style')).toBe('margin-top: 4px;');
+      expect(textarea().attributes('style')).toBe('--input-max-rows: 4;');
+    });
+
+    it('should ignore minRows and maxRows without autoGrow', () => {
+      mountWith({ type: 'textarea', minRows: 2, maxRows: 4 });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it('should ignore autoGrow, minRows and maxRows on a text input', () => {
+      mountWith({ type: 'text', autoGrow: true, minRows: 2, maxRows: 4 });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it.each([0, -1, 1.5])('should set no row limit for a row count of %s', (rows) => {
+      mountWith({ type: 'textarea', autoGrow: true, minRows: rows, maxRows: rows });
+
+      expect(textarea().attributes('style')).toBeUndefined();
     });
   });
 

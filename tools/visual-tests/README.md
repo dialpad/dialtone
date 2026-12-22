@@ -63,10 +63,10 @@ The inventory resolves inherited parameters and reconciles actual capture names.
 current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
-added in PR #1746 are recorded as explicit includes in `intentionalDifferences`.
-An Input story added with `descriptionPosition` is recorded the same way.
-The current inventory therefore accounts for 285 selected stories: 21 pilot and
-264 pending. Nine stories are excluded, including two Tabs overflow interaction
+added in PR #1746, the Input Auto Grow story and an Input story added with
+`descriptionPosition` are recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 286 selected stories: 21 pilot and
+265 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -178,7 +178,8 @@ pilot. It does not promote coverage or accept baseline images.
 | Link | Default, Variants |
 | Icon | Default |
 
-Captures preserve existing story defaults and resolved screenshot args/globals.
+Captures preserve existing screenshot args/globals. Six Banner entries explicitly
+normalize the ordinary `backgroundImage: null` default as described below.
 Banners retain `show: true`; Icon retains `showSkeleton: false`. Readiness checks
 require Banner titles/messages/icons, Button labels and icon counts, every
 Breadcrumb item, and all nine Link examples including the unstyled link. The
@@ -191,6 +192,17 @@ when its content is still hidden, the pilot clicks the existing **Click to show!
 button, then runs the original visibility, content/count and asset checks. An
 already visible Banner is left in place. Button/probe errors propagate. Existing
 screenshot args/globals and all other captures retain their behavior.
+
+The six standard Banners also opt into `normalizeBackgroundImage`. Their source
+ordinary arg is `null`, which the component renders as `background-image: url(null)`
+and requests as `/null` once visible. Before opening the screenshot state, the
+pilot requires that source value to still be `null` and prepares the component's
+empty-string no-image value. It refuses to change a screenshot-controlled
+background or an unexpected source value. The Custom Background story and real
+image URLs are left untouched. This is an explicit pilot render-arg normalization;
+source components, story defaults and `parameters.percy` metadata stay unchanged.
+No request interception or console allowance is added.
+
 Capture coverage is the prepared initial state; interaction sequences, hover/focus
 and navigation need separate coverage.
 

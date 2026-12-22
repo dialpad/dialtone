@@ -1,4 +1,4 @@
-import { hasNoValue } from '@/src/lib/exclusion_rules';
+import { disableAndClearProps, hasNoValue } from '@/src/lib/exclusion_rules';
 
 // descriptionPosition only moves something that renders: a description or a length hint
 const nothingToMove = {
@@ -27,6 +27,10 @@ export default {
       ...nothingToMove,
       when: { ...nothingToMove.when, descriptionPosition: 'blockEnd' },
       clear: { props: ['descriptionPosition'] },
+    },
+    {
+      when: { type: (type) => type !== 'textarea' },
+      ...disableAndClearProps(['autoGrow', 'minRows', 'maxRows']),
     },
   ],
 
@@ -137,6 +141,19 @@ export default {
     props: {
       label: { initialValue: 'Label' },
       type: { initialValue: 'textarea' },
+    },
+  },
+
+  'auto-grow textarea': {
+    props: {
+      label: { initialValue: 'Label' },
+      type: { initialValue: 'textarea' },
+      autoGrow: { initialValue: true },
+      minRows: { initialValue: 2 },
+      maxRows: { initialValue: 5 },
+    },
+    attributes: {
+      placeholder: { initialValue: 'Placeholder' },
     },
   },
 

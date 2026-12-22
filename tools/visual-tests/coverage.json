@@ -1098,6 +1098,15 @@
       "globals": {}
     },
     {
+      "id": "components-input--auto-grow",
+      "name": "Components/Input: Auto Grow",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-input--default",
       "name": "Components/Input: Default",
       "importPath": "./components/Input/Input.stories.js",

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readCaptureBatch } from '../lib/capture-batches.mjs';
-import { revealCaptureIfHidden } from '../lib/capture-readiness.ts';
+import { prepareCaptureArgs, revealCaptureIfHidden } from '../lib/capture-readiness.ts';
 
 const banner = () => readCaptureBatch('core-components').find((c) => c.id === 'components-banner--default');
 
@@ -76,5 +76,48 @@ test('only the seven pending Banner entries opt in; all existing pilot/subset an
   for (const capture of untouched) {
     assert.equal(capture.revealButton, undefined);
     await revealCaptureIfHidden(page, capture);
+  }
+});
+
+test('an opted-in null Banner background becomes the component empty-string default without mutating screenshot args', async () => {
+  const capture = banner();
+  const args = Object.freeze({ show: true });
+  const page = { evaluate: async (_read, id) => { assert.equal(id, capture.id); return null; } };
+  const prepared = await prepareCaptureArgs(page, capture, args);
+  assert.deepEqual(prepared, { show: true, backgroundImage: '' });
+  assert.deepEqual(args, { show: true });
+});
+
+test('changed Banner background source values are rejected instead of replacing a real image', async () => {
+  for (const value of ['/assets/custom.png', '', undefined]) {
+    const page = { evaluate: async () => value };
+    await assert.rejects(prepareCaptureArgs(page, banner(), { show: true }), /Review the changed Banner/);
+  }
+});
+
+test('a screenshot-controlled backgroundImage cannot be normalized', async () => {
+  const page = new Proxy({}, { get: () => assert.fail('must reject before reading the page') });
+  await assert.rejects(
+    prepareCaptureArgs(page, banner(), { show: true, backgroundImage: null }),
+    /screenshot-controlled/,
+  );
+});
+
+test('background normalization rejects non-Banner capture entries', async () => {
+  const page = new Proxy({}, { get: () => assert.fail('must reject before reading the page') });
+  await assert.rejects(prepareCaptureArgs(page, { ...banner(), id: 'components-button--default' }), /requires a Banner/);
+});
+
+test('only the six standard Banners normalize; custom backgrounds, other candidates and reviewed captures retain args and avoid page reads', async () => {
+  const candidates = readCaptureBatch('core-components');
+  const normalized = candidates.filter(capture => capture.normalizeBackgroundImage);
+  assert.equal(normalized.length, 6);
+  assert.ok(normalized.every(capture => capture.id.startsWith('components-banner--') && capture.id !== 'components-banner--custom-background'));
+  const unchanged = ['pilot', 'avatar-group', 'badge'].flatMap(batch => readCaptureBatch(batch));
+  unchanged.push(...candidates.filter(capture => !capture.normalizeBackgroundImage));
+  const page = new Proxy({}, { get: () => assert.fail('unconfigured capture must not read the page') });
+  for (const capture of unchanged) {
+    const args = capture.args ?? {};
+    assert.equal(await prepareCaptureArgs(page, capture, args), args);
   }
 });
