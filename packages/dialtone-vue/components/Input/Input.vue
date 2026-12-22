@@ -164,6 +164,7 @@ import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/componen
 import { MessagesMixin } from '@/common/mixins/input';
 
 const isValidInputSize = ordinalSizeValidator(INPUT_ICON_SIZES);
+const isValidMaxRows = (rows) => Number.isInteger(rows) && rows > 0;
 
 /**
  * An input field is an input control that allows users to enter alphanumeric information.
@@ -203,7 +204,7 @@ export default {
     },
 
     /**
-     * When `type` is `textarea`, the field starts at one line and grows with its content.
+     * When `type` is `textarea`, the field grows with its content, from a minimum of one line.
      * Browsers without CSS `field-sizing` show the standard textarea.
      * @values true, false
      */
@@ -214,12 +215,12 @@ export default {
 
     /**
      * Most lines an `autoGrow` textarea shows before it scrolls. No limit when unset.
-     * Ignored without `autoGrow`.
+     * Only applies when `autoGrow` is true.
      */
     maxRows: {
       type: Number,
       default: null,
-      validator: (rows) => Number.isInteger(rows) && rows > 0,
+      validator: isValidMaxRows,
     },
 
     /**
@@ -714,7 +715,7 @@ export default {
     // undefined `:style`.
     textareaAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
-      if (this.autoGrow && this.maxRows) attrs.style = { '--input-max-rows': this.maxRows };
+      if (this.autoGrow && isValidMaxRows(this.maxRows)) attrs.style = { '--input-max-rows': this.maxRows };
       return attrs;
     },
 

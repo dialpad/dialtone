@@ -1,3 +1,5 @@
+import { disableAndClearProps } from '@/src/lib/exclusion_rules';
+
 export default {
   defaults: {
     props: {
@@ -9,6 +11,10 @@ export default {
     {
       when: { showLabel: false },
       hide: { props: ['labelClass', 'labelSize', 'labelStrength'] },
+    },
+    {
+      when: { type: (type) => type !== 'textarea' },
+      ...disableAndClearProps(['autoGrow', 'maxRows']),
     },
   ],
 

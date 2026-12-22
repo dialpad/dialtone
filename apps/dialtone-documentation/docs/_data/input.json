@@ -93,7 +93,7 @@
     {
       "class": "d-textarea--auto-grow",
       "applies": ".d-textarea",
-      "description": "Grows with its content in browsers that support CSS field-sizing."
+      "description": "Grows with its content and removes the resize handle, in browsers that support CSS field-sizing."
     }
   ]
 }

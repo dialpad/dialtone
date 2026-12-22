@@ -1140,12 +1140,10 @@ describe('DtInput tests', () => {
       expect(textarea().attributes('style')).toBeUndefined();
     });
 
-    it.each([0, -1, 1.5])('should reject %s as maxRows', (maxRows) => {
-      expect(DtInput.props.maxRows.validator(maxRows)).toBe(false);
-    });
+    it.each([0, -1, 1.5])('should set no row limit for a maxRows of %s', (maxRows) => {
+      mountWith({ type: 'textarea', autoGrow: true, maxRows });
 
-    it('should accept a positive integer as maxRows', () => {
-      expect(DtInput.props.maxRows.validator(3)).toBe(true);
+      expect(textarea().attributes('style')).toBeUndefined();
     });
   });
 

@@ -74,7 +74,7 @@ export const argTypesData = {
     control: { type: 'boolean' },
   },
   maxRows: {
-    control: 'number',
+    control: { type: 'number', min: 1, step: 1 },
     table: {
       defaultValue: {
         summary: 'null',
@@ -403,7 +403,7 @@ export const AutoGrow = {
   },
 };
 
-const SearchVariantTemplate= (args, { argTypes }) => createTemplateFromVueFile(
+const SearchVariantTemplate =(args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   InputSearchVariant,
