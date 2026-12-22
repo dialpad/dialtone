@@ -606,6 +606,28 @@ describe('DtEmojiPicker Tests', () => {
         expect(isProxy(payload.keywords)).toBe(false);
       });
 
+      it('Should emit a copy of the first result on Enter, so changing one payload leaves the next alone', async () => {
+        const searchInput = wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]');
+
+        await searchInput.setValue('tube');
+
+        await vi.waitFor(() => {
+          expect(searchResults().length)
+            .toBeLessThan(50);
+        });
+
+        await searchInput.trigger('keydown', { key: 'Enter' });
+        const first = wrapper.emitted('selected-emoji').at(-1)[0];
+        first.added_by_handler = true;
+
+        await searchInput.trigger('keydown', { key: 'Enter' });
+        const second = wrapper.emitted('selected-emoji').at(-1)[0];
+
+        expect(second.shortname).toBe(first.shortname);
+        expect(second).not.toBe(first);
+        expect(second).not.toHaveProperty('added_by_handler');
+      });
+
       it('Should load the search result images only as they scroll into view', async () => {
         await wrapper.find('[data-qa="dt-emoji-picker-search"] [data-qa="dt-input-input"]').setValue('tube');
 
