@@ -427,13 +427,14 @@ describe('DtTabGroup overflow arrows Tests', () => {
       expect(scrollBy).toHaveBeenCalled();
     });
 
-    // Too wide to be whole there, but scrolled right out of sight by the reader: that stands.
-    it('leaves the row where the reader took it from a tab wider than the row', async () => {
+    // Too wide to be whole there, but scrolled by the reader, partly or right out of sight: that stands.
+    it.each([30, 300])('leaves the row where the reader took it, %ipx, from a tab wider than the row', async position => {
       await updateWrapper();
       viewSize = 50;
       resize();
       await viewport().trigger('wheel');
-      offset = 300;
+      offset = position;
+      viewport().element.scrollLeft = position;
       await viewport().trigger('scroll');
       viewSize = 300;
       scrollBy.mockClear();
@@ -441,6 +442,24 @@ describe('DtTabGroup overflow arrows Tests', () => {
       resize();
 
       expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    // A new selection is the group's to show, whatever the reader had scrolled away before.
+    it('reveals a tab selected while the row was too narrow to hold it', async () => {
+      await updateWrapper();
+      await viewport().trigger('wheel');
+      offset = 300;
+      await viewport().trigger('scroll');
+      viewSize = 50;
+      resize();
+      await wrapper.setProps({ selected: 'p3' });
+      offset = 0;
+      viewSize = 300;
+      scrollBy.mockClear();
+
+      resize();
+
+      expect(scrollBy).toHaveBeenCalled();
     });
 
     it('keeps a focused tab, not the selected one, in view when the arrows turn on', async () => {
@@ -482,6 +501,15 @@ describe('DtTabGroup overflow arrows Tests', () => {
       viewport().element.scrollLeft = 300;
 
       await viewport().trigger('scroll');
+
+      expect(document.activeElement.id).toBe('dt-tab-1');
+    });
+
+    it('moves focus to the selected tab when the arrows are turned off', async () => {
+      await updateWrapper();
+      arrow('end').element.focus();
+
+      await wrapper.setProps({ showOverflowArrows: false });
 
       expect(document.activeElement.id).toBe('dt-tab-1');
     });

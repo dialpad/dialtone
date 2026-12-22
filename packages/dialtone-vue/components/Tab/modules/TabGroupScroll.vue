@@ -208,6 +208,8 @@ function scrollPosition () {
 function reveal (tabEl) {
   readerScrolled = false;
   if (tabEl) placed = tabEl;
+  // The selected tab is the group's to show again, even when the row is too narrow for updateState to measure it.
+  if (props.showArrows && tabEl && tabEl === props.selectedTab()) selectedWasInView = true;
   const viewport = viewportEl.value;
   if (viewport && tabEl) {
     const view = viewport.getBoundingClientRect();
@@ -253,8 +255,6 @@ function updateState () {
   const selected = props.selectedTab();
   // With arrows, a row too narrow to hold the tab hasn't had it scrolled away, so what was true before stands.
   if (selected && (!props.showArrows || fits(selected))) selectedWasInView = inView(selected);
-  // The reader scrolling such a tab right out of sight is still the reader scrolling it away.
-  else if (selected && readerScrolled && !overlaps(selected)) selectedWasInView = false;
   if (placed?.isConnected) placedWasInView = inView(placed);
   recordFocus();
   lastSize = rowSize();
@@ -267,15 +267,6 @@ function fits (el) {
   return isVertical.value
     ? tab.bottom - tab.top <= view.bottom - view.top + 1
     : tab.right - tab.left <= view.right - view.left + 1;
-}
-
-/** Whether any of a tab is inside the viewport. */
-function overlaps (el) {
-  const view = viewportEl.value.getBoundingClientRect();
-  const tab = el.getBoundingClientRect();
-  return isVertical.value
-    ? tab.bottom > view.top && tab.top < view.bottom
-    : tab.right > view.left && tab.left < view.right;
 }
 
 /** Whether a tab is whole in the viewport, within a pixel. */
@@ -310,8 +301,12 @@ function onReaderInput () {
 function onScroll () {
   const own = ownPosition !== null && Math.abs(scrollPosition() - ownPosition) < 1;
   const layoutMoved = !measured || rowSize() !== lastSize;
-  if (!own && !readerScrolled && layoutMoved && placedWasInView && placed?.isConnected) reveal(placed);
-  else updateState();
+  if (!own && !readerScrolled && layoutMoved && placedWasInView && placed?.isConnected) return reveal(placed);
+  // In a row too narrow for the selected tab, any scroll by the reader takes it from there, even one that leaves part
+  // of it in sight.
+  const selected = !own && readerScrolled && !layoutMoved && props.showArrows && props.selectedTab();
+  if (selected && !fits(selected)) selectedWasInView = false;
+  updateState();
 }
 
 // A resize keeps a focused tab that was whole in view whole, so the resize never puts focus under a fade. Otherwise it
@@ -440,6 +435,13 @@ function onArrowWheel (event) {
   event.preventDefault();
   viewportEl.value?.scrollBy?.({ [vertical ? 'top' : 'left']: delta, behavior: 'instant' });
 }
+
+// Turned off while one has focus: move it to a tab before the arrows leave the DOM.
+watch(() => props.showArrows, shown => {
+  if (shown) return;
+  const active = rootEl.value?.getRootNode().activeElement;
+  if (rootEl.value?.contains(active) && active.closest('.d-tablist__scroll-arrow')) focusATab();
+});
 
 // Turned on after mount: the overlay scrollbar goes, and the wider scroll padding applies to a tab that was in view.
 watch(() => props.showArrows, shown => {
