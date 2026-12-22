@@ -297,7 +297,7 @@
         ]
       },
       {
-        "selector": "[aria-current=\"page\"]",
+        "selector": "[aria-current=\"location\"]",
         "count": 1
       }
     ]
@@ -354,7 +354,7 @@
         ]
       },
       {
-        "selector": "[aria-current=\"page\"]",
+        "selector": "[aria-current=\"location\"]",
         "count": 2
       }
     ]
