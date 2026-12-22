@@ -67,6 +67,9 @@ export const argTypesData = {
   maxVisible: {
     control: { type: 'number', min: 1, step: 1 },
   },
+  showOverflowArrows: {
+    control: 'boolean',
+  },
   navigation: {
     control: 'boolean',
   },
@@ -210,7 +213,7 @@ const scrollPlay = async ({ canvasElement }) => {
 export const OverflowScroll = {
   render: ScrollTemplate,
   args: {},
-  parameters: { controls: { include: ['size', 'spread'] } },
+  parameters: { controls: { include: ['size', 'spread', 'showOverflowArrows'] } },
   play: scrollPlay,
 };
 
@@ -218,7 +221,7 @@ export const OverflowScroll = {
 export const OverflowScrollRightToLeft = {
   render: ScrollTemplate,
   args: { rtl: true },
-  parameters: { controls: { include: ['size', 'spread'] } },
+  parameters: { controls: { include: ['size', 'spread', 'showOverflowArrows'] } },
   play: scrollPlay,
 };
 
@@ -478,6 +481,7 @@ export const OverflowPlayground = {
     orientation: 'horizontal',
     size: 300,
     spread: 'none',
+    showOverflowArrows: false,
     rtl: false,
     tabCount: 12,
     labelLength: 'short',

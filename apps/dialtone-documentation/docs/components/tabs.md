@@ -457,6 +457,90 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 </template>
 ```
 
+Add `show-overflow-arrows` to give the row previous and next buttons, or a column buttons at its top and bottom. They replace the scrollbar, and each shows only while there's more to scroll that way.
+
+```vue demo
+<dt-stack gap="500">
+  <dt-box inline-size="600">
+    <dt-tab-group aria-label="Workspace views" overflow="scroll" show-overflow-arrows selected="arrows-panel-4">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in overflowViews" :id="`arrows-tab-${i}`" :key="view" :panel-id="`arrows-panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-panel-${i}`" :key="view" :tab-id="`arrows-tab-${i}`">
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+  <dt-box block-size="500">
+    <dt-tab-group
+      aria-label="Settings sections"
+      orientation="vertical"
+      overflow="scroll"
+      show-overflow-arrows
+      selected="arrows-column-panel-4"
+      class="d-h100p"
+    >
+      <template #tabs>
+        <dt-tab v-for="(view, i) in overflowViews" :id="`arrows-column-tab-${i}`" :key="view" :panel-id="`arrows-column-panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-column-panel-${i}`" :key="view" :tab-id="`arrows-column-tab-${i}`">
+        <dt-text as="p" variant="code-xs" tone="muted" align="center">
+          <strong>{{ view }}</strong> tab content panel
+        </dt-text>
+      </dt-tab-panel>
+    </dt-tab-group>
+  </dt-box>
+</dt-stack>
+<!-- @code -->
+<script setup>
+import { DtBox, DtStack, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-stack gap="500">
+    <dt-box inline-size="600">
+      <dt-tab-group aria-label="Workspace views" overflow="scroll" show-overflow-arrows selected="panel-4">
+        <template #tabs>
+          <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+            {{ view }}
+          </dt-tab>
+        </template>
+        <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+          <dt-text as="p">{{ view }}</dt-text>
+        </dt-tab-panel>
+      </dt-tab-group>
+    </dt-box>
+    <dt-box block-size="500">
+      <dt-tab-group
+        aria-label="Settings sections"
+        orientation="vertical"
+        overflow="scroll"
+        show-overflow-arrows
+        selected="column-panel-4"
+        class="d-h100p"
+      >
+        <template #tabs>
+          <dt-tab v-for="(view, i) in views" :id="`column-tab-${i}`" :key="view" :panel-id="`column-panel-${i}`">
+            {{ view }}
+          </dt-tab>
+        </template>
+        <dt-tab-panel v-for="(view, i) in views" :id="`column-panel-${i}`" :key="view" :tab-id="`column-tab-${i}`">
+          <dt-text as="p">{{ view }}</dt-text>
+        </dt-tab-panel>
+      </dt-tab-group>
+    </dt-box>
+  </dt-stack>
+</template>
+```
+
 ### More menu
 
 The tabs that fit stay in the row, in order; the rest go into a More menu at its end. A selected tab that doesn't fit in order is pinned last in the row. Too narrow for any tab beside it, More shows alone, with the selected tab's icon and label, and its menu lists every tab.
