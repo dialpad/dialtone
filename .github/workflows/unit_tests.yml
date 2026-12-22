@@ -471,6 +471,7 @@ jobs:
           node --test
           scripts/tests/dialtone-recommendations.test.mjs
           packages/dialtone-css/postcss/dialtone-docs.test.cjs
+          packages/dialtone-css/postcss/flex-basis.test.cjs
 
       - name: Test MCP query protocol contracts
         run: pnpm --dir packages/dialtone-mcp-server test:protocol

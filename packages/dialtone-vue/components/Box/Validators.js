@@ -11,6 +11,7 @@ import {
   DT_BOX_POSITION_VALUES,
   DT_BOX_Z_INDEX_VALUES,
   DT_BOX_LAYOUT_VALUES,
+  DT_BOX_FLEX_BASIS_VALUES,
   DT_BOX_OVERFLOW_VALUES,
   DT_BOX_SCROLLBAR_VALUES,
 } from './BoxConstants.js';
@@ -44,5 +45,6 @@ export const shadowValidator = listValidator(DT_BOX_SHADOW_VALUES);
 export const positionValidator = listValidator(DT_BOX_POSITION_VALUES);
 export const zIndexValidator = listValidator(DT_BOX_Z_INDEX_VALUES);
 export const layoutValidator = listValidator(DT_BOX_LAYOUT_VALUES);
+export const flexBasisValidator = listValidator(DT_BOX_FLEX_BASIS_VALUES);
 export const overflowValidator = listValidator(DT_BOX_OVERFLOW_VALUES);
 export const scrollbarValidator = listValidator(DT_BOX_SCROLLBAR_VALUES, [true]);

@@ -4,7 +4,7 @@ description: Primitive container for surface, border, spacing, sizing, and posit
 status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-box--default
-keywords: ["box", "container", "surface", "padding", "border", "shadow", "radius", "sizing", "overflow", "scrollbar", "background", "spacing", "layout", "primitive", "elevation", "position", "positioning", "inset", "offset", "z-index", "z index", "sticky", "absolute", "relative", "fixed", "top", "right", "bottom", "left"]
+keywords: ["box", "container", "surface", "padding", "border", "shadow", "radius", "sizing", "overflow", "scrollbar", "background", "spacing", "layout", "flex basis", "primitive", "elevation", "position", "positioning", "inset", "offset", "z-index", "z index", "sticky", "absolute", "relative", "fixed", "top", "right", "bottom", "left"]
 combinator: DtBox
 ---
 
@@ -39,7 +39,7 @@ DtBox complements [DtText](/components/text.html) (typography) and [DtStack](/co
 </template>
 <template #dont>
 
-* Don't use DtBox for flex layout — use [DtStack](/components/stack.html) for direction, gap, alignment.
+* Don't use DtBox to lay out its children — use [DtStack](/components/stack.html) for direction, gap, alignment. A box can still set its own `flex-basis` inside one.
 * Don't use DtBox for typography — use [DtText](/components/text.html) for font, size, tone.
 * Don't use utility classes for properties DtBox already handles (e.g., avoid `class="d-bgc-primary"` when `surface="primary"` exists).
 * Don't use DtBox positioning props as a replacement for overlay components, teleports, dialogs, or popovers.
@@ -187,6 +187,19 @@ Maps to Dialtone's **layout token scale** (`--dt-layout-*`). Supports both fixed
   <dt-box padding="200" surface="moderate" border-radius="300" inline-size="500">500 (320px)</dt-box>
   <dt-box padding="200" surface="moderate" border-radius="300" inline-size="50p">50p</dt-box>
 </dt-stack>
+```
+
+`flex-basis` sets the size a box starts from inside a flex container, on the same layout stops plus `auto`. It doesn't take percentages. Read [Flex basis](/utilities/flex/flex-basis.html) for how it behaves.
+
+<!-- @example {"key":"flex-basis"} -->
+```vue demo
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-stack direction="row" gap="200" wrap>
+    <dt-box class="d-fl-grow1" padding="200" surface="moderate" border-radius="300" flex-basis="300">300 (192px)</dt-box>
+    <dt-box class="d-fl-grow1" padding="200" surface="moderate" border-radius="300" flex-basis="300">300 (192px)</dt-box>
+  </dt-stack>
+</dt-box>
 ```
 
 ## Positioning

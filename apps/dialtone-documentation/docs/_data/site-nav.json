@@ -744,6 +744,10 @@
               "link": "/utilities/flex/direction-wrap-flow.html"
             },
             {
+              "text": "Flex basis",
+              "link": "/utilities/flex/flex-basis.html"
+            },
+            {
               "text": "Flex, grow, and shrink",
               "link": "/utilities/flex/flex-grow-shrink.html"
             },

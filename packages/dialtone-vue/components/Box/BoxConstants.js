@@ -1,4 +1,4 @@
-import { LAYOUT_VALUES } from '@/common/constants';
+import { LAYOUT_SIZE_VALUES, LAYOUT_VALUES } from '@/common/constants';
 
 /**
  * Valid `as` elements for the box component.
@@ -113,6 +113,12 @@ export const DT_BOX_Z_INDEX_VALUES = [
  * @type {string[]}
  */
 export const DT_BOX_LAYOUT_VALUES = LAYOUT_VALUES;
+
+/**
+ * Flex basis values: auto plus the layout token scale, without percentages.
+ * @type {string[]}
+ */
+export const DT_BOX_FLEX_BASIS_VALUES = ['auto', ...LAYOUT_SIZE_VALUES];
 
 /**
  * Overflow values.

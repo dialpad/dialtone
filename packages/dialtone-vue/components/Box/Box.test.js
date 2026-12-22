@@ -393,6 +393,28 @@ describe('DtBox', () => {
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[DtBox] Invalid prop value: "225"'));
   });
 
+  // ── Flex basis ───────────────────────────────────────────
+
+  it.each(['auto', '0', '250'])('applies the flexBasis modifier class for %s', (flexBasis) => {
+    const wrapper = mountComponent({ flexBasis });
+
+    expect(wrapper.classes()).toContain(`d-box--flex-basis-${flexBasis}`);
+  });
+
+  it.each(['50p', '225', 'content'])('warns when flexBasis is %s', (flexBasis) => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    mountComponent({ flexBasis });
+
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(`[DtBox] Invalid prop value: "${flexBasis}"`));
+  });
+
+  it('adds no classes beyond the defaults when no prop is set', () => {
+    const wrapper = mountComponent();
+
+    expect(wrapper.classes()).toEqual(['d-box', 'd-box--bc-default']);
+  });
+
   // ── Positioning ──────────────────────────────────────────
 
   it.each(DT_BOX_POSITION_VALUES)('applies position modifier class for %s', (position) => {
