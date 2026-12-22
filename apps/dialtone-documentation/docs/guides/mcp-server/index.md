@@ -26,7 +26,7 @@ Search across:
 
 ### Smart features
 
-- **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance
+- **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance. Utility searches show the logical name in place of a physical one; `d-ji-*` and `d-js-*` left and right stay listed, marked deprecated
 - **Recommends alternatives** - Suggests better patterns when discouraged classes are found
 - **AI-optimized results** - Smart scoring provides the most relevant matches first
 - **Design system aware** - Understands Dialtone's conventions and patterns
