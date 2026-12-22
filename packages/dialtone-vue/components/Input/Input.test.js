@@ -1,4 +1,6 @@
 import { mount } from '@vue/test-utils';
+import { h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { INPUT_SIZES } from './InputConstants';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { DtIcon } from '@/components/Icon';
@@ -1090,6 +1092,12 @@ describe('DtInput tests', () => {
       expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
       expect(textarea().attributes('style')).toBeUndefined();
       expect(textarea().attributes('rows')).toBe('5');
+    });
+
+    it('should not server-render a style attribute on a default textarea', async () => {
+      const html = await renderToString(h(DtInput, { type: 'textarea', label: 'label text' }));
+
+      expect(html.match(/<textarea[^>]*>/)[0]).not.toContain('style=');
     });
 
     it('should add the auto-grow class without a row limit', () => {

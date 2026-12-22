@@ -307,6 +307,17 @@
         position: static;
         align-items: flex-start;
     }
+
+    // A button is centered in a box one line tall, as in a text input, so it doesn't
+    // make the empty field taller.
+    .d-input__wrapper .d-textarea--auto-grow + .d-input-icon--right:where(:has(.d-btn)),
+    .d-input__wrapper .d-input-icon:has(+ .d-textarea--auto-grow):where(:has(.d-btn)) {
+        align-items: center;
+        align-self: flex-start;
+        font: var(--input-typography);
+        min-block-size: calc(1lh + 2 * var(--input-padding-y));
+        padding-block-start: 0;
+    }
 }
 
 //  $$  VALIDATION STATES

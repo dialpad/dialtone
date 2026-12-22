@@ -84,13 +84,12 @@
           :disabled="disabled"
           :autocomplete="$attrs.autocomplete ?? 'off'"
           :class="[inputClasses(), { 'd-textarea--auto-grow': autoGrow }]"
-          :style="maxRowsStyle"
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
           :aria-describedby="ariaDescribedBy"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="textareaAttrs()"
           v-on="inputListeners"
         />
         <input
@@ -469,10 +468,6 @@ export default {
       return this.type === INPUT_TYPES.TEXTAREA;
     },
 
-    maxRowsStyle () {
-      return this.autoGrow && this.maxRows ? { '--input-max-rows': this.maxRows } : undefined;
-    },
-
     isDefaultSize () {
       return String(this.size) === INPUT_SIZES.DEFAULT || String(this.size) === '300';
     },
@@ -700,8 +695,6 @@ export default {
   },
 
   methods: {
-    removeClassStyleAttrs,
-
     // Vue writes `value` to the element on every render. While composing, render the element's
     // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still
     // takes precedence over modelValue, so it's applied here rather than through $attrs.
@@ -714,6 +707,14 @@ export default {
     inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
+      return attrs;
+    },
+
+    // The style key is only added with a row limit: server rendering writes `style=""` for an
+    // undefined `:style`.
+    textareaAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      if (this.autoGrow && this.maxRows) attrs.style = { '--input-max-rows': this.maxRows };
       return attrs;
     },
 
