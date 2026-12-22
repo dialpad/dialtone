@@ -1007,9 +1007,223 @@
     "private_dependency_cleanup": "success"
   },
   "current_suite_validation": {
-    "status": "pending",
+    "status": "passed",
+    "validated_on": "2026-12-22",
+    "source_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
     "stories": 21,
     "captures": 49,
-    "reason": "Four reviewed Badge references accepted and coverage promoted. Complete native 49-case comparisons, same-source repeatability and expanded regression/update/restore require trusted post-merge runs. Historical 45-case proof remains separately recorded, not evidence for this expanded suite."
+    "scope": "Native comparison, same-source repeatability and regression/update/restore passed for all 49 reviewed captures on this source. Historical 39/45-case evidence and all per-image acceptance records are preserved separately. This does not validate later source revisions or approve cutover.",
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "comparison_policy": "threshold 0.2, maxDiffPixels 0; ordinary comparisons use updateSnapshots none; unchanged",
+    "repeatability": {
+      "status": "passed",
+      "runs": [
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/51097004770",
+          "passed": 49,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 143.88,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+            "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "02573bcf1185c5c2a45fb2901ed7c5cbc75ae95f1acae7165fcc04c245496531",
+            "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17563532237,
+            "name": "test-goblin-pilot-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+            "size_in_bytes": 571244,
+            "expires_at": "2026-12-29T15:40:36Z"
+          }
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/51099425160",
+          "passed": 49,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 111.301,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+            "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "fe86b0a97591f2e48bfbf8e1777801516e1c2aefd1c3504475dfe7f50490d3e4",
+            "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17563278947,
+            "name": "test-goblin-pilot-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+            "size_in_bytes": 570229,
+            "expires_at": "2026-12-29T15:49:13Z"
+          }
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/51099432907",
+          "passed": 49,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 137.942,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+            "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "51488ae9dcf515bdda042b8da595319d37caebbfae192809898c6b09c2aaaa44",
+            "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17565028373,
+            "name": "test-goblin-pilot-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+            "size_in_bytes": 571867,
+            "expires_at": "2026-12-29T15:56:57Z"
+          }
+        }
+      ],
+      "total_passed": 147
+    },
+    "regression_update_cycle": {
+      "status": "passed",
+      "workflow": ".github/workflows/visual_goblin_regression.yml",
+      "validated_on": "2026-12-22",
+      "source_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+      "workflow_ref_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+      "source_run": "https://github.com/dialpad/dialtone/actions/runs/51104314574",
+      "build_provenance": {
+        "version": 2,
+        "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+        "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+        "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+        "outputHash": "5a206d98d16f55a6e25cd46d9f79ff901bb136254b1666819820da8491a6c8d9",
+        "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+      },
+      "ci": "true",
+      "comparison_policy": "threshold 0.2, maxDiffPixels 0; updates allowed only for the disposable update phase; canonical baselines and normal CI update guard unchanged",
+      "phases": [
+        {
+          "phase": "control",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.116761,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "regression",
+          "status": "expected-mismatch",
+          "passed": 0,
+          "expected_mismatches": 1,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.412208,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.355011,
+          "update_snapshots": "all"
+        },
+        {
+          "phase": "confirm-update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 2.943438,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "restored",
+          "status": "passed",
+          "passed": 49,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 119.135248,
+          "update_snapshots": "none"
+        }
+      ],
+      "regression_evidence": {
+        "expected": {
+          "path": "regression/evidence/expected.png",
+          "sha256": "4ee4e6910b401e2748b0b712400ed474bd37666a1c1a6949ed21994607e64ca9"
+        },
+        "actual": {
+          "path": "regression/evidence/actual.png",
+          "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+        },
+        "diff": {
+          "path": "regression/evidence/diff.png",
+          "sha256": "54e7d0ca802b7af35b0923aab410b5bf92a8b8a3ae51bf86c914e23ff784b0c6"
+        }
+      },
+      "updated_baseline": {
+        "path": "update/updated-baseline.png",
+        "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+      },
+      "temporary_update_matches_changed_capture": true,
+      "originals_unchanged": true,
+      "copied_baselines_restored": true,
+      "workspace_removed": true,
+      "baseline_hashes_verified": 49,
+      "original_input_hashes_verified": 1970,
+      "original_input_diff": "success",
+      "evidence_upload": "success",
+      "private_dependency_cleanup": "success",
+      "artifact": {
+        "id": 17568185887,
+        "name": "test-goblin-regression-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+        "size_in_bytes": 1811775,
+        "expires_at": "2026-12-29T16:11:55Z"
+      },
+      "image_review": "Actual shows only the intended red Tooltip outline; diff isolates that outline. Expected matches original reference hash; temporary update matches actual."
+    }
   }
 }

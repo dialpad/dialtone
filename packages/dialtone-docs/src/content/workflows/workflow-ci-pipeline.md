@@ -134,15 +134,18 @@ phase. The ordinary pilot's CI update guard remains enabled. Original component
 fixtures, canonical images, Percy and required checks are unchanged. Phase
 reports, images, renderer metadata and a summary are retained for seven days;
 workspace copies are excluded. Always-run cleanup removes disposable copies and
-the isolated private dependency directory/store. The expanded native cycle
-[passed all five phases](https://github.com/dialpad/dialtone/actions/runs/50912823038),
-including all 45 restored comparisons, on tested source
-`c8bad2bab144a47f154f18805555df71a34e4d0d`. Three ordinary native pilot runs on
-that same source passed 135/135 comparisons with zero retries, skips or flakes.
-Those results cover the previous 45-reference slice on its recorded source;
-complete 49-case native comparison, repeatability and regression/update/restore
-remain pending after Badge reference acceptance. Broader coverage, existing-service
-parity and cutover remain separate gates.
+the isolated private dependency directory/store. The 49-case native cycle
+[passed all five phases](https://github.com/dialpad/dialtone/actions/runs/51104314574),
+including all 49 restored comparisons, on tested source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84`. Three ordinary native pilot runs on
+that same source passed 147/147 comparisons with zero retries, skips or flakes:
+[51097004770](https://github.com/dialpad/dialtone/actions/runs/51097004770),
+[51099425160](https://github.com/dialpad/dialtone/actions/runs/51099425160) and
+[51099432907](https://github.com/dialpad/dialtone/actions/runs/51099432907).
+Original inputs and canonical PNGs stayed unchanged; restoration, evidence upload
+and cleanup succeeded. Historical 39/45-case results are retained separately in
+the pilot evidence. These runs validate only their recorded source. Broader coverage,
+existing-service parity and cutover remain separate gates.
 
 ---
 
