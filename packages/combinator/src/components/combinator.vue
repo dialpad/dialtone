@@ -42,6 +42,8 @@
             navigation-type="arrow-keys"
             placement="bottom-start"
             content-class="d-wmn-500"
+            max-height="min(var(--dt-layout-550), calc(100vh - var(--dt-spacing-50)))"
+            :initial-highlight-id="currentPresetRowId"
           >
             <template #anchor="{ attrs }">
               <dt-button
@@ -73,7 +75,8 @@
             </template>
             <template #list="{ close }">
               <dt-list-item
-                v-for="option in variantOptions"
+                v-for="(option, index) in variantOptions"
+                :id="presetRowId(index)"
                 :key="option.value"
                 role="menuitem"
                 navigation-type="arrow-keys"
@@ -221,7 +224,7 @@
 import DtcOptionBar from './option_bar/option_bar.vue';
 import DtcRenderer from './renderer/renderer.vue';
 import DtcRendererSpecSheet from './renderer/renderer_spec_sheet.vue';
-import { enumerateGroups } from '@/src/lib/utils';
+import { enumerateGroups, getUniqueString } from '@/src/lib/utils';
 import {
   computed,
   nextTick,
@@ -362,6 +365,15 @@ const variantOptions = computed(() => {
     value: key,
     label: key,
   }));
+});
+
+// Ids by position, not name: a preset name can hold spaces and punctuation.
+const presetIdPrefix = getUniqueString('dtc-preset');
+const presetRowId = (index) => `${presetIdPrefix}-${index}`;
+// A custom selection matches no preset, so the menu opens with no starting row.
+const currentPresetRowId = computed(() => {
+  const index = variantOptions.value.findIndex((option) => option.value === selectedVariant.value);
+  return index < 0 ? undefined : presetRowId(index);
 });
 
 const { infoBindings, optionBindings } = createVariantBindings(() => info.value, () => options.value);
