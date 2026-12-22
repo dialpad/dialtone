@@ -147,6 +147,33 @@ export function useOverflowMenu (options) {
     setMenuDirection();
   });
 
+  // ---------------------------------------------------------------- an inert group
+
+  // The group, or a section around it, made inert (or inside a modal dialog's backdrop) while the menu is open: in the
+  // body the menu is outside that lock, so it closes. inert comes from the attribute (the property reflects to it).
+  // Returns true when it did. A row being picked asks here first, before the observer has run.
+  function closeIfInert () {
+    if (!container.value?.closest('[inert]')) return false;
+    open.value = false;
+    return true;
+  }
+
+  // Watched only while the menu is open, in the tree the group is in.
+  let inertObserver = null;
+  function stopWatchingInert () {
+    inertObserver?.disconnect();
+    inertObserver = null;
+  }
+  watch(open, value => {
+    stopWatchingInert();
+    if (!value || !container.value || typeof MutationObserver === 'undefined') return;
+    const root = container.value.getRootNode();
+    inertObserver = new MutationObserver(closeIfInert);
+    inertObserver.observe(isShadowRoot(root) ? root : container.value.ownerDocument.documentElement, {
+      subtree: true, attributes: true, attributeFilter: ['inert'],
+    });
+  });
+
   // ---------------------------------------------------------------- focus to and from More
 
   function focusTrigger () {
@@ -460,10 +487,11 @@ export function useOverflowMenu (options) {
     nextTick(focusPicked);
   }
 
-  /** Removes the listeners the menu added outside the group. */
+  /** Removes the listeners and observer the menu added outside the group. */
   function stop () {
     releaseHeldKey();
     stopListeningOnMenu();
+    stopWatchingInert();
   }
 
   return {
@@ -481,6 +509,7 @@ export function useOverflowMenu (options) {
     focusedRow,
     followFocus,
     closeForRemeasure,
+    closeIfInert,
     onUpdateOpen,
     onOpened,
     onMenuKeydown,

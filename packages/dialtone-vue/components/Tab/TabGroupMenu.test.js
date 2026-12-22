@@ -1625,6 +1625,42 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(wrapper.emitted('before-change').length).toBe(1);
     });
 
+    // The menu renders in the body, so a lock on the group, or on anything around it, doesn't reach it.
+    it('closes the menu when something around the group is made inert while it\'s open', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      wrapper.element.parentElement.setAttribute('inert', '');
+      await flushPromises();
+
+      expect(trigger().attributes('aria-expanded')).toBe('false');
+    });
+
+    // The pick comes in the same task as the lock, before anything can react to it.
+    it.each([
+      ['a click on a tab row', {}, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
+      ['a click on a link row', { href: '#billing' }, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
+      ['a click on a router link row', { to: '/billing' }, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
+      ['a modified click', { href: '#billing' }, () => new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true })],
+      ['a middle click', { href: '#billing' }, () => new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })],
+      ['Enter on a link row', { href: '#billing' }, () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })],
+    ])('refuses %s once the group has been made inert', async (_, tabProps, pickEvent) => {
+      mockTabProps = { 6: tabProps };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const push = vi.spyOn(router, 'push');
+      const event = pickEvent();
+      wrapper.element.setAttribute('inert', '');
+
+      row('6').dispatchEvent(event);
+      await flushPromises();
+
+      expect([event.defaultPrevented, push.mock.calls.length, wrapper.emitted('before-change'), wrapper.emitted('change'),
+        trigger().attributes('aria-expanded')]).toEqual([true, 0, undefined, undefined, 'false']);
+    });
+
     it('asks nothing before re-picking the selected tab', async () => {
       mockProps = { selected: 'p9' };
       await updateWrapper();

@@ -341,7 +341,7 @@ function afterPick (id, key) {
 function onRowKey (event, row) {
   const consume = () => { event.preventDefault(); event.stopPropagation(); };
   // A closing menu's rows don't act again.
-  if (!open.value) return consume();
+  if (!open.value || menu.closeIfInert()) return consume();
   const tab = tabsById().get(row.dataset.tabId);
   if (!tab || event.repeat || tabDisabled(tab) || event.defaultPrevented) return consume();
   if (isLinkRow(row)) {
@@ -365,8 +365,8 @@ function onRowClick (id, event) {
   const row = event.currentTarget;
   const fromEnter = enterOnLinkRow;
   enterOnLinkRow = false;
-  if (!open.value) {
-    // A second click on a closing menu's row.
+  if (!open.value || menu.closeIfInert()) {
+    // A second click on a closing menu's row, or a pick in an inert group: the link goes nowhere either.
     event.preventDefault();
     return;
   }
@@ -388,6 +388,8 @@ function onRowClick (id, event) {
 function onRowAuxclick (event) {
   const row = event.target.closest?.('[data-qa="dt-tab-overflow-item"]');
   if (event.button !== 1 || !isLinkRow(row)) return;
+  // Made inert: the browser doesn't open the link either.
+  if (menu.closeIfInert()) return event.preventDefault();
   open.value = false;
   focusTrigger();
 }
