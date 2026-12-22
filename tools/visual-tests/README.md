@@ -225,8 +225,8 @@ preflight before private installation. Missing references must fail comparison
 and retain candidates; normal CI never updates baselines. Review the exact native
 PNGs before a separate acceptance promotes coverage. The default pilot still
 compares its original 49 references, and regression validation rejects this batch.
-Coverage remains 21 pilot stories, 264 pending and nine excluded. If all 20 are
-accepted later, it would become 41 pilot stories, 244 pending and nine excluded,
+Coverage remains 21 pilot stories, 265 pending and nine excluded. If all 20 are
+accepted later, it would become 41 pilot stories, 245 pending and nine excluded,
 with 69 captures; this preparation does not claim that expanded validation.
 
 ## Renderer and baseline review
