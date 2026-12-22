@@ -184,9 +184,16 @@ Breadcrumb item, and all nine Link examples including the unstyled link. The
 router example must show `/settings` and zero cancelled clicks. Breadcrumbs use
 native timers for the memory-router lifecycle; other candidates use the normal
 frozen-time path. Font/image checks and full-page screenshots apply to all 20.
-These are initial states; they do not exercise clicks, hover/focus or navigation.
+Banner stories copy `show` into local visibility state before the preview may
+apply screenshot args. Each Banner entry therefore opts into `revealButton`:
+when its content is still hidden, the pilot clicks the existing **Click to show!**
+button, then runs the original visibility, content/count and asset checks. An
+already visible Banner is left in place. Button/probe errors propagate. Existing
+screenshot args/globals and all other captures retain their behavior.
+Capture coverage is the prepared initial state; interaction sequences, hover/focus
+and navigation need separate coverage.
 
-After this support merges, dispatch on its reviewed merged SHA:
+After this fix merges, dispatch on its reviewed merged SHA:
 
 ```sh
 gh workflow run visual_goblin_pilot.yml --ref staging \
