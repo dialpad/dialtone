@@ -22,7 +22,8 @@
         "count": 1
       }
     ],
-    "revealButton": "Click to show!"
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
   },
   {
     "id": "components-banner--custom-background",
@@ -71,7 +72,8 @@
         "count": 1
       }
     ],
-    "revealButton": "Click to show!"
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
   },
   {
     "id": "components-banner--info",
@@ -96,7 +98,8 @@
         "count": 1
       }
     ],
-    "revealButton": "Click to show!"
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
   },
   {
     "id": "components-banner--pinned",
@@ -121,7 +124,8 @@
         "count": 1
       }
     ],
-    "revealButton": "Click to show!"
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
   },
   {
     "id": "components-banner--positive",
@@ -146,7 +150,8 @@
         "count": 1
       }
     ],
-    "revealButton": "Click to show!"
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
   },
   {
     "id": "components-banner--warning",
@@ -171,7 +176,8 @@
         "count": 1
       }
     ],
-    "revealButton": "Click to show!"
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
   },
   {
     "id": "components-button--default",

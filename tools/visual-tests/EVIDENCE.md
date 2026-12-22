@@ -836,3 +836,57 @@ default pilot selection, coverage, workflows, queue/artifact names, required
 checks and credentials remain unchanged. The README and public CI guide explain
 the preparation step; contributor commands, trust policy and existing validation
 routes remain accurate.
+
+## Banner background HTTP 404 investigation
+
+After PR #1963 merged, native
+[run 51130694574](https://github.com/dialpad/dialtone/actions/runs/51130694574)
+on `42b964d6bc867654537e50f379a457cec252a386` saved all 20 candidates, including
+all seven Banners. The visibility fix worked. Every selected case had one attempt,
+with zero retries, skips, flakes or runner-level errors; all reached the expected
+missing-reference assertion. Fourteen cases failed only for missing references,
+while six standard Banner cases also reported a console HTTP 404. The Custom
+Background Banner had no extra error. Upload and private dependency cleanup passed.
+The visual phase took 62.967 seconds. Artifact `17577702855` is 929,400 compressed
+bytes and expires `2026-12-29T18:09:11Z`. All 20 PNGs were verified against raw,
+JSON and HTML attachments; no candidate was accepted as canonical.
+
+A separate local browser/network diagnostic identified the missing URL as `/null`,
+requested as an image when the standard Banners become visible. Their ordinary
+`backgroundImage` arg defaults to `null`; the component treats only the empty
+string as no image and otherwise constructs `background-image: url(value)`.
+That produces `url(null)`. The custom story supplies an actual bundled PNG URL
+and therefore does not make the bad request. The existing image-element/font
+check did not identify this CSS background failure; the console guard retained it.
+
+Only the six standard Banner candidate entries now opt into
+`normalizeBackgroundImage`. Before opening the screenshot state, the pilot reads
+the original resolved ordinary arg and requires it to still be `null`. It then
+prepares `backgroundImage: ''`, the component's existing no-image value. A non-Banner
+opt-in, unexpected source value or screenshot-controlled background is rejected.
+The Custom Background story, other candidates and all existing pilot/subset
+captures bypass normalization. Existing `parameters.percy` args/globals are still
+verified unchanged before preparation. This intentional ordinary render-arg
+normalization does not edit source stories, components or Percy metadata.
+
+The local network diagnostic reproduced `/null` HTTP 404s on all six affected
+stories before the fix. After the fix, all seven Banners passed configured
+visibility/count/content and font/image/request checks with zero HTTP failures,
+console errors or page errors. The six standard backgrounds computed to `none`;
+the custom PNG still loaded with HTTP 200. The diagnostic used local Chromium
+156.0.8078.4 on macOS ARM64 against freshly built source, without taking screenshots
+or invoking canonical capture. It is functional/network evidence, not native
+AMD64 screenshot or baseline validation. Native confirmation remains pending a
+trusted post-merge rerun of the full 20-story batch.
+
+Focused tests cover the null-to-empty conversion, input immutability, changed or
+real image source rejection, screenshot-controlled argument rejection, invalid
+component opt-in and the six-entry boundary. No console/request guard is weakened,
+no invalid URL is fulfilled or allowlisted, and no visibility/style assertion is
+removed. The earlier guarded Banner reveal step remains intact.
+
+Percy, all 49 canonical PNGs and acceptance records, default pilot selection,
+coverage, fixtures, stylesheet, workflows, queue/artifact names, required checks,
+credentials and dependencies are unchanged. The README and public CI guide
+document the intentional normalization and remaining native gate. Existing
+contributor commands and trust/coexistence policy remain accurate.
