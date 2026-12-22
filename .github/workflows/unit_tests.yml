@@ -22,6 +22,7 @@ on:
       - 'packages/dialtone-cli/**'
       - 'packages/dialtone-mcp-server/**'
       - 'packages/dialtone-css/**'
+      - 'packages/postcss-responsive-variations/**'
       - 'packages/dialtone-icons/**'
       - 'packages/dialtone-docs/**'
       - 'packages/eslint-plugin-dialtone/**'
@@ -82,6 +83,7 @@ on:
       - 'packages/dialtone-cli/**'
       - 'packages/dialtone-mcp-server/**'
       - 'packages/dialtone-css/**'
+      - 'packages/postcss-responsive-variations/**'
       - 'packages/dialtone-icons/**'
       - 'packages/dialtone-docs/**'
       - 'packages/eslint-plugin-dialtone/**'
@@ -196,6 +198,7 @@ jobs:
               - 'packages/dialtone-cli/**'
               - 'packages/dialtone-mcp-server/**'
               - 'packages/dialtone-css/**'
+              - 'packages/postcss-responsive-variations/**'
               - 'packages/dialtone-icons/**'
               - 'packages/dialtone-docs/**'
               - 'packages/eslint-plugin-dialtone/**'
@@ -471,6 +474,7 @@ jobs:
           node --test
           scripts/tests/dialtone-recommendations.test.mjs
           packages/dialtone-css/postcss/dialtone-docs.test.cjs
+          packages/dialtone-css/postcss/flex-basis.test.cjs
 
       - name: Test MCP query protocol contracts
         run: pnpm --dir packages/dialtone-mcp-server test:protocol
