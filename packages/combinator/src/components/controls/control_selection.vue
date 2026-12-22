@@ -136,6 +136,7 @@
           padding="50"
           class="d-of-y-auto"
           @keydown.up="onListArrowUp"
+          @mousemove="onRowsMouseMove"
         >
           <dt-stack gap="50">
             <dt-list-item
@@ -379,7 +380,7 @@ function onOpenUpdate (open) {
  * @param {Function} close - Closes the dropdown.
  */
 function selectFirst (close) {
-  if (!query.value.trim() && currentRowId.value) {
+  if (!query.value.trim() && !isEmpty.value) {
     close();
     return;
   }
@@ -441,6 +442,19 @@ function onListArrowUp (e) {
   e.preventDefault();
   e.stopPropagation();
   searchInput.value?.$el?.querySelector('input')?.focus();
+  // With nothing typed, Enter keeps the current value, so the highlight goes back to it.
+  if (!query.value.trim()) dropdown.value.setHighlightId(currentRowId.value);
+}
+
+/**
+ * A highlighted row turns off the other rows' own hover style, so while the menu
+ * shows its current row the highlight follows the pointer.
+ *
+ * @param {MouseEvent} e
+ */
+function onRowsMouseMove (e) {
+  if (!currentRowId.value || query.value.trim()) return;
+  dropdown.value.setHighlightId(e.target.closest('[role="menuitem"]')?.id);
 }
 </script>
 

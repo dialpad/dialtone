@@ -52,6 +52,7 @@ describe('control_selection.vue test', function () {
   describe('selectFirst', function () {
     beforeEach(function () {
       _mountWrapper({
+        value: null,
         validValues: manySelections,
         defaultValue: manySelections[0],
         disabledValues: new Set(['alpha']),
@@ -120,9 +121,15 @@ describe('control_selection.vue test', function () {
     });
 
     it('keeps focus in the search field, and arrows move from the current row', async function () {
+      const rowFocused = vi.fn();
+      const onFocusIn = e => e.target.getAttribute('role') === 'menuitem' && rowFocused();
+      document.addEventListener('focusin', onFocusIn);
+
       await openMenu({ value: 'epsilon', validValues: manySelections });
+      document.removeEventListener('focusin', onFocusIn);
 
       expect(document.activeElement).toBe(searchInput());
+      expect(rowFocused).not.toHaveBeenCalled();
       expect(highlighted()).toBe('epsilon');
 
       await press('ArrowDown');
@@ -137,6 +144,35 @@ describe('control_selection.vue test', function () {
 
       expect(menu.emitted('update:value')).toBeUndefined();
       expect(menu.find(anchorButtonSelector).attributes('aria-expanded')).toBe('false');
+    });
+
+    it('keeps a value that is not in the list on Enter with an empty query', async function () {
+      await openMenu({ value: 'omega', validValues: manySelections });
+
+      await press('Enter');
+
+      expect(menu.emitted('update:value')).toBeUndefined();
+    });
+
+    it('moves the highlight to the row under the pointer, without taking focus', async function () {
+      await openMenu({ value: 'epsilon', validValues: manySelections });
+
+      document.querySelector('[role="menuitem"] span')
+        .dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      await flushPromises();
+
+      expect(highlighted()).toBe('alpha');
+      expect(document.activeElement).toBe(searchInput());
+    });
+
+    it('returns the highlight to the current row when ArrowUp goes back to the search field', async function () {
+      await openMenu({ value: 'beta', validValues: manySelections });
+
+      await press('ArrowUp');
+      await press('ArrowUp');
+
+      expect(document.activeElement).toBe(searchInput());
+      expect(highlighted()).toBe('beta');
     });
 
     it('drops the highlight once a query is typed, and restores it on reopening', async function () {
