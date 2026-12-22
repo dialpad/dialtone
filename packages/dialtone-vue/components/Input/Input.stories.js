@@ -280,6 +280,15 @@ export const WithDescription = {
   },
 };
 
+export const WithDescriptionBelow = {
+  ...Default,
+  args: {
+    label: 'Label',
+    description: 'Description',
+    descriptionPosition: 'blockEnd',
+  },
+};
+
 export const WithStartIcon = {
   ...Default,
   args: {

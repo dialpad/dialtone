@@ -105,6 +105,18 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    // The listener filter matches /on[A-Z]/, which `descriptionPosition` does too
+    describe('When descriptionPosition is passed as an attribute', () => {
+      beforeEach(() => {
+        wrapper.unmount();
+        attrs = { descriptionPosition: 'blockEnd' };
+        _setWrappers();
+      });
+      it('should not pass it to the input', () => {
+        expect(wrapper.findComponent({ name: 'DtInput' }).props('descriptionPosition')).toBe('blockStart');
+      });
+    });
+
     describe('When disabled prop is used', () => {
       it('should have input enabled by default', () => {
         expect(input.attributes('disabled')).toBeUndefined();

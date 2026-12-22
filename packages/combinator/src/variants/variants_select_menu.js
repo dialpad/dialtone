@@ -54,7 +54,7 @@ export default {
     },
   },
 
-  'description below': {
+  'with description below': {
     props: {
       label: { initialValue: 'Label' },
       description: { initialValue: 'Optional description text' },

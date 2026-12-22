@@ -1116,6 +1116,7 @@ describe('DtInput descriptionPosition', () => {
   it.each([undefined, 'blockStart'])('renders the description before the control when %s', descriptionPosition => {
     mountWith({ description: 'Help', descriptionPosition });
 
+    expect(descriptions()).toHaveLength(1);
     expect(isAfterControl()).toBe(false);
     expect(descriptions()[0].classes()).not.toContain('d-description--block-end');
   });
@@ -1132,6 +1133,7 @@ describe('DtInput descriptionPosition', () => {
     expect(isAfterControl()).toBe(true);
     expect(descriptions()[0].classes()).toContain('d-description--block-end');
     expect(descriptions()[0].text()).toBe(text);
+    expect(wrapper.findComponent({ ref: 'description' }).element).toBe(descriptions()[0].element);
   });
 
   it('keeps descriptionClass and the size styling below the control', async () => {
@@ -1155,6 +1157,7 @@ describe('DtInput descriptionPosition', () => {
     expect(isAfterControl()).toBe(true);
     expect(descriptions()[0].text()).toBe('Slotted help');
     expect(label.element.contains(descriptions()[0].element)).toBe(true);
+    expect(descriptions()[0].attributes('id')).toBeTruthy();
     expect(label.attributes('aria-details')).toBe(descriptions()[0].attributes('id'));
     expect(descriptions()[0].element.compareDocumentPosition(messages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
@@ -1169,6 +1172,7 @@ describe('DtInput descriptionPosition', () => {
     for (const descriptionPosition of ['blockEnd', 'blockStart']) {
       await wrapper.setProps({ descriptionPosition });
 
+      expect(isAfterControl()).toBe(descriptionPosition === 'blockEnd');
       expect(control().element).toBe(element);
       expect(document.activeElement).toBe(element);
       expect(element.value).toBe('typed');

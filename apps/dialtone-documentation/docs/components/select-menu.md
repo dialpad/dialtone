@@ -109,7 +109,7 @@ A select is normally paired with a label, but there are times when it can be use
 
 ### With description below the field
 
-Set `description-position="blockEnd"` to show the description below the field. It stays above validation messages and is still part of the field's accessible name.
+Set `description-position="blockEnd"` to show the description below the field and above validation messages. The description stays inside the label, so moving it doesn't remove it from the field's accessible name.
 
 ```vue demo
 <dt-select-menu

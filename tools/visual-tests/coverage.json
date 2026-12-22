@@ -1179,6 +1179,15 @@
       "globals": {}
     },
     {
+      "id": "components-input--with-description-below",
+      "name": "Components/Input: With Description Below",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-input--with-end-icon",
       "name": "Components/Input: With End Icon",
       "importPath": "./components/Input/Input.stories.js",

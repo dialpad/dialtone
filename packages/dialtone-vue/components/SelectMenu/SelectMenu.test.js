@@ -593,6 +593,7 @@ describe('DtSelectMenu descriptionPosition', () => {
   it.each([undefined, 'blockStart'])('renders the description before the control when %s', descriptionPosition => {
     mountWith({ description: MOCK_DESCRIPTION, descriptionPosition });
 
+    expect(descriptions()).toHaveLength(1);
     expect(isAfterControl()).toBe(false);
     expect(descriptions()[0].classes()).not.toContain('d-description--block-end');
   });
@@ -612,6 +613,7 @@ describe('DtSelectMenu descriptionPosition', () => {
     expect(descriptions()[0].classes()).toContain('d-description--block-end');
     expect(descriptions()[0].attributes('some')).toBe('prop');
     expect(label.element.contains(descriptions()[0].element)).toBe(true);
+    expect(descriptions()[0].attributes('id')).toBeTruthy();
     expect(wrapper.get('[data-qa="dt-select-label"]').attributes('aria-details'))
       .toBe(descriptions()[0].attributes('id'));
     expect(descriptions()[0].element.compareDocumentPosition(messages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -642,6 +644,7 @@ describe('DtSelectMenu descriptionPosition', () => {
     for (const descriptionPosition of ['blockEnd', 'blockStart']) {
       await wrapper.setProps({ descriptionPosition });
 
+      expect(isAfterControl()).toBe(descriptionPosition === 'blockEnd');
       expect(control().element).toBe(element);
       expect(document.activeElement).toBe(element);
       expect(element.value).toBe('2');
