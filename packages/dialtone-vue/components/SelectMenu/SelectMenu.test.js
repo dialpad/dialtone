@@ -617,6 +617,16 @@ describe('DtSelectMenu descriptionPosition', () => {
     expect(descriptions()[0].element.compareDocumentPosition(messages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it('keeps descriptionClass and the size styling below the control', async () => {
+    mountWith({ description: MOCK_DESCRIPTION, descriptionClass: 'custom-class', size: 'xl' });
+    const above = descriptions()[0].classes();
+
+    await wrapper.setProps({ descriptionPosition: 'blockEnd' });
+
+    expect(above).toContain('custom-class');
+    expect(descriptions()[0].classes()).toEqual(expect.arrayContaining(above));
+  });
+
   it('moves slot content below the control', () => {
     mountWith({ descriptionPosition: 'blockEnd' }, { slots: { description: '<em>Slotted help</em>' } });
 

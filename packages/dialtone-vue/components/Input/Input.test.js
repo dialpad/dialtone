@@ -1134,6 +1134,16 @@ describe('DtInput descriptionPosition', () => {
     expect(descriptions()[0].text()).toBe(text);
   });
 
+  it('keeps descriptionClass and the size styling below the control', async () => {
+    mountWith({ description: 'Help', descriptionClass: 'custom-class', size: 500 });
+    const above = descriptions()[0].classes();
+
+    await wrapper.setProps({ descriptionPosition: 'blockEnd' });
+
+    expect(above).toContain('custom-class');
+    expect(descriptions()[0].classes()).toEqual(expect.arrayContaining(above));
+  });
+
   it('keeps slot content inside the label, linked, and above the validation messages', () => {
     mountWith(
       { descriptionPosition: 'blockEnd', messages: [{ message: 'Bad', type: 'critical' }] },
