@@ -1,3 +1,38 @@
+# [1.19.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.18.0...dialtone-cli/v1.19.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Combobox With Popover:** DLT-3865 close the list when keyboard focus leaves ([#1917](https://github.com/dialpad/dialtone/issues/1917)) ([d5b6232](https://github.com/dialpad/dialtone/commit/d5b6232a7637eea36dd0352db1db0ceb56122d86))
+* **Dialtone Mcp Server:** DLT-3905 stop utility search results that mislead agents ([#1918](https://github.com/dialpad/dialtone/issues/1918)) ([9bcad0e](https://github.com/dialpad/dialtone/commit/9bcad0e3082c4b9ebe9f62a6abdfc56b928cb9ac))
+* **Docs Site:** DLT-4193 keep the /dialtone/ overview cards through a hot reload ([#1941](https://github.com/dialpad/dialtone/issues/1941)) ([8e22867](https://github.com/dialpad/dialtone/commit/8e228673f4bf4de4e5dfc9734535603695474cbd))
+* **Tab, Segmented Control:** DLT-4082 recheck a capped column's set height at the next layout ([#1938](https://github.com/dialpad/dialtone/issues/1938)) ([58a95f6](https://github.com/dialpad/dialtone/commit/58a95f6fed1c38fd48f3c003f0bbcf546638a437))
+* **Tab:** DLT-4064 open the More menu on the selected row when every tab is in More ([#1939](https://github.com/dialpad/dialtone/issues/1939)) ([d7afeff](https://github.com/dialpad/dialtone/commit/d7afeff5cf8cc6082f6b06e4167ce4e55aa053cd))
+* **Utilities:** DLT-4206 name the logical class for physical direction classes in lookup ([#1958](https://github.com/dialpad/dialtone/issues/1958)) ([370cab6](https://github.com/dialpad/dialtone/commit/370cab63c4b01e98aaef2dfd002506d3283d48d1))
+
+
+### Documentation
+
+* **Docs Site:** DLT-4085 retire New badges automatically with a nine-component cap ([#1937](https://github.com/dialpad/dialtone/issues/1937)) ([743f83e](https://github.com/dialpad/dialtone/commit/743f83e64ad881d910aaa7ba9eef30689b5392c1))
+* **Docs Site:** DLT-4112 make the generator own llms.txt and llms-full.txt ([#1936](https://github.com/dialpad/dialtone/issues/1936)) ([64ba3df](https://github.com/dialpad/dialtone/commit/64ba3df81da1422d64c57379a2ba16407515cdf9))
+* **Popover:** DLT-4158 document controlled open and closePopover ([#1935](https://github.com/dialpad/dialtone/issues/1935)) ([825ebbe](https://github.com/dialpad/dialtone/commit/825ebbe34a439e477496405b97ace94ee307eb5e))
+* **Theme And Mode:** DLT-4157 read --dt-* tokens after initDialtoneTheme runs ([#1934](https://github.com/dialpad/dialtone/issues/1934)) ([12fe218](https://github.com/dialpad/dialtone/commit/12fe218f71c38067eec722bb2545d04c79afc18a))
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Combobox Multi Select:** DLT-3985 add clearSearch and document the update:modelValue event ([#1951](https://github.com/dialpad/dialtone/issues/1951)) ([90c1778](https://github.com/dialpad/dialtone/commit/90c17782afb736656a1089fdf0600712b6c3b0d5))
+* **Dialtone:** NO-JIRA export icons through the umbrella package ([#1922](https://github.com/dialpad/dialtone/issues/1922)) ([6edb402](https://github.com/dialpad/dialtone/commit/6edb4024b14b23b12fc659ae3e0f768eadd95c2d))
+* **Dropdown:** DLT-4191 add initialHighlightId so DtDropdown owns the row a menu starts on ([#1940](https://github.com/dialpad/dialtone/issues/1940)) ([f1572a1](https://github.com/dialpad/dialtone/commit/f1572a1f5cef6259002ba4c3eb1010516f128d4a))
+* **Radio Group, Checkbox Group:** DLT-3994 add required prop ([#1952](https://github.com/dialpad/dialtone/issues/1952)) ([79c00e7](https://github.com/dialpad/dialtone/commit/79c00e7b3fba5517480ccdde7f901fd4c70e3ced))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
+
+### Performance Improvements
+
+* **Emoji Picker:** DP-81201 load emoji images as they scroll into view ([#1932](https://github.com/dialpad/dialtone/issues/1932)) ([f28ceb0](https://github.com/dialpad/dialtone/commit/f28ceb0ad41727b9fe264a7643ec191afb42240a))
+
 # [1.18.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.17.0...dialtone-cli/v1.18.0) (2026-12-18)
 
 
