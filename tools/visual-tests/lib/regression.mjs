@@ -66,7 +66,7 @@ function captureNames(harness) {
       overlay ? capture.id + '--' + overlay.name : capture.id,
     ),
   );
-  assert.equal(names.length, 45, 'Review the self-test when pilot coverage changes');
+  assert.equal(names.length, 49, 'Review the self-test when pilot coverage changes');
   assert.equal(new Set(names).size, names.length);
   assert.ok(names.includes(regressionTarget));
   return names;
