@@ -1,15 +1,13 @@
 # Initial pilot evidence
 
-Initially recorded on December 17, 2026; native results updated on December 21.
-This remains an opt-in pilot. The expanded 17-story, 45-capture slice passed
-[three same-source native comparisons](#expanded-45-capture-native-repeatability)
-(135/135) and the [native regression/update/restore cycle](#expanded-native-regression-update-and-restore)
-on merged source `c8bad2bab144a47f154f18805555df71a34e4d0d`.
-Four [Badge initial references](#badge-initial-baseline-acceptance) are now
-accepted, expanding the default pilot to 21 stories / 49 captures. Coverage is
-21 pilot stories, 263 pending and nine excluded. Complete native validation of
-all 49 references is pending after acceptance merges. Historical 39/45-case proof
-remains scoped to its recorded source; broader states, parity and cutover remain open.
+Initially recorded on December 17, 2026; native results updated on December 22.
+The current 21-story, 49-capture slice passed
+[three same-source native comparisons](#expanded-49-capture-native-repeatability)
+(147/147) and the [49-case native regression/update/restore cycle](#49-case-native-regression-update-and-restore)
+on merged source `5a5edb45ea0dbca87446428acfacd636b9f23b84` (PR #1959).
+Coverage is 21 pilot stories, 263 pending and nine excluded. Historical
+39/45-case proof and candidate acceptance records remain scoped to their recorded
+sources. This remains an opt-in pilot; broader states, parity and cutover are open.
 
 ## Source and coverage
 
@@ -627,7 +625,7 @@ Every PNG SHA-256 matches its raw screenshot and JSON/HTML report attachment.
 All 45 earlier PNGs and their per-image records remain unchanged. The review JSON
 adds four decisions and a `badge_review` block while preserving all earlier
 capture provenance and 39/45-case native results. `current_suite_validation`
-records the pending 49-case expansion separately.
+records the subsequent 49-case native validation separately, as detailed below.
 
 Renderer metadata confirms native AMD64, Docker 28.0.4, Playwright 1.64.1 Noble,
 Chromium 156.0.8078.80 and a 1280 by 720 viewport. Source fingerprint was
@@ -645,8 +643,94 @@ batch compares the same four references included in the full pilot.
 
 The regression reviewed-count guard and helper assertions now require all 49
 references, retaining the same disposable update, Tooltip target, original-input
-and cleanup protections. No full 49-case native comparison is claimed. After
-merge, confirm all 49 comparisons, same-source repeatability and the expanded
-regression/update/restore cycle. Earlier 45-case proof remains historical evidence.
+and cleanup protections. At acceptance, complete 49-case native comparison,
+repeatability and regression/update/restore were pending. Those gates subsequently
+passed on the merged source, as recorded below. Earlier 45-case proof remains
+historical evidence.
 Percy, fixtures, production components/stories, capture preparation, comparison
 thresholds, workflows, required checks and credentials are unchanged.
+
+## Expanded 49-capture native repeatability
+
+On December 22, 2026, all 49 reviewed captures across 21 stories passed three
+complete native AMD64 runs on merged source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84` (PR #1959). The tested source and
+trusted `staging` workflow ref were the same SHA in all three runs. Each selected
+the complete `pilot`, including all six Avatar Group and four Badge references.
+Existing same-source concurrency serialized the runs.
+
+| Native run | Passed | Failed / skipped / retries / flakes | Visual phase |
+| ---------- | ------ | ---------------------------------- | ------------ |
+| [51097004770](https://github.com/dialpad/dialtone/actions/runs/51097004770) | 49 | 0 / 0 / 0 / 0 | 143.880 s |
+| [51099425160](https://github.com/dialpad/dialtone/actions/runs/51099425160) | 49 | 0 / 0 / 0 / 0 | 111.301 s |
+| [51099432907](https://github.com/dialpad/dialtone/actions/runs/51099432907) | 49 | 0 / 0 / 0 / 0 | 137.942 s |
+
+All 147 comparison results matched the exact committed 49-capture manifest.
+Every selected case had one passing attempt, with no runner-level errors or
+missing-reference candidates. Snapshot updates stayed disabled. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Threshold 0.2 and zero allowed differing pixels were unchanged.
+
+Source and capture commits matched the requested SHA in every run. Source
+fingerprint and built-index hash matched across runs; each complete built output
+has its own recorded hash. Helper tests (44), type checking, renderer preflight,
+Storybook build, verified fixtures and inventory reconciliation passed. Evidence
+upload and private dependency cleanup succeeded every time. The reconciled
+inventory was 293 stories: 21 pilot, 263 pending and nine excluded.
+
+Seven-day artifacts were 571,244, 570,229 and 571,867 compressed bytes. IDs,
+expiration dates and per-run build provenance are retained under
+`current_suite_validation.repeatability` in the [review record](baseline-review.json).
+All earlier 39/45-case validation, candidate provenance and per-image acceptance
+records are preserved separately.
+
+## 49-case native regression, update and restore
+
+[Run 51104314574](https://github.com/dialpad/dialtone/actions/runs/51104314574)
+completed all five native phases on December 22, 2026, on tested source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84`. Its trusted `staging` workflow ref
+was the same SHA; the workflow definition was verified before dispatch. All five
+report Git commit hashes and source/capture provenance identify that revision.
+This evidence does not validate later source changes.
+
+| Phase | Result | Visual duration |
+| ----- | ------ | --------------- |
+| Control | Original inverted Tooltip comparison passed | 3.117 s |
+| Deliberate regression | Required mismatch with expected/actual/diff images | 3.412 s |
+| Disposable update | Changed only the copied Tooltip baseline and passed | 3.355 s |
+| Confirm update | Passed against the updated copy with updates disabled | 2.943 s |
+| Restore originals | All 49 comparisons passed | 119.135 s |
+
+Every selected case had one attempt, with zero retries, skips or flakes. The
+single deliberate mismatch is required negative evidence, not an unexpected
+workflow failure. Only the disposable update phase used `updateSnapshots: all`;
+all comparison phases used `none`. Renderer, viewport and comparison policy
+were unchanged. Source fingerprint and index hash match the repeatability runs.
+
+Actual and diff PNGs were visually inspected: actual adds the deliberate red
+Tooltip outline and the diff isolates it. Expected matches the original canonical
+reference; the temporary updated PNG matches actual. Image hashes, phase results
+and build provenance are retained under
+`current_suite_validation.regression_update_cycle` in the review record.
+
+All 49 canonical PNG hashes matched their acceptance records and run input hashes.
+All 1,970 original fixture/style/manifest/baseline input hashes matched; original
+inputs stayed unchanged throughout. Copied baselines and stylesheet were restored
+and the disposable workspace was removed. Original-input workflow verification,
+evidence upload and private dependency cleanup succeeded. The job took 7 minutes
+1 second. Artifact `17568185887`, named
+`test-goblin-regression-5a5edb45ea0dbca87446428acfacd636b9f23b84-1`, was
+1,811,775 compressed bytes with seven-day retention. Its identity and expiration
+are recorded alongside the retained hashes.
+
+Native comparison, repeatability and regression/update/restore gates are complete
+for this recorded 21-story, 49-capture slice. Broader visual states, the 263 pending
+story migrations and existing-service image/content parity remain open. CI review
+and contributor integration, required-check coordination and cutover remain later
+work. This evidence update changes no canonical PNG, per-image acceptance,
+coverage decision, fixture, production component, capture behavior, comparison
+policy, workflow, Percy setting, required check or credential.
+
+The README and public CI guide reflect this validation. Existing contributor
+commands, validation routes and paired story rules remain accurate: no new
+workflow, command, public API or client-specific policy is introduced.
