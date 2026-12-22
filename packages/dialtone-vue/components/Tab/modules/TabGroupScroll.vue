@@ -349,7 +349,7 @@ function releaseSpot (event) {
 }
 
 // An arrow hides by visibility, which would drop a screen reader's or script's focus to the page. Runs before the DOM
-// updates, while the arrow still has it.
+// updates, while the arrow still has it. The same change starts or cancels the hold's timer.
 watch([() => fade.start, () => fade.end], () => {
   if (!props.showArrows) return;
   for (const edge of ['start', 'end']) {
