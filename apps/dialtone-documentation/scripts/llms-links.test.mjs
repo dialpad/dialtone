@@ -61,9 +61,18 @@ test.each([
   assert.ok(full('components/a.md', body).includes(body));
 });
 
-test('the check rejects a relative page link and accepts one shown as code', () => {
-  const index = `# D\n\n> S\n\nSite: ${site}\n\n## Guides\n\n- [CLI](${site}/md/guides/cli.md)`;
-  const record = body => `---\nfile: components/a.md\nurl: ${site}/md/components/a.md\n---\n\n# A\n\n${body}`;
-  assert.throws(() => verifyLlms(index, record('[x](link.md)'), md), /relative page link.*components\/a\.md/s);
-  verifyLlms(index, record('`[x](link.md)`'), md);
+const index = `# D\n\n> S\n\nSite: ${site}\n\n## Guides\n\n- [CLI](${site}/md/guides/cli.md)`;
+const record = (ref, body) => `---\nfile: ${ref}\nurl: ${site}/md/${ref}\n---\n\n# A\n\n${body}`;
+
+test.each([
+  ['to an existing page', 'components/a.md', '[x](link.md)'],
+  ['to a missing page', 'components/a.md', '[x](./missing.md)'],
+  ['from the site root', 'components/a.md', '[x](/components/link.html)'],
+  ['known to be broken on another page', 'components/a.md', '[x](../stack.md)'],
+])('the check rejects a relative page link %s', (name, ref, body) => {
+  assert.throws(() => verifyLlms(index, record(ref, body)), /relative page link.*components\/a\.md/s);
+});
+
+test('the check accepts links shown as code, full links and the known broken ones', () => {
+  verifyLlms(index, record('utilities/flex/columns-layouts.md', '`[x](link.md)` [a](https://example.com) [b](#b) [c](../stack.md)'));
 });

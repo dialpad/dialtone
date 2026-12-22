@@ -24,6 +24,11 @@ const TOKENS = new RegExp([
   /(?<a><(?:a|dt-link|dt-button)\s(?:[^<>]*?\s)?href=["'])[^"'<>]*/,
 ].map(pattern => pattern.source).join('|'), 'gm');
 
+/** A link with no scheme or host that isn't just a section of the current page. */
+export function isRelativeLink (href) {
+  return !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href);
+}
+
 /**
  * Replace each link destination outside code with what `toUrl` returns; null keeps it.
  */
@@ -61,7 +66,7 @@ export function createPageUrlResolver (mdBase) {
   }
 
   return (href, fileRef) => {
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) return null;
+    if (!isRelativeLink(href)) return null;
 
     // Generated links are relative to the Markdown file. Authored links are relative
     // to the page's address, which for an index source is a folder named after the file.
