@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 import { test } from 'vitest';
 
+import { spacing } from './data/metadata.mjs';
+
 // The class tables on component docs pages (<component-class-table>, <component-accessible-table>) come from these files.
 const dataDir = fileURLToPath(new URL('../docs/_data/', import.meta.url));
 // Built by dialtone-css:build, which this project's test target depends on.
@@ -58,4 +60,32 @@ test('a class table row for a class dialtone-css deprecates is marked legacy', (
     .map(row => `${file}: ${row.class}`));
 
   assert.deepEqual(unmarked, []);
+});
+
+const dataFile = (file) => JSON.parse(readFileSync(`${dataDir}${file}`, 'utf8'));
+
+// The pages build their "Deprecated" badges from these sources; CLI/MCP lookup flags them in dialtone-css.
+test('lookup flags the physical direction classes the docs badge, and no others', () => {
+  const sides = spacing.directions.filter(direction => direction.deprecated).map(direction => direction.suffix).join('');
+  // Margin and padding tables show every stop the page has, including negative, auto and unset.
+  const sideClasses = Object.keys(builtDocs).filter(name => new RegExp(`^d-[mp][${sides}]-(n?\\d+|auto|unset)$`).test(name));
+  const textAlign = dataFile('type.json').align.filter(row => row.deprecated).map(row => `d-ta-${row.class}`);
+  const resize = dataFile('interactivity.json').resize.filter(row => row.deprecated).map(row => row.class);
+  const grid = [['ji', 'justify-items'], ['js', 'justify-self']].flatMap(([prefix, page]) => {
+    const source = readFileSync(fileURLToPath(new URL(`../docs/utilities/grid/${page}.md`, import.meta.url)), 'utf8');
+    return [...source.matchAll(/class: '([\w-]+)', deprecated: true/g)].map(match => `d-${prefix}-${match[1]}`);
+  });
+  for (const group of [sideClasses, textAlign, resize, grid]) assert.notEqual(group.length, 0);
+
+  const flagged = Object.keys(builtDocs).filter(name => builtDocs[name].metadata?.category === 'logical-naming');
+  assert.deepEqual(flagged.sort(), [...sideClasses, ...textAlign, ...resize, ...grid].sort());
+});
+
+test('the resize and overflow tables show what the built CSS declares', () => {
+  const declared = (name) => builtDocs[name].values.map(({ prop, value }) => `${prop}: ${value}`).join('; ');
+  const shown = [
+    ...dataFile('interactivity.json').resize.map(row => [row.class, row.output.replace(/;$/, '')]),
+    ...dataFile('overflow.json').map(row => [`d-of-${row.class}`, `${row.output} !important`]),
+  ];
+  assert.deepEqual(shown, shown.map(([name]) => [name, declared(name)]));
 });

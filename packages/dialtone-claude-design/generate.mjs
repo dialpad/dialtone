@@ -790,7 +790,7 @@ const deprecatedClasses = {};
 for (const [cls, meta] of lessDeprecations(path.join(workDir, 'packages/dialtone-css/lib/build/less')).marked) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : (meta.reason ?? 'deprecated');
 for (const cls of [...cssClasses].sort()) {
   const meta = utilityMetadata(cls, (c) => cssClasses.has(c));
-  if (meta) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : 'legacy Dialtone 9 class with no exact replacement';
+  if (meta) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : meta.category === 'logical-naming' ? meta.reason : 'legacy Dialtone 9 class with no exact replacement';
 }
 Object.assign(deprecatedClasses, LEGACY_CLASSES);
 // The missing-layer check: every open frame shows its layer and no closed frame does.

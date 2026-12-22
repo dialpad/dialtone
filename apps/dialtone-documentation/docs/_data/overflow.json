@@ -6,12 +6,12 @@
   },
   {
     "class": "x-auto",
-    "output": "overflow-x: auto",
+    "output": "overflow-inline: auto",
     "description": "Adds scrollbars to an element when its content overflows its horizontal bounds. Scrollbars are shown only if scrolling is necessary."
   },
   {
     "class": "y-auto",
-    "output": "overflow-y: auto",
+    "output": "overflow-block: auto",
     "description": "Adds scrollbars to an element when its content overflows its vertical bounds. Scrollbars are shown only if scrolling is necessary."
   },
   {
@@ -21,12 +21,12 @@
   },
   {
     "class": "x-hidden",
-    "output": "overflow-x: hidden",
+    "output": "overflow-inline: hidden",
     "description": "Content is clipped if necessary to fit into an element. No horizontal scrollbars are provided."
   },
   {
     "class": "y-hidden",
-    "output": "overflow-y: hidden",
+    "output": "overflow-block: hidden",
     "description": "Content is clipped if necessary to fit into an element. No vertical scrollbars are provided."
   },
   {
@@ -36,12 +36,12 @@
   },
   {
     "class": "x-scroll",
-    "output": "overflow-x: scroll",
+    "output": "overflow-inline: scroll",
     "description": "Adds horizontal scrollbars to an element. Scrollbars are always shown unless always-visible scrollbars are disabled by the operating system."
   },
   {
     "class": "y-scroll",
-    "output": "overflow-y: scroll",
+    "output": "overflow-block: scroll",
     "description": "Adds vertical scrollbars to an element. Scrollbars are always shown unless always-visible scrollbars are disabled by the operating system."
   },
   {
@@ -51,12 +51,12 @@
   },
   {
     "class": "x-visible",
-    "output": "overflow-x: visible",
+    "output": "overflow-inline: visible",
     "description": "Prevents content within an element from being clipped horizontally. Content that overflows the element’s bounds will be visible."
   },
   {
     "class": "y-visible",
-    "output": "overflow-y: visible",
+    "output": "overflow-block: visible",
     "description": "Prevents content within an element from being clipped vertically. Content that overflows the element’s bounds will be visible."
   },
   {

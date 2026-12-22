@@ -108,3 +108,36 @@ test('a pointer built from the bundled component list says so, so it is not pres
   expect(searchUtilityClasses('d-link', withFontStack, [...bundledComponents], { componentsAreBundled: true }).results[0].metadata?.reason).toMatch(/bundled component catalog/);
   expect(searchUtilityClasses('d-link', withFontStack, installedComponents, { componentsAreBundled: false }).results[0].metadata?.reason).not.toMatch(/bundled/);
 });
+
+const renamed = (alternatives: string[]): Metadata => ({ deprecated: true, category: 'logical-naming', reason: 'Physical name.', alternatives });
+const declare = (prop: string, value: string, metadata?: Metadata) => ({ values: [{ prop, value: `${value} !important` }], ...(metadata && { metadata }) });
+const directions: UtilityClassesData = {
+  'd-ta-start': declare('text-align', 'start'),
+  'd-ta-left': declare('text-align', 'start', renamed(['d-ta-start'])),
+  'd-ml-100': declare('margin-inline-start', 'var(--dt-spacing-100)', renamed(['d-mis-100'])),
+  'd-mis-100': declare('margin-inline-start', 'var(--dt-spacing-100)'),
+  'd-js-left': declare('justify-self', 'left', renamed([])),
+};
+
+test.each([
+  ['text align left', ['d-ta-start']],
+  ['margin left', ['d-mis-100']],
+  ['justify-self left', ['d-js-left']],
+])('a broad "%s" search answers with the logical name, or the class itself when it has none', (query, expected) => {
+  expect(names(query, directions)).toEqual(expected);
+});
+
+test('a logical name takes the rank of the physical name it stands in for', () => {
+  const data = { ...directions, 'd-bgg-pattern-html': declare('background-image', 'none') };
+  expect(names('d-ml', data)[0]).toBe('d-mis-100');
+});
+
+test('a broad search says which physical name a logical one stands in for', () => {
+  expect(searchUtilityClasses('text align left', directions).notes).toContain('Showing d-ta-start in place of d-ta-left.');
+});
+
+test('an exact lookup of a physical name still returns it with its replacement', () => {
+  const [first] = searchUtilityClasses('d-ta-left', directions).results;
+  expect(first.name).toBe('d-ta-left');
+  expect(first.metadata?.alternatives).toEqual(['d-ta-start']);
+});
