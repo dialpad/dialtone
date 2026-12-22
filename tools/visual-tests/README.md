@@ -177,7 +177,8 @@ pilot. It does not promote coverage or accept baseline images.
 | Link | Default, Variants |
 | Icon | Default |
 
-Captures preserve existing story defaults and resolved screenshot args/globals.
+Captures preserve existing screenshot args/globals. Six Banner entries explicitly
+normalize the ordinary `backgroundImage: null` default as described below.
 Banners retain `show: true`; Icon retains `showSkeleton: false`. Readiness checks
 require Banner titles/messages/icons, Button labels and icon counts, every
 Breadcrumb item, and all nine Link examples including the unstyled link. The
@@ -190,6 +191,17 @@ when its content is still hidden, the pilot clicks the existing **Click to show!
 button, then runs the original visibility, content/count and asset checks. An
 already visible Banner is left in place. Button/probe errors propagate. Existing
 screenshot args/globals and all other captures retain their behavior.
+
+The six standard Banners also opt into `normalizeBackgroundImage`. Their source
+ordinary arg is `null`, which the component renders as `background-image: url(null)`
+and requests as `/null` once visible. Before opening the screenshot state, the
+pilot requires that source value to still be `null` and prepares the component's
+empty-string no-image value. It refuses to change a screenshot-controlled
+background or an unexpected source value. The Custom Background story and real
+image URLs are left untouched. This is an explicit pilot render-arg normalization;
+source components, story defaults and `parameters.percy` metadata stay unchanged.
+No request interception or console allowance is added.
+
 Capture coverage is the prepared initial state; interaction sequences, hover/focus
 and navigation need separate coverage.
 
