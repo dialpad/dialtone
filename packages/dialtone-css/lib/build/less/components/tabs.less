@@ -616,11 +616,11 @@
     &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active, :active):where(:has(.d-tablist__more-chevron)) {
         --button-color-text: var(--dt-action-color-foreground-base-hover);
         --button-color-background: var(--dt-action-color-background-base-hover);
-    }
 
-    &:focus-visible:not(:disabled, .d-btn--disabled, .d-btn--active, :active):where(.d-btn--muted):where(:has(.d-tablist__more-chevron)) {
-        --button-color-text: var(--dt-action-color-foreground-muted-hover);
-        --button-color-background: var(--dt-action-color-background-muted-hover);
+        &:where(.d-btn--muted) {
+            --button-color-text: var(--dt-action-color-foreground-muted-hover);
+            --button-color-background: var(--dt-action-color-background-muted-hover);
+        }
     }
 
     //  A badge and a chevron in #trailing sit as far apart as a tab's label and its badge: DtButton's gap plus the

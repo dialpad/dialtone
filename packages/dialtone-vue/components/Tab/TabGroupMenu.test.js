@@ -97,6 +97,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
   const triggerName = () => wrapper.find('[data-qa="dt-tab-overflow-name"]').text();
   const rows = () => [...document.querySelectorAll('[data-qa="dt-tab-overflow-item"]')];
   const row = id => rows().find(r => r.dataset.tabId === id);
+  // By the menu element, which a closed popover takes out of the document.
+  const rowIdsIn = menu => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].map(r => r.dataset.tabId);
   const openMenu = async () => {
     await trigger().trigger('click');
     await flushPromises();
@@ -1727,16 +1729,15 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await openMenu();
       // Held by reference: the closed popover takes the menu out of the document.
       const menu = document.getElementById(trigger().attributes('aria-controls'));
-      const menuRows = () => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].map(r => r.dataset.tabId);
 
       row('6').click();
       await flushPromises();
-      const whileClosing = menuRows();
+      const whileClosing = rowIdsIn(menu);
       const [strip, hidden] = [visibleIds(), wrapper.find('[data-qa="hidden-tabs"]').text()];
       wrapper.findComponent(DtPopover).findComponent({ ref: 'content' }).vm.$emit('after-leave');
       await flushPromises();
 
-      expect([whileClosing, strip, hidden, menuRows()]).toEqual([
+      expect([whileClosing, strip, hidden, rowIdsIn(menu)]).toEqual([
         ['5', '6', '7', '8', '9', '10'],
         ['1', '2', '6'],
         '7: 3,4,5,7,8,9,10',
@@ -1754,8 +1755,7 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await wrapper.setProps({ orientation: 'vertical' });
       await flushPromises();
 
-      expect([...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].map(r => r.dataset.tabId))
-        .toEqual(['5', '6', '7', '8', '9', '10']);
+      expect(rowIdsIn(menu)).toEqual(['5', '6', '7', '8', '9', '10']);
     });
 
     it('asks nothing before re-picking the selected tab', async () => {
