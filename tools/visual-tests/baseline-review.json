@@ -1,7 +1,7 @@
 {
   "reviewed_on": "2026-12-18",
-  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review.",
-  "readiness": "45 reviewed native baselines for 17 stories passed three same-revision AMD64 comparisons (135/135) and the expanded native regression/update/restore cycle on c8bad2bab144a47f154f18805555df71a34e4d0d; broader coverage and cutover gates remain pending",
+  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review. Four native Badge initial-state PNGs were inspected on December 21, 2026; acceptance and provenance are recorded in badge_review.",
+  "readiness": "49 initial native baselines reviewed for 21 stories; historical 45-case repeatability (135/135) and regression/update/restore evidence retained; expanded 49-case native comparison, repeatability and regression validation pending",
   "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
   "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
   "renderer": {
@@ -27,7 +27,8 @@
   },
   "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
   "remaining_gates": [
-    "Reconcile the 267 pending migrations, broader visual states and existing-service image/content parity before any cutover."
+    "Confirm all 49 current references pass native AMD64 comparison after merge, repeat at the same revision, and validate the expanded regression/update/restore cycle.",
+    "Reconcile the 263 pending migrations, broader visual states and existing-service image/content parity before any cutover."
   ],
   "stories": [
     {
@@ -430,9 +431,45 @@
       "candidate_sha256": "3b1669fe1d840936f615a2a44f55a3f7a71494c92c4d2f72a596b08ec3037fd2",
       "width": 1280,
       "height": 1886
+    },
+    {
+      "story": "components-badge--count",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Single circular count badge with numeral 1 visible and uncut; source full-page whitespace preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--count-chromium.png",
+      "candidate_sha256": "7fe7af3a407fc79a200dd8f4e745826f985e3fbd7306cd77e58cd35f6b079c96",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-badge--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Single default label badge with Badge text visible and uncut; source full-page whitespace preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--default-chromium.png",
+      "candidate_sha256": "39f7decef444fbf163f5e5581aa554c345caacb2a2ef4039d56f687f615d952e",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-badge--examples",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 24 source badges and both headings visible: 19 labels, five counts, existing lock/message/recording/up/down icons and four AI labels; no clipped content.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--examples-chromium.png",
+      "candidate_sha256": "a9573c476ab229102a11896039c6e256b97c5e50bf4270c60b62f7397b64955b",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-badge--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 35 source badges visible across wrapped rows: seven label types, six non-AI count types and 22 labeled decorations; final Magenta 400 badge uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--variants-chromium.png",
+      "candidate_sha256": "e99499fa6dca8cf27cdcd6ba9fa603408af33a21da5c4f4e08e34fc50f9fc74c",
+      "width": 1280,
+      "height": 720
     }
   ],
-  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 revised overlay snapshots use overlay_review provenance. The six Avatar Group references use avatar_group_review provenance; earlier native_validation results cover only the original 39 captures. Completed 45-case comparisons and regression validation use expanded_suite_validation; every result is scoped to its recorded tested source, not later revisions.",
+  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 overlay snapshots use overlay_review, six Avatar Group references use avatar_group_review, and four Badge references use badge_review. Historical native_validation covers 39 captures and expanded_suite_validation covers 45 captures at their recorded sources. current_suite_validation records the pending 49-case expansion.",
   "overlay_review": {
     "reviewed_on": "2026-12-18",
     "source_sha": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183",
@@ -929,5 +966,50 @@
       },
       "image_review": "Actual shows only the intended red Tooltip outline; diff isolates that outline. Expected matches original reference hash; temporary update matches actual."
     }
+  },
+  "badge_review": {
+    "reviewed_on": "2026-12-21",
+    "source_sha": "4edef2b0d8e58a76c7cec280e50025a036082948",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/50939605956",
+    "capture_batch": "badge",
+    "artifact": {
+      "id": 17496079157,
+      "name": "test-goblin-pilot-4edef2b0d8e58a76c7cec280e50025a036082948-1-badge",
+      "size_in_bytes": 642740,
+      "expires_at": "2026-12-29T00:59:34Z"
+    },
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "4edef2b0d8e58a76c7cec280e50025a036082948",
+      "sourceFingerprint": "b2be97a82f89c81ed2307b19acebce25dea21ffd8905252bb68393b31da196cc",
+      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+      "outputHash": "29ffc4b4b05c050f29abd140210848a9d6246e2e94dd90418a4de504087d5559",
+      "captureCommit": "4edef2b0d8e58a76c7cec280e50025a036082948"
+    },
+    "native_run_result": "All four cases passed source args, badge-count, asset and readiness checks, saved PNGs, then failed only for missing references. One attempt per case, no retries, skips, flakes or runner-level errors. No complete 49-case native comparison has run.",
+    "image_review": "All four exact native PNGs visually inspected and accepted as initial references. Count/Default content, all 24 Examples badges with icons and all 35 Variants badges/decorations are visible and uncut.",
+    "state_scope": "Existing source-defined states only, with unchanged story defaults, screenshot args/globals, ordinary frozen time and full-page framing. No additional prop combinations or interaction states claimed.",
+    "file_integrity": "Copied byte-for-byte without resizing, cropping, masking or re-encoding; hashes match raw screenshots and JSON/HTML attachments. All 45 original canonical PNGs and per-image review records are unchanged.",
+    "evidence_upload": "success",
+    "private_dependency_cleanup": "success"
+  },
+  "current_suite_validation": {
+    "status": "pending",
+    "stories": 21,
+    "captures": 49,
+    "reason": "Four reviewed Badge references accepted and coverage promoted. Complete native 49-case comparisons, same-source repeatability and expanded regression/update/restore require trusted post-merge runs. Historical 45-case proof remains separately recorded, not evidence for this expanded suite."
   }
 }

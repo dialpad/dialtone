@@ -5,10 +5,11 @@ This remains an opt-in pilot. The expanded 17-story, 45-capture slice passed
 [three same-source native comparisons](#expanded-45-capture-native-repeatability)
 (135/135) and the [native regression/update/restore cycle](#expanded-native-regression-update-and-restore)
 on merged source `c8bad2bab144a47f154f18805555df71a34e4d0d`.
-Coverage remains 17 pilot stories, 267 pending and nine excluded; broader visual
-states, existing-service parity and cutover gates remain open. Earlier sections
-retain the original 39-case and initial diagnostic evidence at their recorded
-sources; the final sections record the completed expanded validation.
+Four [Badge initial references](#badge-initial-baseline-acceptance) are now
+accepted, expanding the default pilot to 21 stories / 49 captures. Coverage is
+21 pilot stories, 263 pending and nine excluded. Complete native validation of
+all 49 references is pending after acceptance merges. Historical 39/45-case proof
+remains scoped to its recorded source; broader states, parity and cutover remain open.
 
 ## Source and coverage
 
@@ -591,3 +592,61 @@ coverage decisions remain pending. The 17-story, 45-reference default pilot,
 coverage inventory, selection policy, canonical PNGs/per-image records, fixtures,
 comparison thresholds, production components/stories, Percy, required checks and
 credentials remain unchanged. The new batch adds no automatic PR/push trigger.
+
+## Badge initial baseline acceptance
+
+On December 21, 2026, all four reviewed native candidates from
+[run 50939605956](https://github.com/dialpad/dialtone/actions/runs/50939605956)
+were accepted as initial references. Source and capture commit were
+`4edef2b0d8e58a76c7cec280e50025a036082948` (PR #1956). Only the four Badge
+stories ran; the original 45-case pilot was not selected or rerun.
+
+Each case passed source-arg, badge-count, asset and readiness checks, saved its
+candidate and failed only for its missing reference. Each had one attempt, with
+no retries, skips, flakes or runner-level errors. These missing-baseline failures
+are capture evidence, not passing comparisons. The capture phase took 9.473 seconds
+and the job took 4 minutes 41 seconds. Helpers (44), typecheck, renderer preflight,
+Storybook build, verified fixtures and inventory reconciliation passed; evidence
+upload and private dependency cleanup succeeded.
+
+| Story | Accepted content | Dimensions |
+| ----- | ---------------- | ---------- |
+| Count | Single circular count badge displaying 1 | 1280 by 720 |
+| Default | Single default label badge displaying Badge | 1280 by 720 |
+| Examples | Both headings, all 19 labels and five counts, including existing icon slots | 1280 by 720 |
+| Variants | All seven label types, six non-AI count types and 22 decorations | 1280 by 720 |
+
+All four exact images were visually inspected against their source templates and
+constants. Labels, count shapes, icons, AI gradients and decorations are readable
+and uncut; Variants retains all wrapped rows through Magenta 400. The wide blank
+area in ordinary stories is the unchanged full-page framing. No crop, resize,
+mask or re-encoding was applied. This acceptance covers existing source-defined
+states, not additional prop combinations or interaction coverage.
+
+Every PNG SHA-256 matches its raw screenshot and JSON/HTML report attachment.
+All 45 earlier PNGs and their per-image records remain unchanged. The review JSON
+adds four decisions and a `badge_review` block while preserving all earlier
+capture provenance and 39/45-case native results. `current_suite_validation`
+records the pending 49-case expansion separately.
+
+Renderer metadata confirms native AMD64, Docker 28.0.4, Playwright 1.64.1 Noble,
+Chromium 156.0.8078.80 and a 1280 by 720 viewport. Source fingerprint was
+`b2be97a82f89c81ed2307b19acebce25dea21ffd8905252bb68393b31da196cc`,
+index hash `c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed`
+and output hash `29ffc4b4b05c050f29abd140210848a9d6246e2e94dd90418a4de504087d5559`.
+Artifact `17496079157` is 642,740 compressed bytes with seven-day retention;
+its source, identity, expiration and per-image hashes are retained in the record.
+
+Exactly four inventory decisions change from pending to pilot. All resolved
+metadata, screenshot args/globals, exclusions and observed selection policy are
+unchanged. The complete inventory remains 293 stories: 21 pilot, 263 pending and
+nine excluded. Those 21 stories produce 49 reviewed states. The focused Badge
+batch compares the same four references included in the full pilot.
+
+The regression reviewed-count guard and helper assertions now require all 49
+references, retaining the same disposable update, Tooltip target, original-input
+and cleanup protections. No full 49-case native comparison is claimed. After
+merge, confirm all 49 comparisons, same-source repeatability and the expanded
+regression/update/restore cycle. Earlier 45-case proof remains historical evidence.
+Percy, fixtures, production components/stories, capture preparation, comparison
+thresholds, workflows, required checks and credentials are unchanged.

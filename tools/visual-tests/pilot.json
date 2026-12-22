@@ -283,5 +283,25 @@
     "visibleCount": 23,
     "clock": "native",
     "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-badge--count",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 1
+  },
+  {
+    "id": "components-badge--default",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 1
+  },
+  {
+    "id": "components-badge--examples",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 24
+  },
+  {
+    "id": "components-badge--variants",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 35
   }
 ]
