@@ -1,3 +1,26 @@
+# [4.16.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.15.0...dialtone-vue/v4.16.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Combobox With Popover:** DLT-3865 close the list when keyboard focus leaves ([#1917](https://github.com/dialpad/dialtone/issues/1917)) ([d5b6232](https://github.com/dialpad/dialtone/commit/d5b6232a7637eea36dd0352db1db0ceb56122d86))
+* **Tab, Segmented Control:** DLT-4082 recheck a capped column's set height at the next layout ([#1938](https://github.com/dialpad/dialtone/issues/1938)) ([58a95f6](https://github.com/dialpad/dialtone/commit/58a95f6fed1c38fd48f3c003f0bbcf546638a437))
+* **Tab:** DLT-4064 open the More menu on the selected row when every tab is in More ([#1939](https://github.com/dialpad/dialtone/issues/1939)) ([d7afeff](https://github.com/dialpad/dialtone/commit/d7afeff5cf8cc6082f6b06e4167ce4e55aa053cd))
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Combobox Multi Select:** DLT-3985 add clearSearch and document the update:modelValue event ([#1951](https://github.com/dialpad/dialtone/issues/1951)) ([90c1778](https://github.com/dialpad/dialtone/commit/90c17782afb736656a1089fdf0600712b6c3b0d5))
+* **Dropdown:** DLT-4191 add initialHighlightId so DtDropdown owns the row a menu starts on ([#1940](https://github.com/dialpad/dialtone/issues/1940)) ([f1572a1](https://github.com/dialpad/dialtone/commit/f1572a1f5cef6259002ba4c3eb1010516f128d4a))
+* **Radio Group, Checkbox Group:** DLT-3994 add required prop ([#1952](https://github.com/dialpad/dialtone/issues/1952)) ([79c00e7](https://github.com/dialpad/dialtone/commit/79c00e7b3fba5517480ccdde7f901fd4c70e3ced))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
+
+### Performance Improvements
+
+* **Emoji Picker:** DP-81201 load emoji images as they scroll into view ([#1932](https://github.com/dialpad/dialtone/issues/1932)) ([f28ceb0](https://github.com/dialpad/dialtone/commit/f28ceb0ad41727b9fe264a7643ec191afb42240a))
+
 # [4.15.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.14.0...dialtone-vue/v4.15.0) (2026-12-18)
 
 
