@@ -208,13 +208,34 @@ describe('DtTabGroup overflow arrows Tests', () => {
       expect([pressed, held()]).toEqual([true, false]);
     });
 
-    // A finger's pointerleave comes before its click, so nothing would release it.
-    it('doesn\'t hold an arrow\'s spot for touch', async () => {
+    // A finger's pointerleave comes before its click, so it can't be what releases the spot.
+    it.each(['touch', 'pen'])('keeps an arrow\'s spot held through a %s pointerleave', async pointerType => {
       await updateWrapper();
 
-      await arrowWrap('end').trigger('pointerdown', { pointerType: 'touch' });
+      await arrowWrap('end').trigger('pointerdown', { pointerType });
+      await arrowWrap('end').trigger('pointerleave', { pointerType });
 
-      expect(arrowWrap('end').element.hasAttribute('data-held')).toBe(false);
+      expect(arrowWrap('end').element.hasAttribute('data-held')).toBe(true);
+    });
+
+    // A later click on the tab there is a real one.
+    it('releases an arrow\'s spot 500ms after the arrow hides', async () => {
+      await updateWrapper();
+      Object.defineProperties(viewport().element, { scrollWidth: { value: 500 }, clientWidth: { value: 200 } });
+      await viewport().trigger('scroll');
+      vi.useFakeTimers();
+      await arrowWrap('end').trigger('pointerdown', { pointerType: 'mouse' });
+      viewport().element.scrollLeft = 300;
+      await viewport().trigger('scroll');
+      const held = () => arrowWrap('end').element.hasAttribute('data-held');
+
+      vi.advanceTimersByTime(499);
+      const before = held();
+      vi.advanceTimersByTime(1);
+      const after = held();
+      vi.useRealTimers();
+
+      expect([before, after]).toEqual([true, false]);
     });
 
     // The arrows sit beside the scrolling viewport, so the wheel over one doesn't reach it by itself.

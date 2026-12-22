@@ -333,13 +333,18 @@ function stopScrollbar () {
   scrollbarStarted = false;
 }
 
-// A quick second click would land on the tab under an arrow the first one hid, so a mouse press holds the spot (see
-// tabs.less) until the pointer leaves. Not touch or pen: their pointerleave comes before the click.
+// A quick second click would land on the tab under an arrow the first one hid, so a press holds the spot (see
+// tabs.less) until a mouse pointer leaves, or HOLD_MS after the arrow hides. Touch and pen send pointerleave before the
+// click, so only the timer releases theirs.
+const HOLD_MS = 500;
+const holdTimers = {};
+
 function holdSpot (event) {
-  if (event.pointerType === 'mouse') event.currentTarget.setAttribute('data-held', '');
+  event.currentTarget.setAttribute('data-held', '');
 }
 
 function releaseSpot (event) {
+  if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
   event.currentTarget.removeAttribute('data-held');
 }
 
@@ -347,8 +352,15 @@ function releaseSpot (event) {
 // updates, while the arrow still has it.
 watch([() => fade.start, () => fade.end], () => {
   for (const edge of ['start', 'end']) {
-    const arrow = !fade[edge] && rootEl.value?.querySelector(`.d-tablist__scroll-arrow--${edge}`);
-    if (arrow && arrow.contains(arrow.getRootNode().activeElement)) props.selectedTab()?.focus({ preventScroll: true });
+    const arrow = rootEl.value?.querySelector(`.d-tablist__scroll-arrow--${edge}`);
+    if (!arrow) continue;
+    if (fade[edge]) {
+      clearTimeout(holdTimers[edge]);
+      holdTimers[edge] = undefined;
+      continue;
+    }
+    if (arrow.contains(arrow.getRootNode().activeElement)) props.selectedTab()?.focus({ preventScroll: true });
+    holdTimers[edge] ??= setTimeout(() => arrow.removeAttribute('data-held'), HOLD_MS);
   }
 });
 
@@ -446,6 +458,7 @@ function stopListeningOnRoot () {
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
+  Object.values(holdTimers).forEach(clearTimeout);
   stopListeningOnRoot();
   stopScrollbar();
 });
