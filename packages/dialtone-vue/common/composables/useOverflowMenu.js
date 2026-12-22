@@ -158,6 +158,9 @@ export function useOverflowMenu (options) {
     const modal = window.CSS?.supports?.('selector(:modal)') ? ', dialog:modal' : '';
     if (!container.value?.closest(`[inert]${modal}`)?.hasAttribute('inert')) return false;
     open.value = false;
+    // An open refused in the same task never reaches the watcher that reads these.
+    openedWithUp = false;
+    openedWithOtherKey = false;
     return true;
   }
 

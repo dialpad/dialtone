@@ -1207,6 +1207,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([document.activeElement, scrolled.at(-1)]).toEqual([row('9'), '9']);
     });
 
+    it('forgets an Up that an inert group refused', async () => {
+      await openCollapsed();
+      trigger().element.focus();
+      // Inert in the same task as the key, before the menu opens.
+      const refused = keydown(trigger().element, 'ArrowUp');
+      wrapper.element.setAttribute('inert', '');
+      await refused;
+      wrapper.element.removeAttribute('inert');
+
+      await openMenu();
+      await settle();
+
+      expect(document.activeElement).toBe(row('9'));
+    });
+
     it('scrolls to the selected row as the menu shows, before DtPopover reports it opened', async () => {
       await openCollapsed();
 
