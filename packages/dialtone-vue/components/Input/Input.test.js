@@ -1166,6 +1166,9 @@ describe('DtInput tests', () => {
 
       await wrapper.setProps({ resizable: true });
       expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: null });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
     });
 
     it.each([
