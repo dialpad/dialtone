@@ -176,6 +176,13 @@ describe('combinator.vue test', function () {
         .toBe('min(var(--dt-layout-550), calc(100vh - var(--dt-spacing-50)))');
     });
 
+    // Tethered to its trigger, a menu that fits neither above nor below it hangs out of the window.
+    it('lets the menu leave its trigger to stay inside the window', () => {
+      const { wrapper } = mountPresetMenu();
+
+      expect(wrapper.findComponent({ name: 'DtDropdown' }).props('tether')).toBe(false);
+    });
+
     it('opens with no starting row when no preset is selected', async () => {
       const { wrapper, open } = mountPresetMenu();
       wrapper.vm.updateVariant('');

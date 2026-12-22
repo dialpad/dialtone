@@ -41,6 +41,7 @@
             v-if="viewMode === 'single'"
             navigation-type="arrow-keys"
             placement="bottom-start"
+            :tether="false"
             content-class="d-wmn-500"
             max-height="min(var(--dt-layout-550), calc(100vh - var(--dt-spacing-50)))"
             :initial-highlight-id="currentPresetRowId"
