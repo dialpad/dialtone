@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
 
-const BASE_URL = 'https://dialtone.dialpad.com';
+import { BASE_URL, createPageUrlResolver, rewriteLinks } from './llms-links.mjs';
 
 /**
  * Section display order and labels for llms.txt.
@@ -235,6 +235,7 @@ export function generateLlmsTxt (mdBase, sectionFiles) {
 export function generateLlmsFullTxt (mdBase, sectionFiles) {
   const parts = [];
   const sectionOrder = Object.keys(SECTION_META);
+  const pageUrl = createPageUrlResolver(mdBase);
 
   for (const sectionName of sectionOrder) {
     const files = sectionFiles[sectionName];
@@ -255,7 +256,7 @@ export function generateLlmsFullTxt (mdBase, sectionFiles) {
         `url: ${url}`,
         '---',
         '',
-        page.markdown,
+        rewriteLinks(page.markdown, href => pageUrl(href, fileRef)),
         '',
       );
     }

@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterAll, test } from 'vitest';
+
+import { generateLlmsFullTxt } from './lib/generate-llms.mjs';
+import { verifyLlms } from './verify-llms.mjs';
+
+const site = 'https://dialtone.dialpad.com';
+const docs = mkdtempSync(join(tmpdir(), 'llms-links-'));
+const md = join(docs, '.vuepress/public/md');
+afterAll(() => rmSync(docs, { recursive: true }));
+
+function write (path, content = '# Page\n\nText') {
+  mkdirSync(dirname(join(docs, path)), { recursive: true });
+  writeFileSync(join(docs, path), content);
+}
+
+for (const page of ['components/link.md', 'guides/content.md', 'guides/content/forms.md', 'guides/content/errors.md', 'guides/migration.md', 'guides/migration/color.md', 'downloads/index.md']) {
+  write(`.vuepress/public/md/${page}`);
+}
+write('design/icons/index.md');
+write('downloads/index.md');
+write('.vuepress/public/assets/images/sample.png', 'png');
+
+function full (ref, body) {
+  write(`.vuepress/public/md/${ref}`, `# Page\n\n${body}`);
+  generateLlmsFullTxt(md, { [ref.split('/')[0]]: [ref.slice(ref.indexOf('/') + 1)] });
+  return readFileSync(join(docs, '.vuepress/public/llms-full.txt'), 'utf8');
+}
+
+test.each([
+  ['a sibling .md file', 'components/a.md', '[x](link.md)', `[x](${site}/md/components/link.md)`],
+  ['an .html page with a section', 'components/a.md', '[x](link.html#tone)', `[x](${site}/md/components/link.md#tone)`],
+  ['a folder link from an index page', 'guides/content/forms.md', '[x](../errors/#save)', `[x](${site}/md/guides/content/errors.md#save)`],
+  ['a parent folder link', 'guides/content/forms.md', '[x](../)', `[x](${site}/md/guides/content.md)`],
+  ['a child of a collapsed index page', 'guides/migration.md', '[x](./color/)', `[x](${site}/md/guides/migration/color.md)`],
+  ['a root-relative link with a query', 'guides/content.md', '[x](/components/link.html?a=1#b)', `[x](${site}/md/components/link.md?a=1#b)`],
+  ['a page without Markdown', 'guides/content.md', '[x](/design/icons/)', `[x](${site}/design/icons/)`],
+  ['a section outside the raw links', 'guides/content.md', '[x](/downloads/#gradient)', `[x](${site}/downloads/#gradient)`],
+  ['an HTML link to an asset', 'guides/content.md', '<a class="a" href="/assets/images/sample.png">x</a>', `<a class="a" href="${site}/assets/images/sample.png">x</a>`],
+  ['a component link tag left in page text', 'guides/content.md', '<dt-link href="/assets/images/sample.png" target="_blank">x</dt-link>', `<dt-link href="${site}/assets/images/sample.png" target="_blank">x</dt-link>`],
+  ['a reference definition', 'components/a.md', '[x]: ./link.md', `[x]: ${site}/md/components/link.md`],
+  ['a link around an image', 'components/a.md', '[![i](/assets/images/sample.png)](link.md "T")', `[![i](/assets/images/sample.png)](${site}/md/components/link.md "T")`],
+  ['link text holding code', 'components/a.md', '- [`<a>`](link.md)', `- [\`<a>\`](${site}/md/components/link.md)`],
+])('rewrites %s', (name, ref, body, expected) => {
+  assert.ok(full(ref, body).includes(expected), full(ref, body));
+});
+
+test.each([
+  ['fenced code', '```md\n[x](link.md)\n```'],
+  ['a tilde fence inside a list', '- a\n\n  ~~~html\n  <a href="link.md">x</a>\n  ~~~'],
+  ['inline code', 'Write `[x](link.md)` or ``<a href="link.md">``.'],
+  ['an HTML comment', '<!-- [x](link.md) -->'],
+  ['an image', '![i](/assets/images/sample.png)'],
+  ['full and in-page links', '[a](https://example.com/x.md) [b](#x) [c](mailto:a@b.co) [d](//example.com)'],
+  ['a link to a page that does not exist', '[x](./missing.md) [y](/design/colors/palette/#a)'],
+])('leaves %s unchanged', (name, body) => {
+  assert.ok(full('components/a.md', body).includes(body));
+});
+
+test('the check rejects a relative page link and accepts one shown as code', () => {
+  const index = `# D\n\n> S\n\nSite: ${site}\n\n## Guides\n\n- [CLI](${site}/md/guides/cli.md)`;
+  const record = body => `---\nfile: components/a.md\nurl: ${site}/md/components/a.md\n---\n\n# A\n\n${body}`;
+  assert.throws(() => verifyLlms(index, record('[x](link.md)'), md), /relative page link.*components\/a\.md/s);
+  verifyLlms(index, record('`[x](link.md)`'), md);
+});
