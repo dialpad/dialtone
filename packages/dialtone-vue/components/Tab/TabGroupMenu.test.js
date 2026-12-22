@@ -1661,6 +1661,36 @@ describe('DtTabGroup overflow="menu" Tests', () => {
         trigger().attributes('aria-expanded')]).toEqual([true, 0, undefined, undefined, 'false']);
     });
 
+    // The rows the menu showed stay while it fades; the row, the count and #overflow's hidden tabs don't wait.
+    it('keeps the closing menu\'s rows, and updates everything else, until the menu has closed', async () => {
+      mockSlots = {
+        overflow: ({ count, hiddenTabs }) => [
+          h(DtTabOverflow),
+          h('span', { 'data-qa': 'hidden-tabs' }, `${count}: ${hiddenTabs.map(tab => tab.id)}`),
+        ],
+      };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      // Held by reference: the closed popover takes the menu out of the document.
+      const menu = document.getElementById(trigger().attributes('aria-controls'));
+      const menuRows = () => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].map(r => r.dataset.tabId);
+
+      row('6').click();
+      await flushPromises();
+      const whileClosing = menuRows();
+      const [strip, hidden] = [visibleIds(), wrapper.find('[data-qa="hidden-tabs"]').text()];
+      wrapper.findComponent(DtPopover).findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await flushPromises();
+
+      expect([whileClosing, strip, hidden, menuRows()]).toEqual([
+        ['5', '6', '7', '8', '9', '10'],
+        ['1', '2', '3', '6'],
+        '6: 4,5,7,8,9,10',
+        ['4', '5', '7', '8', '9', '10'],
+      ]);
+    });
+
     it('asks nothing before re-picking the selected tab', async () => {
       mockProps = { selected: 'p9' };
       await updateWrapper();

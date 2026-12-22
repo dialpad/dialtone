@@ -43,7 +43,7 @@
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
-        @opened="onOpened"
+        @opened="onMenuOpened"
         @keydown="onMenuKeydown"
       >
         <template #anchor>
@@ -144,6 +144,8 @@ const group = useOverflowGroup({
   spread: () => (isVertical.value ? 'none' : props.spread),
   canTruncate: () => !isVertical.value,
   maxVisible: () => props.maxVisible,
+  // A pick reflows the row while the menu fades: its rows stay put.
+  keepsMenuWhileClosing: true,
   contextKeys: () => [props.spread, props.orientation],
   // With spread, a tab's content can change size while its grown box doesn't.
   observesContent: () => props.spread !== 'none' && !isVertical.value,
@@ -182,9 +184,9 @@ const group = useOverflowGroup({
   },
 });
 // refresh: for changes the observer doesn't see (the selection, the tab set or order, spread, orientation).
-const { layout, pending, menu, lockStyle, refresh } = group;
+const { layout, pending, menu, lockStyle, refresh, onMenuOpened } = group;
 const {
-  open, inBody, menuMode, initialHighlightId, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened,
+  open, inBody, menuMode, initialHighlightId, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen,
   onMenuKeydown, onWrapperFocusout, onRowKeydown,
 } = menu;
 
@@ -222,12 +224,13 @@ function registryChanged () {
 const menuTabs = computed(() => group.menuRecords.value.map(record => record.tab));
 // While More is hidden it's measured for its reserve: like the count, the hidden tabs are then every tab, so a trigger
 // that shows something about them is measured at its widest.
+// The layout's menu, not menuTabs: a closing menu keeps its rows, while the trigger's count and these don't wait.
 const hiddenTabs = computed(() => {
-  if (layout.overflow) return menuTabs.value.map(tabRecord);
   void group.version.value;
   const byId = tabsById();
-  const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
-  return tabs.map(tabRecord);
+  const mounted = ids => ids.map(id => byId.get(id)).filter(Boolean);
+  if (layout.overflow) return mounted(layout.menu).map(tabRecord);
+  return (layout.order.length ? mounted(layout.order) : props.getTabs()).map(tabRecord);
 });
 // The Dialtone scrollbar on the menu: the group's overflowMenuProps.scrollbar, else the app's dropdown switch when
 // it's provided as true or false, else on, as for the other components' own menus.
