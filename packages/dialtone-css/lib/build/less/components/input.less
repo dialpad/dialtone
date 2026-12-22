@@ -313,15 +313,12 @@
         border-end-end-radius: var(--input-border-radius);
     }
 
-    // The end icon sits beside the text instead of over it.
-    .d-input__wrapper .d-textarea--auto-grow + .d-input-icon--right {
-        position: static;
-    }
-
-    // Icons and buttons are centered on the first line, in a box as tall as the
-    // empty field, as in a text input.
+    // Icons and buttons are centered on the first line, in a box one line tall, as
+    // in a text input. The end icon sits beside the text instead of over it.
+    // Keep this as one rule: minifiers have dropped a selector when it was split.
     .d-input__wrapper .d-textarea--auto-grow + .d-input-icon--right,
     .d-input__wrapper .d-input-icon:has(+ .d-textarea--auto-grow) {
+        position: static;
         align-items: center;
         align-self: flex-start;
         font: var(--input-typography);
