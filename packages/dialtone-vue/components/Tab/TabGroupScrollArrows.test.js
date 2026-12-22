@@ -56,9 +56,11 @@ describe('DtTabGroup overflow arrows Tests', () => {
   afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
-    warn.mockRestore();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    // jsdom has neither; a test that needs one assigns it.
+    delete HTMLElement.prototype.scrollBy;
+    delete HTMLElement.prototype.scrollTo;
     mockProps = {};
     mockGlobal = {};
   });
@@ -190,7 +192,6 @@ describe('DtTabGroup overflow arrows Tests', () => {
       scrollTo.mockClear();
 
       await wrapper.setProps({ selected: 'p3' });
-      delete HTMLElement.prototype.scrollTo;
 
       // A step off and back: a scroll to the same position doesn't end it everywhere.
       expect(scrollTo.mock.calls.map(([{ left, behavior }]) => [left, behavior])).toEqual([[1, 'instant'], [0, 'instant']]);
@@ -245,10 +246,6 @@ describe('DtTabGroup overflow arrows Tests', () => {
       beforeEach(() => {
         scrollBy = vi.fn();
         HTMLElement.prototype.scrollBy = scrollBy;
-      });
-
-      afterEach(() => {
-        delete HTMLElement.prototype.scrollBy;
       });
 
       const wheel = async deltas => {
@@ -329,10 +326,6 @@ describe('DtTabGroup overflow arrows Tests', () => {
           scrollPaddingBlockStart: '68px',
         };
       });
-    });
-
-    afterEach(() => {
-      delete HTMLElement.prototype.scrollBy;
     });
 
     const click = async (edge, { at = 0, dir } = {}) => {

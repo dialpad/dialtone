@@ -190,10 +190,10 @@ function rowSize () {
   return viewport ? `${viewport.clientWidth}x${viewport.clientHeight}|${tablist?.offsetWidth}x${tablist?.offsetHeight}` : '';
 }
 
-/** Scroll the viewport, never the page, so the tab sits clear of the edge fades; see `reveal`. */
-function scrollViewportBy (delta) {
+/** Scroll the viewport, never the page: `reveal` clears the edge fades with it, and an arrow click pages with it. */
+function scrollViewportBy (delta, behavior = 'instant') {
   if (Math.abs(delta) < 0.5) return;
-  viewportEl.value?.scrollBy?.(isVertical.value ? { top: delta, behavior: 'instant' } : { left: delta, behavior: 'instant' });
+  viewportEl.value?.scrollBy?.(isVertical.value ? { top: delta, behavior } : { left: delta, behavior });
 }
 
 function scrollPosition () {
@@ -351,6 +351,7 @@ function releaseSpot (event) {
 // An arrow hides by visibility, which would drop a screen reader's or script's focus to the page. Runs before the DOM
 // updates, while the arrow still has it.
 watch([() => fade.start, () => fade.end], () => {
+  if (!props.showArrows) return;
   for (const edge of ['start', 'end']) {
     const arrow = rootEl.value?.querySelector(`.d-tablist__scroll-arrow--${edge}`);
     if (!arrow) continue;
@@ -400,9 +401,8 @@ function page (direction) {
 
   // The reader's scroll, even from a click that sent no pointerdown (a screen reader's, voice control's).
   readerScrolled = true;
-  const distance = rtl ? -delta : delta;
   const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-  viewport.scrollBy?.(vertical ? { top: distance, behavior } : { left: distance, behavior });
+  scrollViewportBy(rtl ? -delta : delta, behavior);
 }
 
 // The arrows sit over the viewport without being inside it, so pass their wheel on: along the row or column only.
