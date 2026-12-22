@@ -605,14 +605,15 @@ describe('DtSelectMenu descriptionPosition', () => {
       descriptionChildProps: { some: 'prop' },
       messages: [{ message: 'Bad', type: 'critical' }],
     });
-    const label = wrapper.get('label');
+    const label = wrapper.get('[data-qa="dt-select-label"]').element.parentElement;
     const messages = wrapper.get('[data-qa="dt-select-messages"]').element;
 
     expect(descriptions()).toHaveLength(1);
     expect(isAfterControl()).toBe(true);
     expect(descriptions()[0].classes()).toContain('d-description--block-end');
     expect(descriptions()[0].attributes('some')).toBe('prop');
-    expect(label.element.contains(descriptions()[0].element)).toBe(true);
+    expect(label.tagName).toBe('LABEL');
+    expect(label.contains(descriptions()[0].element)).toBe(true);
     expect(descriptions()[0].attributes('id')).toBeTruthy();
     expect(wrapper.get('[data-qa="dt-select-label"]').attributes('aria-details'))
       .toBe(descriptions()[0].attributes('id'));
