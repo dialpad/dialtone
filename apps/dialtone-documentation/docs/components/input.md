@@ -242,7 +242,7 @@ Auto-grow uses the CSS `field-sizing` property. Browsers without it show the sta
 
 ### Resize handle
 
-A textarea can be resized by hand. Set `:resizable="false"` to remove the handle. It has no effect with `auto-grow` or on other input types.
+A textarea can be resized by hand. Set `:resizable="false"` to remove the handle. It has no effect with `auto-grow`, even in browsers that fall back to the standard, resizable textarea, or on other input types.
 
 ```vue demo
 <dt-box inline-size="100p">
