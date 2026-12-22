@@ -37,6 +37,24 @@ test('the Avatar Group batch selects the same six reviewed stories as the full p
   }
 });
 
+test('the Badge candidate batch covers exactly four pending stories without promoting coverage or overriding screenshot args', () => {
+  const pending = read('coverage.json').stories.filter((s) => s.id.startsWith('components-badge--'));
+  const captures = readCaptureBatch('badge');
+  assert.equal(pending.length, 4);
+  assert.equal(captures.length, 4);
+  assert.equal(new Set(captures.map((c) => c.id)).size, 4);
+  assert.deepEqual(captures.map((c) => c.id).sort(), pending.map((s) => s.id).sort());
+  for (const story of pending) {
+    const capture = captures.find((c) => c.id === story.id);
+    assert.equal(story.decision, 'pending');
+    assert.equal(readCaptureBatch('pilot').some((c) => c.id === story.id), false);
+    assert.deepEqual(capture.args ?? {}, story.args);
+    assert.deepEqual(story.globals, {});
+    assert.equal(capture.visible, '[data-qa="dt-badge"]');
+    assert.ok(capture.visibleCount > 0);
+  }
+});
+
 test('unknown batches cannot select arbitrary files or inherit object properties', () => {
   for (const batch of ['../pilot.json', '/tmp/captures.json', '__proto__', 'constructor', 'future-batch']) {
     assert.throws(() => readCaptureBatch(batch), /Unknown visual capture batch/);
@@ -45,7 +63,9 @@ test('unknown batches cannot select arbitrary files or inherit object properties
 
 test('the regression self-test refuses a migration batch before capture begins', () => {
   assert.doesNotThrow(() => assertRegressionBatch('pilot'));
-  assert.throws(() => assertRegressionBatch('avatar-group'), /requires the reviewed pilot/);
+  for (const batch of ['avatar-group', 'badge']) {
+    assert.throws(() => assertRegressionBatch(batch), /requires the reviewed pilot/);
+  }
   assert.throws(() => assertRegressionBatch('../pilot.json'), /requires the reviewed pilot/);
 });
 
@@ -58,9 +78,11 @@ test('an absent environment selection defaults to the pilot and the self-test re
   delete process.env.VISUAL_CAPTURE_BATCH;
   assert.deepEqual(readCaptureBatch(), read('pilot.json'));
   assert.doesNotThrow(() => assertRegressionBatch());
-  process.env.VISUAL_CAPTURE_BATCH = 'avatar-group';
-  assert.deepEqual(readCaptureBatch(), read('batches/avatar-group.json'));
-  assert.throws(() => assertRegressionBatch(), /requires the reviewed pilot/);
+  for (const batch of ['avatar-group', 'badge']) {
+    process.env.VISUAL_CAPTURE_BATCH = batch;
+    assert.deepEqual(readCaptureBatch(), read('batches/' + batch + '.json'));
+    assert.throws(() => assertRegressionBatch(), /requires the reviewed pilot/);
+  }
 });
 
 test('manual dispatch refuses an older source without batch support instead of silently capturing the pilot', (t) => {
@@ -75,7 +97,9 @@ test('manual dispatch refuses an older source without batch support instead of s
     cwd, encoding: 'utf8', env: { ...process.env, VISUAL_CAPTURE_BATCH: batch },
   });
   assert.equal(run(oldSource, 'pilot').status, 0);
-  assert.notEqual(run(oldSource, 'avatar-group').status, 0);
-  assert.equal(run(current, 'avatar-group').status, 0);
+  for (const batch of ['avatar-group', 'badge']) {
+    assert.notEqual(run(oldSource, batch).status, 0);
+    assert.equal(run(current, batch).status, 0);
+  }
   assert.notEqual(run(current, '../pilot.json').status, 0);
 });
