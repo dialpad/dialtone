@@ -26,7 +26,7 @@
         </dt-text>
       </slot>
       <dt-text
-        v-if="!isDescriptionBelow && (hasSlotContent($slots.description) || description || shouldValidateLength)"
+        v-if="!isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         ref="description"
         kind="body"
@@ -131,7 +131,7 @@
         </span>
       </div>
       <dt-text
-        v-if="isDescriptionBelow && (hasSlotContent($slots.description) || description || shouldValidateLength)"
+        v-if="isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         ref="description"
         kind="body"
@@ -723,6 +723,11 @@ export default {
 
   methods: {
     removeClassStyleAttrs,
+
+    // A method, not a computed: $slots isn't reactive
+    hasDescription () {
+      return hasSlotContent(this.$slots.description) || !!this.description || this.shouldValidateLength;
+    },
 
     // Vue writes `value` to the element on every render. While composing, render the element's
     // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still

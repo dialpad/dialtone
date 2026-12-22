@@ -20,7 +20,7 @@
         <slot name="label">{{ label }}</slot>
       </dt-text>
       <dt-text
-        v-if="!isDescriptionBelow && (hasSlotContent($slots.description) || description)"
+        v-if="!isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         kind="body"
         :size="resolvedDescriptionSize"
@@ -76,7 +76,7 @@
         </select>
       </div>
       <dt-text
-        v-if="isDescriptionBelow && (hasSlotContent($slots.description) || description)"
+        v-if="isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         kind="body"
         :size="resolvedDescriptionSize"
@@ -397,6 +397,11 @@ export default {
 
   methods: {
     removeClassStyleAttrs,
+    // A method, not a computed: $slots isn't reactive
+    hasDescription () {
+      return hasSlotContent(this.$slots.description) || !!this.description;
+    },
+
     emitValue (value, event) {
       this.$emit('update:modelValue', value, event);
     },
