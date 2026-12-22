@@ -149,11 +149,14 @@ export function useOverflowMenu (options) {
 
   // ---------------------------------------------------------------- an inert group
 
-  // The group, or a section around it, made inert (or inside a modal dialog's backdrop) while the menu is open: in the
-  // body the menu is outside that lock, so it closes. inert comes from the attribute (the property reflects to it).
-  // Returns true when it did. A row being picked asks here first, before the observer has run.
+  // The group, or a section around it, made inert while the menu is open: in the body the menu is outside that lock,
+  // so it closes. Read from the attribute, within the group's own document or shadow tree, up to a modal dialog, which
+  // escapes inertness around it. Returns true when it did. A row being picked asks here first, before the observer
+  // has run.
   function closeIfInert () {
-    if (!container.value?.closest('[inert]')) return false;
+    // Feature-detected: not every DOM knows :modal.
+    const modal = window.CSS?.supports?.('selector(:modal)') ? ', dialog:modal' : '';
+    if (!container.value?.closest(`[inert]${modal}`)?.hasAttribute('inert')) return false;
     open.value = false;
     return true;
   }
@@ -172,6 +175,8 @@ export function useOverflowMenu (options) {
     inertObserver.observe(isShadowRoot(root) ? root : container.value.ownerDocument.documentElement, {
       subtree: true, attributes: true, attributeFilter: ['inert'],
     });
+    // A lock set before the observer started is one it never reports.
+    closeIfInert();
   });
 
   // ---------------------------------------------------------------- focus to and from More

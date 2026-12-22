@@ -1637,6 +1637,43 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect(trigger().attributes('aria-expanded')).toBe('false');
     });
 
+    // Nothing changes for the observer to see: the lock was there before it started watching.
+    it('doesn\'t stay open in a group that\'s already inert', async () => {
+      await updateWrapper();
+      await resize(390);
+      wrapper.element.setAttribute('inert', '');
+
+      await openMenu();
+
+      expect(trigger().attributes('aria-expanded')).toBe('false');
+    });
+
+    it('closes the menu in a shadow root when something there is made inert', async () => {
+      await mountInShadowRoot();
+      await resize(390);
+      await openMenu();
+
+      wrapper.element.parentElement.setAttribute('inert', '');
+      await flushPromises();
+
+      expect(trigger().attributes('aria-expanded')).toBe('false');
+    });
+
+    it('stops watching for inert when unmounted with the menu open', async () => {
+      const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const watcher = observe.mock.contexts[observe.mock.calls.findIndex(([, options]) => options.attributeFilter?.join() === 'inert')];
+
+      wrapper.unmount();
+
+      expect(disconnect.mock.contexts).toContain(watcher);
+      // For afterEach to unmount.
+      await updateWrapper();
+    });
+
     // The pick comes in the same task as the lock, before anything can react to it.
     it.each([
       ['a click on a tab row', {}, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
