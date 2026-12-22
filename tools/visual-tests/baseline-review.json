@@ -1,0 +1,1229 @@
+{
+  "reviewed_on": "2026-12-18",
+  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review. Four native Badge initial-state PNGs were inspected on December 21, 2026; acceptance and provenance are recorded in badge_review.",
+  "readiness": "49 initial native baselines reviewed for 21 stories; historical 45-case repeatability (135/135) and regression/update/restore evidence retained; expanded 49-case native comparison, repeatability and regression validation pending",
+  "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
+  "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
+  "renderer": {
+    "architecture": "amd64",
+    "serverVersion": "28.0.4",
+    "playwright": "1.64.1",
+    "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+    "targetArchitecture": "amd64",
+    "native": true
+  },
+  "browser": {
+    "browserVersion": "156.0.8078.80",
+    "width": 1280,
+    "height": 720
+  },
+  "build_provenance": {
+    "version": 2,
+    "sourceCommit": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
+    "sourceFingerprint": "fd3ff25f8f9882f06102c9882ff02755898e0e38b7f178566944aba7d7659970",
+    "indexHash": "a0d5468d156e06f45624307751e305efacec2fc201b04809ddefdf5e21cb3fce",
+    "outputHash": "5c0e49d953716c610b6efdaccf0ef0bef223f4ecc63fa7b9079bf5e78616e9c8",
+    "captureCommit": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd"
+  },
+  "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
+  "remaining_gates": [
+    "Confirm all 49 current references pass native AMD64 comparison after merge, repeat at the same revision, and validate the expanded regression/update/restore cycle.",
+    "Reconcile the 263 pending migrations, broader visual states and existing-service image/content parity before any cutover."
+  ],
+  "stories": [
+    {
+      "story": "components-avatar--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Image, seeded initials, icons, presence, overlays and group counts render across the full long page. Enlarged image softness is present in the source fixture, not a missing asset.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar--variants-chromium.png",
+      "candidate_sha256": "83926953c267bf255a37c66600d8aca23aac74f947570b4ed9c70463a0fd4cd6",
+      "width": 1280,
+      "height": 1858
+    },
+    {
+      "story": "components-button--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Variant and disabled tables, sizes, icon positions, links and active states are fully present without clipping.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--variants-chromium.png",
+      "candidate_sha256": "64315c955a06ef5479d75cc61ffb65339613e3f649b6c08e12412c1284bc7152",
+      "width": 1280,
+      "height": 1399
+    },
+    {
+      "story": "components-combobox-multi-select--with-max-select-validation",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The list is open; three selected chips intentionally exceed the two-option limit and the expected validation message is visible.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-combobox-multi-select--with-max-select-validation-chromium.png",
+      "candidate_sha256": "743d1999f1534fcd8d935edc5ceabba04e79ed882ad07f32548742b6a28ff8db",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-combobox-with-popover--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The list, number options and footer checkbox are open and readable.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-combobox-with-popover--default-chromium.png",
+      "candidate_sha256": "e697e8ea3786813eec8ba236ac4a943b73bf0ac73a6356fb363f75cf56d80928",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-emoji-picker--with-popover",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Picker, search, tabs, recent items and emoji grid are visible. Opening it via a button click is the existing intentional pilot difference; this is not a claim of matching the existing service state.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-emoji-picker--with-popover-chromium.png",
+      "candidate_sha256": "f41aa6bb8432a495e5dc81f28adbcf53347851ca75c940ad76404c9ccf3ddc9d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-icon--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Ten bounded examples per category render; no skeletons or missing SVGs are apparent.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-icon--variants-chromium.png",
+      "candidate_sha256": "981a9065b1529b8d65269e5fc680b83af3a598ebd5a93d51d9df9b37c0ccca53",
+      "width": 1280,
+      "height": 1706
+    },
+    {
+      "story": "components-modal--with-footer",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Open dialog, backdrop, title, close icon, text and footer actions are visible and not clipped.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-modal--with-footer-chromium.png",
+      "candidate_sha256": "b87f1c6a76002b264448ae6d76441b89854fb5dba91c7691e61c3aa1afd0ab40",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-popover--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 11 individual states were visually inspected at native resolution. Selected overlays are readable and inside the viewport; neighboring anchors remain context, not additional open states.",
+      "superseded_capture": {
+        "candidate_sha256": "eac1caf1e47e242b9d7e10bb5c166fcdf259bb63a1b6ed298c75e2aa75a749ab",
+        "width": 1280,
+        "height": 923,
+        "decision": "rejected-all-open-sheet"
+      },
+      "snapshots": [
+        {
+          "capture": "components-popover--variants--bottom-end",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--bottom-end-chromium.png",
+          "candidate_sha256": "f1a274f3964b07b09ca42aba303eba0d11c508b7cc21adbf32464d4cf3673d54",
+          "width": 1280,
+          "height": 720,
+          "reason": "The open message and close action are readable beside the selected anchor; the full popup is in frame."
+        },
+        {
+          "capture": "components-popover--variants--bottom-start",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--bottom-start-chromium.png",
+          "candidate_sha256": "3a758a38b45a78efdad596893d26613cba35fa6c6290fc06894b944be23388b5",
+          "width": 1280,
+          "height": 720,
+          "reason": "The open message and close action are readable beside the selected anchor; the full popup is in frame."
+        },
+        {
+          "capture": "components-popover--variants--no-padding",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--no-padding-chromium.png",
+          "candidate_sha256": "e08dbcb837b2975364821302b7b8432d805e14c460b2e4740c20849090976576",
+          "width": 1280,
+          "height": 720,
+          "reason": "The unpadded close action is visible beside its anchor, matching the source fixture."
+        },
+        {
+          "capture": "components-popover--variants--non-modal",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--non-modal-chromium.png",
+          "candidate_sha256": "f66c7b731b1528e93509649d22f6d24780210653512384c1c8bfb194af7b02d0",
+          "width": 1280,
+          "height": 720,
+          "reason": "The non-modal panel, message and close action are visible with their anchor context."
+        },
+        {
+          "capture": "components-popover--variants--header",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--header-chromium.png",
+          "candidate_sha256": "c31c6cdf170181bcf363fbb897893150922afe8f73a8902ff3518d0e1ecf7057",
+          "width": 1280,
+          "height": 720,
+          "reason": "The title, header icons, close control and body are visible. The body retains the source max-height scroll region."
+        },
+        {
+          "capture": "components-popover--variants--close-button",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--close-button-chromium.png",
+          "candidate_sha256": "cbb56ba9ce9ed3685ee47eb98993ee843a333a134dec9cea4b21c07f76d0eaac",
+          "width": 1280,
+          "height": 720,
+          "reason": "The close control and body are visible inside the complete popup frame; the source scroll limit is preserved."
+        },
+        {
+          "capture": "components-popover--variants--footer",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--footer-chromium.png",
+          "candidate_sha256": "5812213a41b3ab4d9d36093378ef193513e0506561d3e727e6f0221bed42bc9e",
+          "width": 1280,
+          "height": 720,
+          "reason": "The footer is visible beneath the source-limited scrolling body; the complete panel fits the viewport."
+        },
+        {
+          "capture": "components-popover--variants--dropdown-parent",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--dropdown-parent-chromium.png",
+          "candidate_sha256": "2d7b3153b75bd6cf46fcb127e30e5be8513417bf59e716c7f24a7648dbaf8a00",
+          "width": 1280,
+          "height": 720,
+          "reason": "The parent panel is visible with its child popup dismissed. Its source max-height can partially clip the dropdown anchor until scrolled."
+        },
+        {
+          "capture": "components-popover--variants--tooltip-parent",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--tooltip-parent-chromium.png",
+          "candidate_sha256": "0576637f45cab368c023520c28bc956ba4cbb84f67ca6f0520ba2357cff1b294",
+          "width": 1280,
+          "height": 720,
+          "reason": "The parent panel and Hover me button are visible with the child tooltip dismissed."
+        },
+        {
+          "capture": "components-popover--variants--nested-dropdown",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--nested-dropdown-chromium.png",
+          "candidate_sha256": "f9bfc9041485d2f70978a2b00611ed957219b1e9c14b6a36c1be69748c8fe451",
+          "width": 1280,
+          "height": 720,
+          "reason": "The dropdown anchor and open menu are visible with the parent frame retained. Parent text and menu items keep the source max-height scrolling limits."
+        },
+        {
+          "capture": "components-popover--variants--nested-tooltip",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-popover--variants--nested-tooltip-chromium.png",
+          "candidate_sha256": "396333ea6827a4b919a36ac28ef35e99527f8faba43df8866b4c4d01d7996e44",
+          "width": 1280,
+          "height": 720,
+          "reason": "The tooltip message and arrow are readable above Hover me, with the parent popup retained and both frames in view."
+        }
+      ]
+    },
+    {
+      "story": "components-progress-bar--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Value and semantic-kind rows and frozen indeterminate segments are visible through the bottom of the full page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-progress-bar--variants-chromium.png",
+      "candidate_sha256": "92d02281541e83fb4bf22017e41b3fae056fb401b4ae85592a56926dd034cfc1",
+      "width": 1280,
+      "height": 731
+    },
+    {
+      "story": "components-progress-circle--indeterminate",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Size, kind, speed, motion and direction examples are visible with frozen arcs through the bottom of the full page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-progress-circle--indeterminate-chromium.png",
+      "candidate_sha256": "f7b4ab3144c6ef3213c5f78bb85ee952ae06ef60a6bb7d422c60d748d34e1009",
+      "width": 1280,
+      "height": 955
+    },
+    {
+      "story": "components-tooltip--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 19 individual states were visually inspected at native resolution. Selected overlays are readable and inside the viewport; neighboring anchors remain context, not additional open states.",
+      "superseded_capture": {
+        "candidate_sha256": "20aef255cc4df6a4661fa7235c85979682fd39f798b3c55b931b4e25baca8ae5",
+        "width": 1280,
+        "height": 844,
+        "decision": "rejected-all-open-sheet"
+      },
+      "snapshots": [
+        {
+          "capture": "components-tooltip--variants--bottom",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--bottom-chromium.png",
+          "candidate_sha256": "f3bc50a9ba6c16ed4067662be53fbd6968421d362c89f7a80c68e44890df8996",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the bottom side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--bottom-start",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--bottom-start-chromium.png",
+          "candidate_sha256": "e17466711036ae9aa7f3de48918b1496a2f53366fb890f462e6ae1515c958f3b",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the bottom-start side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--bottom-end",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--bottom-end-chromium.png",
+          "candidate_sha256": "91672f48a6d26878d228f2eefdbbabd58e2c7ee81d09796dae6e9a18d71a9f30",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the bottom-end side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--right",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--right-chromium.png",
+          "candidate_sha256": "ef5502d4168856a3c6b3a8ba020fbb88f0b3b1bf7eff0c9dda382bf9c6b5bbca",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the right side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--right-start",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--right-start-chromium.png",
+          "candidate_sha256": "1aac900c519b13798f207ee7e9538f52fdd4eb93e019bcb5075e2b0aa018f50e",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the right-start side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--right-end",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--right-end-chromium.png",
+          "candidate_sha256": "7b4704d7beb052c84d104833212df651eef808f588b7d89c409d1ca5d5914228",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the right-end side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--left",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--left-chromium.png",
+          "candidate_sha256": "e352ba7efb2fed3686890200d19ed2d1a5cbaef6c86db398c56dc2fa88ceed0f",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the left side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--left-start",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--left-start-chromium.png",
+          "candidate_sha256": "6d1a084a41f208b56d9eca7a902fa081014cbf19ed714fa6f3e3f57687939ba0",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the left-start side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--left-end",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--left-end-chromium.png",
+          "candidate_sha256": "7acd5d0bff63052f5f6cb3bf2b17309ed5eaa70c185e8345dac5e9e71e48ac90",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the left-end side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--top",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--top-chromium.png",
+          "candidate_sha256": "87bca634a5712e41a4aeec970fa4361451f7cbbef6f283c85fabaceebf9af398",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the top side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--top-start",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--top-start-chromium.png",
+          "candidate_sha256": "8f033dffd4057b53737d743f8d97223db09a20fc625e1b7ec03268555aceb460",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the top-start side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--top-end",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--top-end-chromium.png",
+          "candidate_sha256": "14c80e071daa9179db921d1bd51c96f8c9b71344aaecaef5c777fd1a0a1d34e9",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete message and arrow are visible on the top-end side of the selected button, matching the configured placement."
+        },
+        {
+          "capture": "components-tooltip--variants--circle-button",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--circle-button-chromium.png",
+          "candidate_sha256": "814c879ebccb0fcb8d07b4a0251c9bb697edf0eb00f05cc73d2bf21999117b3a",
+          "width": 1280,
+          "height": 720,
+          "reason": "The phone icon anchor, label, tooltip message and arrow are visible."
+        },
+        {
+          "capture": "components-tooltip--variants--link",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--link-chromium.png",
+          "candidate_sha256": "eb6457c98c095ba37c2ff15bc45ade5747ae8ba658a4b0a49001afb57437b5d6",
+          "width": 1280,
+          "height": 720,
+          "reason": "The link anchor, tooltip message and arrow are visible."
+        },
+        {
+          "capture": "components-tooltip--variants--without-arrow",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--without-arrow-chromium.png",
+          "candidate_sha256": "7dc26757d3f1104eeaaa79e855436e828425ba0d0783acf2aa15c589b3739fd3",
+          "width": 1280,
+          "height": 720,
+          "reason": "The always-open arrowless example shows its complete message without an arrow."
+        },
+        {
+          "capture": "components-tooltip--variants--click-open",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--click-open-chromium.png",
+          "candidate_sha256": "9acc8d99ed328bd230bf942e231dc7a61c7247e2a03776591b03de3f380dd99b",
+          "width": 1280,
+          "height": 720,
+          "reason": "The click-controlled example shows its complete message and arrow above the selected anchor."
+        },
+        {
+          "capture": "components-tooltip--variants--custom-theme",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--custom-theme-chromium.png",
+          "candidate_sha256": "e3ed36b390279a13cfa203d6ebebf66a3faf6afedba7a6b048f59281099ad1ac",
+          "width": 1280,
+          "height": 720,
+          "reason": "The purple tooltip background, dark text and matching arrow are visible above Custom Theme."
+        },
+        {
+          "capture": "components-tooltip--variants--inverted",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--inverted-chromium.png",
+          "candidate_sha256": "4ee4e6910b401e2748b0b712400ed474bd37666a1c1a6949ed21994607e64ca9",
+          "width": 1280,
+          "height": 720,
+          "reason": "The light tooltip and arrow are readable above Inverted against the dark contrast region; both are fully in frame."
+        },
+        {
+          "capture": "components-tooltip--variants--external-anchor",
+          "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-tooltip--variants--external-anchor-chromium.png",
+          "candidate_sha256": "9b1e09f25e844b7174be9ba5a7e7e7b815aa78a353c8a1bcc0e30ca7a7dd6bc7",
+          "width": 1280,
+          "height": 720,
+          "reason": "The complete external-anchor message and arrow are visible beside the externally bound button."
+        }
+      ]
+    },
+    {
+      "story": "components-avatar-group--custom-avatar",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Bundled portraits, seeded initials, deactivated final contact and +5 tile visible; caption and group uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--custom-avatar-chromium.png",
+      "candidate_sha256": "1063751fc705470631ff401441b2106e5326836798f084667e6d0a6472ea0cce",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial overlapping photo/initial group and +134 tile visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--default-chromium.png",
+      "candidate_sha256": "d1b7fd6dac29ccd61e0b69dc490c67cac05041ffd7df5c10578acf8d8004900a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--device-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Photo, device/deskphone icon and seeded initial avatar visible; caption and group uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--device-icon-chromium.png",
+      "candidate_sha256": "1d3523d74365da55a5f076e2d7fdcfb0df377b10d8c132bf17f9440e5e8d5e65",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--expand",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both source groups visible in their initial collapsed state, with captions and +9 tiles; no hover/focus-expanded state claimed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--expand-chromium.png",
+      "candidate_sha256": "fbf2c120174b6a9b08e2a704d111667648a7883c2dcd15309476f1f4ec334ff9",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--live",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Join/Leave/Shuffle controls and initial three-person group visible; no joined/left/reordered state claimed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--live-chromium.png",
+      "candidate_sha256": "7f18a88ce0cc1868f51d523f91d972822ba2243c692d672b89f041fc2c8ecd7e",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-avatar-group--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All six sections visible: 8 size, 3 overlap, 3 count, 3 interactive, 2 background and 4 RTL groups; full 1886-pixel page retained. Overflow popup remains closed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-avatar-group--variants-chromium.png",
+      "candidate_sha256": "3b1669fe1d840936f615a2a44f55a3f7a71494c92c4d2f72a596b08ec3037fd2",
+      "width": 1280,
+      "height": 1886
+    },
+    {
+      "story": "components-badge--count",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Single circular count badge with numeral 1 visible and uncut; source full-page whitespace preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--count-chromium.png",
+      "candidate_sha256": "7fe7af3a407fc79a200dd8f4e745826f985e3fbd7306cd77e58cd35f6b079c96",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-badge--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Single default label badge with Badge text visible and uncut; source full-page whitespace preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--default-chromium.png",
+      "candidate_sha256": "39f7decef444fbf163f5e5581aa554c345caacb2a2ef4039d56f687f615d952e",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-badge--examples",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 24 source badges and both headings visible: 19 labels, five counts, existing lock/message/recording/up/down icons and four AI labels; no clipped content.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--examples-chromium.png",
+      "candidate_sha256": "a9573c476ab229102a11896039c6e256b97c5e50bf4270c60b62f7397b64955b",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-badge--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 35 source badges visible across wrapped rows: seven label types, six non-AI count types and 22 labeled decorations; final Magenta 400 badge uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-badge--variants-chromium.png",
+      "candidate_sha256": "e99499fa6dca8cf27cdcd6ba9fa603408af33a21da5c4f4e08e34fc50f9fc74c",
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 overlay snapshots use overlay_review, six Avatar Group references use avatar_group_review, and four Badge references use badge_review. Historical native_validation covers 39 captures and expanded_suite_validation covers 45 captures at their recorded sources. current_suite_validation records the pending 49-case expansion.",
+  "overlay_review": {
+    "reviewed_on": "2026-12-18",
+    "source_sha": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/50410177366",
+    "artifact_id": 17276709290,
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183",
+      "sourceFingerprint": "fd3ff25f8f9882f06102c9882ff02755898e0e38b7f178566944aba7d7659970",
+      "indexHash": "a0d5468d156e06f45624307751e305efacec2fc201b04809ddefdf5e21cb3fce",
+      "outputHash": "0a4ff50fc8234198fb8bb2956463969a096dc25af51f58d3884e24cbe88859ea",
+      "captureCommit": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183"
+    },
+    "native_run_result": "Nine existing comparisons passed. All 30 revised states passed readiness and framing checks, saved candidates, then failed only for missing baselines. The complete 39-baseline comparison has not yet run.",
+    "image_review": "All 30 native PNGs inspected individually. The selected frames and text are visible; source-defined scrolling is preserved. Sibling-anchor overlap is expected context, with no sibling popup covering the selected state."
+  },
+  "native_validation": {
+    "validated_on": "2026-12-21",
+    "source_sha": "a318df3c031fca002fb3a1508c23482b977020c1",
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "comparison_policy": "threshold 0.2, maxDiffPixels 0, updateSnapshots none; unchanged",
+    "repeatability": {
+      "status": "passed",
+      "runs": [
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50820850187",
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 101.068,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "a318df3c031fca002fb3a1508c23482b977020c1",
+            "sourceFingerprint": "c18e057752031f1fa2fb651083751929c5e11919261d9b8ccdfefe5ad179e557",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "617cbfeba1c4ef31681ca063044178d4bdebd18edd1fb089c214f6529e0e679e",
+            "captureCommit": "a318df3c031fca002fb3a1508c23482b977020c1"
+          },
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success"
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50829460539",
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 122.607,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "a318df3c031fca002fb3a1508c23482b977020c1",
+            "sourceFingerprint": "c18e057752031f1fa2fb651083751929c5e11919261d9b8ccdfefe5ad179e557",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "08a193896beb09afbc304601ff4ea5ec47dcdb69f7bb0f6a777d919a4e4e4425",
+            "captureCommit": "a318df3c031fca002fb3a1508c23482b977020c1"
+          },
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success"
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50829476878",
+          "passed": 39,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 121.122,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "a318df3c031fca002fb3a1508c23482b977020c1",
+            "sourceFingerprint": "c18e057752031f1fa2fb651083751929c5e11919261d9b8ccdfefe5ad179e557",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "3fd5870f1197b03575fdd755bd88cfd1e4312bc21adf523650e56eda08d3c34c",
+            "captureCommit": "a318df3c031fca002fb3a1508c23482b977020c1"
+          },
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success"
+        }
+      ],
+      "total_passed": 117
+    },
+    "regression_update_cycle": {
+      "status": "passed",
+      "workflow": ".github/workflows/visual_goblin_regression.yml",
+      "validated_on": "2026-12-21",
+      "source_sha": "0688226b178ddb83e5539fab9c4ed257de3a2f4d",
+      "source_run": "https://github.com/dialpad/dialtone/actions/runs/50873934881",
+      "renderer": {
+        "architecture": "amd64",
+        "serverVersion": "28.0.4",
+        "playwright": "1.64.1",
+        "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+        "targetArchitecture": "amd64",
+        "native": true
+      },
+      "browser": {
+        "browserVersion": "156.0.8078.80",
+        "width": 1280,
+        "height": 720
+      },
+      "build_provenance": {
+        "version": 2,
+        "sourceCommit": "0688226b178ddb83e5539fab9c4ed257de3a2f4d",
+        "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+        "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+        "outputHash": "1cb8854e9469fdfe7dc584ab6b7e45c1b827ab787e734b2982935daa47b56352",
+        "captureCommit": "0688226b178ddb83e5539fab9c4ed257de3a2f4d"
+      },
+      "ci": "true",
+      "comparison_policy": "threshold 0.2, maxDiffPixels 0; updates allowed only for the disposable update phase; canonical baselines and normal CI update guard unchanged",
+      "phases": [
+        {
+          "phase": "control",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.649488,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "regression",
+          "status": "expected-mismatch",
+          "passed": 0,
+          "expected_mismatches": 1,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.860146,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.555229,
+          "update_snapshots": "all"
+        },
+        {
+          "phase": "confirm-update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.507826,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "restored",
+          "status": "passed",
+          "passed": 39,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 114.344404,
+          "update_snapshots": "none"
+        }
+      ],
+      "regression_evidence": {
+        "expected": {
+          "path": "regression/evidence/expected.png",
+          "sha256": "4ee4e6910b401e2748b0b712400ed474bd37666a1c1a6949ed21994607e64ca9"
+        },
+        "actual": {
+          "path": "regression/evidence/actual.png",
+          "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+        },
+        "diff": {
+          "path": "regression/evidence/diff.png",
+          "sha256": "54e7d0ca802b7af35b0923aab410b5bf92a8b8a3ae51bf86c914e23ff784b0c6"
+        }
+      },
+      "updated_baseline": {
+        "path": "update/updated-baseline.png",
+        "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+      },
+      "temporary_update_matches_changed_capture": true,
+      "originals_unchanged": true,
+      "copied_baselines_restored": true,
+      "workspace_removed": true,
+      "original_input_diff": "success",
+      "evidence_upload": "success",
+      "private_dependency_cleanup": "success",
+      "artifact": {
+        "id": 17469632705,
+        "name": "test-goblin-regression-0688226b178ddb83e5539fab9c4ed257de3a2f4d-1",
+        "size_bytes": 1792025,
+        "retention_days": 7
+      },
+      "image_review": "Expected Tooltip is clean; actual adds the deliberate red outline; diff isolates the outline. Temporary update hash equals actual.",
+      "previous_attempt": {
+        "source_sha": "d8913fd8b0e2c7299eb6f29691e78f2ebdebc5fa",
+        "source_run": "https://github.com/dialpad/dialtone/actions/runs/50864885321",
+        "result": "First four phases accepted; restored phase passed 38/39 and EmojiPicker timed out before its baseline assertion. PR #1947 fixed lazy-image readiness; original inputs stayed unchanged and cleanup succeeded."
+      }
+    }
+  },
+  "avatar_group_review": {
+    "reviewed_on": "2026-12-21",
+    "source_sha": "327a55063ae18933c12e0ff11c8dfa198664136a",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/50887187762",
+    "capture_batch": "avatar-group",
+    "artifact": {
+      "id": 17475651973,
+      "name": "test-goblin-pilot-327a55063ae18933c12e0ff11c8dfa198664136a-1-avatar-group",
+      "size_in_bytes": 1205493,
+      "expires_at": "2026-12-28T20:09:08Z"
+    },
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "327a55063ae18933c12e0ff11c8dfa198664136a",
+      "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+      "outputHash": "e53b94a97e4fdf54b2ab0793f99918ae390610ae87486bfb92d871d44234a356",
+      "captureCommit": "327a55063ae18933c12e0ff11c8dfa198664136a"
+    },
+    "native_run_result": "All six candidates passed source args, group-count, asset and readiness checks and saved PNGs. Each comparison failed only for its missing reference; no retries, skips or flakes. No passing 45-case comparison has run.",
+    "image_review": "All six exact native PNGs were visually inspected and accepted as initial-state references. Portraits, initials, device icon, deactivated state, overflow counts and all 23 Variants groups are visible. Intentional avatar overlap and source layout are preserved.",
+    "state_scope": "Initial states only: Expand remains collapsed, Live controls untouched, Variants overflow popup closed. Hover/focus expansion, join/leave/shuffle and popup content require additional state decisions.",
+    "file_integrity": "Copied byte-for-byte; per-image hashes match saved candidates and JSON/HTML report attachments. All 39 original canonical PNGs are unchanged.",
+    "evidence_upload": "success",
+    "private_dependency_cleanup": "success"
+  },
+  "expanded_suite_validation": {
+    "status": "passed",
+    "validated_on": "2026-12-21",
+    "source_sha": "c8bad2bab144a47f154f18805555df71a34e4d0d",
+    "stories": 17,
+    "captures": 45,
+    "scope": "Native comparison, same-revision repeatability and regression/update/restore passed for all 45 reviewed captures on this source. Original 39-case evidence and all per-image acceptance records are retained separately. This does not validate later source revisions or approve cutover.",
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "comparison_policy": "threshold 0.2, maxDiffPixels 0; ordinary comparisons use updateSnapshots none; unchanged",
+    "repeatability": {
+      "status": "passed",
+      "runs": [
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50900153397",
+          "passed": 45,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 133.202,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d",
+            "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "3fc002bde9fb8f3f4ce3dc0f7f34b06aba403cea5c33b9046eff70205bf76e19",
+            "captureCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17481971472,
+            "name": "test-goblin-pilot-c8bad2bab144a47f154f18805555df71a34e4d0d-1",
+            "size_in_bytes": 563582,
+            "expires_at": "2026-12-28T21:20:07Z"
+          }
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50902730853",
+          "passed": 45,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 102.094,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d",
+            "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "c846d7472b7b548daa353a67e1ca1abffaa872fa6f41610b68acb502e30ec418",
+            "captureCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17483170234,
+            "name": "test-goblin-pilot-c8bad2bab144a47f154f18805555df71a34e4d0d-1",
+            "size_in_bytes": 561407,
+            "expires_at": "2026-12-28T21:30:45Z"
+          }
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/50902779147",
+          "passed": 45,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 131.192,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d",
+            "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "763cd8aa675e4ed413343785c1bd2c25dcf65ef33707bcd852045fd9ada55458",
+            "captureCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17482308098,
+            "name": "test-goblin-pilot-c8bad2bab144a47f154f18805555df71a34e4d0d-1",
+            "size_in_bytes": 562621,
+            "expires_at": "2026-12-28T21:38:23Z"
+          }
+        }
+      ],
+      "total_passed": 135
+    },
+    "regression_update_cycle": {
+      "status": "passed",
+      "workflow": ".github/workflows/visual_goblin_regression.yml",
+      "validated_on": "2026-12-21",
+      "source_sha": "c8bad2bab144a47f154f18805555df71a34e4d0d",
+      "workflow_ref_sha": "90c17782afb736656a1089fdf0600712b6c3b0d5",
+      "source_run": "https://github.com/dialpad/dialtone/actions/runs/50912823038",
+      "build_provenance": {
+        "version": 2,
+        "sourceCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d",
+        "sourceFingerprint": "fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4",
+        "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+        "outputHash": "bad645c23ccc6ee756bf441be2aa9f9bd0158f0e8d378ec20be385fe14a0578f",
+        "captureCommit": "c8bad2bab144a47f154f18805555df71a34e4d0d"
+      },
+      "ci": "true",
+      "comparison_policy": "threshold 0.2, maxDiffPixels 0; updates allowed only for the disposable update phase; canonical baselines and normal CI update guard unchanged",
+      "phases": [
+        {
+          "phase": "control",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.0601,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "regression",
+          "status": "expected-mismatch",
+          "passed": 0,
+          "expected_mismatches": 1,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.35674,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.162823,
+          "update_snapshots": "all"
+        },
+        {
+          "phase": "confirm-update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.074191,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "restored",
+          "status": "passed",
+          "passed": 45,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 112.377368,
+          "update_snapshots": "none"
+        }
+      ],
+      "regression_evidence": {
+        "expected": {
+          "path": "regression/evidence/expected.png",
+          "sha256": "4ee4e6910b401e2748b0b712400ed474bd37666a1c1a6949ed21994607e64ca9"
+        },
+        "actual": {
+          "path": "regression/evidence/actual.png",
+          "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+        },
+        "diff": {
+          "path": "regression/evidence/diff.png",
+          "sha256": "54e7d0ca802b7af35b0923aab410b5bf92a8b8a3ae51bf86c914e23ff784b0c6"
+        }
+      },
+      "updated_baseline": {
+        "path": "update/updated-baseline.png",
+        "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+      },
+      "temporary_update_matches_changed_capture": true,
+      "originals_unchanged": true,
+      "copied_baselines_restored": true,
+      "workspace_removed": true,
+      "baseline_hashes_verified": 45,
+      "original_input_diff": "success",
+      "evidence_upload": "success",
+      "private_dependency_cleanup": "success",
+      "artifact": {
+        "id": 17486279153,
+        "name": "test-goblin-regression-c8bad2bab144a47f154f18805555df71a34e4d0d-1",
+        "size_in_bytes": 1804073,
+        "expires_at": "2026-12-28T22:25:38Z"
+      },
+      "image_review": "Actual shows only the intended red Tooltip outline; diff isolates that outline. Expected matches original reference hash; temporary update matches actual."
+    }
+  },
+  "badge_review": {
+    "reviewed_on": "2026-12-21",
+    "source_sha": "4edef2b0d8e58a76c7cec280e50025a036082948",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/50939605956",
+    "capture_batch": "badge",
+    "artifact": {
+      "id": 17496079157,
+      "name": "test-goblin-pilot-4edef2b0d8e58a76c7cec280e50025a036082948-1-badge",
+      "size_in_bytes": 642740,
+      "expires_at": "2026-12-29T00:59:34Z"
+    },
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "4edef2b0d8e58a76c7cec280e50025a036082948",
+      "sourceFingerprint": "b2be97a82f89c81ed2307b19acebce25dea21ffd8905252bb68393b31da196cc",
+      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+      "outputHash": "29ffc4b4b05c050f29abd140210848a9d6246e2e94dd90418a4de504087d5559",
+      "captureCommit": "4edef2b0d8e58a76c7cec280e50025a036082948"
+    },
+    "native_run_result": "All four cases passed source args, badge-count, asset and readiness checks, saved PNGs, then failed only for missing references. One attempt per case, no retries, skips, flakes or runner-level errors. No complete 49-case native comparison has run.",
+    "image_review": "All four exact native PNGs visually inspected and accepted as initial references. Count/Default content, all 24 Examples badges with icons and all 35 Variants badges/decorations are visible and uncut.",
+    "state_scope": "Existing source-defined states only, with unchanged story defaults, screenshot args/globals, ordinary frozen time and full-page framing. No additional prop combinations or interaction states claimed.",
+    "file_integrity": "Copied byte-for-byte without resizing, cropping, masking or re-encoding; hashes match raw screenshots and JSON/HTML attachments. All 45 original canonical PNGs and per-image review records are unchanged.",
+    "evidence_upload": "success",
+    "private_dependency_cleanup": "success"
+  },
+  "current_suite_validation": {
+    "status": "passed",
+    "validated_on": "2026-12-22",
+    "source_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+    "stories": 21,
+    "captures": 49,
+    "scope": "Native comparison, same-source repeatability and regression/update/restore passed for all 49 reviewed captures on this source. Historical 39/45-case evidence and all per-image acceptance records are preserved separately. This does not validate later source revisions or approve cutover.",
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "comparison_policy": "threshold 0.2, maxDiffPixels 0; ordinary comparisons use updateSnapshots none; unchanged",
+    "repeatability": {
+      "status": "passed",
+      "runs": [
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/51097004770",
+          "passed": 49,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 143.88,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+            "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "02573bcf1185c5c2a45fb2901ed7c5cbc75ae95f1acae7165fcc04c245496531",
+            "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17563532237,
+            "name": "test-goblin-pilot-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+            "size_in_bytes": 571244,
+            "expires_at": "2026-12-29T15:40:36Z"
+          }
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/51099425160",
+          "passed": 49,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 111.301,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+            "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "fe86b0a97591f2e48bfbf8e1777801516e1c2aefd1c3504475dfe7f50490d3e4",
+            "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17563278947,
+            "name": "test-goblin-pilot-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+            "size_in_bytes": 570229,
+            "expires_at": "2026-12-29T15:49:13Z"
+          }
+        },
+        {
+          "source_run": "https://github.com/dialpad/dialtone/actions/runs/51099432907",
+          "passed": 49,
+          "failed": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 137.942,
+          "build_provenance": {
+            "version": 2,
+            "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+            "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+            "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+            "outputHash": "51488ae9dcf515bdda042b8da595319d37caebbfae192809898c6b09c2aaaa44",
+            "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+          },
+          "update_snapshots": "none",
+          "evidence_upload": "success",
+          "private_dependency_cleanup": "success",
+          "artifact": {
+            "id": 17565028373,
+            "name": "test-goblin-pilot-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+            "size_in_bytes": 571867,
+            "expires_at": "2026-12-29T15:56:57Z"
+          }
+        }
+      ],
+      "total_passed": 147
+    },
+    "regression_update_cycle": {
+      "status": "passed",
+      "workflow": ".github/workflows/visual_goblin_regression.yml",
+      "validated_on": "2026-12-22",
+      "source_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+      "workflow_ref_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+      "source_run": "https://github.com/dialpad/dialtone/actions/runs/51104314574",
+      "build_provenance": {
+        "version": 2,
+        "sourceCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
+        "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+        "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+        "outputHash": "5a206d98d16f55a6e25cd46d9f79ff901bb136254b1666819820da8491a6c8d9",
+        "captureCommit": "5a5edb45ea0dbca87446428acfacd636b9f23b84"
+      },
+      "ci": "true",
+      "comparison_policy": "threshold 0.2, maxDiffPixels 0; updates allowed only for the disposable update phase; canonical baselines and normal CI update guard unchanged",
+      "phases": [
+        {
+          "phase": "control",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.116761,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "regression",
+          "status": "expected-mismatch",
+          "passed": 0,
+          "expected_mismatches": 1,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.412208,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 3.355011,
+          "update_snapshots": "all"
+        },
+        {
+          "phase": "confirm-update",
+          "status": "passed",
+          "passed": 1,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 2.943438,
+          "update_snapshots": "none"
+        },
+        {
+          "phase": "restored",
+          "status": "passed",
+          "passed": 49,
+          "expected_mismatches": 0,
+          "unexpected_failures": 0,
+          "skipped": 0,
+          "retries": 0,
+          "flaky": 0,
+          "visual_duration_seconds": 119.135248,
+          "update_snapshots": "none"
+        }
+      ],
+      "regression_evidence": {
+        "expected": {
+          "path": "regression/evidence/expected.png",
+          "sha256": "4ee4e6910b401e2748b0b712400ed474bd37666a1c1a6949ed21994607e64ca9"
+        },
+        "actual": {
+          "path": "regression/evidence/actual.png",
+          "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+        },
+        "diff": {
+          "path": "regression/evidence/diff.png",
+          "sha256": "54e7d0ca802b7af35b0923aab410b5bf92a8b8a3ae51bf86c914e23ff784b0c6"
+        }
+      },
+      "updated_baseline": {
+        "path": "update/updated-baseline.png",
+        "sha256": "d8b8d69fbaaa3502ee110e727e1a460bfdfde720b13a27df7332114726e57677"
+      },
+      "temporary_update_matches_changed_capture": true,
+      "originals_unchanged": true,
+      "copied_baselines_restored": true,
+      "workspace_removed": true,
+      "baseline_hashes_verified": 49,
+      "original_input_hashes_verified": 1970,
+      "original_input_diff": "success",
+      "evidence_upload": "success",
+      "private_dependency_cleanup": "success",
+      "artifact": {
+        "id": 17568185887,
+        "name": "test-goblin-regression-5a5edb45ea0dbca87446428acfacd636b9f23b84-1",
+        "size_in_bytes": 1811775,
+        "expires_at": "2026-12-29T16:11:55Z"
+      },
+      "image_review": "Actual shows only the intended red Tooltip outline; diff isolates that outline. Expected matches original reference hash; temporary update matches actual."
+    }
+  }
+}

@@ -86,6 +86,7 @@ const emojiButton = (picker, name) => picker
 
 const shownNames = picker => picker
   .findAll('[data-qa="filtered-emojis"] [data-qa="dt-emoji-picker-emoji"]')
+  .filter(button => button.isVisible())
   .map(button => button.attributes('aria-label'));
 
 // The search is debounced, so type the query under fake timers and advance them past the debounce.

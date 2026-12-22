@@ -49,7 +49,7 @@
           :key="item.id"
           role="option"
           navigation-type="arrow-keys"
-          @click="$refs.comboboxMultiSelect.onComboboxSelect(i)"
+          @click="onOptionClick(i)"
         >
           {{ item.value }}
           <template #end>
@@ -87,23 +87,25 @@ export default {
 
   methods: {
     onComboboxInput (input) {
-      const query = typeof input === 'string' ? input : input.target.value;
-      this.items = ITEMS_LIST_DATA.filter(item => item.value.includes(query));
+      this.items = ITEMS_LIST_DATA.filter(item => item.value.includes(input.target.value));
       this.$attrs.onInput(input);
+    },
+
+    onOptionClick (i) {
+      this.$refs.comboboxMultiSelect.clearSearch();
+      // Clicks don't emit select, so notify the Storybook action here.
+      this.$attrs.onSelect?.(i);
+      this.onComboboxSelect(i);
     },
 
     onComboboxSelect (i) {
       // Vue forwards the select action to the root component through the story args.
-      if (this.items[i]) {
-        const item = this.items[i].value;
-        if (!this.$attrs.selectedItems.includes(item)) {
-          this.$attrs.selectedItems.push(item);
-        }
-        this.items = ITEMS_LIST_DATA;
-      } else {
-        const item = this.$refs.comboboxMultiSelect.$refs.input.value;
-        item && this.$attrs.selectedItems.push(item);
+      if (!this.items[i]) return;
+      const item = this.items[i].value;
+      if (!this.$attrs.selectedItems.includes(item)) {
+        this.$attrs.selectedItems.push(item);
       }
+      this.items = ITEMS_LIST_DATA;
     },
 
     onComboboxRemove (item) {

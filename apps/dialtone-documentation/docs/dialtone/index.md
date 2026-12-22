@@ -67,7 +67,7 @@ next:
   </DtLink>
 </DtBox>
 
-<overview :pages="$page.overviewPages" :show-thumbnails="false" />
+<dialtone-overview />
 
 <script setup>
 import { useViewportBreakpoints } from '@composables/useViewportBreakpoints.js';

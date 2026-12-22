@@ -39,6 +39,7 @@
         :transition="menuProps.transition"
         :list-class="['d-tablist__menu', menuProps.listClass]"
         :scrollbar="scrollbar"
+        :initial-highlight-id="initialHighlightId"
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
@@ -166,6 +167,8 @@ const group = useOverflowGroup({
     focusItem: id => props.focusTab(tabsById().get(id)),
     hasItem: id => tabsById().has(id),
     selectedId: () => selectedTabId(),
+    // With every tab in More, the menu opens on the selected tab's row, not the first.
+    openOnSelected: true,
     // More's arrows back into the row run as the row's own do (DtTabGroup's navigate): Home in the row, with its
     // activation; an arrow onto a tab, which DtTabGroup focuses and, with automatic activation, selects.
     onHome: () => emit('home'),
@@ -181,8 +184,8 @@ const group = useOverflowGroup({
 // refresh: for changes the observer doesn't see (the selection, the tab set or order, spread, orientation).
 const { layout, pending, menu, lockStyle, refresh } = group;
 const {
-  open, inBody, menuMode, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened, onMenuKeydown,
-  onWrapperFocusout, onRowKeydown,
+  open, inBody, menuMode, initialHighlightId, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened,
+  onMenuKeydown, onWrapperFocusout, onRowKeydown,
 } = menu;
 
 // What DtTabOverflow reads.

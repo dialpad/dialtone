@@ -17,6 +17,19 @@ export default {
     },
   },
 
+  required: {
+    props: {
+      name: { initialValue: 'required-checkbox-group' },
+      legend: { initialValue: 'Pick at least one fruit' },
+      required: { initialValue: true },
+    },
+    slots: {
+      default: {
+        initialValue: '<dt-checkbox value="apple"><span>Apple</span></dt-checkbox><dt-checkbox value="banana"><span>Banana</span></dt-checkbox>',
+      },
+    },
+  },
+
   'with validation': {
     props: {
       name: { initialValue: 'validated-checkbox-group' },

@@ -1,0 +1,23 @@
+{
+  "name": "dialtone-visual-pilot",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "visual": "node scripts/run-visual.mjs",
+    "visual:update": "node scripts/run-visual.mjs --update",
+    "inventory": "node scripts/run-visual.mjs --config playwright.inventory.config.ts",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report test-output/visual/reports",
+    "assets:fetch": "node --use-system-ca --use-env-proxy scripts/fetch-assets.mjs",
+    "renderer:check": "node scripts/check-renderer.mjs",
+    "regression:validate": "node scripts/validate-regression.mjs"
+  },
+  "devDependencies": {
+    "@dialpad/test-goblin": "6.1.2",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

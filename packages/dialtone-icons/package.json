@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/dialtone-icons",
-  "version": "5.6.0",
+  "version": "5.6.1",
   "description": "Dialtone icon library",
   "files": [
     "dist",

@@ -4,7 +4,9 @@
  * - (a) `status` is an allowed value, on every page and `site-nav.json` item;
  * - (b) component pages have a `status` and a `description`;
  * - (c) component card descriptions are 90 characters or fewer;
- * - (d) with `--base`, a component page the change adds starts at `new` or `beta`.
+ * - (d) with `--base`, added components start at `ready` with an active entry in `new-items.json` or `beta` without one.
+ *   Promotions from `beta` to `ready` also require an active entry.
+ * - Check every entry in `new-items.json` on every run.
  *
  * Usage: node apps/dialtone-documentation/scripts/lint-frontmatter.mjs
  *   [--base <commit>] [--head-ref <ref>] [--head-repo <owner/repo>] [--base-repo <owner/repo>] [--root <repo root>]
@@ -17,13 +19,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import matter from 'gray-matter';
+import { LineCounter, parseDocument } from 'yaml';
+import { validateNewItems } from '../docs/.vuepress/theme/utils/newItems.js';
 import {
-  addedComponentPages,
+  componentPageChanges,
+  componentPageLink,
   frontmatterLanguage,
   isBranchSync,
   navProblems,
   newPageProblem,
   pageProblems,
+  promotionProblem,
 } from './lib/frontmatter-rules.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,12 +43,15 @@ const YAML_ONLY = Object.fromEntries(
 );
 
 function parseFrontmatter (source, file) {
+  const language = frontmatterLanguage(source);
+  if (language) throw new Error(`frontmatter names a language ("${language}"); only YAML frontmatter is allowed.`);
   try {
     return matter(source, { engines: YAML_ONLY }).data;
   } catch (error) {
     throw new Error(`Invalid frontmatter in ${file}: ${error.message}`, { cause: error });
   }
 }
+const NEW_ITEMS = `${DOCS}/_data/new-items.json`;
 const NAV = `${DOCS}/_data/site-nav.json`;
 
 const { values: args } = parseArgs({
@@ -78,17 +87,21 @@ function git (...gitArgs) {
 
 const findings = [];
 const pages = new Map();
+const components = new Map();
+const componentFiles = new Map();
 
 for (const file of markdownFiles(DOCS).sort()) {
-  const source = fs.readFileSync(path.join(root, file), 'utf8');
-  const language = frontmatterLanguage(source);
-  if (language) {
-    findings.push({ file, line: 1, message: `frontmatter names a language ("${language}"); only YAML frontmatter is allowed.` });
-    continue;
+  const link = componentPageLink(file);
+  if (link) {
+    const first = componentFiles.get(link);
+    if (first) findings.push({ file, line: 1, message: `Duplicate component link ${link} already used by ${first}.` });
+    else componentFiles.set(link, file);
   }
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
   try {
     const data = parseFrontmatter(source, file);
     pages.set(file, { source, data });
+    if (link) components.set(link, data);
     for (const { key, message } of pageProblems(file, data)) {
       findings.push({ file, line: keyLine(source, key), message });
     }
@@ -109,23 +122,60 @@ for (const { link, message } of nav ? navProblems(nav) : []) {
   findings.push({ file: NAV, line: index < 0 ? 1 : navSource.slice(0, index).split('\n').length, message });
 }
 
+const activePages = new Set();
+try {
+  const source = fs.readFileSync(path.join(root, NEW_ITEMS), 'utf8');
+  const entries = JSON.parse(source);
+  const problems = validateNewItems(entries, components);
+  if (problems.length) {
+    // JSON.parse enforces strict JSON. Use source ranges to distinguish duplicate entries.
+    const lineCounter = new LineCounter();
+    const { contents } = parseDocument(source, { lineCounter });
+    for (const { index, message } of problems) {
+      const offset = contents?.items?.[index]?.range[0] ?? 0;
+      findings.push({ file: NEW_ITEMS, line: lineCounter.linePos(offset).line, message });
+    }
+  }
+  if (Array.isArray(entries)) {
+    for (const entry of entries) {
+      if (!entry?.withdrawn) activePages.add(entry?.page);
+    }
+  }
+} catch (error) {
+  findings.push({ file: NEW_ITEMS, line: 1, message: `Cannot read new-items.json: ${error.message}` });
+}
+
 let baseError = null;
 if (args.base) {
   const pr = { headRef: args['head-ref'], headRepo: args['head-repo'], baseRepo: args['base-repo'] };
   if (isBranchSync(pr)) {
-    console.info(`Skipping the new-page check: ${pr.headRef} is a branch-sync PR.`);
+    console.info(`Skipping the addition and promotion checks: ${pr.headRef} is a branch-sync PR.`);
   } else {
-    let diff = '';
     try {
-      git('rev-parse', '--verify', `${args.base}^{commit}`);
-      diff = git('diff', '--name-status', '-z', '--find-renames', args.base, 'HEAD', '--', `${DOCS}/`);
+      const base = git('rev-parse', '--verify', '--end-of-options', `${args.base}^{commit}`).trim();
+      const diff = git('diff', '--name-status', '-z', '--find-renames', base, 'HEAD', '--', `${DOCS}/`);
+      for (const { file, baseFile } of componentPageChanges(diff)) {
+        const page = pages.get(file);
+        if (!page) continue;
+        const listed = activePages.has(componentPageLink(file));
+        let problem;
+        if (baseFile) {
+          const source = git('show', `${base}:${baseFile}`);
+          let previous;
+          try {
+            previous = parseFrontmatter(source, baseFile);
+          } catch {
+            // An unparseable base page has no status to compare. The head was linted above.
+            continue;
+          }
+          problem = promotionProblem(previous.status, page.data.status, listed);
+        } else {
+          problem = newPageProblem(page.data, listed);
+        }
+        if (problem) findings.push({ file, line: keyLine(page.source, 'status'), message: problem });
+      }
     } catch (error) {
       baseError = `PR base unavailable; no comparison was made. ${error.stderr?.toString().trim() ?? error.message}`;
-    }
-    for (const file of addedComponentPages(diff)) {
-      const page = pages.get(file);
-      const problem = page && newPageProblem(page.data);
-      if (problem) findings.push({ file, line: keyLine(page.source, 'status'), message: problem });
     }
   }
 }

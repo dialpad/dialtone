@@ -1,7 +1,7 @@
 ---
 title: Text
 description: Semantic typography for individual text elements authored in Vue.
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-text--default
 keywords:

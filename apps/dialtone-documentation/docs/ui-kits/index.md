@@ -2,7 +2,7 @@
 title: Dialpad UI kits
 description: Domain-specific components built with Dialtone.
 keywords: ["product patterns", "application patterns", "templates", "domain components"]
-status: new
+status: ready
 github_url: https://github.com/dialpad/dialpad-uikits
 prev: false
 next:

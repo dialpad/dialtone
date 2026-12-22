@@ -77,6 +77,10 @@ export default {
         tokenCategory: 'border-radius',
         searchKeywords: ['rounded', 'corner'],
       },
+      flexBasis: {
+        tokenCategory: 'layout',
+        searchKeywords: ['flex basis'],
+      },
       inlineSize: {
         tokenCategory: 'layout',
         searchKeywords: ['width'],

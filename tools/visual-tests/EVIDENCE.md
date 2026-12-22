@@ -1,0 +1,892 @@
+# Initial pilot evidence
+
+Initially recorded on December 17, 2026; native results updated on December 22.
+The current 21-story, 49-capture slice passed
+[three same-source native comparisons](#expanded-49-capture-native-repeatability)
+(147/147) and the [49-case native regression/update/restore cycle](#49-case-native-regression-update-and-restore)
+on merged source `5a5edb45ea0dbca87446428acfacd636b9f23b84` (PR #1959).
+Coverage is 21 pilot stories, 263 pending and nine excluded. Historical
+39/45-case proof and candidate acceptance records remain scoped to their recorded
+sources. This remains an opt-in pilot; broader states, parity and cutover are open.
+
+## Source and coverage
+
+The Storybook source revision is
+`85b5aebbef5230344e44658f0bb6d1a7bb5e0e5b`.
+`coverage.json` also records the source fingerprint and built-index hash.
+
+Runtime preview extraction and the built index agree on 285 stories.
+The initial inventory incorrectly applied 62 configured exclusions that were
+inactive in the running integration. An existing successful run confirms 278
+captures and seven effective story-level skips. The corrected inventory contains
+11 pilot captures, 267 pending migrations, and seven skips. See
+[GATE-INVESTIGATION.md](GATE-INVESTIGATION.md) and `selection-policy.json`.
+
+Configured patterns remain visible for review but do not silently drop captures.
+Image/content parity and full-suite migration remain open.
+
+The pilot checks ordinary and long variants, seeded avatars, bounded icon
+variants, an open native Modal, ten visible Popovers including a nested one,
+tooltips, both combobox forms, an explicitly opened Emoji Picker, and frozen CSS
+progress animations. Actual component and story sources are unchanged.
+The Emoji Picker open interaction is a documented intentional state difference.
+
+## Environment and results
+
+Local runtime: Node 24.21.0, pnpm 11.9.0, test-goblin 6.1.2,
+Playwright 1.64.1, Storybook 10.3.0. Docker is required.
+
+The canonical target is Linux AMD64 Chromium, 1280 by 720, device scale factor 1.
+AMD64 Chromium crashed under QEMU on the ARM64 host before loading a page.
+No canonical PNGs have been accepted or committed.
+
+The following results use the explicitly separate Linux ARM64 diagnostic mode:
+
+| Check                                          | Result                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| Full pilot comparisons, zero retries           | 11/11 passed on three consecutive runs                              |
+| Wall-clock comparison times                    | 29.822 s, 32.479 s, 28.754 s                                        |
+| Comparison baseline writes                     | None; all eleven baseline hashes unchanged                          |
+| Deliberate red-outline button regression       | Failed, with expected/actual/diff PNGs and HTML report              |
+| Explicit update for that deliberate change     | Passed and changed the diagnostic baseline                          |
+| Restore original baseline                      | Original comparison passed                                          |
+| Missing baseline with `CI=true`                | Failed without creating a baseline                                  |
+| Update request with `CI=true`                  | Rejected before starting a renderer                                 |
+| Direct host-browser config invocation          | Rejected by the pinned-renderer guard                               |
+| Inventory reconciliation                       | Passed with no coverage changes                                     |
+| Harness typecheck and helper tests             | Passed; five focused helper tests                                   |
+| Instruction contract and documentation mapping | Passed; 15 skills and eight mapping/report tests                    |
+| Changed JavaScript and guidance lint           | Passed                                                              |
+| Frozen isolated install and peer validation    | Passed, with no missing peer dependencies                           |
+| Asset integrity/preparation                    | 1,923 fixtures verified; a cold download reproduced its pinned hash |
+
+`CI=true` above is a local policy probe, not a GitHub Actions run.
+Threshold 0.2 and zero differing pixels above that threshold are provisional;
+they do not establish equivalence with the existing AI review.
+
+The eleven diagnostic PNGs total 943,649 bytes. Their widths are all 1280;
+full-page heights range from 720 to 1858, retaining long variants and portaled
+content. PNGs and reports remain ignored. External image binaries also remain
+in an ignored cache; only their public source URLs and integrity hashes are
+committed. Initial Emoji Picker and Popover images were inspected visually.
+
+Local logs/reports are under `test-output/`: `stability.json`,
+`stability-1.log` through `stability-3.log`, `failure-probes.json`,
+`regression-evidence/report/`, and `inventory-verified.log`.
+These local artifacts are not part of the repository.
+
+## Guidance review
+
+The pilot guide, root contributor README, validation map and paired story rules
+were updated together. The source-to-guidance map includes the new tools area.
+
+The mapped Vue API/style, accessibility, component workflow and unit-testing
+references need no change: this slice changes no public component API, story
+implementation, accessibility contract, component-generation output or Vitest
+setup. Pilot commands live in their owning guide and validation map.
+
+The instruction-maintenance and client-parity procedures remain accurate:
+existing routes are retained and both story-rule entrypoints carry the same
+coexistence policy. No new client workflow or approval policy was introduced.
+
+## Remaining gates
+
+Generate and review canonical PNGs on native AMD64, verify local/CI agreement
+and contributor/CI package access, reconcile the complete selected suite, and
+validate CI artifacts, event gating and cancellation before cutover.
+The selected story names are now reconciled with an existing service run.
+Runtime and storage comparisons still need full-suite migration and image/content
+parity; the 11-case diagnostic run is not a full-suite performance comparison.
+
+The existing visual target, Percy configuration/workflow and credentials remain
+in place. Required checks are unchanged. A separate optional manual workflow is
+now running manually on native AMD64; it does not retire any integration.
+
+## Native AMD64 pilot runs
+
+The [first manual run](https://github.com/dialpad/dialtone/actions/runs/50356913044)
+used merged source `4b88af3bdf0fa97565f29ef5fbd3afc1ed6f54cf` and passed package
+installation, helper tests, type checking, native renderer verification,
+Storybook build and fixture preparation. Coverage reconciliation stopped on six
+Avatar Group stories introduced after the original inventory observation.
+
+After the coverage-only fix in #1929, the
+[follow-up run](https://github.com/dialpad/dialtone/actions/runs/50365869743) used
+merged source `65bd49f5f6520c0a5ba71924b6115231e2356e0b`. All setup, build,
+fixture and coverage gates passed. The inventory reconciled 291 stories:
+11 pilot, 273 pending and seven excluded. All 11 visual cases reached the
+screenshot assertion after their visible-state, argument, font and asset checks.
+Each failed only because its canonical baseline was absent. The visual phase
+took 42.662 seconds; the job ran for 6 minutes 22 seconds. This is not a passing
+baseline comparison or a full-suite performance measurement.
+
+Both jobs uploaded evidence and completed private dependency cleanup. The
+follow-up artifact contains native renderer metadata, reconciled inventory,
+reports and error contexts, but no pilot capture PNGs: the comparison rejects a
+missing baseline before taking its screenshot. The pilot now saves and attaches
+explicit review candidates before making that assertion. Native confirmation
+of this evidence fix remains pending its merge and manual rerun; it creates no
+canonical baselines and does not change comparison thresholds or Percy.
+
+Local ARM64 diagnostic verification of the candidate fallback used `CI=true`:
+with the diagnostic baselines temporarily unavailable, all 11 cases saved a
+candidate PNG and still failed only for the missing baseline. No baseline was
+created. Existing diagnostic baselines were restored with identical hashes.
+A separate Button comparison with its existing baseline passed, produced no
+fallback candidate and left baseline hashes unchanged. All 18 helper tests and
+harness type checking also passed. These are local diagnostics, not native AMD64
+confirmation of the fallback or approval of any canonical PNG.
+
+## Native candidate review
+
+The [candidate-retention run](https://github.com/dialpad/dialtone/actions/runs/50374156316)
+used merged source `f46ad570b57cbcef408afa9193dca3a4d5cec0dd`. Setup, renderer,
+build, fixtures and coverage passed. All 11 cases saved a full-page candidate
+and attached identical PNG bytes to their reports, then failed only for absent
+baselines. Evidence upload and private dependency cleanup succeeded.
+
+All 11 original AMD64 PNGs were inspected. Nine are selected as initial pilot
+references: Avatar, Button, both Combobox captures, Emoji Picker, Icon, Modal,
+Progress Bar and Progress Circle. Their bytes are copied without alteration;
+[the review record](baseline-review.json) pins each candidate hash, source,
+renderer, dimensions, visible state and decision.
+
+Popover variants remain held because forced-open overlays obscure other
+examples. Tooltip variants remain held because overlapping overlays obscure
+examples and not all configured open states are visible. Neither has a baseline
+file, and all 11 tests remain selected. Do not reduce selection or change
+comparison tolerance to make these cases green. The Emoji Picker's explicit
+open interaction remains the previously documented intentional difference.
+
+These references prepare the first canonical comparisons; they do not prove
+native repeatability or visual equivalence with the existing service. Resolve
+and review the held captures, then collect native comparisons and deliberate
+regression evidence before expanding or replacing coverage. No existing visual
+workflow, service configuration, credentials or required checks change.
+
+## Overlay capture follow-up
+
+The Popover and Tooltip all-open sheets were not accepted as baselines. The
+pilot now captures their variant states individually: nine Popover panels,
+the nested Dropdown and nested Tooltip, plus 19 Tooltip states covering all
+12 placements, circle and link anchors, arrowless, click-open, custom theme,
+inverted and external-anchor examples. The same 11 stories now produce 39 visual
+tests. Nine original native PNGs are retained byte-for-byte as initial references;
+all 30 new overlay baseline paths remain empty pending native capture and review.
+
+Each test gets a fresh page and preserves the story's source args. Sibling
+popups are dismissed using Tippy's public instance methods, without CSS masks
+or component/story changes. The selected popup must already be requested open;
+only the click-open example may need its existing button clicked. Headless
+Popover DOM cleanup uses `unmount()` after `hide()`. Nested Dropdown resolution
+uses the Tippy reference when its legacy anchor omits `aria-controls`.
+
+After sibling cleanup and layout settling, the active anchor is centered and
+all selected popup bounds must fit in the screenshot viewport. Nested states
+retain and check their parent. This fixes the earlier offscreen inverted tooltip
+and avoids accepting a clipped nested popup after asynchronous repositioning.
+The missing-baseline candidate path and comparison failure remain in place.
+Native AMD64 confirmation and image review of these revised states are pending.
+
+Local validation of the revised captures used the separate ARM64 diagnostic
+renderer. With `CI=true` and the new baseline paths absent, all nine unchanged
+comparisons passed; all 30 revised states passed their state, asset and framing
+checks, saved candidates, and failed only for missing baselines. Preparing the
+30 diagnostic baselines left all 11 previous diagnostic PNG hashes unchanged.
+
+A temporary red outline on the inverted tooltip was detected and produced
+expected/actual/diff evidence. After the original capture CSS was restored,
+`visual --diagnostic-arm64 --repeat-each=3 --retries=0` passed 117 of 117
+comparisons (three complete 39-capture passes), with no retries, flakes or
+baseline writes. The comparisons took 262.691 seconds in total. All nine native
+baseline hashes remained unchanged. Helper tests (18), type checking, JSON and
+Markdown lint, and skill contract checks also passed.
+
+These results validate local fixture behavior and stability, not native AMD64
+image parity. No ARM64 image was copied to a canonical baseline path. After this
+change is merged, the manual native run should compare the nine existing
+references and save 30 new overlay candidates for image review; missing baselines
+must continue to fail until those images are reviewed. The owning pilot guide
+was updated; validation commands and general contributor policies remain valid.
+
+## Revised native baseline acceptance
+
+The [revised native run](https://github.com/dialpad/dialtone/actions/runs/50410177366)
+captured merged source `a4c41028ed8bf634b0541f0d6c1c7e95afcfa183` on native AMD64
+with Playwright 1.64.1, Chromium 156.0.8078.80 and the pinned Noble image. Setup,
+helper tests, type checking, renderer, build, fixtures and coverage passed.
+The nine original baseline comparisons passed. All 30 overlay states passed
+their state, asset and framing checks, saved candidates and failed only for
+missing baselines. The visual phase took 95.612 seconds. Evidence upload and
+private dependency cleanup succeeded.
+
+All 30 native images were inspected individually against their source states.
+The 11 Popover images show the selected panel or nested child with its retained
+parent, including header, close, footer and unpadded variants. The 19 Tooltip
+images show all 12 placements and the circle, link, arrowless, click-controlled,
+purple, inverted and external-anchor states. Text and relevant icons render;
+selected popup frames fit the viewport without obstruction by sibling popups.
+
+Popover body text and Dropdown items preserve their source-defined max-height
+scroll regions. Some text or list items are therefore clipped within the
+component, rather than by the screenshot viewport. The images document those
+initial scroll positions, not every possible scrolling state. Other anchors
+can be partially outside the viewport or behind the selected popup; the selected
+anchor and popup remain visible.
+
+The 30 PNGs are copied without changes into the canonical snapshot directory.
+Each file's SHA-256 matches its saved candidate, report attachment and HTML
+report image. All nine original baseline hashes remain unchanged. The
+[review record](baseline-review.json) retains the original capture provenance,
+adds the revised run provenance and records a decision and hash for every new
+snapshot. All 11 stories remain selected, with 39 initial canonical baselines.
+
+This accepts initial reference content only. A complete native comparison
+against all 39 baselines, three same-revision native passes and a deliberate
+native regression/update cycle remain pending after merge. Local ARM64
+diagnostics do not establish canonical parity. Percy, source stories, capture
+logic, workflows, dependencies, credentials, required checks and comparison
+thresholds are unchanged.
+
+Local acceptance checks passed: all 18 helper tests, type checking, JSON and
+Markdown lint, skill contract checks and the ARM64 renderer control. With
+`CI=true`, the unchanged diagnostic fixture comparisons passed 39 of 39 without
+retries or baseline updates. A separate integrity check verified the exact
+39 expected canonical filenames, PNG dimensions and recorded hashes, including
+the 30 artifact hashes and all nine unchanged original records. These local
+checks do not replace the pending native comparison.
+
+## Native AMD64 repeatability
+
+On December 21, 2026, the complete pilot passed three times against the 39
+reviewed canonical references on the same merged source,
+`a318df3c031fca002fb3a1508c23482b977020c1`.
+
+| Native run | Passed | Failed / skipped / retries / flakes | Visual phase |
+| ---------- | ------ | ----------------------------------- | ------------ |
+| [50820850187](https://github.com/dialpad/dialtone/actions/runs/50820850187) | 39 / 39 | 0 / 0 / 0 / 0 | 101.068 s |
+| [50829460539](https://github.com/dialpad/dialtone/actions/runs/50829460539) | 39 / 39 | 0 / 0 / 0 / 0 | 122.607 s |
+| [50829476878](https://github.com/dialpad/dialtone/actions/runs/50829476878) | 39 / 39 | 0 / 0 / 0 / 0 | 121.122 s |
+
+All 117 individual comparison results were checked against the same expected
+39 capture names. Each test had one passing attempt. The reports confirm native
+AMD64, Docker 28.0.4, Playwright 1.64.1, the pinned Noble image and Chromium
+156.0.8078.80 at 1280 by 720. Source fingerprints and Storybook index hashes
+match across all three runs. Each fresh build has its own recorded output hash;
+this proves screenshot comparison repeatability, not byte-identical build output.
+
+Helper tests, type checking, renderer preflight, Storybook build, verified image
+fixtures and coverage reconciliation passed in each run. Evidence upload and
+private dependency cleanup also passed in every run. Snapshot updates remained
+`none`; no review-candidate fallback was needed. The comparison threshold
+remained 0.2 with zero differing pixels allowed. The machine-readable
+[review record](baseline-review.json) preserves the three run links, timings and
+build provenance separately from the earlier baseline capture provenance.
+
+The initial native baseline comparison and repeatability gates are complete for
+this 11-story, 39-capture slice. The separate native deliberate regression/update/
+restore cycle is [complete below](#successful-native-regression-update-and-restore).
+The original manual pilot still runs comparisons only and blocks baseline
+updates in CI. Its comparison successes remain separate from deliberate failure
+and disposable-update evidence. Earlier ARM64 regression experiments remain
+diagnostic evidence only.
+
+No component fixtures, canonical images, capture code, workflows, comparison
+thresholds, Percy configuration, credentials or required checks changed while
+collecting these repeatability results. Broader visual-state coverage and the
+273 pending migrations must still be reconciled before cutover.
+
+## Prepared manual native regression validation
+
+`.github/workflows/visual_goblin_regression.yml` prepares a separate manual
+validation on trusted, merged source selected through the `staging` workflow
+ref. It reuses the native renderer, build, fixture and inventory gates. The
+original comparison workflow and its update guard are unchanged.
+
+The self-test compares the inverted Tooltip, requires a deliberate red-outline
+mismatch, explicitly updates only a disposable baseline copy, compares that
+updated copy without updates, then restores the copied inputs and compares all
+39 original references. It rejects unrelated failures, missing expected/actual/
+diff evidence, unexpected copied-baseline changes, retries and skipped cases.
+It retains the mismatch images, temporary updated image, HTML/JSON reports and
+a summary while removing the disposable workspace on success or failure.
+Original fixtures and canonical baseline hashes must remain unchanged.
+
+Both native executions are recorded below: the first identified the EmojiPicker
+readiness gap; the second passed all five phases, including the restored 39
+comparisons. The three completed repeatability runs above remain valid
+independently.
+
+Preparation checks passed: 34 helper tests, harness type checking, JavaScript/
+JSON lint, pilot Markdown lint, workflow actionlint and skill contract checks.
+A configuration-only Playwright listing with a nonconnecting mock endpoint
+confirmed 1/1/1/1/39 selected cases, zero retries and updates enabled only for the
+disposable update phase while `CI=true`. No browser or native comparison was
+run by that listing. The native launcher correctly refused unavailable Docker.
+The documentation corpus build passed after regenerating its existing inputs;
+the edited CI guide has no additional Markdown lint findings relative to HEAD.
+All 39 canonical image hashes and original fixture/capture inputs remain unchanged.
+
+## Native regression attempt and lazy-image readiness
+
+On December 21, 2026, manual native AMD64
+[run 50864885321](https://github.com/dialpad/dialtone/actions/runs/50864885321)
+tested merged source `d8913fd8b0e2c7299eb6f29691e78f2ebdebc5fa`.
+The control passed, the deliberate Tooltip outline produced the required
+expected/actual/diff images, the disposable baseline update passed, and its
+subsequent comparison passed without updating. The saved temporary baseline
+matched the changed capture exactly.
+
+The restored phase passed 38 of 39 comparisons with no retries, skips or flakes.
+EmojiPicker timed out while decoding images in `assertAssets`, before reaching
+its baseline assertion. Upstream PR #1932 introduced native lazy loading for
+emoji images; offscreen requests can remain deferred while the pilot and SDK
+settling both wait for every image. This run therefore does not close the native
+regression/update gate.
+
+Original fixture and canonical baseline hashes stayed unchanged, and the
+disposable workspace was removed. The workflow's original-input diff check,
+evidence upload and private dependency cleanup succeeded. The three earlier
+same-source repeatability passes remain separate, valid evidence.
+
+The pilot now starts native lazy image requests eagerly in its test page before
+decoding them. It keeps the existing fixture integrity, unknown-request,
+broken-image and font checks, and leaves component code, image URLs, layout,
+canonical baselines, capture selection, thresholds and Percy unchanged.
+
+Local validation passed all 37 helper tests and harness type checking. Three
+additional functional checks in host ARM64 Chromium verified offscreen, hidden
+and broken lazy images with the actual SDK settling helper. They confirmed that
+loading finishes without changing URLs or element bounds and that failed images
+are still reported. These checks took no screenshots and do not establish
+canonical AMD64 parity. The successful native confirmation after PR #1947
+merged is recorded next.
+
+## Successful native regression, update and restore
+
+On December 21, 2026,
+[run 50873934881](https://github.com/dialpad/dialtone/actions/runs/50873934881)
+completed the manual native AMD64 cycle on merged source
+`0688226b178ddb83e5539fab9c4ed257de3a2f4d` (PR #1947). The merged tree
+matched the reviewed readiness fix exactly.
+
+| Phase | Result | Visual duration |
+| ----- | ------ | --------------- |
+| Control | Original inverted Tooltip comparison passed | 3.649 s |
+| Deliberate regression | Required screenshot mismatch with expected/actual/diff evidence | 3.860 s |
+| Disposable update | Updated only the copied Tooltip baseline and passed | 3.555 s |
+| Confirm update | Passed against the updated copy with updates disabled | 3.508 s |
+| Restore originals | All 39 comparisons passed, including EmojiPicker | 114.344 s |
+
+Every selected case had one attempt, with zero retries, skipped cases or flakes.
+The deliberate mismatch was required negative evidence, not an unexpected
+failure. The normal comparison phases used `updateSnapshots: none`; only the
+dedicated disposable update phase used `all`. Threshold 0.2 and zero allowed
+differing pixels were unchanged.
+
+The reports confirm native AMD64, Docker 28.0.4, Playwright 1.64.1, the pinned
+Noble image and Chromium 156.0.8078.80 at 1280 by 720. The run recorded source
+fingerprint `fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4`,
+index hash `c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed`
+and output hash `1cb8854e9469fdfe7dc584ab6b7e45c1b827ab787e734b2982935daa47b56352`.
+These identify this run; the earlier three same-revision repeatability runs
+remain separate evidence on their recorded source.
+
+The saved expected, actual and diff images were visually inspected. The actual
+capture adds the deliberate red Tooltip outline, and the diff isolates that
+outline. The saved temporary updated baseline has the same SHA-256 as the
+changed capture. The [machine-readable record](baseline-review.json) preserves
+all three evidence hashes, the updated-image hash, phase results and provenance
+separately from the original per-image acceptance records.
+
+Original fixture and canonical baseline hashes stayed unchanged throughout.
+The runner restored its copied stylesheet and all copied baselines, then removed
+the disposable workspace. The workflow's original-input diff check, evidence
+upload and private dependency cleanup all passed. Helper tests (37), type
+checking, renderer preflight, Storybook build, verified fixtures and coverage
+reconciliation also passed.
+
+The job took about 7 minutes 36 seconds. Artifact `17469632705`, named
+`test-goblin-regression-0688226b178ddb83e5539fab9c4ed257de3a2f4d-1`,
+contains the phase reports/logs, mismatch images, temporary updated image,
+renderer metadata and summary. Its compressed size was 1,792,025 bytes with
+seven-day retention; the hashes and result provenance are retained here.
+
+The native regression/update/restore gate is complete for this pilot slice.
+This does not establish full-service image parity or approve cutover. Broader
+visual-state coverage and the 273 pending migrations still need reconciliation.
+Percy, canonical PNGs and per-image review records, fixture contents, production
+components, capture behavior, workflows, thresholds, required checks and
+credentials are unchanged by this evidence update.
+
+## Avatar Group initial baseline acceptance
+
+On December 21, 2026, the six reviewed native Avatar Group candidates from
+[run 50887187762](https://github.com/dialpad/dialtone/actions/runs/50887187762)
+were accepted as initial canonical references. Source and capture commit were
+`327a55063ae18933c12e0ff11c8dfa198664136a` (PR #1950). The run selected only
+the six Avatar Group stories; it did not rerun the original 39-case pilot.
+
+All six cases passed their source-arg, visible-group, asset and readiness checks,
+saved candidate PNGs, and then failed only because their references were missing.
+Each case had one attempt with no retries, skips or flakes. These expected
+missing-baseline failures are capture evidence, not passing comparisons.
+The capture phase took 16.249 seconds. Helper tests (43), type checking, native
+renderer preflight, Storybook build, verified fixtures and inventory reconciliation
+passed. Evidence upload and private dependency cleanup succeeded.
+
+| Story | Accepted content | Dimensions |
+| ----- | ---------------- | ---------- |
+| Custom Avatar | Portraits, seeded initials, deactivated final contact and +5 tile | 1280 by 720 |
+| Default | Initial overlapping photo/initial group and +134 tile | 1280 by 720 |
+| Device Icon | Photo, deskphone icon and seeded initials | 1280 by 720 |
+| Expand | Two initial collapsed groups with captions and +9 tiles | 1280 by 720 |
+| Live | Join/Leave/Shuffle controls and the initial three-person group | 1280 by 720 |
+| Variants | All 23 groups across sizes, overlap, counts, interaction examples, backgrounds and RTL | 1280 by 1886 |
+
+All six PNGs were visually inspected. Content and framing match the source's
+initial layout, including intentional avatar overlap. Live controls remain
+untouched, Expand stays collapsed and the Variants overflow popup is closed.
+The references do not claim coverage of join/leave/shuffle, hover/focus expansion
+or popup content; those states need separate decisions.
+
+The files are copied without resizing, cropping, masking or re-encoding. Each
+SHA-256 matches its saved candidate, raw screenshot and JSON/HTML report
+attachment. All 39 original canonical PNGs and their per-image acceptance records
+remain unchanged. The [review record](baseline-review.json) stores a new
+`avatar_group_review` provenance block and the six decisions/hashes, preserving
+all earlier capture, repeatability and regression results separately.
+
+Renderer evidence confirms native AMD64, Docker 28.0.4, Playwright 1.64.1 Noble
+and Chromium 156.0.8078.80 at a 1280 by 720 viewport. Source fingerprint was
+`fa055558bfbe54145e3408ba83bff47e5c28f2e7326e670f0736a55daa2760c4`,
+index hash `c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed`
+and output hash `e53b94a97e4fdf54b2ab0793f99918ae390610ae87486bfb92d871d44234a356`.
+Artifact `17475651973` contains the reports and candidates, is 1,205,493 compressed
+bytes and has seven-day retention. Its hashes and source provenance are retained
+in the committed review record.
+
+Only the six Avatar Group coverage decisions change from pending to pilot;
+resolved story metadata, screenshot args/globals, exclusions and the observed
+selection policy stay unchanged. The complete 293-story inventory now contains
+17 pilot stories, 267 pending and nine excluded. Those 17 stories produce 45
+reviewed capture states. The focused Avatar Group batch compares the same six
+references included in the complete default pilot.
+
+The regression self-test's reviewed count and helper checks now require all 45
+references while retaining the same deliberate Tooltip target, disposable update
+path and original-input/cleanup guards. At acceptance, expanded native comparison,
+repeatability and regression/update/restore validation were pending. Those gates
+subsequently passed on the merged source, as recorded below. The original
+39-case native validation remains valid for its recorded slice.
+Percy, production stories/components, image fixtures, capture preparation,
+comparison thresholds, workflows, required checks and credentials are unchanged.
+
+## Expanded 45-capture native repeatability
+
+On December 21, 2026, all 45 reviewed captures across 17 stories passed three
+complete native AMD64 runs on merged source
+`c8bad2bab144a47f154f18805555df71a34e4d0d` (PR #1953). Each used the trusted
+`staging` workflow ref and the complete `pilot` selection, including the six
+Avatar Group initial states. Existing same-source concurrency serialized runs.
+
+| Native run | Passed | Failed / skipped / retries / flakes | Visual phase |
+| ---------- | ------ | ---------------------------------- | ------------ |
+| [50900153397](https://github.com/dialpad/dialtone/actions/runs/50900153397) | 45 | 0 / 0 / 0 / 0 | 133.202 s |
+| [50902730853](https://github.com/dialpad/dialtone/actions/runs/50902730853) | 45 | 0 / 0 / 0 / 0 | 102.094 s |
+| [50902779147](https://github.com/dialpad/dialtone/actions/runs/50902779147) | 45 | 0 / 0 / 0 / 0 | 131.192 s |
+
+All 135 comparison results matched the exact committed 45-capture manifest.
+Every selected case had one passing attempt, with no runner-level errors or
+missing-reference candidates. Snapshot updates stayed disabled. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Threshold 0.2 and zero allowed differing pixels were unchanged.
+
+Source and capture commits matched the requested SHA in each run. Source
+fingerprint and built-index hash matched across runs; each complete built output
+has its own recorded hash. Helper tests (43), type checking, renderer preflight,
+Storybook build, verified fixtures and inventory reconciliation passed. Evidence
+upload and private dependency cleanup succeeded every time. Native job times
+were 8 minutes 17 seconds, 5 minutes 36 seconds and 7 minutes 33 seconds.
+
+Seven-day artifacts were 563,582, 561,407 and 562,621 compressed bytes. Their IDs,
+expiration dates and per-run build provenance are retained under
+`expanded_suite_validation.repeatability` in the [review record](baseline-review.json).
+The original 39-case repeatability results and all per-image acceptance records
+are preserved separately.
+
+## Expanded native regression, update and restore
+
+[Run 50912823038](https://github.com/dialpad/dialtone/actions/runs/50912823038)
+completed all five native phases on December 21, 2026, with the same tested
+source `c8bad2bab144a47f154f18805555df71a34e4d0d`. Its trusted `staging` workflow
+ref was `90c17782afb736656a1089fdf0600712b6c3b0d5`; the selected workflow
+was verified byte-identical to the reviewed definition before dispatch. That
+workflow ref and its explicitly checked-out test source are separate revisions.
+All five report Git commit hashes and the source/capture provenance identify the
+tested `c8bad2bab` revision. This evidence does not validate later source changes.
+
+| Phase | Result | Visual duration |
+| ----- | ------ | --------------- |
+| Control | Original inverted Tooltip comparison passed | 3.060 s |
+| Deliberate regression | Required mismatch with expected/actual/diff images | 3.357 s |
+| Disposable update | Changed only the copied Tooltip baseline and passed | 3.163 s |
+| Confirm update | Passed against the updated copy with updates disabled | 3.074 s |
+| Restore originals | All 45 comparisons passed | 112.377 s |
+
+Each selected case had one attempt, with zero retries, skips or flakes. The
+single deliberate mismatch is required negative evidence, not an unexpected
+workflow failure. Only the disposable update phase used `updateSnapshots: all`;
+all comparison phases used `none`. Renderer, viewport and comparison policy
+were unchanged, and source fingerprint/index hash match the repeatability runs.
+
+Actual and diff PNGs were visually inspected: the actual adds the deliberate
+red Tooltip outline and the diff isolates it. Expected matches the original
+canonical reference; the temporary updated PNG matches actual. Evidence hashes,
+phase results and full build provenance are retained under
+`expanded_suite_validation.regression_update_cycle` in the review record.
+
+All 45 canonical PNG hashes matched their acceptance records and original-input
+hashes. Original fixture/style/source inputs remained unchanged. Copied baselines
+were restored and the disposable workspace was removed. Original-input workflow
+verification, evidence upload and private dependency cleanup succeeded. The job
+took 6 minutes 52 seconds. Artifact `17486279153`, named
+`test-goblin-regression-c8bad2bab144a47f154f18805555df71a34e4d0d-1`, was
+1,804,073 compressed bytes with seven-day retention.
+
+Expanded native comparison, repeatability and regression/update/restore gates
+are complete for the recorded 17-story, 45-capture slice. The 267 pending story
+migrations, broader visual states and existing-service parity remain open before
+cutover. This evidence update changes no canonical PNG, per-image acceptance,
+fixture, component, capture behavior, comparison policy, workflow, Percy setting,
+required check or credential.
+
+## Badge candidate batch preparation
+
+Prepared on December 21, 2026, after PR #1955 merged as
+`f4bbe3c56d8d31d69664a3cc0f11337d67fa14ad`. That merge changed exactly the four
+reviewed evidence/documentation files; their bytes matched the reviewed head.
+The merge did not change canonical PNGs or Percy. Its recorded native results
+remain scoped to tested source `c8bad2bab`, not later component changes.
+
+The next bounded migration batch selects the four pending Badge stories:
+Count, Default, Examples and Variants. Reviewed the stories, templates, component
+markup and constants. Captures keep the existing defaults and resolved screenshot
+args/globals. Assertions require one Badge in each ordinary story, 24 in Examples
+(19 labels and five counts) and 35 in Variants (seven label types, six non-AI count
+types and 22 decorations). Existing bundled icon content is retained. The normal
+frozen-time, full-page capture, asset/readiness and missing-reference guards apply.
+
+The manual `badge` selection is allowlisted alongside the existing pilot/subset.
+Its concurrency key and artifact name gain `-badge`; existing pilot and Avatar
+Group keys/names remain unchanged. Older merged sources without Badge support
+fail before isolated private installation. Regression validation continues to
+require the complete 45-case pilot and rejects the candidate batch.
+
+Native candidate capture and visual review remain pending until this support
+is merged and dispatched on a reviewed merged SHA. Missing references must fail
+and preserve all four candidates; no baseline is accepted automatically. All four
+coverage decisions remain pending. The 17-story, 45-reference default pilot,
+coverage inventory, selection policy, canonical PNGs/per-image records, fixtures,
+comparison thresholds, production components/stories, Percy, required checks and
+credentials remain unchanged. The new batch adds no automatic PR/push trigger.
+
+## Badge initial baseline acceptance
+
+On December 21, 2026, all four reviewed native candidates from
+[run 50939605956](https://github.com/dialpad/dialtone/actions/runs/50939605956)
+were accepted as initial references. Source and capture commit were
+`4edef2b0d8e58a76c7cec280e50025a036082948` (PR #1956). Only the four Badge
+stories ran; the original 45-case pilot was not selected or rerun.
+
+Each case passed source-arg, badge-count, asset and readiness checks, saved its
+candidate and failed only for its missing reference. Each had one attempt, with
+no retries, skips, flakes or runner-level errors. These missing-baseline failures
+are capture evidence, not passing comparisons. The capture phase took 9.473 seconds
+and the job took 4 minutes 41 seconds. Helpers (44), typecheck, renderer preflight,
+Storybook build, verified fixtures and inventory reconciliation passed; evidence
+upload and private dependency cleanup succeeded.
+
+| Story | Accepted content | Dimensions |
+| ----- | ---------------- | ---------- |
+| Count | Single circular count badge displaying 1 | 1280 by 720 |
+| Default | Single default label badge displaying Badge | 1280 by 720 |
+| Examples | Both headings, all 19 labels and five counts, including existing icon slots | 1280 by 720 |
+| Variants | All seven label types, six non-AI count types and 22 decorations | 1280 by 720 |
+
+All four exact images were visually inspected against their source templates and
+constants. Labels, count shapes, icons, AI gradients and decorations are readable
+and uncut; Variants retains all wrapped rows through Magenta 400. The wide blank
+area in ordinary stories is the unchanged full-page framing. No crop, resize,
+mask or re-encoding was applied. This acceptance covers existing source-defined
+states, not additional prop combinations or interaction coverage.
+
+Every PNG SHA-256 matches its raw screenshot and JSON/HTML report attachment.
+All 45 earlier PNGs and their per-image records remain unchanged. The review JSON
+adds four decisions and a `badge_review` block while preserving all earlier
+capture provenance and 39/45-case native results. `current_suite_validation`
+records the subsequent 49-case native validation separately, as detailed below.
+
+Renderer metadata confirms native AMD64, Docker 28.0.4, Playwright 1.64.1 Noble,
+Chromium 156.0.8078.80 and a 1280 by 720 viewport. Source fingerprint was
+`b2be97a82f89c81ed2307b19acebce25dea21ffd8905252bb68393b31da196cc`,
+index hash `c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed`
+and output hash `29ffc4b4b05c050f29abd140210848a9d6246e2e94dd90418a4de504087d5559`.
+Artifact `17496079157` is 642,740 compressed bytes with seven-day retention;
+its source, identity, expiration and per-image hashes are retained in the record.
+
+Exactly four inventory decisions change from pending to pilot. All resolved
+metadata, screenshot args/globals, exclusions and observed selection policy are
+unchanged. The complete inventory remains 293 stories: 21 pilot, 263 pending and
+nine excluded. Those 21 stories produce 49 reviewed states. The focused Badge
+batch compares the same four references included in the full pilot.
+
+The regression reviewed-count guard and helper assertions now require all 49
+references, retaining the same disposable update, Tooltip target, original-input
+and cleanup protections. At acceptance, complete 49-case native comparison,
+repeatability and regression/update/restore were pending. Those gates subsequently
+passed on the merged source, as recorded below. Earlier 45-case proof remains
+historical evidence.
+Percy, fixtures, production components/stories, capture preparation, comparison
+thresholds, workflows, required checks and credentials are unchanged.
+
+## Expanded 49-capture native repeatability
+
+On December 22, 2026, all 49 reviewed captures across 21 stories passed three
+complete native AMD64 runs on merged source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84` (PR #1959). The tested source and
+trusted `staging` workflow ref were the same SHA in all three runs. Each selected
+the complete `pilot`, including all six Avatar Group and four Badge references.
+Existing same-source concurrency serialized the runs.
+
+| Native run | Passed | Failed / skipped / retries / flakes | Visual phase |
+| ---------- | ------ | ---------------------------------- | ------------ |
+| [51097004770](https://github.com/dialpad/dialtone/actions/runs/51097004770) | 49 | 0 / 0 / 0 / 0 | 143.880 s |
+| [51099425160](https://github.com/dialpad/dialtone/actions/runs/51099425160) | 49 | 0 / 0 / 0 / 0 | 111.301 s |
+| [51099432907](https://github.com/dialpad/dialtone/actions/runs/51099432907) | 49 | 0 / 0 / 0 / 0 | 137.942 s |
+
+All 147 comparison results matched the exact committed 49-capture manifest.
+Every selected case had one passing attempt, with no runner-level errors or
+missing-reference candidates. Snapshot updates stayed disabled. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Threshold 0.2 and zero allowed differing pixels were unchanged.
+
+Source and capture commits matched the requested SHA in every run. Source
+fingerprint and built-index hash matched across runs; each complete built output
+has its own recorded hash. Helper tests (44), type checking, renderer preflight,
+Storybook build, verified fixtures and inventory reconciliation passed. Evidence
+upload and private dependency cleanup succeeded every time. The reconciled
+inventory was 293 stories: 21 pilot, 263 pending and nine excluded.
+
+Seven-day artifacts were 571,244, 570,229 and 571,867 compressed bytes. IDs,
+expiration dates and per-run build provenance are retained under
+`current_suite_validation.repeatability` in the [review record](baseline-review.json).
+All earlier 39/45-case validation, candidate provenance and per-image acceptance
+records are preserved separately.
+
+## 49-case native regression, update and restore
+
+[Run 51104314574](https://github.com/dialpad/dialtone/actions/runs/51104314574)
+completed all five native phases on December 22, 2026, on tested source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84`. Its trusted `staging` workflow ref
+was the same SHA; the workflow definition was verified before dispatch. All five
+report Git commit hashes and source/capture provenance identify that revision.
+This evidence does not validate later source changes.
+
+| Phase | Result | Visual duration |
+| ----- | ------ | --------------- |
+| Control | Original inverted Tooltip comparison passed | 3.117 s |
+| Deliberate regression | Required mismatch with expected/actual/diff images | 3.412 s |
+| Disposable update | Changed only the copied Tooltip baseline and passed | 3.355 s |
+| Confirm update | Passed against the updated copy with updates disabled | 2.943 s |
+| Restore originals | All 49 comparisons passed | 119.135 s |
+
+Every selected case had one attempt, with zero retries, skips or flakes. The
+single deliberate mismatch is required negative evidence, not an unexpected
+workflow failure. Only the disposable update phase used `updateSnapshots: all`;
+all comparison phases used `none`. Renderer, viewport and comparison policy
+were unchanged. Source fingerprint and index hash match the repeatability runs.
+
+Actual and diff PNGs were visually inspected: actual adds the deliberate red
+Tooltip outline and the diff isolates it. Expected matches the original canonical
+reference; the temporary updated PNG matches actual. Image hashes, phase results
+and build provenance are retained under
+`current_suite_validation.regression_update_cycle` in the review record.
+
+All 49 canonical PNG hashes matched their acceptance records and run input hashes.
+All 1,970 original fixture/style/manifest/baseline input hashes matched; original
+inputs stayed unchanged throughout. Copied baselines and stylesheet were restored
+and the disposable workspace was removed. Original-input workflow verification,
+evidence upload and private dependency cleanup succeeded. The job took 7 minutes
+1 second. Artifact `17568185887`, named
+`test-goblin-regression-5a5edb45ea0dbca87446428acfacd636b9f23b84-1`, was
+1,811,775 compressed bytes with seven-day retention. Its identity and expiration
+are recorded alongside the retained hashes.
+
+Native comparison, repeatability and regression/update/restore gates are complete
+for this recorded 21-story, 49-capture slice. Broader visual states, the 263 pending
+story migrations and existing-service image/content parity remain open. CI review
+and contributor integration, required-check coordination and cutover remain later
+work. This evidence update changes no canonical PNG, per-image acceptance,
+coverage decision, fixture, production component, capture behavior, comparison
+policy, workflow, Percy setting, required check or credential.
+
+The README and public CI guide reflect this validation. Existing contributor
+commands, validation routes and paired story rules remain accurate: no new
+workflow, command, public API or client-specific policy is introduced.
+
+## Core components candidate batch preparation
+
+Prepared on December 22, 2026, after PR #1960 merged as
+`a4eecb92f415aa5563f989da991a61eb44cdcc49`. That merge matched the reviewed
+four-file evidence update exactly. The successful 49-case native regression and
+147/147 repeatability results remain scoped to tested source `5a5edb45e`.
+
+This larger candidate batch selects 20 pending stories without changing the
+complete 49-reference pilot:
+
+| Component | Pending stories selected |
+| --------- | ------------------------ |
+| Banner | Seven: Critical, Custom Background, Default, Info, Pinned, Positive, Warning |
+| Button | Six: Default and five icon-slot examples |
+| Breadcrumbs | Four: Breadcrumb Item, Default, Router Destinations, Variants |
+| Link | Two: Default and Variants |
+| Icon | One: Default |
+
+All 20 entries preserve resolved screenshot args/globals and story defaults.
+Banners retain `show: true`; Icon retains `showSkeleton: false`. Additional
+readiness assertions require the source-defined Banner message/title/icon states,
+Button labels and SVG counts, Breadcrumb item lists and selected-page counts,
+all nine Link examples including unstyled, and one rendered Icon. The router
+example must show `/settings` and zero cancelled clicks. Breadcrumbs retain
+native lifecycle timers; other candidates keep ordinary frozen time. These are
+initial states, not additional interaction or navigation coverage. Full-page
+framing and normal font/image asset checks remain enabled.
+
+The new `core-components` dispatch choice has its own `-core-components`
+artifact suffix and per-source queue key. Existing pilot, Avatar Group and Badge
+keys/names remain unchanged. Older merged sources without batch support fail
+preflight before private installation. The regression self-test rejects every
+focused/candidate batch and continues to require all 49 reviewed references.
+
+Native candidate capture and visual review remain pending until this support
+is merged and dispatched on a reviewed merged SHA. Missing references must fail
+while retaining all 20 candidates; no PNG is accepted automatically. Coverage
+remains 21 pilot stories, 263 pending and nine excluded. Accepting all 20 later
+would yield 41 pilot stories / 69 captures and 243 pending stories, followed by
+expanded native comparison, repeatability and regression/update/restore validation.
+
+Existing 49 canonical PNGs, per-image review records, coverage inventory, selection
+policy, production components/stories, fixtures, comparison thresholds, Percy,
+required checks and credentials are unchanged. No automatic PR/push trigger is
+added. The README and public CI guide describe the new manual option; the guide's
+`last_updated` date is aligned with this update. Existing validation routes and
+paired story rules remain accurate because the trust/coexistence policy and
+contributor commands are retained.
+
+## Banner candidate visibility readiness
+
+The first complete Core Components request,
+[run 51120301892](https://github.com/dialpad/dialtone/actions/runs/51120301892),
+used merged source `833f6f43926c52aef5cc91bc0a2eba7e926ba17e` (PR #1962) on
+December 22, 2026. All setup, build, fixture and inventory gates passed. Thirteen
+candidates were saved: six Button, four Breadcrumbs, two Link and one Icon. Their
+content/count/route/asset checks passed, and each comparison failed only for its
+missing reference. Raw PNGs matched their JSON and HTML attachments.
+
+All seven Banner cases instead timed out at the visible-state check. The Banner
+root existed but stayed hidden; page contexts showed the existing **Click to show!**
+button. Resolved `show: true` had passed the adapter's argument assertion and was
+reflected by the story's `d-ps-sticky` class. The story copies `$attrs.show` once
+into `displayBanner`; updating args after creation does not update that local
+state. No Banner candidate was saved. The requested 20-image capture was not met.
+
+Every selected case had one attempt, with zero retries, skips, flakes or
+runner-level errors. The visual phase took 166.236 seconds. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Evidence upload and private dependency cleanup succeeded.
+Artifact `17575260762`, named
+`test-goblin-pilot-833f6f43926c52aef5cc91bc0a2eba7e926ba17e-1-core-components`,
+is 763,840 compressed bytes, with seven-day retention and expiration
+`2026-12-29T17:23:29Z`. Reports retain all seven Banner failure contexts and the
+13 saved PNGs. The run did not select or rerun the existing 49 comparisons.
+
+The pilot now opts only the seven Banner entries into `revealButton`. After
+source args are applied, the helper checks the configured content's visibility.
+If hidden, it activates the existing **Click to show!** story button; if already
+visible, it leaves the state alone. The normal visibility/count/content, font/image,
+request and missing-reference guards then run unchanged. Button/probe failures
+remain failures; there is no forced CSS, direct component-state mutation, fixed
+wait, arg override or guard relaxation. Other candidates and every existing
+pilot/subset entry do not opt in, so this helper makes no page calls for them.
+
+Focused helper checks cover the hidden late-arg state, already visible state,
+button/probe failure propagation and seven-entry opt-in boundary. Local Vue
+validation also reproduced the hidden late-arg state in all seven actual Banner
+stories, then used this helper and verified their exact manifest content/count
+guards. Those seven integration probes and 12 existing Banner component tests
+passed. These are jsdom checks, not native screenshots. Native confirmation
+remains pending a trusted post-merge rerun of all 20 candidates.
+This fix accepts no baseline image, promotes no coverage and claims no passing
+20-candidate run or expanded 69-case suite.
+
+Percy, all 49 canonical PNGs/per-image records, source components/stories,
+fixtures, capture stylesheet, screenshot args/globals, comparison thresholds,
+default pilot selection, coverage, workflows, queue/artifact names, required
+checks and credentials remain unchanged. The README and public CI guide explain
+the preparation step; contributor commands, trust policy and existing validation
+routes remain accurate.
+
+## Banner background HTTP 404 investigation
+
+After PR #1963 merged, native
+[run 51130694574](https://github.com/dialpad/dialtone/actions/runs/51130694574)
+on `42b964d6bc867654537e50f379a457cec252a386` saved all 20 candidates, including
+all seven Banners. The visibility fix worked. Every selected case had one attempt,
+with zero retries, skips, flakes or runner-level errors; all reached the expected
+missing-reference assertion. Fourteen cases failed only for missing references,
+while six standard Banner cases also reported a console HTTP 404. The Custom
+Background Banner had no extra error. Upload and private dependency cleanup passed.
+The visual phase took 62.967 seconds. Artifact `17577702855` is 929,400 compressed
+bytes and expires `2026-12-29T18:09:11Z`. All 20 PNGs were verified against raw,
+JSON and HTML attachments; no candidate was accepted as canonical.
+
+A separate local browser/network diagnostic identified the missing URL as `/null`,
+requested as an image when the standard Banners become visible. Their ordinary
+`backgroundImage` arg defaults to `null`; the component treats only the empty
+string as no image and otherwise constructs `background-image: url(value)`.
+That produces `url(null)`. The custom story supplies an actual bundled PNG URL
+and therefore does not make the bad request. The existing image-element/font
+check did not identify this CSS background failure; the console guard retained it.
+
+Only the six standard Banner candidate entries now opt into
+`normalizeBackgroundImage`. Before opening the screenshot state, the pilot reads
+the original resolved ordinary arg and requires it to still be `null`. It then
+prepares `backgroundImage: ''`, the component's existing no-image value. A non-Banner
+opt-in, unexpected source value or screenshot-controlled background is rejected.
+The Custom Background story, other candidates and all existing pilot/subset
+captures bypass normalization. Existing `parameters.percy` args/globals are still
+verified unchanged before preparation. This intentional ordinary render-arg
+normalization does not edit source stories, components or Percy metadata.
+
+The local network diagnostic reproduced `/null` HTTP 404s on all six affected
+stories before the fix. After the fix, all seven Banners passed configured
+visibility/count/content and font/image/request checks with zero HTTP failures,
+console errors or page errors. The six standard backgrounds computed to `none`;
+the custom PNG still loaded with HTTP 200. The diagnostic used local Chromium
+156.0.8078.4 on macOS ARM64 against freshly built source, without taking screenshots
+or invoking canonical capture. It is functional/network evidence, not native
+AMD64 screenshot or baseline validation. Native confirmation remains pending a
+trusted post-merge rerun of the full 20-story batch.
+
+Focused tests cover the null-to-empty conversion, input immutability, changed or
+real image source rejection, screenshot-controlled argument rejection, invalid
+component opt-in and the six-entry boundary. No console/request guard is weakened,
+no invalid URL is fulfilled or allowlisted, and no visibility/style assertion is
+removed. The earlier guarded Banner reveal step remains intact.
+
+Percy, all 49 canonical PNGs and acceptance records, default pilot selection,
+coverage, fixtures, stylesheet, workflows, queue/artifact names, required checks,
+credentials and dependencies are unchanged. The README and public CI guide
+document the intentional normalization and remaining native gate. Existing
+contributor commands and trust/coexistence policy remain accurate.

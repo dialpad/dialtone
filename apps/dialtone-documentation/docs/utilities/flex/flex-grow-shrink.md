@@ -1,7 +1,7 @@
 ---
 title: Flex, grow, & shrink
 description: Utilities for setting an object's flex, grow, and shrink flex properties.
-keywords: ["flexbox", "flex shrink", "flex basis"]
+keywords: ["flexbox", "flex shrink"]
 ---
 
 > [!WARNING] Use DtStack in favor of flex CSS utilities
@@ -10,7 +10,8 @@ keywords: ["flexbox", "flex shrink", "flex basis"]
 ## Flex
 
 The `flex` property is a shorthand property for `flex-grow`, `flex-shrink`, and `flex-basis` properties. You can also
-control the grow and shrink flex values separately with their own utility classes.
+control the grow and shrink flex values separately with their own utility classes, and set the basis with the
+[flex basis](/utilities/flex/flex-basis.html) utilities.
 
 ```vue demo
 <dt-stack direction="row" class="d-w-1000 d-bar-400 d-bgc-moderate">

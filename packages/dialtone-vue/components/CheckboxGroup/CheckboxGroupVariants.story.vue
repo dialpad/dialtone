@@ -50,6 +50,16 @@
     </dt-checkbox-group>
     <!-- Disabled -->
 
+    <!-- Required -->
+    <dt-checkbox-group
+      name="checkbox-group-required"
+      legend="Required"
+      required
+    >
+      <dt-checkboxes-decorator />
+    </dt-checkbox-group>
+    <!-- Required -->
+
     <!-- With Positive Message -->
     <dt-checkbox-group
       name="checkbox-group-with-positive-message"

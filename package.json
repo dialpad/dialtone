@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/dialtone",
-  "version": "10.20.0",
+  "version": "10.22.0",
   "packageManager": "pnpm@11.9.0",
   "description": "Dialpad's Dialtone design system monorepo",
   "scripts": {
@@ -71,6 +71,26 @@
       "require": "./dist/tokens/themes/*.cjs"
     },
     "./fonts": "./dist/css/fonts.js",
+    "./icons/vue": {
+      "types": "./dist/icons/index.d.ts",
+      "import": "./dist/icons/index.mjs",
+      "require": "./dist/icons/index.cjs"
+    },
+    "./icons/vue3": {
+      "types": "./dist/icons/index.d.ts",
+      "import": "./dist/icons/index.mjs",
+      "require": "./dist/icons/index.cjs"
+    },
+    "./icons/vue/*": {
+      "types": "./dist/icons/vue/*.d.ts",
+      "import": "./dist/icons/vue/*.mjs",
+      "require": "./dist/icons/vue/*.cjs"
+    },
+    "./icons/vue3/*": {
+      "types": "./dist/icons/vue/*.d.ts",
+      "import": "./dist/icons/vue/*.mjs",
+      "require": "./dist/icons/vue/*.cjs"
+    },
     "./*": "./dist/*"
   },
   "dependencies": {

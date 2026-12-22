@@ -1,6 +1,6 @@
 {
   "name": "@dialpad/eslint-plugin-dialtone",
-  "version": "1.17.0",
+  "version": "1.18.1",
   "description": "dialtone eslint plugin",
   "keywords": [
     "Dialpad",
@@ -65,14 +65,8 @@
     "node": "^14.17.0 || ^16.0.0 || >= 18.0.0"
   },
   "peerDependencies": {
-    "@dialpad/dialtone-vue": "^3 || ^4",
     "eslint": ">=7",
     "vue-eslint-parser": ">=9"
-  },
-  "peerDependenciesMeta": {
-    "@dialpad/dialtone-vue": {
-      "optional": true
-    }
   },
   "nx": {
     "includedScripts": [

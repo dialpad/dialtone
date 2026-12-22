@@ -38,7 +38,7 @@ All search functions return `{ results: SearchResult[]; notes: string[] }`. `sea
 | ---------- | --------------- | ------------- |
 | `searchComponents(query, components, catalog?, options?)` | `Component[]`, optional `ComponentDocCatalog` | Complete name/keyword matches lead; complete description, prop, event and slot matches precede partial contextual candidates. Exact-name candidates are preserved. Within each discovery tier, one complete phrase determines coverage; regular plurals are discovery only. `{ includePartialContext: false }` keeps complete matches for broad CLI value ordering. Text notes identify retained evidence. Keywords require a catalog and reach only public API components present in `components`. |
 | `searchTokens(query, tokens, options?)` | `TokensData` | Token search with optional `{ includeHsl?: boolean; propertyWords?: boolean }`. In a query of two or more words, a CSS property word selects its token family (padding, margin and gap: spacing, with negative spacing for margin only; width and height: layout; text: foreground colors and text styles) and ranks that family first; `propertyWords: false` turns this off, as the CLI's mixed search does. A token name (`--dt-*`, `dt-*` or `var(...)`) matches token names only, not values or descriptions. A value such as `8px` matches whole numbers only, so not `48px`, and `-8px` matches negative values only. A whole shadow precedes its layer parts. |
-| `searchUtilityClasses(query, utilityClasses)` | `UtilityClassesData` | CSS class search with automatic px/rem conversion |
+| `searchUtilityClasses(query, utilityClasses, components?, options?)` | `UtilityClassesData`, optional component list, `{ componentsAreBundled? }` | CSS class search with automatic px/rem conversion. `components` defaults to the bundled catalog; set `componentsAreBundled` when you pass the bundled list yourself, so a component-class pointer says its component is not an installed one |
 | `searchIcons(query, icons)` | `IconsData` | Icon search by name, category, and keywords |
 | `searchDocumentation(query, documentation)` | `DocumentationRecord[]` | Search reference sections; preserve exact-title, whole-query keyword and title priority. Named API subjects retain source ranking; contextual keywords help discover other pages, whose strongest source section is selected. Contextual coverage ties use the strongest single authored phrase. Explicit directive identifiers retain scoped section ranking. |
 
@@ -124,7 +124,7 @@ Bundled provenance identifies the data supplied to the adapters. It does not est
 
 | Export | Description |
 | -------- | ------------- |
-| `applySmartFilter(results, data)` | Remove deprecated items, swap discouraged with alternatives |
+| `applySmartFilter(results, data)` | Remove deprecated items (except physical direction classes such as `d-ml-100` and `d-js-left`, which stay, marked deprecated), swap discouraged with alternatives |
 | `buildCompoundPropertiesSet(data)` | Build compound CSS property index for query parsing |
 | `extractKeywords(query, compoundProperties)` | Parse query into keywords with compound property detection |
 | `normalizeComponents(records, installed?)` | Add canonical identity to component records without inventing missing API fields. Optional installed export evidence qualifies public import routes. |

@@ -671,7 +671,7 @@ const MOUNTED = [
     from: { group: 'SegmentedControl', unset: { 'model-value': 'z' }, take: { size: 'size', selected: ['model-value', 'value'], disabled: 'disabled' } } },
   // TabGroup.List holds the tabs. Panels follow as ordinary children. The group selects both by panel id.
   { component: 'DtTabGroup', name: 'TabGroup', tag: 'dt-tab-group', page: 'tabs', parts: { tabs: 'List' }, provide: ['selected', 'size', 'kind', 'outlined', 'disabled', 'orientation'] },
-  { component: 'DtTab', name: 'Tab', tag: 'dt-tab', page: 'tabs', text: ['id', 'panel-id', 'aria-label'], modes: ['disabled', 'outlined'], leave: { selected: 'writes its group\'s selection; a tab is selected by its group\'s selected' },
+  { component: 'DtTab', name: 'Tab', tag: 'dt-tab', page: 'tabs', text: ['id', 'panel-id', 'aria-label'], needs: ['panel-id'], modes: ['disabled', 'outlined'], leave: { selected: 'writes its group\'s selection; a tab is selected by its group\'s selected' },
     inside: { tpl: '<dt-tab-group %g><template #tabs><dt-tab id="z" panel-id="z">Z</dt-tab>%</template></dt-tab-group>', at: [0, 1] },
     from: { group: 'TabGroup', slot: 'tabs', unset: { selected: 'z' }, take: { selected: ['selected', 'panel-id'], size: 'size', kind: 'kind', outlined: 'outlined', orientation: 'orientation', disabled: 'disabled' } } },
   { component: 'DtTabPanel', name: 'TabPanel', tag: 'dt-tab-panel', page: 'tabs', text: ['id', 'tab-id'],
@@ -790,7 +790,9 @@ const deprecatedClasses = {};
 for (const [cls, meta] of lessDeprecations(path.join(workDir, 'packages/dialtone-css/lib/build/less')).marked) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : (meta.reason ?? 'deprecated');
 for (const cls of [...cssClasses].sort()) {
   const meta = utilityMetadata(cls, (c) => cssClasses.has(c));
-  if (meta) deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : 'legacy Dialtone 9 class with no exact replacement';
+  // Left and right side classes are left to the role check's `logical` rule, which warns; the rest of this category
+  // stays unflagged here, as before.
+  if (meta && meta.category !== 'logical-naming') deprecatedClasses[cls] = meta.alternatives?.length ? `use ${meta.alternatives[0]}` : 'legacy Dialtone 9 class with no exact replacement';
 }
 Object.assign(deprecatedClasses, LEGACY_CLASSES);
 // The missing-layer check: every open frame shows its layer and no closed frame does.
@@ -1410,4 +1412,6 @@ walkOut(proj);
 fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify({ source: roleData.source, files: manifestFiles }, null, 1)}\n`);
 
 console.log(JSON.stringify({ source: `${source.shortSha} (${source.commitDate}) dialtone ${source.dialtoneVersion}`, counts: report.counts, errors: report.errors }, null, 2));
-if (report.errors.length) process.exit(1);
+// Set the exit code and return rather than process.exit(): exiting right after a large write to a piped stdout (CI) can
+// cut the report off before the errors array above is flushed.
+if (report.errors.length) process.exitCode = 1;

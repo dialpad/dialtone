@@ -41,7 +41,6 @@
         {
           "text": "Tooling",
           "link": "/guides/mcp-server/",
-          "status": "new",
           "children": [
             {
               "text": "Dialtone CLI",
@@ -349,6 +348,10 @@
         {
           "text": "Avatar",
           "link": "/components/avatar.html"
+        },
+        {
+          "text": "Avatar Group",
+          "link": "/components/avatar-group.html"
         },
         {
           "text": "Badge",
@@ -739,6 +742,10 @@
             {
               "text": "Direction, wrap, and flow",
               "link": "/utilities/flex/direction-wrap-flow.html"
+            },
+            {
+              "text": "Flex basis",
+              "link": "/utilities/flex/flex-basis.html"
             },
             {
               "text": "Flex, grow, and shrink",

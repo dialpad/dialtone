@@ -15,7 +15,7 @@ keywords:
     breakpoints,
   ]
 ai_summary: How CSS utility classes are structured and added in dialtone-css — static LESS files, PostCSS generators, naming conventions, and Gulp build.
-last_updated: 2026-12-02
+last_updated: 2026-12-21
 related_packages: [dialtone-css, dialtone-tokens, postcss-responsive-variations]
 ---
 
@@ -93,6 +93,7 @@ Each family takes its stops from its own list in `postcss/constants.cjs`:
 
 - Spacing (margin `m*`, padding `p*`, gap `g`, `rg`, `cg`, and inset `ibs`, `iie`, `ibe`, `iis`, `x`, `y`, `all`, with physical aliases `t`, `r`, `b`, `l`): `SPACING_STOPS`, mapped to `--dt-spacing-{stop}`. Margins and insets also take negative stops, such as `d-mbs-n100`. Stops are `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`.
 - Height and width (`h`, `hmn`, `hmx`, `w`, `wmn`, `wmx`, and `size` for both at once): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`. Layout stops scale from a 64px base, so `d-h-100` is `block-size: var(--dt-layout-100)` (64px), not 8px, and `d-h-25` is 16px. A few stops are pixel-indexed (`1px`, `2px`, `8px`, `20px`, `24px`).
+- Flex basis (`fl-basis`): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`, plus `d-fl-basis-auto` and `d-fl-basis-0`. There are no percentage classes.
 - Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
 - Percentage classes (`d-h100p`, `d-t50p`) and color classes (`d-fc-primary`) use their own suffixes, not stops.
 

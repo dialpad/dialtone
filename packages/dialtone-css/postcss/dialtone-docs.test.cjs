@@ -150,6 +150,40 @@ test('preserves grouped component exclusions and filters non-public and state se
   }
 });
 
+test('excludes component classes by their whole kebab-cased name and keeps utilities that only share a prefix', async () => {
+  const outputs = await generateDocumentation(`
+      .d-box--pie-100 { padding-inline-end: var(--dt-spacing-100); }
+      .d-input-group__legend-text, .d-input-group--inline { display: flex; }
+      .d-tablist__item--vertical { display: block; }
+      .d-stack16 > * + * { margin-block-start: var(--dt-spacing-200) !important; }
+      .d-pie-100 { padding-inline-end: var(--dt-spacing-100) !important; }
+      .d-label { display: block; }
+      .d-label--md { font: var(--dt-typography-label-md); }
+      .d-label-base { font: var(--dt-typography-label-md); }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  // InputGroup.vue is the file name; its classes are the kebab-cased d-input-group.
+  for (const name of ['d-box--pie-100', 'd-input-group__legend-text', 'd-input-group--inline', 'd-tablist__item--vertical', 'd-label', 'd-label-base']) {
+    assert.equal(utilities[name], undefined, name);
+  }
+  // A utility that merely starts with a component name survives, and so do the current typography names.
+  for (const name of ['d-stack16', 'd-pie-100', 'd-label--md']) {
+    assert.ok(utilities[name], name);
+  }
+});
+
+test('keeps a Less-deprecated component class and the replacement its note names', async () => {
+  const outputs = await generateDocumentation(`
+      .d-input--error { border-color: red; }
+      .d-input--critical { border-color: var(--dt-color-border-critical); }
+      .d-input--other { border-color: blue; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.deepEqual(utilities['d-input--error']?.metadata?.alternatives, ['d-input--critical']);
+  assert.ok(utilities['d-input--critical'], 'the replacement a lookup suggests must be findable');
+  assert.equal(utilities['d-input--other'], undefined);
+});
+
 test('marks child-scoped stack and flow auto-spacing utilities as deprecated in favor of DtStack gap', async () => {
   const outputs = await generateDocumentation(`
       .d-stack8 > * + * { margin-block-start: var(--dt-spacing-100) !important; }
@@ -283,4 +317,111 @@ test('a // @deprecated note inside another rule is reported, not read as its own
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test('success color classes point at the positive twin, except -inverted ones, which point at the mode directive', async () => {
+  const outputs = await generateDocumentation(`
+      .d-bc-success { border-color: var(--dt-color-border-success) !important; }
+      .d-bc-positive { border-color: var(--dt-color-border-positive) !important; }
+      .d-bc-success-inverted { border-color: var(--dt-color-border-success-inverted) !important; }
+      .d-bc-positive-inverted { border-color: var(--dt-color-border-positive-inverted) !important; }
+      .d-divide-success > * + * { border-color: var(--dt-color-border-success) !important; }
+      .d-divide-positive > * + * { border-color: var(--dt-color-border-positive) !important; }
+      .d-divide-success-subtle-inverted > * + * { border-color: var(--dt-color-border-success-subtle-inverted) !important; }
+      .d-divide-positive-subtle-inverted > * + * { border-color: var(--dt-color-border-positive-subtle-inverted) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  assert.deepEqual(utilities['d-bc-success'].metadata.alternatives, ['d-bc-positive']);
+  assert.deepEqual(utilities['d-divide-success'].metadata.alternatives, ['d-divide-positive']);
+  // The color docs say to avoid -inverted classes, so none is offered as the replacement.
+  for (const name of ['d-bc-success-inverted', 'd-divide-success-subtle-inverted']) {
+    assert.equal(utilities[name].metadata.deprecated, true, name);
+    assert.deepEqual(utilities[name].metadata.alternatives, [], name);
+    assert.match(utilities[name].metadata.reason, /v-dt-mode:invert/, name);
+    assert.match(utilities[name].metadata.docs, /mode-island/, name);
+  }
+});
+
+test('a base color reason says the replacement is the closest class, or that there is no automatic mapping', async () => {
+  const outputs = await generateDocumentation(`
+      .d-fc-green-800 { color: var(--dt-color-green-800) !important; }
+      .d-fc-green-500 { color: var(--dt-color-green-500) !important; }
+      .d-fc-positive { color: var(--dt-color-foreground-positive) !important; }
+      .d-fc-positive-strong { color: var(--dt-color-foreground-positive-strong) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  // green-800 has the same value as foreground-positive-strong (green-700 is positive); the earlier map was one stop off.
+  assert.deepEqual(utilities['d-fc-green-800'].metadata.alternatives, ['d-fc-positive-strong']);
+  assert.match(utilities['d-fc-green-800'].metadata.reason, /closest/);
+  assert.doesNotMatch(utilities['d-fc-green-800'].metadata.reason, /exact/i);
+  assert.deepEqual(utilities['d-fc-green-500'].metadata.alternatives, []);
+  assert.match(utilities['d-fc-green-500'].metadata.reason, /no automatic mapping/i);
+  assert.doesNotMatch(utilities['d-fc-green-500'].metadata.reason, /no exact semantic equivalent/i);
+});
+
+test('d-label--* stays findable as deprecated with a pointer to DtText and the typography guide', async () => {
+  const outputs = await generateDocumentation(`
+      .d-label--md { font: var(--dt-typography-label-md); }
+      .d-label-base { font: var(--dt-typography-label-md); }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  const { metadata } = utilities['d-label--md'];
+  assert.equal(metadata.deprecated, true);
+  assert.deepEqual(metadata.alternatives, ['DtText']);
+  assert.match(metadata.reason, /DtText/);
+  assert.match(metadata.docs, /migration\/typography/);
+  assert.equal(utilities['d-label-base'], undefined);
+});
+
+test('stylesheet classes of components that have no Vue file are excluded with their continuations', async () => {
+  const outputs = await generateDocumentation(`
+      .d-table { border-collapse: collapse; }
+      .d-table__caption { text-align: start; }
+      .d-table--striped { color: red; }
+      .d-table--inverted { color: blue; }
+      .d-toggle-group { display: flex; }
+      .d-input-icon { position: absolute; }
+      .d-list-item-separator { list-style: none; }
+      .d-d-table { display: table !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  for (const name of ['d-table', 'd-table__caption', 'd-table--striped', 'd-table--inverted', 'd-toggle-group', 'd-input-icon', 'd-list-item-separator']) {
+    assert.equal(utilities[name], undefined, name);
+  }
+  // The display utility only shares letters with the table component.
+  assert.ok(utilities['d-d-table']);
+});
+
+test('physical direction classes name a logical class with the same declarations, and grid ones are left to the reader', async () => {
+  const outputs = await generateDocumentation(`
+      .d-mt-100, .d-mbs-100 { margin-block-start: var(--dt-spacing-100) !important; }
+      .d-mr-n25, .d-mie-n25 { margin-inline-end: var(--dt-spacing-25-negative) !important; }
+      .d-mb-auto, .d-mbe-auto { margin-block-end: auto !important; }
+      .d-pl-unset, .d-pis-unset { padding-inline-start: unset !important; }
+      .d-ta-start, .d-ta-left { text-align: start !important; }
+      .d-ta-end, .d-ta-right { text-align: end !important; }
+      .d-r-inline, .d-r-horizontal { resize: inline !important; }
+      .d-r-block, .d-r-vertical { resize: block !important; }
+      .d-ji-left { justify-items: left !important; }
+      .d-js-right { justify-self: right !important; }
+      .d-r-100, .d-iie-100 { inset-inline-end: var(--dt-spacing-100) !important; }
+      .d-pt-200 { padding-block-start: var(--dt-spacing-200) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  for (const [physical, logical] of [
+    ['d-mt-100', 'd-mbs-100'], ['d-mr-n25', 'd-mie-n25'], ['d-mb-auto', 'd-mbe-auto'], ['d-pl-unset', 'd-pis-unset'],
+    ['d-ta-left', 'd-ta-start'], ['d-ta-right', 'd-ta-end'], ['d-r-horizontal', 'd-r-inline'], ['d-r-vertical', 'd-r-block'],
+  ]) {
+    assert.equal(utilities[physical].metadata.deprecated, true, physical);
+    assert.deepEqual(utilities[physical].metadata.alternatives, [logical], physical);
+    assert.deepEqual(utilities[logical].values, utilities[physical].values, physical);
+    assert.equal(utilities[logical].metadata, undefined, logical);
+  }
+  for (const grid of ['d-ji-left', 'd-js-right']) {
+    assert.equal(utilities[grid].metadata.deprecated, true, grid);
+    assert.deepEqual(utilities[grid].metadata.alternatives, [], grid);
+    assert.match(utilities[grid].metadata.reason, /by hand.*right-to-left/);
+  }
+  // Inset sides are not badged, and a side class with no logical twin in the catalog has nothing to name.
+  for (const name of ['d-r-100', 'd-iie-100', 'd-pt-200']) assert.equal(utilities[name].metadata, undefined, name);
 });

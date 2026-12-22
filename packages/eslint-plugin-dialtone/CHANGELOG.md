@@ -1,3 +1,17 @@
+## [1.18.1](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.18.0...eslint-plugin-dialtone/v1.18.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Eslint Plugin Dialtone:** NO-JIRA drop the dialtone-vue peer dependency ([#1920](https://github.com/dialpad/dialtone/issues/1920)) ([bd8b9e8](https://github.com/dialpad/dialtone/commit/bd8b9e8f199d9438f830b387ef253dea7c125fec))
+
+# [1.18.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.17.0...eslint-plugin-dialtone/v1.18.0) (2026-12-18)
+
+
+### Features
+
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-4118 point d-fw-wrap on DtStack at the wrap prop ([#1862](https://github.com/dialpad/dialtone/issues/1862)) ([2b19178](https://github.com/dialpad/dialtone/commit/2b19178c7ce4fe99329b4d1d10e4580d9ebb84df))
+
 # [1.17.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.16.1...eslint-plugin-dialtone/v1.17.0) (2026-12-15)
 
 

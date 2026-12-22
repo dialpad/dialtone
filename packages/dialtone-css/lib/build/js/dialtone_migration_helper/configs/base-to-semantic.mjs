@@ -1,16 +1,21 @@
 // Mapping: base color utility/token → semantic equivalent.
 // Derived from tokens/theme/dp/default.json (light mode, non-inverted, non-opaque).
-// Only entries where the mapping is unambiguous (1:1) are included.
+// A stop with a semantic token of the same light-mode value maps to it. A few stops with no identical
+// semantic token (marked 'nearest') map to the closest semantic of their own color. Other stops pass through.
 
 const FOREGROUND_MAP = {
-  'black-600': 'tertiary',
-  'black-700': 'secondary',
+  'black-600': 'tertiary', // nearest
+  'black-650': 'tertiary',
+  'black-700': 'secondary', // nearest
+  'black-750': 'secondary',
   'black-900': 'primary',
   'red-600': 'critical',
   'red-700': 'critical-strong',
-  'green-800': 'positive',
-  'green-900': 'positive-strong',
-  'gold-800': 'warning',
+  'green-700': 'positive',
+  'green-800': 'positive-strong',
+  'green-900': 'positive-strong', // nearest
+  'gold-700': 'warning',
+  'gold-800': 'warning-strong',
 };
 
 const SURFACE_MAP = {
@@ -25,16 +30,20 @@ const SURFACE_MAP = {
   'red-600': 'critical-strong',
   'gold-50': 'warning-subtle',
   'gold-100': 'warning',
-  'gold-400': 'warning-strong',
+  'gold-400': 'warning-strong', // nearest
+  'gold-500': 'warning-strong',
   'green-50': 'positive-subtle',
   'green-100': 'positive',
-  'green-800': 'positive-strong',
+  'green-600': 'positive-strong',
+  'green-800': 'positive-strong', // nearest
   'blue-50': 'info-subtle',
   'blue-100': 'info',
-  'blue-800': 'info-strong',
+  'blue-600': 'info-strong',
+  'blue-800': 'info-strong', // nearest
   'purple-50': 'brand-subtle',
   'purple-100': 'brand',
-  'purple-600': 'brand-strong',
+  'purple-500': 'brand-strong',
+  'purple-600': 'brand-strong', // nearest
 };
 
 const BORDER_MAP = {
@@ -48,7 +57,8 @@ const BORDER_MAP = {
   'gold-500': 'warning',
   'gold-700': 'warning-strong',
   'purple-300': 'brand-subtle',
-  'purple-600': 'brand',
+  'purple-500': 'brand',
+  'purple-600': 'brand', // nearest
   'purple-800': 'brand-strong',
   'blue-500': 'focus',
 };
@@ -57,7 +67,10 @@ const BORDER_MAP = {
 
 function utilityExpr (prefix, map) {
   return {
-    from: new RegExp(`d-${prefix}-(\\w+)-(\\d+)`, 'g'),
+    // Start only at a class-name boundary, so legacy-d-fc-green-700 is unchanged.
+    // Stop only at a class-name boundary, so d-fc-green-700-custom is unchanged.
+    // Boundaries follow CSS identifier rules: letters, digits, _, - and any non-ASCII character (emoji and combining marks included) belong to a class name, which \w misses.
+    from: new RegExp(`(?<![\\p{L}\\p{N}_\\u{80}-\\u{10FFFF}-])d-${prefix}-([\\p{L}\\p{N}_]+)-(\\d+)(?![\\p{L}\\p{N}_\\u{80}-\\u{10FFFF}-])`, 'gu'),
     to: (match, color, stop) => {
       const s = map[`${color}-${stop}`];
       return s ? `d-${prefix}-${s}` : match;

@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-15
+last_updated: 2026-12-22
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -49,7 +49,7 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test`            | `packages/dialtone-vue/**`                                                                                          | `pnpm nx run dialtone-vue:test:coverage`                                                                                                                                                              |
 | `test-tokens`     | `packages/dialtone-tokens/**`                                                                                       | `pnpm nx run dialtone-tokens:test`                                                                                                                                                                    |
-| `test-claude-design` | `packages/dialtone-claude-design/**`, its guide page (`workflow-claude-design.md`), `.lintstagedrc.js` and `eslint.config.js` | `pnpm nx run dialtone-claude-design:lint`, then `pnpm nx run dialtone-claude-design:test` (includes the scrub check over the package and the guide page) |
+| `test-claude-design` | `packages/dialtone-claude-design/**`, its guide page (`workflow-claude-design.md`), its release workflow (`.github/workflows/claude-design.yml`), `.lintstagedrc.js`, `eslint.config.js`, `pnpm-lock.yaml`, `unit_tests.yml` and the setup action | `pnpm nx run dialtone-claude-design:lint`, then `pnpm nx run dialtone-claude-design:test` (includes the scrub check over the package, the guide page and the release workflow) |
 | `test-combinator` | `packages/combinator/**`                                                                                            | `pnpm nx run dialtone-combinator:test`                                                                                                                                                                |
 | `test-icons` | `packages/dialtone-icons/**`, root `nx.json`/`package.json`/`pnpm-lock.yaml`/`pnpm-workspace.yaml`, `.nvmrc`, the setup-environment action and this workflow | `pnpm nx run dialtone-icons:test`, then `pnpm --dir packages/dialtone-icons exec gulp` (the icon build and its checks, run without the Nx cache so failures print as file annotations). Advisory, not a required check |
 | `test-lint-plugins` | Lint packages, every migration script under `packages/dialtone-css/lib/build/js/**` and the source files its tests read (dialtone-css `package.json`, DtText's `TextConstants.js`), `pnpm-lock.yaml`, canonical migration guidance, its generator and tests, the shared reference parser and its generated copies, the query-core command projection, the token source, hand-written copies of the pinned migration command (documentation guides, contributor docs and agent guidance) and this workflow | Guidance generation check (including the token deprecation records, the lint projections and the command projection), the token deprecation, generator and lint-projection tests, every migration script `node:test` suite (`pnpm --dir packages/dialtone-css test`: each `test.mjs` and `*.test.mjs` under `lib/build/js`), and Stylelint package tests |
@@ -64,7 +64,7 @@ The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-se
 
 Directive MDX sources (`packages/dialtone-vue/directives/**/*.mdx`) also feed the corpus and route to `test-cli`. They run `docs_tests.yml` as well, which builds the corpus before testing extraction.
 
-The lookup job also checks generated utility metadata and recommendation strings with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
+The lookup job also checks generated utility metadata, recommendation strings and the built flex-basis rules with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/flex-basis.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
 
 Documentation-link inputs also include the shared component-name normalizer, site-reference, frontmatter and source-page helpers. MCP protocol contracts run with `pnpm nx run dialtone-mcp-server:test-protocol`, whose target depends on the MCP build; the documentation suite runs once and includes source-derived link checks.
 
@@ -84,7 +84,7 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 **Trigger:** Push to `staging` and pull requests touching `apps/dialtone-documentation/**`, `.agents/evals/deprecated-names.mjs`, the Vue docs generator, `scripts/lib/**/*.mjs`, `scripts/tests/**`, `scripts/retrieval/profiles.mjs`, the imported common helper, `packages/dialtone-css/**`, `packages/dialtone-tokens/tokens/**`, this workflow, or `pnpm-lock.yaml`. The dialtone-css and token paths are there so a change that removes a class a docs class table names fails `class-tables.test.mjs` on its own PR.
 
-**What it does:** Checks Markdown pages and Vue examples under `apps/dialtone-documentation/docs` and the site's `postcss.config.mjs` for deprecated pixel utility names and selector patterns. Migration guides, What's New posts, and test fixtures are exempt. The check fails if the scan finds no Markdown pages or Vue examples, or if the PostCSS config is missing. On pull requests, it also checks page frontmatter against the PR base, including that a new component page starts at `new` or `beta` (`lint-frontmatter.mjs --base HEAD^1`). Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip the new-page part. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the new-page rule) with `pnpm nx run dialtone-documentation:build`, and verifies that `llms.txt` and `llms-full.txt` exist and are nonempty. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
+**What it does:** Checks Markdown pages and Vue examples under `apps/dialtone-documentation/docs` and the site's `postcss.config.mjs` for deprecated pixel utility names and selector patterns. Migration guides, What's New posts, and test fixtures are exempt. The check fails if the scan finds no Markdown pages or Vue examples, or if the PostCSS config is missing. The frontmatter check validates `docs/_data/new-items.json` and rejects authored `new` statuses on pages and navigation. On pull requests, `lint-frontmatter.mjs --base HEAD^1` also requires added components to start at `ready` with a non-withdrawn entry in `new-items.json` or `beta` without one. A component promoted from `beta` to `ready` also needs a non-withdrawn entry. Every entry is validated, including those outside the first nine. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip both PR base checks. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the PR base checks) with `pnpm nx run dialtone-documentation:build`, and runs `verify-llms.mjs` on the built files. Both files must be nonempty. `llms.txt` needs a heading, a blockquote summary, a separate details paragraph, a count-free header and labeled links. `llms-full.txt` must have no empty page headings. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
 
 ---
 
@@ -102,6 +102,50 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 **Tool:** Percy (`PERCY_TOKEN` secret). Compares Storybook screenshots against the base branch.
 
 `cancel-in-progress: false` — visual test runs are not cancelled when new commits push. This avoids wasting Percy snapshot quota on partial runs.
+
+---
+
+### `visual_goblin_pilot.yml`
+
+**Trigger:** Maintainer-run `workflow_dispatch` using the trusted `staging` workflow ref and a separate full 40-character `source_sha` already merged into `staging`. Select `staging` in the Run workflow branch selector or use `--ref staging`. The selected workflow definition and the checked-out source are separate trust decisions; a valid source SHA does not validate an unreviewed workflow ref. The job verifies ancestry before executing repository-local setup or code. There are no automatic PR, fork or push triggers. GitHub requires the workflow to exist on the default branch before it can be dispatched.
+
+**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and, by default, compares 49 reviewed pilot captures across 21 selected stories. The optional `capture_batch=avatar-group` input compares the six accepted Avatar Group initial-state references as a focused subset; the complete pilot includes those same references. The optional `capture_batch=badge` input compares the four accepted Badge references as a focused subset of the complete pilot. The optional `capture_batch=core-components` input selects 20 pending Banner (seven), Button (six), Breadcrumbs (four), Link (two) and Icon (one) stories outside the default pilot. It retains the existing screenshot args/globals, adds content/count readiness checks and requires the Breadcrumbs router initial state. Six standard Banner candidates explicitly normalize the ordinary `backgroundImage: null` source value to the component's empty-string no-image value before opening; this prevents `/null` requests without changing story files or `parameters.percy`. Changed source values or screenshot-controlled backgrounds fail rather than being overwritten; the real Custom Background image is preserved. Banner candidates whose copied initial visibility stays hidden use the existing story show button before the normal guards; already visible Banners are left in place. Missing references fail while retaining candidates for native review, without promoting coverage or accepting images. Unsupported batches fail preflight before isolated private installation. The normal readiness and asset checks apply; missing references fail while retaining candidate PNGs and are never accepted automatically. Focused Avatar Group, Badge and Core Components artifact names use `-avatar-group`, `-badge` and `-core-components` respectively; their per-source concurrency groups are isolated. Omitting the input selects the complete pilot and retains its default artifact name and concurrency key. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
+
+The workflow compares existing baselines and never updates them. Until reviewed native AMD64 PNGs are committed, the comparison fails and retains actual images as review candidates. Reports and renderer metadata are uploaded even on failure and retained for seven days. Private dependencies use an uncached temporary pnpm store; an always-run cleanup removes that store and the harness `node_modules` after upload. The default root pnpm cache is unchanged. Workflow logs follow the repository retention policy.
+
+This is an optional pilot. Percy and the existing required checks remain in place. Private pilot validation of public/fork changes waits until those changes are trusted and merged into `staging`.
+
+### `visual_goblin_regression.yml`
+
+**Trigger:** Separate maintainer-run `workflow_dispatch`, restricted to the
+trusted `staging` workflow ref, with a full `source_sha` already merged into
+`staging`. The job checks ancestry before repository-local setup or code.
+There are no automatic PR, fork or push triggers.
+
+**What it does:** Uses native AMD64 and the isolated pilot's setup, renderer,
+build, fixture and inventory gates. A self-test uses disposable copies to prove
+that a visible Tooltip regression fails with expected/actual/diff evidence,
+an explicit temporary baseline update restores a pass, and restoring the original
+copies requires a passing 49-capture comparison. It requires zero retries and
+rejects skipped cases or unexpected original-input changes.
+
+The dedicated self-test config permits updates only during its temporary update
+phase. The ordinary pilot's CI update guard remains enabled. Original component
+fixtures, canonical images, Percy and required checks are unchanged. Phase
+reports, images, renderer metadata and a summary are retained for seven days;
+workspace copies are excluded. Always-run cleanup removes disposable copies and
+the isolated private dependency directory/store. The 49-case native cycle
+[passed all five phases](https://github.com/dialpad/dialtone/actions/runs/51104314574),
+including all 49 restored comparisons, on tested source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84`. Three ordinary native pilot runs on
+that same source passed 147/147 comparisons with zero retries, skips or flakes:
+[51097004770](https://github.com/dialpad/dialtone/actions/runs/51097004770),
+[51099425160](https://github.com/dialpad/dialtone/actions/runs/51099425160) and
+[51099432907](https://github.com/dialpad/dialtone/actions/runs/51099432907).
+Original inputs and canonical PNGs stayed unchanged; restoration, evidence upload
+and cleanup succeeded. Historical 39/45-case results are retained separately in
+the pilot evidence. These runs validate only their recorded source. Broader coverage,
+existing-service parity and cutover remain separate gates.
 
 ---
 
@@ -286,6 +330,19 @@ It uses `pull_request` rather than `pull_request_target`, which GitHub blocks by
 
 **What it does:**
 Runs test coverage, extracts stats via `scripts/extract-coverage.sh`, and uploads a JSON snapshot to `gs://dialtone-adoption-data/test-coverage/test-coverage-{timestamp}.json` for historical tracking.
+
+---
+
+### `claude-design.yml`
+
+**Trigger:** `workflow_run` after every completed Publish Web run on `production`, whatever its conclusion; `workflow_dispatch` with a `tag`, which builds and checks but never attaches
+
+**What it does:**
+- `find-release` (`actions: read`): builds only when that run's `publish (dialtone, npm)` job passed (any other run stops with one line); takes the release from the root `package.json` version at the published commit and finds its tag, requires that run's qualification receipt, and waits for the version on npm
+- `build` (read-only, no secrets): renders the Claude Design system twice from the published packages and the repo at the tag, fails on any byte difference in the files or the archive, runs every check and the scrub (`packages/dialtone-claude-design/release.mjs`), and requires the render to have used the receipt's umbrella; doesn't rebuild Dialtone
+- `attach` (`contents: write`, `id-token: write`, `attestations: write`; `workflow_run` on `staging` only; actions pinned by commit): checks the tag still names the built commit, creates a GitHub build attestation for the asset and uploads whichever of `claude-design.tar.gz` and `claude-design-manifest.json` the release lacks, the manifest last; never replaces a different file already attached
+
+See the [Claude Design workflow](./workflow-claude-design.md).
 
 ---
 

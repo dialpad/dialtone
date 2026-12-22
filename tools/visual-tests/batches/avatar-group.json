@@ -1,0 +1,44 @@
+[
+  {
+    "id": "components-avatar-group--custom-avatar",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--default",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--device-icon",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--expand",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 2,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--live",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--variants",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 23,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  }
+]

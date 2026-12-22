@@ -143,6 +143,9 @@ const generatedRules = {
   tokenPositionRight: [],
   tokenPositionBottom: [],
   tokenPositionLeft: [],
+  // Flex basis classes (d-fl-basis-{stop}). This layer is appended after the Less
+  // utilities, so these win over the d-fl* shorthand classes, which reset the basis.
+  tokenFlexBasis: [],
 };
 
 //    Utility classes generation      //
@@ -936,6 +939,29 @@ function tokenSizingUtilities (clonedSource, declaration) {
 }
 
 /**
+ * Generate flex-basis utility classes on the layout scale, plus auto and 0.
+ * @param { Source } clonedSource
+ * @param { Declaration } declaration
+ */
+function tokenFlexBasisUtilities (clonedSource, declaration) {
+  const values = [
+    ['auto', 'auto'],
+    [0, '0'],
+    ...LAYOUT_STOPS.map(stop => [stop, `var(--dt-layout-${stop})`]),
+  ];
+
+  values.forEach(([name, value]) => {
+    generatedRules.tokenFlexBasis.push(new Rule({
+      source: clonedSource,
+      selector: `.d-fl-basis-${name}`,
+      nodes: [
+        declaration.clone({ prop: 'flex-basis', value: `${value} !important` }),
+      ],
+    }));
+  });
+}
+
+/**
  * Generate token-stop-based margin utility classes with logical property aliases.
  * Physical and logical names are comma-grouped (d-mt-100, d-mbs-100 share one rule).
  * Negative margins use d-mt-n{stop} / d-mbs-n{stop} notation.
@@ -1139,6 +1165,7 @@ function _generateUtilities (clonedSource, declaration) {
   marginUtilities(clonedSource, declaration);
   paddingUtilities(clonedSource, declaration);
   tokenSizingUtilities(clonedSource, declaration);
+  tokenFlexBasisUtilities(clonedSource, declaration);
   tokenMarginUtilities(clonedSource, declaration);
   tokenPaddingUtilities(clonedSource, declaration);
   tokenGapUtilities(clonedSource, declaration);

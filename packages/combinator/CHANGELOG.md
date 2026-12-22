@@ -1,3 +1,30 @@
+# [1.15.0](https://github.com/dialpad/dialtone/compare/combinator/v1.14.0...combinator/v1.15.0) (2026-12-22)
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Dropdown:** DLT-4191 add initialHighlightId so DtDropdown owns the row a menu starts on ([#1940](https://github.com/dialpad/dialtone/issues/1940)) ([f1572a1](https://github.com/dialpad/dialtone/commit/f1572a1f5cef6259002ba4c3eb1010516f128d4a))
+* **Radio Group, Checkbox Group:** DLT-3994 add required prop ([#1952](https://github.com/dialpad/dialtone/issues/1952)) ([79c00e7](https://github.com/dialpad/dialtone/commit/79c00e7b3fba5517480ccdde7f901fd4c70e3ced))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
+# [1.14.0](https://github.com/dialpad/dialtone/compare/combinator/v1.13.0...combinator/v1.14.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-4187 enable Multiple in the Choice Card playground ([#1914](https://github.com/dialpad/dialtone/issues/1914)) ([d4f580e](https://github.com/dialpad/dialtone/commit/d4f580ed43ba8289ca803d5a7ddee387b3685ba5))
+
+
+### Documentation
+
+* **Stack:** DLT-4119 use the wrap prop instead of d-fw-wrap on Dialtone's own Stacks ([#1867](https://github.com/dialpad/dialtone/issues/1867)) ([22e3bab](https://github.com/dialpad/dialtone/commit/22e3bab846d557606532e167c429c9d481ae7bbd))
+
+
+### Features
+
+* **Tab:** DLT-4133 add navigation to DtTabGroup for tabs that switch pages ([#1880](https://github.com/dialpad/dialtone/issues/1880)) ([439bd99](https://github.com/dialpad/dialtone/commit/439bd99e4f276af18f71b1abec76d1351d19abfb))
+
 # [1.13.0](https://github.com/dialpad/dialtone/compare/combinator/v1.12.0...combinator/v1.13.0) (2026-12-15)
 
 

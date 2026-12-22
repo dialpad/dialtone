@@ -1,3 +1,30 @@
+# [9.14.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.13.0...dialtone-css/v9.14.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Dialtone Mcp Server:** DLT-3905 stop utility search results that mislead agents ([#1918](https://github.com/dialpad/dialtone/issues/1918)) ([9bcad0e](https://github.com/dialpad/dialtone/commit/9bcad0e3082c4b9ebe9f62a6abdfc56b928cb9ac))
+* **Utilities:** DLT-4206 name the logical class for physical direction classes in lookup ([#1958](https://github.com/dialpad/dialtone/issues/1958)) ([370cab6](https://github.com/dialpad/dialtone/commit/370cab63c4b01e98aaef2dfd002506d3283d48d1))
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
+# [9.13.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.12.0...dialtone-css/v9.13.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Dialtone Css:** DLT-4032 DLT-3975 flag typography utilities by the properties they set ([#1900](https://github.com/dialpad/dialtone/issues/1900)) ([d1761a3](https://github.com/dialpad/dialtone/commit/d1761a3d04f4dc23a2b4e67898847a5cc2fa4a0a))
+
+
+### Features
+
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-4118 point d-fw-wrap on DtStack at the wrap prop ([#1862](https://github.com/dialpad/dialtone/issues/1862)) ([2b19178](https://github.com/dialpad/dialtone/commit/2b19178c7ce4fe99329b4d1d10e4580d9ebb84df))
+* **Tokens:** DLT-4173 motion duration and easing tokens ([#1887](https://github.com/dialpad/dialtone/issues/1887)) ([b28c9a6](https://github.com/dialpad/dialtone/commit/b28c9a6ead3d7d56ab2ddebc13e1829673b1d84a))
+
 # [9.12.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.11.0...dialtone-css/v9.12.0) (2026-12-15)
 
 

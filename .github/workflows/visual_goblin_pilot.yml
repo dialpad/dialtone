@@ -1,0 +1,134 @@
+name: Test-goblin Pilot (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA already merged into staging
+        required: true
+        type: string
+      capture_batch:
+        description: Capture set; new batches retain candidates and fail until baselines are reviewed
+        required: false
+        default: pilot
+        type: choice
+        options:
+          - pilot
+          - avatar-group
+          - badge
+          - core-components
+
+permissions:
+  contents: read
+
+concurrency:
+  # Preserve existing pilot/subset keys while isolating each named batch.
+  group: test-goblin-pilot-${{ inputs.source_sha }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || inputs.capture_batch == 'badge' && '-badge' || inputs.capture_batch == 'core-components' && '-core-components' || '' }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+  NX_DAEMON: 'false'
+  pnpm_config_verify_deps_before_run: 'false'
+
+jobs:
+  native-pilot:
+    name: Native AMD64 pilot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Require a reviewed full commit SHA
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "source_sha must be a full lowercase commit SHA" >&2
+            exit 1
+          fi
+
+      - name: Check out reviewed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify merged source before running repository code
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/staging; then
+            echo "source_sha must already be merged into staging; validate unmerged PRs separately" >&2
+            exit 1
+          fi
+
+      - name: Setup Environment
+        uses: ./.github/actions/setup-environment
+
+      - name: Verify capture batch support
+        env:
+          VISUAL_CAPTURE_BATCH: ${{ inputs.capture_batch || 'pilot' }}
+        shell: bash
+        run: |
+          if [[ "$VISUAL_CAPTURE_BATCH" != pilot ]]; then
+            node --input-type=module -e \
+              "import('./tools/visual-tests/lib/capture-batches.mjs').then(({ readCaptureBatch }) => readCaptureBatch())"
+          fi
+
+      - name: Install isolated visual dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/test-goblin-pilot.npmrc
+        shell: bash
+        run: |
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          # Preserve the placeholder for pnpm; do not write the token value to disk.
+          # shellcheck disable=SC2016
+          printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          # Keep private content out of setup-node's shared pnpm cache.
+          pnpm --dir tools/visual-tests install --frozen-lockfile --ignore-scripts \
+            --store-dir "${RUNNER_TEMP:?}/test-goblin-pilot-store"
+
+      - name: Test visual harness helpers
+        run: pnpm --dir tools/visual-tests test
+
+      - name: Type-check visual harness
+        run: pnpm --dir tools/visual-tests typecheck
+
+      - name: Verify native renderer
+        run: pnpm --dir tools/visual-tests renderer:check
+
+      - name: Build and fingerprint Storybook
+        run: pnpm nx run dialtone-vue:build-visual-pilot
+
+      - name: Prepare verified image fixtures
+        run: pnpm --dir tools/visual-tests assets:fetch
+
+      - name: Reconcile story coverage
+        run: pnpm --dir tools/visual-tests inventory
+
+      - name: Compare reviewed baselines
+        env:
+          VISUAL_CAPTURE_BATCH: ${{ inputs.capture_batch || 'pilot' }}
+        run: pnpm --dir tools/visual-tests visual
+
+      - name: Preserve pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-goblin-pilot-${{ inputs.source_sha }}-${{ github.run_attempt }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || inputs.capture_batch == 'badge' && '-badge' || inputs.capture_batch == 'core-components' && '-core-components' || '' }}
+          path: tools/visual-tests/test-output/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove private pilot dependency files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- tools/visual-tests/node_modules "${RUNNER_TEMP:?}/test-goblin-pilot-store"

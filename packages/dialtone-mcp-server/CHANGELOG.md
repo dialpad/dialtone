@@ -1,3 +1,72 @@
+# [1.22.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.21.0...dialtone-mcp-server/v1.22.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Combobox With Popover:** DLT-3865 close the list when keyboard focus leaves ([#1917](https://github.com/dialpad/dialtone/issues/1917)) ([d5b6232](https://github.com/dialpad/dialtone/commit/d5b6232a7637eea36dd0352db1db0ceb56122d86))
+* **Dialtone Mcp Server:** DLT-3905 stop utility search results that mislead agents ([#1918](https://github.com/dialpad/dialtone/issues/1918)) ([9bcad0e](https://github.com/dialpad/dialtone/commit/9bcad0e3082c4b9ebe9f62a6abdfc56b928cb9ac))
+* **Docs Site:** DLT-4193 keep the /dialtone/ overview cards through a hot reload ([#1941](https://github.com/dialpad/dialtone/issues/1941)) ([8e22867](https://github.com/dialpad/dialtone/commit/8e228673f4bf4de4e5dfc9734535603695474cbd))
+* **Tab, Segmented Control:** DLT-4082 recheck a capped column's set height at the next layout ([#1938](https://github.com/dialpad/dialtone/issues/1938)) ([58a95f6](https://github.com/dialpad/dialtone/commit/58a95f6fed1c38fd48f3c003f0bbcf546638a437))
+* **Tab:** DLT-4064 open the More menu on the selected row when every tab is in More ([#1939](https://github.com/dialpad/dialtone/issues/1939)) ([d7afeff](https://github.com/dialpad/dialtone/commit/d7afeff5cf8cc6082f6b06e4167ce4e55aa053cd))
+* **Utilities:** DLT-4206 name the logical class for physical direction classes in lookup ([#1958](https://github.com/dialpad/dialtone/issues/1958)) ([370cab6](https://github.com/dialpad/dialtone/commit/370cab63c4b01e98aaef2dfd002506d3283d48d1))
+
+
+### Documentation
+
+* **Docs Site:** DLT-4085 retire New badges automatically with a nine-component cap ([#1937](https://github.com/dialpad/dialtone/issues/1937)) ([743f83e](https://github.com/dialpad/dialtone/commit/743f83e64ad881d910aaa7ba9eef30689b5392c1))
+* **Docs Site:** DLT-4112 make the generator own llms.txt and llms-full.txt ([#1936](https://github.com/dialpad/dialtone/issues/1936)) ([64ba3df](https://github.com/dialpad/dialtone/commit/64ba3df81da1422d64c57379a2ba16407515cdf9))
+* **Popover:** DLT-4158 document controlled open and closePopover ([#1935](https://github.com/dialpad/dialtone/issues/1935)) ([825ebbe](https://github.com/dialpad/dialtone/commit/825ebbe34a439e477496405b97ace94ee307eb5e))
+* **Theme And Mode:** DLT-4157 read --dt-* tokens after initDialtoneTheme runs ([#1934](https://github.com/dialpad/dialtone/issues/1934)) ([12fe218](https://github.com/dialpad/dialtone/commit/12fe218f71c38067eec722bb2545d04c79afc18a))
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Combobox Multi Select:** DLT-3985 add clearSearch and document the update:modelValue event ([#1951](https://github.com/dialpad/dialtone/issues/1951)) ([90c1778](https://github.com/dialpad/dialtone/commit/90c17782afb736656a1089fdf0600712b6c3b0d5))
+* **Dialtone:** NO-JIRA export icons through the umbrella package ([#1922](https://github.com/dialpad/dialtone/issues/1922)) ([6edb402](https://github.com/dialpad/dialtone/commit/6edb4024b14b23b12fc659ae3e0f768eadd95c2d))
+* **Dropdown:** DLT-4191 add initialHighlightId so DtDropdown owns the row a menu starts on ([#1940](https://github.com/dialpad/dialtone/issues/1940)) ([f1572a1](https://github.com/dialpad/dialtone/commit/f1572a1f5cef6259002ba4c3eb1010516f128d4a))
+* **Radio Group, Checkbox Group:** DLT-3994 add required prop ([#1952](https://github.com/dialpad/dialtone/issues/1952)) ([79c00e7](https://github.com/dialpad/dialtone/commit/79c00e7b3fba5517480ccdde7f901fd4c70e3ced))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
+
+### Performance Improvements
+
+* **Emoji Picker:** DP-81201 load emoji images as they scroll into view ([#1932](https://github.com/dialpad/dialtone/issues/1932)) ([f28ceb0](https://github.com/dialpad/dialtone/commit/f28ceb0ad41727b9fe264a7643ec191afb42240a))
+
+# [1.21.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.20.0...dialtone-mcp-server/v1.21.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-4187 enable Multiple in the Choice Card playground ([#1914](https://github.com/dialpad/dialtone/issues/1914)) ([d4f580e](https://github.com/dialpad/dialtone/commit/d4f580ed43ba8289ca803d5a7ddee387b3685ba5))
+* **Combobox:** DLT-4185 let escape reach a surrounding modal when the list is closed ([#1911](https://github.com/dialpad/dialtone/issues/1911)) ([9576da3](https://github.com/dialpad/dialtone/commit/9576da3cf210e866fdbaa0e6b46f67ac99f21834))
+* **Dialtone Css:** DLT-4032 DLT-3975 flag typography utilities by the properties they set ([#1900](https://github.com/dialpad/dialtone/issues/1900)) ([d1761a3](https://github.com/dialpad/dialtone/commit/d1761a3d04f4dc23a2b4e67898847a5cc2fa4a0a))
+* **Dialtone Icons:** DLT-539 add icon keywords for common calling, recording and sharing searches ([#1890](https://github.com/dialpad/dialtone/issues/1890)) ([7b6fa47](https://github.com/dialpad/dialtone/commit/7b6fa47f809e3fc1b0b91eebaa6d4a7e0fbdbd17))
+* **Dialtone Query Core, Dialtone Cli:** DLT-4027 match natural token phrasing such as padding 16px and 32px height ([#1893](https://github.com/dialpad/dialtone/issues/1893)) ([b9e032f](https://github.com/dialpad/dialtone/commit/b9e032faa79e9ad734e41a86caca62d5af5d9abb))
+* **Dialtone Tokens:** DLT-3678 clamp oklch lightness of colour modifier results ([#1891](https://github.com/dialpad/dialtone/issues/1891)) ([ebdacc0](https://github.com/dialpad/dialtone/commit/ebdacc027c63b390e357cb740e5255d9262e0eab))
+* **Dialtone Tokens:** DLT-3955 write doc.json with a stable key order ([#1756](https://github.com/dialpad/dialtone/issues/1756)) ([bdabce9](https://github.com/dialpad/dialtone/commit/bdabce969c7d37c1b7c5852b07ec41b083dbfd18))
+* **Dialtone Vue:** DLT-4168 note in development when a component's directive isn't registered ([#1883](https://github.com/dialpad/dialtone/issues/1883)) ([6229454](https://github.com/dialpad/dialtone/commit/62294541db975370e564208898b12cd053f24786))
+* **Localization:** DLT-3956 follow a live locale switch in DtDatepicker and DtEmojiPicker ([#1760](https://github.com/dialpad/dialtone/issues/1760)) ([f4914b2](https://github.com/dialpad/dialtone/commit/f4914b2e8019467ffed1d3f12ac489fd189eba45))
+* **Tooltip:** DLT-4179 close a tooltip when its external anchor is removed or changed ([#1897](https://github.com/dialpad/dialtone/issues/1897)) ([3e01dc5](https://github.com/dialpad/dialtone/commit/3e01dc55422d68b3a4ce410fc1c6208f4941bae7))
+* **Vue:** DLT-4107 keep the user's split when the panels that made room for a late panel are resized or closed ([#1881](https://github.com/dialpad/dialtone/issues/1881)) ([e76aedd](https://github.com/dialpad/dialtone/commit/e76aedd5513a912a87f404c0072d06fa9bde897d))
+
+
+### Documentation
+
+* **Docs Site:** DLT-4104 match class tables and examples to dialtone-css ([#1885](https://github.com/dialpad/dialtone/issues/1885)) ([7aed75a](https://github.com/dialpad/dialtone/commit/7aed75a5da473f2d7aa81a4075d5464afeb06c2e))
+* **Mcp Server:** DLT-4156 list the mistakes that give no error in use-dialtone ([#1886](https://github.com/dialpad/dialtone/issues/1886)) ([a1fb6d5](https://github.com/dialpad/dialtone/commit/a1fb6d5976afdec7db70b7a8282bd42aa02c9e10))
+* **Stack:** DLT-4119 use the wrap prop instead of d-fw-wrap on Dialtone's own Stacks ([#1867](https://github.com/dialpad/dialtone/issues/1867)) ([22e3bab](https://github.com/dialpad/dialtone/commit/22e3bab846d557606532e167c429c9d481ae7bbd))
+
+
+### Features
+
+* **Agents:** DLT-3511 look up the content guides before writing docs or UI text ([#1856](https://github.com/dialpad/dialtone/issues/1856)) ([a1b596c](https://github.com/dialpad/dialtone/commit/a1b596c245cc68198929943c6fe566478e2bf472))
+* **Dialtone Css, Eslint Plugin Dialtone:** DLT-4118 point d-fw-wrap on DtStack at the wrap prop ([#1862](https://github.com/dialpad/dialtone/issues/1862)) ([2b19178](https://github.com/dialpad/dialtone/commit/2b19178c7ce4fe99329b4d1d10e4580d9ebb84df))
+* **Dialtone Mcp Server, Dialtone Query Core:** DLT-4153 add an --installed lookup and name bundled versions in answers ([#1884](https://github.com/dialpad/dialtone/issues/1884)) ([f9d600b](https://github.com/dialpad/dialtone/commit/f9d600b0387a8185da915b661b138604b65cac55))
+* **Tab:** DLT-4133 add navigation to DtTabGroup for tabs that switch pages ([#1880](https://github.com/dialpad/dialtone/issues/1880)) ([439bd99](https://github.com/dialpad/dialtone/commit/439bd99e4f276af18f71b1abec76d1351d19abfb))
+* **Tokens:** DLT-4173 motion duration and easing tokens ([#1887](https://github.com/dialpad/dialtone/issues/1887)) ([b28c9a6](https://github.com/dialpad/dialtone/commit/b28c9a6ead3d7d56ab2ddebc13e1829673b1d84a))
+* **Tooltip:** DLT-4172 add enterDelay prop ([#1888](https://github.com/dialpad/dialtone/issues/1888)) ([7935d57](https://github.com/dialpad/dialtone/commit/7935d57515ec49d9e51ba75854e31743b7cf8dae))
+
 # [1.20.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.19.0...dialtone-mcp-server/v1.20.0) (2026-12-15)
 
 

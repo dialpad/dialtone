@@ -22,7 +22,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-15
+last_updated: 2026-12-21
 related_packages: [dialtone-vue]
 ---
 
@@ -204,8 +204,10 @@ provides: { groupContext: { selected, disabled }, setFocus }
 **Input groups** (CheckboxGroup, RadioGroup via `input_group.js` mixin):
 
 ```javascript
-provides: { groupContext: { name, disabled, validationState, value, selectedValues }, setGroupValue }
+provides: { groupContext: { name, disabled, required, validationState, value, selectedValue, selectedValues }, setGroupValue }
 ```
+
+`required` is a prop of DtRadioGroup and DtCheckboxGroup (through `required_group.js`), not of the base DtInputGroup. Only DtRadioGroup provides it in `groupContext`, and DtRadio reads it as native `required` on its input. DtCheckboxGroup has no native "at least one", so the group sets custom validity on its first enabled checkbox, as DtChoiceCardGroup does.
 
 Child components inject with defaults so they also work standalone:
 

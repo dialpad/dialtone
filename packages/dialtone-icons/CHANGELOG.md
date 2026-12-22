@@ -1,3 +1,10 @@
+## [5.6.1](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.6.0...dialtone-icons/v5.6.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **Dialtone Icons:** DLT-539 add icon keywords for common calling, recording and sharing searches ([#1890](https://github.com/dialpad/dialtone/issues/1890)) ([7b6fa47](https://github.com/dialpad/dialtone/commit/7b6fa47f809e3fc1b0b91eebaa6d4a7e0fbdbd17))
+
 # [5.6.0](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.5.2...dialtone-icons/v5.6.0) (2026-12-15)
 
 

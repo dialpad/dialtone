@@ -26,7 +26,7 @@ Search across:
 
 ### Smart features
 
-- **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance
+- **Filters deprecated discovery results** - Exact legacy utility and token names retain their contract and migration guidance. Utility searches show the logical class in place of a physical margin, padding, text-align or resize class. `d-ji-left`, `d-ji-right`, `d-js-left` and `d-js-right` stay listed, marked deprecated, because you choose `-start` or `-end` yourself
 - **Recommends alternatives** - Suggests better patterns when discouraged classes are found
 - **AI-optimized results** - Smart scoring provides the most relevant matches first
 - **Design system aware** - Understands Dialtone's conventions and patterns
@@ -158,7 +158,7 @@ Find CSS utility classes to style HTML elements. Use when your query mentions CS
 - `limit` (optional): Maximum returned classes (default 15)
 - `offset` (optional): Integer record offset (0–100000, default 0)
 
-Readable Markdown results retain every available property and a usage example for each returned class, together with search notes and source provenance. A deprecated class's usage example shows its replacement, for example `Usage (replacement): <div class="d-mis-100">`, and is left out when the class has no single replacement class. Follow the text continuation call for more classes.
+Readable Markdown results retain every available property and a usage example for each returned class, together with search notes and source provenance. A deprecated class's usage example shows its replacement, for example `Usage (replacement): <div class="d-mis-100">`, and is left out when the class has no single replacement class. Follow the text continuation call for more classes. An exact bare component class name such as `d-link` returns the component name and a discouraged notice, with no usage example and no CSS declaration.
 
 ### Design tokens
 
