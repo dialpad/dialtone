@@ -14,7 +14,7 @@ export default {
     },
     {
       when: { type: (type) => type !== 'textarea' },
-      ...disableAndClearProps(['autoGrow', 'maxRows']),
+      ...disableAndClearProps(['autoGrow', 'minRows', 'maxRows']),
     },
   ],
 

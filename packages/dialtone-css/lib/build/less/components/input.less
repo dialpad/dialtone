@@ -295,14 +295,16 @@
 //  ----------------------------------------------------------------------------
 @supports (field-sizing: content) {
     .d-textarea--auto-grow {
-        // Not inherited, so only the field's own value sets a limit.
+        // Not inherited, so only the field's own values set the limits.
+        --input-min-rows: initial;
         --input-max-rows: initial;
 
         // field-sizing would otherwise size the width from the content too.
         contain: inline-size;
         contain-intrinsic-inline-size: 20ch;
         field-sizing: content;
-        min-block-size: calc(1lh + 2 * var(--input-padding-y));
+        // A min larger than the max wins, as min-block-size does.
+        min-block-size: calc(var(--input-min-rows, 1) * 1lh + 2 * var(--input-padding-y));
         // Unset --input-max-rows makes this invalid, so there is no limit.
         max-block-size: calc(var(--input-max-rows) * 1lh + 2 * var(--input-padding-y));
         resize: none;

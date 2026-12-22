@@ -5,6 +5,7 @@
     autocomplete="on"
     :type="$attrs.type"
     :auto-grow="$attrs.autoGrow"
+    :min-rows="$attrs.minRows"
     :max-rows="$attrs.maxRows"
     :messages="$attrs.messages"
     :size="$attrs.size"

@@ -73,6 +73,14 @@ export const argTypesData = {
   autoGrow: {
     control: { type: 'boolean' },
   },
+  minRows: {
+    control: { type: 'number', min: 1, step: 1 },
+    table: {
+      defaultValue: {
+        summary: 'null',
+      },
+    },
+  },
   maxRows: {
     control: { type: 'number', min: 1, step: 1 },
     table: {

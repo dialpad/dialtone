@@ -224,18 +224,16 @@ Use `type="search"` with a clear button in the `icon` slot. When the input is no
 
 ### Auto-grow
 
-Add `auto-grow` to a textarea so it grows and shrinks with its content, from a minimum of one line. A long placeholder can make it taller. Set `max-rows` to cap the height; the field scrolls past that. Without it, there's no limit. While auto-grow is active, `rows` is ignored, the field can't be resized by hand, and an end icon sits beside the text.
+Add `auto-grow` to a textarea so it grows and shrinks with its content, from a minimum of one line. A long placeholder can make it taller. Set `min-rows` to start taller, and `max-rows` to cap the height; the field scrolls past that. Without `max-rows`, there's no limit. If `min-rows` is larger than `max-rows`, `min-rows` wins. While auto-grow is active, `rows` is ignored, the field can't be resized by hand, and an end icon sits beside the text.
 
 Auto-grow uses the CSS `field-sizing` property. Browsers without it show the standard textarea.
 
 ```vue demo
 <!-- @wrapper -->
 <dt-stack gap="200" class="d-w100p">
-  <dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow />
-  <dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :max-rows="6" />
+  <dt-input label="No limit" type="textarea" placeholder="Grows with no limit" auto-grow :min-rows="2" />
+  <dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
 </dt-stack>
-<!-- @code -->
-<dt-input label="Message" type="textarea" auto-grow :max-rows="6" />
 ```
 
 ## Icon support
