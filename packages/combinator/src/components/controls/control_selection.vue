@@ -23,6 +23,10 @@
       </dt-text>
     </template>
     <dt-dropdown
+      ref="dropdown"
+      v-bind="focusSearchAttrs"
+      :initial-highlight-id="currentRowId"
+      :visibility-change-callback="onVisibilityChange"
       class="d-fl1"
       navigation-type="arrow-keys"
       placement="bottom-start"
@@ -88,6 +92,7 @@
           padding="25"
         >
           <dt-input
+            :id="searchId"
             ref="searchInput"
             v-model="query"
             size="200"
@@ -102,6 +107,7 @@
               d-bs-none
             "
             @keydown="onSearchKeydown($event, close)"
+            @update:model-value="dropdown.clearHighlightIndex()"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-search :size="iconSize" />
@@ -134,6 +140,7 @@
           <dt-stack gap="50">
             <dt-list-item
               v-for="option in filteredOptions"
+              :id="option.id"
               :key="option.value"
               element-type="div"
               role="menuitem"
@@ -194,6 +201,7 @@ import DtcControlClearableShell from './control_clearable_shell.vue';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
 import { CLEARED_VALUE, isSelectionOptionDisabled, selectionEmitValue } from '@/src/lib/control_emit';
 import { resolveTokenValue } from '@/src/lib/tokens';
+import { getUniqueString } from '@/src/lib/utils';
 import { useClearableState } from '@/src/lib/utils_vue';
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -272,8 +280,12 @@ function onInput (e) {
   emit(VALUE_UPDATE_EVENT, value);
 }
 
+// Ids by position in the full list, so filtering doesn't move them.
+const idPrefix = getUniqueString('dtc-selection');
+const searchId = `${idPrefix}-search`;
+
 const options = computed(() => {
-  return props.validValues?.map(selection => {
+  return props.validValues?.map((selection, index) => {
     const optionDisabled = isSelectionOptionDisabled(selection, props.disabledValues);
     const rawResolved = props.tokenCategory
       ? resolveTokenValue(props.tokenCategory, selection, props.propValues)
@@ -282,6 +294,7 @@ const options = computed(() => {
     const resolved = optionDisabled && rawResolved && !isColor(rawResolved) ? null : rawResolved;
     const label = props.generateLabel(selection);
     return {
+      id: `${idPrefix}-${index}`,
       value: selection,
       label,
       resolved,
@@ -306,6 +319,19 @@ const searchInput = ref(null);
 
 const showSearch = computed(() => options.value.length > SEARCH_THRESHOLD);
 
+const dropdown = ref(null);
+const currentRowId = computed(() => isEmpty.value ? undefined : selectedOption.value?.id);
+
+// With a current row, DtDropdown highlights it and leaves focus where this says: the search field.
+const focusSearchAttrs = computed(() => {
+  return showSearch.value && currentRowId.value ? { initialFocusElement: `#${searchId}` } : {};
+});
+
+// Reset as the menu starts to open, so the current row is rendered when DtDropdown looks for it.
+function onVisibilityChange (isOpen) {
+  if (isOpen) query.value = '';
+}
+
 const filteredOptions = computed(() => {
   const q = query.value.trim().toLowerCase();
   if (!q) return options.value;
@@ -313,7 +339,7 @@ const filteredOptions = computed(() => {
 });
 
 /**
- * Resets and focuses the search field each time the dropdown opens. Runs on
+ * Focuses the search field each time the dropdown opens. Runs on
  * `opened` (after the popover has shown and applied its own initial focus to the
  * dialog), and defers a frame so the search field reliably wins focus.
  *
@@ -325,7 +351,6 @@ function onOpened (open) {
     collapseIfEmpty();
     return;
   }
-  query.value = '';
   requestAnimationFrame(() => {
     searchInput.value?.$el?.querySelector('input')?.focus();
   });
@@ -348,11 +373,16 @@ function onOpenUpdate (open) {
 }
 
 /**
- * Selects the first enabled match — lets the user filter and press Enter.
+ * Selects the first enabled match — lets the user filter and press Enter. With
+ * nothing typed, a current value is kept and the menu just closes.
  *
  * @param {Function} close - Closes the dropdown.
  */
 function selectFirst (close) {
+  if (!query.value.trim() && currentRowId.value) {
+    close();
+    return;
+  }
   const first = filteredOptions.value.find(o => !o.disabled);
   if (!first) return;
   onInput(first.value);

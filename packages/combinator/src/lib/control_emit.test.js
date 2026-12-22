@@ -18,6 +18,8 @@ describe('control_emit.js', function () {
         props: { value: 'a', validValues: ['null', 'a'] },
       });
 
+      // Typed, since Enter with nothing typed keeps the current value.
+      wrapper.vm.query = 'null';
       wrapper.vm.selectFirst(() => {});
       wrapper.vm.clearValue();
 
