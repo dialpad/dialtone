@@ -180,7 +180,6 @@ describe('combinator.vue test', function () {
       const { wrapper, open } = mountPresetMenu();
       wrapper.vm.updateVariant('');
 
-
       expect(document.querySelector('[role="menuitem"]')).toBeNull();
       await open();
 
