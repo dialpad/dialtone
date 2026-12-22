@@ -219,9 +219,13 @@ describe('exclusion_rules', function () {
       ['DtSelectMenu', 'a description', variantsSelectMenu, { description: 'Help' }, {}, true],
       ['DtSelectMenu', 'a description slot', variantsSelectMenu, {}, { description: 'Help' }, true],
     ])('should gate %s descriptionPosition with %s', function (_, __, variants, props, slots, enabled) {
-      expect.hasAssertions();
-      const expectState = enabled ? expectEnabled : expectDisabledAndCleared;
-      expectState('descriptionPosition', variants.exclusions, props, slots);
+      const state = descriptionPosition => ['descriptionPosition', 'props', variants.exclusions,
+        { ...props, descriptionPosition }, slots];
+
+      expect(shouldDisable(...state('blockEnd'))).toBe(!enabled);
+      expect(shouldClear(...state('blockEnd'))).toBe(!enabled);
+      // Clearing an untouched default counts as an edit and drops the selected preset
+      expect(shouldClear(...state('blockStart'))).toBe(false);
     });
 
     it('should keep DtBox inset props inactive unless position is set and non-static', function () {
