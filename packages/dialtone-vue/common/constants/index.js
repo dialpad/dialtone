@@ -21,6 +21,9 @@ export const VALIDATION_MESSAGE_TYPES = {
   INFO: 'info',
 };
 
+// Where a form field's description sits relative to its control
+export const DESCRIPTION_POSITIONS = ['blockStart', 'blockEnd'];
+
 // Description size variants
 export const DESCRIPTION_SIZE_TYPES = {
   LARGE: 'lg',

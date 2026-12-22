@@ -1095,3 +1095,77 @@ describe('DtInput tests', () => {
     });
   });
 });
+
+describe('DtInput descriptionPosition', () => {
+  const hint = { length: { description: 'Max 20 characters', max: 20 } };
+  let wrapper;
+
+  const mountWith = (props, options = {}) => {
+    wrapper = mount(DtInput, { props: { ...baseProps, ...props }, ...options });
+  };
+  const control = () => wrapper.get('[data-qa="dt-input-input"]');
+  const descriptions = () => wrapper.findAll('[data-qa="dt-input-description"]');
+  const isAfterControl = () => Boolean(
+    control().element.compareDocumentPosition(descriptions()[0].element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
+  afterEach(() => {
+    wrapper.unmount();
+  });
+
+  it.each([undefined, 'blockStart'])('renders the description before the control when %s', descriptionPosition => {
+    mountWith({ description: 'Help', descriptionPosition });
+
+    expect(isAfterControl()).toBe(false);
+    expect(descriptions()[0].classes()).not.toContain('d-description--block-end');
+  });
+
+  it.each([
+    ['text input', 'the description', { description: 'Help' }, 'Help'],
+    ['textarea', 'the description', { type: 'textarea', description: 'Help' }, 'Help'],
+    ['text input', 'a length hint alone', { validate: hint }, 'Max 20 characters'],
+    ['textarea', 'the description and length hint', { type: 'textarea', description: 'Help', validate: hint }, 'HelpMax 20 characters'],
+  ])('moves %s: %s below the control', (type, content, props, text) => {
+    mountWith({ ...props, descriptionPosition: 'blockEnd' });
+
+    expect(descriptions()).toHaveLength(1);
+    expect(isAfterControl()).toBe(true);
+    expect(descriptions()[0].classes()).toContain('d-description--block-end');
+    expect(descriptions()[0].text()).toBe(text);
+  });
+
+  it('keeps slot content inside the label, linked, and above the validation messages', () => {
+    mountWith(
+      { descriptionPosition: 'blockEnd', messages: [{ message: 'Bad', type: 'critical' }] },
+      { slots: { description: '<em>Slotted help</em>' } },
+    );
+    const label = wrapper.get('[data-qa="dt-input-label-wrapper"]');
+    const messages = wrapper.get('[data-qa="dt-input-messages"]').element;
+
+    expect(isAfterControl()).toBe(true);
+    expect(descriptions()[0].text()).toBe('Slotted help');
+    expect(label.element.contains(descriptions()[0].element)).toBe(true);
+    expect(label.attributes('aria-details')).toBe(descriptions()[0].attributes('id'));
+    expect(descriptions()[0].element.compareDocumentPosition(messages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it.each(['text', 'textarea'])('keeps the %s focus and typed value when the position changes', async type => {
+    mountWith({ type, description: 'Help', modelValue: '' }, { attachTo: document.body });
+    const element = control().element;
+    element.focus();
+    await control().setValue('typed');
+    await wrapper.setProps({ modelValue: 'typed' });
+
+    for (const descriptionPosition of ['blockEnd', 'blockStart']) {
+      await wrapper.setProps({ descriptionPosition });
+
+      expect(control().element).toBe(element);
+      expect(document.activeElement).toBe(element);
+      expect(element.value).toBe('typed');
+    }
+  });
+
+  it.each([['blockStart', true], ['blockEnd', true], ['bottom', false]])('validates %s', (value, valid) => {
+    expect(DtInput.props.descriptionPosition.validator(value)).toBe(valid);
+  });
+});

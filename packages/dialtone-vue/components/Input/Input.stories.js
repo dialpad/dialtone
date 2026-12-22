@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 import { action } from 'storybook/actions';
 import { createTemplateFromVueFile, getIconNames } from '@/common/storybook_utils';
+import { DESCRIPTION_POSITIONS } from '@/common/constants';
 import DtInput from './Input.vue';
 import { INPUT_SIZES, INPUT_TYPES } from './InputConstants';
 
@@ -84,6 +85,10 @@ export const argTypesData = {
   },
   messages: {
     control: 'object',
+  },
+  descriptionPosition: {
+    control: 'select',
+    options: DESCRIPTION_POSITIONS,
   },
   size: {
     control: 'select',

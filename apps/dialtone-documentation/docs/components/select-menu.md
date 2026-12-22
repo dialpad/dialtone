@@ -107,6 +107,20 @@ A select is normally paired with a label, but there are times when it can be use
 />
 ```
 
+Set `description-position="blockEnd"` to show the description below the field. It stays above validation messages and is still part of the field's accessible name.
+
+```vue demo
+<dt-select-menu
+  label="Label"
+  description="Optional description text"
+  description-position="blockEnd"
+  :options="[
+    { value: `1`, label: `Option 1` },
+    { value: `2`, label: `Option 2` },
+  ]"
+/>
+```
+
 ### With validation states
 
 Provides feedback to the user based on their interaction, or lack thereof, with a select.

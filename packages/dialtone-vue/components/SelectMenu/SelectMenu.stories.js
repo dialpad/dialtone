@@ -1,6 +1,7 @@
 import { action } from 'storybook/actions';
 import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import { SELECT_SIZE_MODIFIERS } from './SelectMenuConstants';
+import { DESCRIPTION_POSITIONS } from '@/common/constants';
 import DtSelectMenu from './SelectMenu.vue';
 
 import DtSelectMenuDefaultTemplate from './SelectMenuDefault.story.vue';
@@ -67,6 +68,12 @@ export const argTypesData = {
     control: {
       type: 'text',
     },
+  },
+  descriptionPosition: {
+    control: {
+      type: 'select',
+    },
+    options: DESCRIPTION_POSITIONS,
   },
   options: {
     control: {

@@ -573,3 +573,72 @@ describe('DtSelectMenu Tests', () => {
     });
   });
 });
+
+describe('DtSelectMenu descriptionPosition', () => {
+  let wrapper;
+
+  const mountWith = (props, options = {}) => {
+    wrapper = mount(DtSelectMenu, { props: { ...baseProps, ...props }, ...options });
+  };
+  const control = () => wrapper.get('[data-qa="dt-select"]');
+  const descriptions = () => wrapper.findAll('[data-qa="dt-select-description"]');
+  const isAfterControl = () => Boolean(
+    control().element.compareDocumentPosition(descriptions()[0].element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
+  afterEach(() => {
+    wrapper.unmount();
+  });
+
+  it.each([undefined, 'blockStart'])('renders the description before the control when %s', descriptionPosition => {
+    mountWith({ description: MOCK_DESCRIPTION, descriptionPosition });
+
+    expect(isAfterControl()).toBe(false);
+    expect(descriptions()[0].classes()).not.toContain('d-description--block-end');
+  });
+
+  it('moves the description below the control, keeping its child props and links', () => {
+    mountWith({
+      description: MOCK_DESCRIPTION,
+      descriptionPosition: 'blockEnd',
+      descriptionChildProps: { some: 'prop' },
+      messages: [{ message: 'Bad', type: 'critical' }],
+    });
+    const label = wrapper.get('label');
+    const messages = wrapper.get('[data-qa="dt-select-messages"]').element;
+
+    expect(descriptions()).toHaveLength(1);
+    expect(isAfterControl()).toBe(true);
+    expect(descriptions()[0].classes()).toContain('d-description--block-end');
+    expect(descriptions()[0].attributes('some')).toBe('prop');
+    expect(label.element.contains(descriptions()[0].element)).toBe(true);
+    expect(wrapper.get('[data-qa="dt-select-label"]').attributes('aria-details'))
+      .toBe(descriptions()[0].attributes('id'));
+    expect(descriptions()[0].element.compareDocumentPosition(messages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('moves slot content below the control', () => {
+    mountWith({ descriptionPosition: 'blockEnd' }, { slots: { description: '<em>Slotted help</em>' } });
+
+    expect(isAfterControl()).toBe(true);
+    expect(descriptions()[0].text()).toBe('Slotted help');
+  });
+
+  it('keeps the select focus and value when the position changes', async () => {
+    mountWith({ description: MOCK_DESCRIPTION, modelValue: 2 }, { attachTo: document.body });
+    const element = control().element;
+    element.focus();
+
+    for (const descriptionPosition of ['blockEnd', 'blockStart']) {
+      await wrapper.setProps({ descriptionPosition });
+
+      expect(control().element).toBe(element);
+      expect(document.activeElement).toBe(element);
+      expect(element.value).toBe('2');
+    }
+  });
+
+  it.each([['blockStart', true], ['blockEnd', true], ['bottom', false]])('validates %s', (value, valid) => {
+    expect(DtSelectMenu.props.descriptionPosition.validator(value)).toBe(valid);
+  });
+});

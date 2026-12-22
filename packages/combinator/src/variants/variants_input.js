@@ -1,3 +1,5 @@
+import { disableAndClearProps, hasNoValue } from '@/src/lib/exclusion_rules';
+
 export default {
   defaults: {
     props: {
@@ -9,6 +11,15 @@ export default {
     {
       when: { showLabel: false },
       hide: { props: ['labelClass', 'labelSize', 'labelStrength'] },
+    },
+    // descriptionPosition only moves something that renders: a description or a length hint
+    {
+      when: {
+        description: hasNoValue,
+        validate: validate => !(validate?.length?.description && validate?.length?.max),
+      },
+      whenSlots: { description: hasNoValue },
+      ...disableAndClearProps(['descriptionPosition']),
     },
   ],
 
@@ -126,6 +137,17 @@ export default {
     props: {
       label: { initialValue: 'Label' },
       description: { initialValue: 'Helpful description text' },
+    },
+    attributes: {
+      placeholder: { initialValue: 'Placeholder' },
+    },
+  },
+
+  'description below': {
+    props: {
+      label: { initialValue: 'Label' },
+      description: { initialValue: 'Helpful description text' },
+      descriptionPosition: { initialValue: 'blockEnd' },
     },
     attributes: {
       placeholder: { initialValue: 'Placeholder' },
