@@ -4,6 +4,8 @@
     v-model="inputValue"
     autocomplete="on"
     :type="$attrs.type"
+    :auto-grow="$attrs.autoGrow"
+    :max-rows="$attrs.maxRows"
     :messages="$attrs.messages"
     :size="$attrs.size"
     :label="$attrs.label"

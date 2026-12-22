@@ -70,6 +70,17 @@ export const argTypesData = {
     },
   },
   // Props
+  autoGrow: {
+    control: { type: 'boolean' },
+  },
+  maxRows: {
+    control: 'number',
+    table: {
+      defaultValue: {
+        summary: 'null',
+      },
+    },
+  },
   modelValue: {
     control: 'text',
   },
@@ -383,7 +394,16 @@ export const WithLengthValidation = {
   },
 };
 
-const SearchVariantTemplate = (args, { argTypes }) => createTemplateFromVueFile(
+export const AutoGrow = {
+  ...Default,
+  args: {
+    type: 'textarea',
+    autoGrow: true,
+    maxRows: 6,
+  },
+};
+
+const SearchVariantTemplate= (args, { argTypes }) => createTemplateFromVueFile(
   args,
   argTypes,
   InputSearchVariant,

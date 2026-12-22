@@ -83,7 +83,8 @@
           :name="name"
           :disabled="disabled"
           :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="inputClasses()"
+          :class="[inputClasses(), { 'd-textarea--auto-grow': autoGrow }]"
+          :style="maxRowsStyle"
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
@@ -200,6 +201,26 @@ export default {
       type: String,
       default: INPUT_TYPES.TEXT,
       validator: (t) => Object.values(INPUT_TYPES).includes(t),
+    },
+
+    /**
+     * When `type` is `textarea`, the field starts at one line and grows with its content.
+     * Browsers without CSS `field-sizing` show the standard textarea.
+     * @values true, false
+     */
+    autoGrow: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
+     * Most lines an `autoGrow` textarea shows before it scrolls. No limit when unset.
+     * Ignored without `autoGrow`.
+     */
+    maxRows: {
+      type: Number,
+      default: null,
+      validator: (rows) => Number.isInteger(rows) && rows > 0,
     },
 
     /**
@@ -446,6 +467,10 @@ export default {
 
     isTextarea () {
       return this.type === INPUT_TYPES.TEXTAREA;
+    },
+
+    maxRowsStyle () {
+      return this.autoGrow && this.maxRows ? { '--input-max-rows': this.maxRows } : undefined;
     },
 
     isDefaultSize () {

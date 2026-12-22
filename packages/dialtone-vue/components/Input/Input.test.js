@@ -1074,6 +1074,73 @@ describe('DtInput tests', () => {
     });
   });
 
+  describe('Auto-grow Tests', () => {
+    const textarea = () => wrapper.find('[data-qa="dt-input-input"]');
+    const maxRowsVar = () => textarea().element.style.getPropertyValue('--input-max-rows');
+
+    const mountWith = (props) => {
+      mockProps = props;
+      updateWrapper();
+    };
+
+    it('should leave a textarea unchanged by default', () => {
+      mockAttrs = { rows: '5' };
+      mountWith({ type: 'textarea' });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+      expect(textarea().attributes('rows')).toBe('5');
+    });
+
+    it('should add the auto-grow class without a row limit', () => {
+      mountWith({ type: 'textarea', autoGrow: true });
+
+      expect(textarea().classes()).toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it('should follow maxRows changes', async () => {
+      mountWith({ type: 'textarea', autoGrow: true, maxRows: 4 });
+      expect(maxRowsVar()).toBe('4');
+
+      await wrapper.setProps({ maxRows: 6 });
+      expect(maxRowsVar()).toBe('6');
+
+      await wrapper.setProps({ maxRows: null });
+      expect(maxRowsVar()).toBe('');
+    });
+
+    it('should keep a consumer style on the root, apart from the row limit', () => {
+      mockAttrs = { style: 'margin-top: 4px' };
+      mountWith({ type: 'textarea', autoGrow: true, maxRows: 4 });
+
+      expect(wrapper.attributes('style')).toBe('margin-top: 4px;');
+      expect(textarea().attributes('style')).toBe('--input-max-rows: 4;');
+    });
+
+    it('should ignore maxRows without autoGrow', () => {
+      mountWith({ type: 'textarea', maxRows: 4 });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it('should ignore autoGrow and maxRows on a text input', () => {
+      mountWith({ type: 'text', autoGrow: true, maxRows: 4 });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it.each([0, -1, 1.5])('should reject %s as maxRows', (maxRows) => {
+      expect(DtInput.props.maxRows.validator(maxRows)).toBe(false);
+    });
+
+    it('should accept a positive integer as maxRows', () => {
+      expect(DtInput.props.maxRows.validator(3)).toBe(true);
+    });
+  });
+
   describe('Extendability Tests', () => {
     it('should handle pass through props/attrs', async () => {
       expect(nativeInput.attributes()).toMatchObject(baseAttrs);

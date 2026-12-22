@@ -289,6 +289,26 @@
     min-block-size: var(--dt-spacing-175); // 112
 }
 
+//  $$  AUTO-GROW
+//  Browsers without field-sizing keep the textarea above. Must stay after the
+//  sizes, which set their own min-block-size.
+//  ----------------------------------------------------------------------------
+@supports (field-sizing: content) {
+    .d-textarea--auto-grow {
+        field-sizing: content;
+        min-block-size: calc(1lh + 2 * var(--input-padding-y));
+        // Unset --input-max-rows makes this invalid, so there is no limit.
+        max-block-size: calc(var(--input-max-rows) * 1lh + 2 * var(--input-padding-y));
+        resize: none;
+    }
+
+    // The end icon sits beside the text instead of over it.
+    .d-input__wrapper .d-textarea--auto-grow + .d-input-icon--right {
+        position: static;
+        align-items: flex-start;
+    }
+}
+
 //  $$  VALIDATION STATES
 //  ----------------------------------------------------------------------------
 .d-input--warning {

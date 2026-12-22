@@ -122,6 +122,18 @@ export default {
     },
   },
 
+  'auto-grow textarea': {
+    props: {
+      label: { initialValue: 'Label' },
+      type: { initialValue: 'textarea' },
+      autoGrow: { initialValue: true },
+      maxRows: { initialValue: 6 },
+    },
+    attributes: {
+      placeholder: { initialValue: 'Placeholder' },
+    },
+  },
+
   'with description': {
     props: {
       label: { initialValue: 'Label' },
