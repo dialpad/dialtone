@@ -13,7 +13,7 @@ combinator: DtAvatar
 
 An avatar is a visual representation of a contact, user, or entity in Dialpad.
 
-The component prioritizes different sources for content display, sequentially checking first for an image source (`image-src`) or content in the icon slot. If neither are provided, initials are extracted from the full name (`full-name`) using the following logic:
+The component prioritizes different sources for content display. A `glyph` takes priority over everything else. Without one, it checks first for an image source (`image-src`) or content in the icon slot. If neither are provided, initials are extracted from the full name (`full-name`) using the following logic:
 
 * If the string contains two or more words, the result will be the first character of the first and last word capitalized. E.g.:
 `full-name: "Jaqueline Nackos"` will result in: `JN`.
@@ -120,7 +120,7 @@ If `image-src` is not provided, or if image fails to load, the avatar will fall 
 
 ### AI agent
 
-Set `glyph` to render an AI agent avatar. It keeps the same sizes and shape as every other avatar and is colored by `seed`, `family` and `variant`. Which glyph an agent gets is up to your app; `DtAvatar` only renders the one you pass. Available glyphs: `plus-fold`, `ring-turn`, `ring-hand-off`, `grid-turn` and `saltire-turn`. Their shapes differ at every size except that `ring-turn` and `ring-hand-off` look alike at sizes 100 to 250, so the shape and the color tell agents apart. At sizes 100 to 250 each glyph simplifies to 3 to 5 dots.
+Set `glyph` to render an AI agent avatar. It keeps the same sizes and shape as every other avatar, and `seed`, `family` and `variant` set its color. Your app decides which glyph each agent gets, and DtAvatar renders the one you pass. Available glyphs: `plus-fold`, `ring-turn`, `ring-hand-off`, `grid-turn` and `saltire-turn`. At sizes 100 to 250 each glyph draws a simpler pattern of 4 or 5 dots. `ring-turn` and `ring-hand-off` look and move the same at those sizes, so only color tells them apart there.
 
 ```vue demo
 <!-- @wrapper -->
@@ -133,9 +133,9 @@ Set `glyph` to render an AI agent avatar. It keeps the same sizes and shape as e
 </dt-stack>
 ```
 
-Resting glyphs play an occasional ripple. Set `glyph-active` while the agent is working to play the glyph's full motion instead. Both are disabled under `prefers-reduced-motion`.
+Resting glyphs play a short ripple about every 30 seconds. Set `glyph-active` while the agent is working to play the glyph's motion instead. When you set it back to `false`, the glyph finishes its current loop, then rests. Both stop when the user prefers reduced motion. `glyph-active` is visual only. Assistive technology doesn't announce it and reduced motion hides it, so also show the agent's status in text.
 
-<!-- @example {"key":"ai-agent-active"} -->
+<!-- @example {"key":"active"} -->
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" align="center" gap="200">
@@ -146,12 +146,12 @@ Resting glyphs play an occasional ripple. Set `glyph-active` while the agent is 
 
 The glyph takes precedence over `image-src`, `full-name`, the `icon` slot, `icon-only`, `presence` and `group`; those are ignored. Agents can sit next to people.
 
-<!-- @example {"key":"ai-agent-with-people"} -->
+<!-- @example {"key":"with-people"} -->
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" align="center" gap="200">
   <dt-avatar full-name="Daniel Parker" seed="user-1" />
-  <dt-avatar glyph="ring-turn" seed="agent-1" />
+  <dt-avatar glyph="ring-turn" seed="agent-1" aria-label="Sarah, AI agent" />
   <dt-avatar full-name="Maria Lopez" seed="user-2" />
 </dt-stack>
 ```
@@ -249,7 +249,7 @@ Provides the user's current [presence](/components/presence.md), positioned in t
 
 Avatars that appear alongside a visible label (e.g., a user's name) are decorative and should not be focusable or announced by screen readers. This is the default behavior.
 
-Avatars that convey meaning on their own — such as navigation or actions — should be made interactive using the `interactive` prop. This renders the avatar as a `<button>` with visible focus ring and keyboard activation via Enter and Space. Provide an accessible name via `icon-aria-label` (for icon avatars), `full-name` (for initials avatars), or `image-alt` (for image avatars).
+Avatars that convey meaning on their own — such as navigation or actions — should be made interactive using the `interactive` prop. This renders the avatar as a `<button>` with visible focus ring and keyboard activation via Enter and Space. Provide an accessible name via `icon-aria-label` (for icon avatars), `full-name` (for initials avatars), `image-alt` (for image avatars), or `aria-label` or `aria-labelledby` (for AI agent avatars).
 
 ```vue demo
 <dt-avatar interactive icon-aria-label="user">
@@ -284,7 +284,7 @@ The `deactivated` prop applies a visual desaturation effect that is not conveyed
 
 The group count badge includes `role="img"` and an `aria-label` (e.g., "3 participants") so screen readers announce the participant count with context rather than reading the raw number.
 
-The AI agent avatar is hidden from screen readers (`aria-hidden`) unless you name it. Show the agent's name beside the avatar, for example "Sarah, AI agent", so the "AI agent" label is conveyed once, in your app's language. If the avatar stands alone, set `aria-label` (or `aria-labelledby`) on it and it is exposed as an image. With `interactive`, `aria-label` is required so the button has a name. Glyph motion stops when the user prefers reduced motion.
+The AI agent avatar adds no text of its own. Unless it is `interactive` or named with `aria-label` or `aria-labelledby`, it is not announced by screen readers (its SVG is `aria-hidden`), so show the agent's name beside it in your app's language, for example "Sarah, AI agent". If the avatar stands alone, set `aria-label` (or `aria-labelledby`) on it and it is exposed as an image. An `interactive` AI agent avatar is a button, so it always needs `aria-label` or `aria-labelledby`. Glyph motion stops when the user prefers reduced motion.
 
 For more guidance, see the [WCAG images tutorial](https://www.w3.org/WAI/tutorials/images/decorative/).
 

@@ -712,23 +712,87 @@ describe('DtAvatar Tests', () => {
       expect(glyphWrapper().find('[data-qa="dt-avatar-glyph"]').attributes('aria-hidden')).toBe('true');
     });
 
-    it('should hide a glyph avatar from assistive technology when nothing names it', () => {
+    it('should not announce a glyph avatar when nothing names it', () => {
       const glyphAvatar = glyphWrapper();
-      expect(glyphAvatar.attributes('aria-hidden')).toBe('true');
       expect(glyphAvatar.attributes('role')).toBeUndefined();
+      expect(glyphAvatar.attributes('aria-label')).toBeUndefined();
+      expect(glyphAvatar.find('[data-qa="dt-avatar-glyph"]').attributes('aria-hidden')).toBe('true');
     });
 
-    it('should expose an image role so a consumer aria-label names the avatar', () => {
-      const glyphAvatar = glyphWrapper({}, { 'aria-label': 'Sarah, AI agent' });
-      expect(glyphAvatar.attributes('role')).toBe('img');
+    it('should keep overlay text readable on an unnamed glyph avatar', () => {
+      const glyphAvatar = glyphWrapper({ overlayText: '+2' });
       expect(glyphAvatar.attributes('aria-hidden')).toBeUndefined();
+      expect(glyphAvatar.text()).toContain('+2');
+    });
+
+    it('should not add role or aria-hidden to a regular avatar', () => {
+      const avatar = mount(DtAvatar, { props: { fullName: 'Sarah Connor' } });
+      expect(avatar.attributes('role')).toBeUndefined();
+      expect(avatar.attributes('aria-hidden')).toBeUndefined();
+    });
+
+    it('should expose an image role so ariaLabel names the avatar', () => {
+      const glyphAvatar = glyphWrapper({ ariaLabel: 'Sarah, AI agent' });
+      expect(glyphAvatar.attributes('role')).toBe('img');
       expect(glyphAvatar.attributes('aria-label')).toBe('Sarah, AI agent');
     });
 
+    it('should expose an image role so ariaLabelledby names the avatar', () => {
+      const glyphAvatar = glyphWrapper({ ariaLabelledby: 'agent-name' });
+      expect(glyphAvatar.attributes('role')).toBe('img');
+      expect(glyphAvatar.attributes('aria-labelledby')).toBe('agent-name');
+    });
+
     it('should render a button without an image role when interactive', () => {
-      const glyphAvatar = glyphWrapper({ interactive: true });
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const glyphAvatar = glyphWrapper({ interactive: true, ariaLabel: 'Sarah, AI agent' });
       expect(glyphAvatar.element.tagName).toBe('BUTTON');
       expect(glyphAvatar.attributes('role')).toBeUndefined();
+      expect(glyphAvatar.attributes('aria-label')).toBe('Sarah, AI agent');
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it('should log when an interactive glyph avatar has no accessible name', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      glyphWrapper({ interactive: true, fullName: 'Sarah Agent' });
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('aria-label or aria-labelledby required'));
+      error.mockRestore();
+    });
+
+    it('should render nothing for a glyph name inherited from Object.prototype', () => {
+      expect(getGlyphRender('constructor', 300)).toBeNull();
+      expect(getGlyphRender('toString', 200)).toBeNull();
+    });
+
+    it('should not add the presence mask or indicator to a glyph avatar', () => {
+      const glyphAvatar = glyphWrapper({ presence: 'active' });
+      expect(glyphAvatar.classes()).not.toContain('d-avatar--presence');
+      expect(glyphAvatar.find('[data-qa="dt-presence"]').exists()).toBe(false);
+    });
+
+    it('should drop the image-loaded styling while a glyph replaces a loaded image', async () => {
+      const glyphAvatar = mount(DtAvatar, {
+        props: { imageSrc: MOCK_IMAGE_SOURCE, imageAlt: '', seed: 'agent-1' },
+      });
+      await glyphAvatar.vm.$nextTick();
+      await glyphAvatar.find('[data-qa="dt-avatar-image"]').trigger('load');
+      expect(glyphAvatar.find('.d-avatar__canvas').classes()).toContain('d-avatar--image-loaded');
+
+      await glyphAvatar.setProps({ glyph: 'ring-turn' });
+      expect(glyphAvatar.find('.d-avatar__canvas').classes()).not.toContain('d-avatar--image-loaded');
+    });
+
+    it('should fall back to initials when the image errors after the glyph is cleared', async () => {
+      const glyphAvatar = mount(DtAvatar, {
+        props: { glyph: 'ring-turn', imageSrc: MOCK_IMAGE_SOURCE, imageAlt: '', fullName: 'Sarah Agent' },
+      });
+      await glyphAvatar.setProps({ glyph: undefined });
+      await glyphAvatar.vm.$nextTick();
+      await glyphAvatar.vm.$nextTick();
+      await glyphAvatar.find('[data-qa="dt-avatar-image"]').trigger('error');
+      expect(glyphAvatar.find('[data-qa="dt-avatar-image"]').exists()).toBe(false);
+      expect(glyphAvatar.find('.d-avatar__initials').exists()).toBe(true);
     });
 
     it('should not turn when inactive', () => {
@@ -748,6 +812,27 @@ describe('DtAvatar Tests', () => {
         expect(glyphAvatar.classes()).toContain('d-avatar--glyph-active');
 
         await glyphAvatar.find('[data-qa="dt-avatar-glyph"]').trigger('animationiteration');
+        expect(glyphAvatar.classes()).not.toContain('d-avatar--glyph-active');
+      });
+
+      it('should finish the loop when the glyph started at rest', async () => {
+        const glyphAvatar = glyphWrapper();
+        await glyphAvatar.setProps({ glyphActive: true });
+        const glyph = glyphAvatar.find('[data-qa="dt-avatar-glyph"]');
+        await glyph.trigger('animationiteration');
+        await glyphAvatar.setProps({ glyphActive: false });
+        expect(glyphAvatar.classes()).toContain('d-avatar--glyph-active');
+
+        await glyph.trigger('animationiteration');
+        expect(glyphAvatar.classes()).not.toContain('d-avatar--glyph-active');
+      });
+
+      it('should not play a glyph set again while a stop is pending', async () => {
+        vi.useFakeTimers();
+        const glyphAvatar = glyphWrapper({ glyphActive: true });
+        await glyphAvatar.setProps({ glyphActive: false });
+        await glyphAvatar.setProps({ glyph: undefined });
+        await glyphAvatar.setProps({ glyph: 'plus-fold' });
         expect(glyphAvatar.classes()).not.toContain('d-avatar--glyph-active');
       });
 
@@ -856,7 +941,7 @@ describe('DtAvatar Tests', () => {
 
     it('should not log when props that glyph ignores are passed', () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-      glyphWrapper({ presence: 'active', group: 5 });
+      glyphWrapper({ presence: 'active', group: 5, imageSrc: MOCK_IMAGE_SOURCE });
       expect(error).not.toHaveBeenCalled();
       error.mockRestore();
     });

@@ -4,7 +4,7 @@
 // avatar's 64-unit viewBox. A dot is a rounded square drawn around its centre point. Geometry
 // and motion follow the agentic avatar design.
 //
-// A glyph has two versions: `full` for avatars of 32 px and up, and `small` (3 to 5 larger
+// A glyph has two versions: `full` for avatars of 32 px and up, and `small` (4 or 5 larger
 // dots) below that.
 //
 // Dots are grouped by how they move while the glyph is active:
@@ -20,7 +20,7 @@ export const AVATAR_GLYPH_BOX = 36;
 export const AVATAR_GLYPH_VIEWBOX = 64;
 export const AVATAR_GLYPH_OFFSET = (AVATAR_GLYPH_VIEWBOX - AVATAR_GLYPH_BOX) / 2;
 
-// Avatar sizes that draw the simplified glyph (3 to 5 larger dots). 100-250 are 16-28 px.
+// Avatar sizes that draw the simplified glyph (4 or 5 larger dots). 100-250 are 16-28 px.
 const SMALL_VERSION_SIZES = ['xs', 'sm', '100', '150', '200', '250'];
 // 100 (16 px) draws its dots larger still so they hold up at the smallest size.
 const SMALLEST_VERSION_SIZES = ['xs', '100'];
@@ -212,8 +212,8 @@ export const AVATAR_GLYPH_VALIDATOR = (glyph) => AVATAR_GLYPH_NAMES.includes(gly
  * @returns {{ side: number, groups: Array<{ role: string, dots: Array<object> }> } | null}
  */
 export function getGlyphRender (glyph, size) {
+  if (!Object.hasOwn(AVATAR_GLYPHS, glyph)) return null;
   const definition = AVATAR_GLYPHS[glyph];
-  if (!definition) return null;
 
   const sizeKey = String(size);
   const isSmall = SMALL_VERSION_SIZES.includes(sizeKey);

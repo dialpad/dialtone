@@ -34,6 +34,15 @@ export const argTypesData = {
     },
     description: 'Legacy color prop. Use seed instead for auto-generated colors.',
   },
+  glyph: {
+    control: 'select',
+    options: AVATAR_GLYPH_NAMES,
+    table: { category: 'props' },
+  },
+  glyphActive: {
+    control: 'boolean',
+    table: { category: 'props' },
+  },
   iconName: {
     options: ICONS_LIST,
     control: {
@@ -147,14 +156,5 @@ export const AiAgent = {
     glyph: AVATAR_GLYPH_NAMES[0],
     glyphActive: false,
     seed: 'agent-1',
-  },
-  argTypes: {
-    glyph: {
-      control: 'select',
-      options: AVATAR_GLYPH_NAMES,
-    },
-    glyphActive: {
-      control: 'boolean',
-    },
   },
 };

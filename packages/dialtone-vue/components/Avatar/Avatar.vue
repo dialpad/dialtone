@@ -8,7 +8,8 @@
     :data-avatar-variant="!resolvedIconOnly ? getVariant() : undefined"
     data-qa="dt-avatar"
     :role="glyphIsNamedImage ? 'img' : undefined"
-    :aria-hidden="glyphIsDecorative ? 'true' : undefined"
+    :aria-label="ariaLabel"
+    :aria-labelledby="ariaLabelledby"
     :type="resolvedInteractive ? 'button' : undefined"
     @click="handleClick"
   >
@@ -17,7 +18,7 @@
       :class="[
         canvasClass,
         'd-avatar__canvas',
-        { 'd-avatar--image-loaded': imageLoadedSuccessfully },
+        { 'd-avatar--image-loaded': imageLoadedSuccessfully && showImage },
       ]"
     >
       <div class="d-avatar__canvas-inner">
@@ -31,7 +32,7 @@
         >
         <svg
           v-else-if="glyphRender"
-          :class="['d-avatar__glyph', AVATAR_KIND_MODIFIERS.glyph]"
+          :class="AVATAR_KIND_MODIFIERS.glyph"
           :viewBox="`0 0 ${AVATAR_GLYPH_VIEWBOX} ${AVATAR_GLYPH_VIEWBOX}`"
           aria-hidden="true"
           focusable="false"
@@ -104,7 +105,7 @@
       :aria-label="`${group} participants`"
     >{{ formattedGroup }}</span>
     <dt-presence
-      v-if="presence && !glyph && !showGroup && AVATAR_PRESENCE_SIZE_MODIFIERS[size]"
+      v-if="presence && !glyphRender && !showGroup && AVATAR_PRESENCE_SIZE_MODIFIERS[size]"
       :presence="presence"
       :class="[
         'd-avatar__presence',
@@ -393,6 +394,23 @@ export default {
       type: Boolean,
       default: false,
     },
+
+    /**
+     * Accessible name for the avatar. A glyph avatar with a name is exposed as an image. Without one it is hidden
+     * from assistive technology. With `interactive`, it names the button.
+     */
+    ariaLabel: {
+      type: String,
+      default: undefined,
+    },
+
+    /**
+     * Id of the element that names the avatar. Use it instead of `ariaLabel` when the name is visible.
+     */
+    ariaLabelledby: {
+      type: String,
+      default: undefined,
+    },
   },
 
   emits: [
@@ -427,7 +445,7 @@ export default {
   computed: {
     // A glyph avatar always has a color background, so icon-only doesn't apply.
     resolvedIconOnly () {
-      return this.iconOnly && !this.glyph;
+      return this.iconOnly && !this.glyphRender;
     },
 
     resolvedInteractive () {
@@ -456,7 +474,7 @@ export default {
           'd-avatar--group-digits-2': this.showGroup && String(this.formattedGroup).length === 2,
           'd-avatar--group-digits-3': this.showGroup && String(this.formattedGroup).length >= 3,
           'd-avatar--clickable': this.resolvedInteractive,
-          'd-avatar--presence': this.presence && !this.showGroup,
+          'd-avatar--presence': this.presence && !this.showGroup && !this.glyphRender,
           'd-avatar--icon-only': this.resolvedIconOnly,
           'd-avatar--deactivated': this.deactivated,
           'd-avatar--glyph': !!this.glyphRender,
@@ -465,15 +483,11 @@ export default {
       ];
     },
 
-    // A glyph is an image only when a consumer names it; otherwise it is decorative and the
-    // adjacent text (for example the agent's name) is what assistive technology reads.
+    // A glyph is an image only when a consumer names it; otherwise it is decorative (the SVG is aria-hidden)
+    // and the adjacent text, for example the agent's name, is what assistive technology reads.
     glyphIsNamedImage () {
       return !!this.glyphRender && !this.resolvedInteractive &&
-        !!(this.$attrs['aria-label'] || this.$attrs['aria-labelledby']);
-    },
-
-    glyphIsDecorative () {
-      return !!this.glyphRender && !this.resolvedInteractive && !this.glyphIsNamedImage;
+        !!(this.ariaLabel || this.ariaLabelledby);
     },
 
     glyphRender () {
@@ -481,7 +495,7 @@ export default {
     },
 
     showGroup () {
-      return !this.glyph && AVATAR_GROUP_VALIDATOR(this.group);
+      return !this.glyphRender && AVATAR_GROUP_VALIDATOR(this.group);
     },
 
     formattedGroup () {
@@ -500,7 +514,7 @@ export default {
     },
 
     showImage () {
-      return !this.glyph && this.imageLoadedSuccessfully !== false && this.imageSrc;
+      return !this.glyphRender && this.imageLoadedSuccessfully !== false && this.imageSrc;
     },
   },
 
@@ -524,6 +538,16 @@ export default {
       handler () {
         this.formatInitials();
       },
+    },
+
+    // A glyph set again while a stop is pending must not inherit the old glyph's motion.
+    glyph () {
+      if (!this.glyphActive) this.stopGlyph();
+    },
+
+    // The image element is recreated when the glyph is cleared, so its error handling is bound again.
+    glyphRender (render, previous) {
+      if (!render && previous && this.imageSrc) this.setImageListeners();
     },
 
     glyphActive (active) {
@@ -582,7 +606,7 @@ export default {
     },
 
     isIconType () {
-      return !this.glyph && hasSlotContent(this.$slots.icon);
+      return !this.glyphRender && hasSlotContent(this.$slots.icon);
     },
 
     /**
@@ -717,8 +741,13 @@ export default {
     },
 
     validateProps () {
-      if (this.imageSrc && this.imageAlt === undefined) {
+      // A glyph never renders the image, so its alt text is not required.
+      if (this.imageSrc && this.imageAlt === undefined && !this.glyphRender) {
         console.error('image-alt required if image-src is provided. Can be set to "" (empty string) if the image is described in text nearby');
+      }
+
+      if (this.glyphRender && this.resolvedInteractive && !this.ariaLabel && !this.ariaLabelledby) {
+        console.error('aria-label or aria-labelledby required on an interactive glyph avatar, so the button has an accessible name');
       }
     },
 
