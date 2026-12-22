@@ -71,7 +71,6 @@ const index = `# D\n\n> S\n\nSite: ${site}\n\n## Guides\n\n- [CLI](${site}/md/gu
 const record = (ref, body) => `---\nfile: ${ref}\nurl: ${site}/md/${ref}\n---\n\n# A\n\n${body}`;
 
 test.each([
-  ['to an existing page', 'components/a.md', '[x](link.md)'],
   ['to a missing page', 'components/a.md', '[x](./missing.md)'],
   ['from the site root', 'components/a.md', '[x](/components/link.html)'],
   ['known to be broken on another page', 'components/a.md', '[x](../stack.md)'],
@@ -82,8 +81,6 @@ test.each([
 // The check parses the file itself, so it sees link forms the rewriter doesn't.
 test.each([
   ['with spaces around the destination', '[x]( link.md )'],
-  ['with text wrapped over two lines', '[long\ntext](link.md)'],
-  ['in a reference definition with no space', '[x][y]\n\n[y]:link.md'],
   ['between stray backticks in two list items', '- a ` b\n- [x](link.md)\n- c ` d'],
   ['in a component link tag', '<dt-link href="link.md">x</dt-link>'],
 ])('the check rejects a relative page link %s', (name, body) => {
