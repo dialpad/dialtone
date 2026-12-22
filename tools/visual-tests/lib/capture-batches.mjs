@@ -4,6 +4,7 @@ const batches = {
   pilot: new URL('../pilot.json', import.meta.url),
   'avatar-group': new URL('../batches/avatar-group.json', import.meta.url),
   badge: new URL('../batches/badge.json', import.meta.url),
+  'core-components': new URL('../batches/core-components.json', import.meta.url),
 };
 
 export function readCaptureBatch(batch = process.env.VISUAL_CAPTURE_BATCH || 'pilot') {
