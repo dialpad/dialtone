@@ -39,11 +39,12 @@
         :key="arrow.edge"
         :class="['d-tablist__scroll-arrow', `d-tablist__scroll-arrow--${arrow.edge}`]"
         :data-qa="`dt-tab-group-scroll-arrow-${arrow.edge}`"
+        @wheel="onArrowWheel"
       >
         <!-- Not a Tab stop: the arrow keys already reach every tab. mousedown is prevented so focus stays put, and
              can't be lost when an arrow hides. Muted, as the tabs are, in an inverted group too. -->
         <dt-button
-          :size="size"
+          :size="buttonSize"
           kind="muted"
           importance="clear"
           tabindex="-1"
@@ -70,6 +71,7 @@ import {
   DtIconChevronDown, DtIconChevronLeft, DtIconChevronRight, DtIconChevronUp,
 } from '@dialpad/dialtone-icons/vue';
 import { DtButton } from '../../Button';
+import { TAB_LIST_SIZE_MODIFIERS } from '../TabsConstants';
 import { DialtoneLocalization } from '@/localization';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `scroll`. The scrollbar's host wraps a viewport, which wraps
@@ -113,12 +115,13 @@ const props = defineProps({
   },
 });
 
-// As the tablist's size modifiers; 300, the default, has none.
-const SIZE_SUFFIXES = { 100: 'xs', 200: 'sm', 400: 'lg', 500: 'xl' };
-const sizeClass = computed(() => {
-  const suffix = SIZE_SUFFIXES[props.size] ?? (Object.values(SIZE_SUFFIXES).includes(props.size) ? props.size : null);
-  return suffix && `d-tablist__scroll--${suffix}`;
-});
+// The tablist's size modifier, on the scroll host; 300, the default, has none.
+const sizeClass = computed(() => TAB_LIST_SIZE_MODIFIERS[props.size]?.replace('d-tablist--', 'd-tablist__scroll--'));
+// "default" is the tabs' legacy name for 300; DtButton has no such size.
+const buttonSize = computed(() => (props.size === 'default' ? 300 : props.size));
+
+// The scroll padding adds this peek (--dt-spacing-100 in tabs.less) to the arrow and the fade; a tab in it is whole.
+const PEEK = 8;
 
 const i18n = new DialtoneLocalization();
 const arrows = computed(() => {
@@ -335,14 +338,15 @@ function page (direction) {
   const [viewStart, viewEnd] = span(viewport);
   const clearStart = viewStart + inset;
   const clearEnd = viewEnd - inset;
-  const tabs = [...viewport.querySelectorAll('.d-tablist__item')].map(span);
+  // A hidden tab has no box, so it isn't a target.
+  const tabs = [...viewport.querySelectorAll('.d-tablist__item')].map(span).filter(([start, end]) => end > start);
 
   let delta = 0;
   if (direction === 1) {
-    const next = tabs.find(([, end]) => end > clearEnd + 1);
+    const next = tabs.find(([, end]) => end > clearEnd + PEEK + 1);
     if (next) delta = next[0] - clearStart;
   } else {
-    const previous = tabs.reverse().find(([start]) => start < clearStart - 1);
+    const previous = tabs.reverse().find(([start]) => start < clearStart - PEEK - 1);
     if (previous) delta = previous[1] - clearEnd;
   }
   if (delta * direction < 1) delta = direction * Math.max(clearEnd - clearStart, (viewEnd - viewStart) / 2);
@@ -352,6 +356,17 @@ function page (direction) {
   const distance = rtl ? -delta : delta;
   const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   viewport.scrollBy?.(vertical ? { top: distance, behavior } : { left: distance, behavior });
+}
+
+// The arrows sit over the viewport without being inside it, so pass their wheel on: along the row or column only.
+// A row keeps a sideways wheel to itself, as its overscroll does; a column lets the page take over at its ends.
+function onArrowWheel (event) {
+  if (event.ctrlKey) return;
+  const vertical = isVertical.value;
+  const delta = vertical ? event.deltaY : event.deltaX || (event.shiftKey ? event.deltaY : 0);
+  if (!delta || (vertical && !(delta < 0 ? fade.start : fade.end))) return;
+  event.preventDefault();
+  viewportEl.value?.scrollBy?.({ [vertical ? 'top' : 'left']: delta, behavior: 'instant' });
 }
 
 // Turned on after mount: the overlay scrollbar goes, and the wider scroll padding applies to a tab that was in view.
@@ -400,5 +415,18 @@ onBeforeUnmount(() => {
   stopScrollbar();
 });
 
-defineExpose({ reveal });
+// A selection or a focus move made while an arrow's smooth scroll is running ends that scroll where it is, so it can't
+// carry the revealed tab back out of view.
+function stopPagingAndReveal (tabEl) {
+  const viewport = viewportEl.value;
+  if (props.showArrows && viewport) {
+    const { scrollLeft: left, scrollTop: top } = viewport;
+    // Firefox lets the smooth scroll run on after a scroll to where it already is, so step a pixel off and back.
+    viewport.scrollTo?.({ left: left - (Math.sign(left) || -1), top: top - (Math.sign(top) || -1), behavior: 'instant' });
+    viewport.scrollTo?.({ left, top, behavior: 'instant' });
+  }
+  reveal(tabEl);
+}
+
+defineExpose({ reveal: stopPagingAndReveal });
 </script>

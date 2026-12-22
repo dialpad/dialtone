@@ -529,12 +529,14 @@
     opacity: 0;
     transition: opacity var(--td100) var(--ttf-in-out), visibility var(--td100);
 
+    //  As tall as the row's tabs, block-icon ones too.
     > .d-btn {
         flex-shrink: 0;
+        align-self: stretch;
         box-sizing: border-box;
         inline-size: var(--tablist-arrow-size);
         min-block-size: 0;
-        block-size: var(--tablist-arrow-size);
+        block-size: auto;
         padding: 0;
     }
 
@@ -568,6 +570,7 @@
 
     > .d-btn {
         inline-size: 100%;
+        block-size: var(--tablist-arrow-size);
     }
 
     :where(svg:dir(rtl)) {

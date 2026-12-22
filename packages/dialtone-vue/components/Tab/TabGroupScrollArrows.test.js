@@ -99,6 +99,15 @@ describe('DtTabGroup overflow arrows Tests', () => {
         .toEqual([true, props.size, 'muted']);
     });
 
+    // DtButton has no "default" size; the legacy tab size is the middle one.
+    it('gives the arrows size 300 for the legacy default size', () => {
+      mockProps = { size: 'default' };
+      updateWrapper();
+
+      expect(['start', 'end'].map(edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"]`)
+        .findComponent(DtButton).props('size'))).toEqual([300, 300]);
+    });
+
     it('adds and removes the arrows as the prop changes', async () => {
       mockProps = { showOverflowArrows: false };
       updateWrapper();
@@ -142,6 +151,72 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       expect([wrapper.emitted('before-change'), wrapper.emitted('change')]).toEqual([undefined, undefined]);
     });
+
+    // A smooth scroll still running would carry the newly selected tab out of view.
+    it('ends an arrow\'s scroll where it is when the selection changes', async () => {
+      const scrollTo = vi.fn();
+      HTMLElement.prototype.scrollTo = scrollTo;
+      updateWrapper();
+      scrollTo.mockClear();
+
+      await wrapper.setProps({ selected: 'p3' });
+      delete HTMLElement.prototype.scrollTo;
+
+      // A step off and back: a scroll to the same position doesn't end it everywhere.
+      expect(scrollTo.mock.calls.map(([{ left, behavior }]) => [left, behavior])).toEqual([[1, 'instant'], [0, 'instant']]);
+    });
+
+    // The arrows sit beside the scrolling viewport, so the wheel over one doesn't reach it by itself.
+    describe('When the wheel turns over an arrow', () => {
+      let scrollBy;
+
+      beforeEach(() => {
+        scrollBy = vi.fn();
+        HTMLElement.prototype.scrollBy = scrollBy;
+      });
+
+      afterEach(() => {
+        delete HTMLElement.prototype.scrollBy;
+      });
+
+      const wheel = async deltas => {
+        updateWrapper();
+        const viewport = wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]');
+        Object.defineProperties(viewport.element, {
+          scrollHeight: { value: 400 },
+          clientHeight: { value: 200 },
+        });
+        await viewport.trigger('scroll');
+        scrollBy.mockClear();
+        const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...deltas });
+        arrow('end').element.dispatchEvent(event);
+        return event;
+      };
+
+      it.each([
+        ['horizontal', { deltaX: 40 }, { left: 40 }],
+        ['horizontal', { deltaY: 40, shiftKey: true }, { left: 40 }],
+        ['vertical', { deltaY: 40 }, { top: 40 }],
+      ])('scrolls the %s row for %o', async (orientation, deltas, target) => {
+        mockProps = { orientation };
+
+        const event = await wheel(deltas);
+
+        expect([scrollBy.mock.calls, event.defaultPrevented]).toEqual([[[{ ...target, behavior: 'instant' }]], true]);
+      });
+
+      it.each([
+        ['a vertical wheel over a row', 'horizontal', { deltaY: 40 }],
+        ['a column that can\'t scroll that way', 'vertical', { deltaY: -40 }],
+        ['a pinch zoom', 'vertical', { deltaY: 40, ctrlKey: true }],
+      ])('leaves %s to the page', async (_, orientation, deltas) => {
+        mockProps = { orientation };
+
+        const event = await wheel(deltas);
+
+        expect([scrollBy.mock.calls.length, event.defaultPrevented]).toEqual([0, false]);
+      });
+    });
   });
 
   // jsdom has no layout: a 300px viewport with 68px scroll padding over five 100px tabs, 110px apart.
@@ -149,16 +224,18 @@ describe('DtTabGroup overflow arrows Tests', () => {
     let offset;
     let scrollBy;
     let tabSize;
+    let hidden;
 
     beforeEach(() => {
       offset = 0;
       tabSize = 100;
+      hidden = undefined;
       scrollBy = vi.fn();
       HTMLElement.prototype.scrollBy = scrollBy;
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
         if (this.dataset.qa === 'dt-tab-group-scroll-viewport') return { left: 0, right: 300, top: 0, bottom: 300 };
         const index = IDS.indexOf(this.id.replace('dt-tab-', ''));
-        if (index < 0) return { left: 0, right: 0, top: 0, bottom: 0 };
+        if (index < 0 || IDS[index] === hidden) return { left: 0, right: 0, top: 0, bottom: 0 };
         const start = index * 110 - offset;
         const rtl = Boolean(this.closest('[dir="rtl"]'));
         const left = rtl ? 300 - start - tabSize : start;
@@ -196,6 +273,22 @@ describe('DtTabGroup overflow arrows Tests', () => {
       await click(edge, options);
 
       expect(scrollBy.mock.calls).toEqual([[{ ...target, behavior: 'smooth' }]]);
+    });
+
+    // The third tab ends at 236: past the scroll padding (232) but short of the fade (240), so it's whole.
+    it('passes over a tab that is whole up to the fade', async () => {
+      await click('end', { at: 84 });
+
+      expect(scrollBy.mock.calls).toEqual([[{ left: 178, behavior: 'smooth' }]]);
+    });
+
+    // A tab the app hides (v-show) has an empty box at the page's origin.
+    it('skips a hidden tab', async () => {
+      hidden = '5';
+
+      await click('start', { at: 220 });
+
+      expect(scrollBy.mock.calls).toEqual([[{ left: -132, behavior: 'smooth' }]]);
     });
 
     it('scrolls down to the next tab in a column', async () => {
