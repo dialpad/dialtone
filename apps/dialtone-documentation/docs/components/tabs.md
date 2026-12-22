@@ -457,7 +457,7 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 </template>
 ```
 
-Add `show-overflow-arrows` for previous and next buttons at the ends of the row, or, with `orientation="vertical"`, at the top and bottom of the column. The buttons replace the scrollbar, and each one shows only while there's more to scroll in its direction. They aren't Tab stops: the arrow keys already reach every tab.
+Add `show-overflow-arrows` for previous and next buttons at the ends of the row, or, with `orientation="vertical"`, at the top and bottom of the column. The buttons replace the scrollbar, and each one shows only while there's more to scroll in its direction.
 
 <!-- @example {"key":"arrows"} -->
 ```vue demo

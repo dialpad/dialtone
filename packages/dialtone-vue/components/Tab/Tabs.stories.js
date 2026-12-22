@@ -221,6 +221,13 @@ export const OverflowScroll = {
 export const OverflowScrollArrows = {
   ...OverflowScroll,
   args: { showOverflowArrows: true },
+  play: async context => {
+    const rows = context.canvasElement.querySelectorAll('[data-qa="dt-tab-group-scroll"]');
+    // The arrows render after mount.
+    await waitFor(() => rows.forEach(row =>
+      expect(row.querySelectorAll('[data-qa^="dt-tab-group-scroll-arrow-"] button')).toHaveLength(2)));
+    await scrollPlay(context);
+  },
 };
 
 // The same, right to left.
