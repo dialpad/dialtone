@@ -63,9 +63,11 @@ The inventory resolves inherited parameters and reconciles actual capture names.
 current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
-added in PR #1746 are recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 285 selected stories: 21 pilot and
-264 pending. Nine stories are excluded, including two Tabs overflow interaction
+added in PR #1746, the Input Auto Grow story, an Input story added with
+`descriptionPosition` and the Tabs overflow arrows story are recorded as explicit
+includes in `intentionalDifferences`.
+The current inventory therefore accounts for 287 selected stories: 21 pilot and
+266 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -224,8 +226,8 @@ preflight before private installation. Missing references must fail comparison
 and retain candidates; normal CI never updates baselines. Review the exact native
 PNGs before a separate acceptance promotes coverage. The default pilot still
 compares its original 49 references, and regression validation rejects this batch.
-Coverage remains 21 pilot stories, 264 pending and nine excluded. If all 20 are
-accepted later, it would become 41 pilot stories, 244 pending and nine excluded,
+Coverage remains 21 pilot stories, 266 pending and nine excluded. If all 20 are
+accepted later, it would become 41 pilot stories, 246 pending and nine excluded,
 with 69 captures; this preparation does not claim that expanded validation.
 
 ## Renderer and baseline review

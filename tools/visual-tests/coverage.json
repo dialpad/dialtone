@@ -1098,6 +1098,15 @@
       "globals": {}
     },
     {
+      "id": "components-input--auto-grow",
+      "name": "Components/Input: Auto Grow",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-input--default",
       "name": "Components/Input: Default",
       "importPath": "./components/Input/Input.stories.js",
@@ -1172,6 +1181,15 @@
     {
       "id": "components-input--with-description",
       "name": "Components/Input: With Description",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-description-below",
+      "name": "Components/Input: With Description Below",
       "importPath": "./components/Input/Input.stories.js",
       "decision": "pending",
       "reason": null,

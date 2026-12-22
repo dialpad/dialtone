@@ -1,3 +1,11 @@
+import { hasNoValue } from '@/src/lib/exclusion_rules';
+
+// descriptionPosition only moves a description that renders
+const nothingToMove = {
+  when: { description: hasNoValue },
+  whenSlots: { description: hasNoValue },
+};
+
 export default {
   defaults: {
     props: {
@@ -9,6 +17,13 @@ export default {
     {
       when: { showLabel: false },
       hide: { props: ['labelClass', 'labelSize', 'labelStrength', 'labelChildProps'] },
+    },
+    { ...nothingToMove, disable: { props: ['descriptionPosition'] } },
+    // Clearing an untouched default counts as an edit and drops the selected preset
+    {
+      ...nothingToMove,
+      when: { ...nothingToMove.when, descriptionPosition: 'blockEnd' },
+      clear: { props: ['descriptionPosition'] },
     },
   ],
 
@@ -36,6 +51,21 @@ export default {
     props: {
       label: { initialValue: 'Label' },
       description: { initialValue: 'Optional description text' },
+      options: {
+        initialValue: [
+          { value: 1, label: 'Option 1' },
+          { value: 2, label: 'Option 2' },
+          { value: 3, label: 'Option 3' },
+        ],
+      },
+    },
+  },
+
+  'with description below': {
+    props: {
+      label: { initialValue: 'Label' },
+      description: { initialValue: 'Optional description text' },
+      descriptionPosition: { initialValue: 'blockEnd' },
       options: {
         initialValue: [
           { value: 1, label: 'Option 1' },
