@@ -1094,8 +1094,8 @@ describe('DtInput tests', () => {
       expect(textarea().attributes('rows')).toBe('5');
     });
 
-    it('should not server-render a style attribute on a default textarea', async () => {
-      const html = await renderToString(h(DtInput, { type: 'textarea', label: 'label text' }));
+    it.each([false, true])('should server-render no style attribute without a row limit, autoGrow %s', async (autoGrow) => {
+      const html = await renderToString(h(DtInput, { type: 'textarea', label: 'label text', autoGrow }));
 
       expect(html.match(/<textarea[^>]*>/)[0]).not.toContain('style=');
     });
@@ -1118,10 +1118,12 @@ describe('DtInput tests', () => {
       expect(rowsVar(limit)).toBe('');
     });
 
-    it('should keep a consumer style on the root, apart from the row limit', () => {
+    it('should keep a consumer style on the root, apart from the row limit', async () => {
       mockAttrs = { style: 'margin-top: 4px' };
-      mountWith({ type: 'textarea', autoGrow: true, maxRows: 4 });
+      mountWith({ type: 'textarea', autoGrow: true });
+      expect(textarea().attributes('style')).toBeUndefined();
 
+      await wrapper.setProps({ maxRows: 4 });
       expect(wrapper.attributes('style')).toBe('margin-top: 4px;');
       expect(textarea().attributes('style')).toBe('--input-max-rows: 4;');
     });
