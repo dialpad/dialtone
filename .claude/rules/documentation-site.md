@@ -34,6 +34,11 @@ A component page's `description` is 90 characters or fewer, as the component car
 
 For a component page’s `description`, follow the [component page description guideline](../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions).
 
+## Links and Images
+
+- In Markdown, link to another page's source file with `.md` (for example `modal.md`); VuePress rewrites it. For a page that is an `index.md`, link to its directory path.
+- An inline image beside text that already says what it shows takes `alt=""`.
+
 ## Global Components
 
 Components registered in `docs/.vuepress/client.js` are available in all markdown pages without imports. Check that file for the current list.
