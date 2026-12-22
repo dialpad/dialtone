@@ -463,8 +463,9 @@
     --tablist-arrow-column-size: var(--dt-spacing-450);
     //  Under the tabs, where the indicator sits: the row's arrows stay level with the tabs.
     --tablist-arrow-row-gap: var(--dt-spacing-100);
-    --tablist-arrow-start: 0;
-    --tablist-arrow-end: 0;
+    //  A percentage, not 0: these go into calc() with percentages, where a unitless zero voids the whole mask.
+    --tablist-arrow-start: 0%;
+    --tablist-arrow-end: 0%;
     --tablist-scroll-fade: var(--dt-spacing-300);
 
     :where(.d-tablist__scroll-viewport) {
