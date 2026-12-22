@@ -783,3 +783,56 @@ added. The README and public CI guide describe the new manual option; the guide'
 `last_updated` date is aligned with this update. Existing validation routes and
 paired story rules remain accurate because the trust/coexistence policy and
 contributor commands are retained.
+
+## Banner candidate visibility readiness
+
+The first complete Core Components request,
+[run 51120301892](https://github.com/dialpad/dialtone/actions/runs/51120301892),
+used merged source `833f6f43926c52aef5cc91bc0a2eba7e926ba17e` (PR #1962) on
+December 22, 2026. All setup, build, fixture and inventory gates passed. Thirteen
+candidates were saved: six Button, four Breadcrumbs, two Link and one Icon. Their
+content/count/route/asset checks passed, and each comparison failed only for its
+missing reference. Raw PNGs matched their JSON and HTML attachments.
+
+All seven Banner cases instead timed out at the visible-state check. The Banner
+root existed but stayed hidden; page contexts showed the existing **Click to show!**
+button. Resolved `show: true` had passed the adapter's argument assertion and was
+reflected by the story's `d-ps-sticky` class. The story copies `$attrs.show` once
+into `displayBanner`; updating args after creation does not update that local
+state. No Banner candidate was saved. The requested 20-image capture was not met.
+
+Every selected case had one attempt, with zero retries, skips, flakes or
+runner-level errors. The visual phase took 166.236 seconds. Native AMD64,
+Docker 28.0.4, Playwright 1.64.1 Noble and Chromium 156.0.8078.80 at 1280 by 720
+were verified. Evidence upload and private dependency cleanup succeeded.
+Artifact `17575260762`, named
+`test-goblin-pilot-833f6f43926c52aef5cc91bc0a2eba7e926ba17e-1-core-components`,
+is 763,840 compressed bytes, with seven-day retention and expiration
+`2026-12-29T17:23:29Z`. Reports retain all seven Banner failure contexts and the
+13 saved PNGs. The run did not select or rerun the existing 49 comparisons.
+
+The pilot now opts only the seven Banner entries into `revealButton`. After
+source args are applied, the helper checks the configured content's visibility.
+If hidden, it activates the existing **Click to show!** story button; if already
+visible, it leaves the state alone. The normal visibility/count/content, font/image,
+request and missing-reference guards then run unchanged. Button/probe failures
+remain failures; there is no forced CSS, direct component-state mutation, fixed
+wait, arg override or guard relaxation. Other candidates and every existing
+pilot/subset entry do not opt in, so this helper makes no page calls for them.
+
+Focused helper checks cover the hidden late-arg state, already visible state,
+button/probe failure propagation and seven-entry opt-in boundary. Local Vue
+validation also reproduced the hidden late-arg state in all seven actual Banner
+stories, then used this helper and verified their exact manifest content/count
+guards. Those seven integration probes and 12 existing Banner component tests
+passed. These are jsdom checks, not native screenshots. Native confirmation
+remains pending a trusted post-merge rerun of all 20 candidates.
+This fix accepts no baseline image, promotes no coverage and claims no passing
+20-candidate run or expanded 69-case suite.
+
+Percy, all 49 canonical PNGs/per-image records, source components/stories,
+fixtures, capture stylesheet, screenshot args/globals, comparison thresholds,
+default pilot selection, coverage, workflows, queue/artifact names, required
+checks and credentials remain unchanged. The README and public CI guide explain
+the preparation step; contributor commands, trust policy and existing validation
+routes remain accurate.

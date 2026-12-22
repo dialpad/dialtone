@@ -21,7 +21,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 1
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-banner--custom-background",
@@ -44,7 +45,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 0
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-banner--default",
@@ -68,7 +70,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 1
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-banner--info",
@@ -92,7 +95,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 1
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-banner--pinned",
@@ -116,7 +120,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 1
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-banner--positive",
@@ -140,7 +145,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 1
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-banner--warning",
@@ -164,7 +170,8 @@
         "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
         "count": 1
       }
-    ]
+    ],
+    "revealButton": "Click to show!"
   },
   {
     "id": "components-button--default",
