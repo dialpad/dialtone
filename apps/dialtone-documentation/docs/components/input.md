@@ -252,6 +252,18 @@ Auto-grow uses the CSS `field-sizing` property. Browsers without it show the sta
 <dt-input label="Six-line limit" type="textarea" placeholder="Grows up to six lines" auto-grow :min-rows="2" :max-rows="6" />
 ```
 
+### Resize handle
+
+A textarea can be resized by hand. Set `:resizable="false"` to remove the handle. It has no effect with `auto-grow`, even in browsers that fall back to the standard, resizable textarea, or on other input types.
+
+```vue demo
+<dt-box inline-size="100p">
+  <dt-input label="Fixed height" type="textarea" placeholder="Can't be resized" :resizable="false" />
+</dt-box>
+<!-- @code -->
+<dt-input label="Fixed height" type="textarea" placeholder="Can't be resized" :resizable="false" />
+```
+
 ## Icon support
 
 ```vue demo

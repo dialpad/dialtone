@@ -7,6 +7,7 @@
     :auto-grow="$attrs.autoGrow"
     :min-rows="$attrs.minRows"
     :max-rows="$attrs.maxRows"
+    :resizable="$attrs.resizable"
     :messages="$attrs.messages"
     :size="$attrs.size"
     :label="$attrs.label"

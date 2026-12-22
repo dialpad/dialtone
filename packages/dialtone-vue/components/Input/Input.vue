@@ -83,7 +83,10 @@
           :name="name"
           :disabled="disabled"
           :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="[inputClasses(), { 'd-textarea--auto-grow': autoGrow }]"
+          :class="[inputClasses(), {
+            'd-textarea--auto-grow': autoGrow,
+            'd-textarea--no-resize': resizable === false && !autoGrow,
+          }]"
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
@@ -262,6 +265,17 @@ export default {
       type: Number,
       default: null,
       validator: isValidRows,
+    },
+
+    /**
+     * When `type` is `textarea`, whether the field can be resized by hand.
+     * No effect when `autoGrow` is true. Browsers without CSS `field-sizing` then show the
+     * standard, resizable textarea.
+     * @values true, false
+     */
+    resizable: {
+      type: Boolean,
+      default: true,
     },
 
     /**

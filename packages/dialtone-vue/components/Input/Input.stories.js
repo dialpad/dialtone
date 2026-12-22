@@ -93,6 +93,9 @@ export const argTypesData = {
   modelValue: {
     control: 'text',
   },
+  resizable: {
+    control: { type: 'boolean' },
+  },
   type: {
     control: 'select',
     options: [null, ...Object.values(INPUT_TYPES)],

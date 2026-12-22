@@ -32,6 +32,15 @@ export default {
       when: { type: (type) => type !== 'textarea' },
       ...disableAndClearProps(['autoGrow', 'minRows', 'maxRows']),
     },
+    // Disabled but not cleared: `resizable` defaults to true, and a cleared value reads as off.
+    {
+      when: { type: (type) => type !== 'textarea' },
+      disable: { props: ['resizable'] },
+    },
+    {
+      when: { autoGrow: true },
+      disable: { props: ['resizable'] },
+    },
   ],
 
   default: {

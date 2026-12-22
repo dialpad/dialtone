@@ -1149,6 +1149,38 @@ describe('DtInput tests', () => {
     });
   });
 
+  describe('Resizable Tests', () => {
+    const textarea = () => wrapper.find('[data-qa="dt-input-input"]');
+
+    const mountWith = (props) => {
+      mockProps = props;
+      updateWrapper();
+    };
+
+    it('should follow resizable changes', async () => {
+      mountWith({ type: 'textarea' });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: false });
+      expect(textarea().classes()).toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: true });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: null });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+    });
+
+    it.each([
+      ['an auto-grow textarea', { type: 'textarea', autoGrow: true }],
+      ['a text input', { type: 'text' }],
+    ])('should ignore resizable on %s', (_, props) => {
+      mountWith({ ...props, resizable: false });
+
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+    });
+  });
+
   describe('Extendability Tests', () => {
     it('should handle pass through props/attrs', async () => {
       expect(nativeInput.attributes()).toMatchObject(baseAttrs);
