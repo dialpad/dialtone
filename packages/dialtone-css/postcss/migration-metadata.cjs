@@ -79,7 +79,50 @@ function successColorMetadata (name, hasClass) {
   };
 }
 
+// Physical direction classes the utility docs badge as deprecated. Inset sides (d-t-*, d-l-*) are not badged.
+const PHYSICAL_SPACING_CLASS = /^d-(mt|mr|mb|ml|pt|pr|pb|pl)-(n?\d+|auto|unset)$/;
+const PHYSICAL_VALUE_CLASSES = {
+  'd-ta-left': { logical: 'd-ta-start', page: 'typography/text-align' },
+  'd-ta-right': { logical: 'd-ta-end', page: 'typography/text-align' },
+  'd-r-horizontal': { logical: 'd-r-inline', page: 'interactivity/resize' },
+  'd-r-vertical': { logical: 'd-r-block', page: 'interactivity/resize' },
+};
+// Grid left/right and start/end name opposite edges in right-to-left layouts, so none is offered as the replacement.
+const PHYSICAL_GRID_CLASS = /^d-(ji|js)-(left|right)$/;
+const GRID_PAGES = { ji: 'justify-items', js: 'justify-self' };
+
+function logicalMetadata (reason, alternatives, page) {
+  return {
+    deprecated: true,
+    category: 'logical-naming',
+    reason,
+    alternatives,
+    docs: `https://dialtone.dialpad.com/utilities/${page}.html`,
+  };
+}
+
+function logicalNameMetadata (name, hasClass) {
+  const grid = PHYSICAL_GRID_CLASS.exec(name);
+  if (grid) {
+    return logicalMetadata(
+      `Physical direction values are deprecated. Choose d-${grid[1]}-start or d-${grid[1]}-end by hand: ${grid[2]} can be the opposite edge in right-to-left layouts.`,
+      [], `grid/${GRID_PAGES[grid[1]]}`,
+    );
+  }
+  const side = PHYSICAL_SPACING_CLASS.exec(name);
+  const twin = side
+    ? { logical: `d-${LOGICAL_PREFIX[side[1]]}-${side[2]}`, page: `spacing/${side[1][0] === 'm' ? 'margin' : 'padding'}` }
+    : PHYSICAL_VALUE_CLASSES[name];
+  if (!twin || !hasClass(twin.logical)) return null;
+  return logicalMetadata(
+    'Physical direction names are deprecated. The logical class sets the same declarations.',
+    [twin.logical], twin.page,
+  );
+}
+
 function utilityMetadata (name, hasClass = () => false) {
+  const logical = logicalNameMetadata(name, hasClass);
+  if (logical) return logical;
   const color = baseColorMetadata(name, hasClass) ?? successColorMetadata(name, hasClass);
   if (color) return color;
   let match;

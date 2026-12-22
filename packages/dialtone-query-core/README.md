@@ -124,7 +124,7 @@ Bundled provenance identifies the data supplied to the adapters. It does not est
 
 | Export | Description |
 | -------- | ------------- |
-| `applySmartFilter(results, data)` | Remove deprecated items, swap discouraged with alternatives |
+| `applySmartFilter(results, data)` | Remove deprecated items (except physical direction classes such as `d-ml-100` and `d-js-left`, which stay, marked deprecated), swap discouraged with alternatives |
 | `buildCompoundPropertiesSet(data)` | Build compound CSS property index for query parsing |
 | `extractKeywords(query, compoundProperties)` | Parse query into keywords with compound property detection |
 | `normalizeComponents(records, installed?)` | Add canonical identity to component records without inventing missing API fields. Optional installed export evidence qualifies public import routes. |

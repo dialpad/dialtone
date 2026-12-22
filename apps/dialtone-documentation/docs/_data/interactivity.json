@@ -145,12 +145,12 @@
     },
     {
       "class": "d-r-horizontal",
-      "output": "resize: horizontal !important;",
+      "output": "resize: inline !important;",
       "deprecated": true
     },
     {
       "class": "d-r-vertical",
-      "output": "resize: vertical !important;",
+      "output": "resize: block !important;",
       "deprecated": true
     }
   ]

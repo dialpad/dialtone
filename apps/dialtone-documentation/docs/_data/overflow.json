@@ -1,67 +1,67 @@
 [
   {
     "class": "auto",
-    "output": "overflow: auto",
+    "output": "overflow: auto !important",
     "description": "Adds scrollbars to an element when its content overflows its bounds. Scrollbars are shown only if scrolling is necessary."
   },
   {
     "class": "x-auto",
-    "output": "overflow-x: auto",
+    "output": "overflow-inline: auto !important",
     "description": "Adds scrollbars to an element when its content overflows its horizontal bounds. Scrollbars are shown only if scrolling is necessary."
   },
   {
     "class": "y-auto",
-    "output": "overflow-y: auto",
+    "output": "overflow-block: auto !important",
     "description": "Adds scrollbars to an element when its content overflows its vertical bounds. Scrollbars are shown only if scrolling is necessary."
   },
   {
     "class": "hidden",
-    "output": "overflow: hidden",
+    "output": "overflow: hidden !important",
     "description": "Content is clipped if necessary to fit into an element. No scrollbars are provided."
   },
   {
     "class": "x-hidden",
-    "output": "overflow-x: hidden",
+    "output": "overflow-inline: hidden !important",
     "description": "Content is clipped if necessary to fit into an element. No horizontal scrollbars are provided."
   },
   {
     "class": "y-hidden",
-    "output": "overflow-y: hidden",
+    "output": "overflow-block: hidden !important",
     "description": "Content is clipped if necessary to fit into an element. No vertical scrollbars are provided."
   },
   {
     "class": "scroll",
-    "output": "overflow: scroll",
+    "output": "overflow: scroll !important",
     "description": "Adds scrollbars to an element. Scrollbars are always shown unless always-visible scrollbars are disabled by the operating system."
   },
   {
     "class": "x-scroll",
-    "output": "overflow-x: scroll",
+    "output": "overflow-inline: scroll !important",
     "description": "Adds horizontal scrollbars to an element. Scrollbars are always shown unless always-visible scrollbars are disabled by the operating system."
   },
   {
     "class": "y-scroll",
-    "output": "overflow-y: scroll",
+    "output": "overflow-block: scroll !important",
     "description": "Adds vertical scrollbars to an element. Scrollbars are always shown unless always-visible scrollbars are disabled by the operating system."
   },
   {
     "class": "visible",
-    "output": "overflow: visible",
+    "output": "overflow: visible !important",
     "description": "Prevents content within an element from being clipped both horizontally and vertically. Content that overflows the element’s bounds will be visible."
   },
   {
     "class": "x-visible",
-    "output": "overflow-x: visible",
+    "output": "overflow-inline: visible !important",
     "description": "Prevents content within an element from being clipped horizontally. Content that overflows the element’s bounds will be visible."
   },
   {
     "class": "y-visible",
-    "output": "overflow-y: visible",
+    "output": "overflow-block: visible !important",
     "description": "Prevents content within an element from being clipped vertically. Content that overflows the element’s bounds will be visible."
   },
   {
     "class": "unset",
-    "output": "overflow: unset",
+    "output": "overflow: unset !important",
     "description": "Resets the overflow property to its initial value."
   }
 ]

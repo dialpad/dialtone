@@ -391,3 +391,37 @@ test('stylesheet classes of components that have no Vue file are excluded with t
   // The display utility only shares letters with the table component.
   assert.ok(utilities['d-d-table']);
 });
+
+test('physical direction classes name a logical class with the same declarations, and grid ones are left to the reader', async () => {
+  const outputs = await generateDocumentation(`
+      .d-mt-100, .d-mbs-100 { margin-block-start: var(--dt-spacing-100) !important; }
+      .d-mr-n25, .d-mie-n25 { margin-inline-end: var(--dt-spacing-25-negative) !important; }
+      .d-mb-auto, .d-mbe-auto { margin-block-end: auto !important; }
+      .d-pl-unset, .d-pis-unset { padding-inline-start: unset !important; }
+      .d-ta-start, .d-ta-left { text-align: start !important; }
+      .d-ta-end, .d-ta-right { text-align: end !important; }
+      .d-r-inline, .d-r-horizontal { resize: inline !important; }
+      .d-r-block, .d-r-vertical { resize: block !important; }
+      .d-ji-left { justify-items: left !important; }
+      .d-js-right { justify-self: right !important; }
+      .d-r-100, .d-iie-100 { inset-inline-end: var(--dt-spacing-100) !important; }
+      .d-pt-200 { padding-block-start: var(--dt-spacing-200) !important; }
+    `);
+  const utilities = outputs['dialtone-docs.json'];
+  for (const [physical, logical] of [
+    ['d-mt-100', 'd-mbs-100'], ['d-mr-n25', 'd-mie-n25'], ['d-mb-auto', 'd-mbe-auto'], ['d-pl-unset', 'd-pis-unset'],
+    ['d-ta-left', 'd-ta-start'], ['d-ta-right', 'd-ta-end'], ['d-r-horizontal', 'd-r-inline'], ['d-r-vertical', 'd-r-block'],
+  ]) {
+    assert.equal(utilities[physical].metadata.deprecated, true, physical);
+    assert.deepEqual(utilities[physical].metadata.alternatives, [logical], physical);
+    assert.deepEqual(utilities[logical].values, utilities[physical].values, physical);
+    assert.equal(utilities[logical].metadata, undefined, logical);
+  }
+  for (const grid of ['d-ji-left', 'd-js-right']) {
+    assert.equal(utilities[grid].metadata.deprecated, true, grid);
+    assert.deepEqual(utilities[grid].metadata.alternatives, [], grid);
+    assert.match(utilities[grid].metadata.reason, /by hand.*right-to-left/);
+  }
+  // Inset sides are not badged, and a side class with no logical twin in the catalog has nothing to name.
+  for (const name of ['d-r-100', 'd-iie-100', 'd-pt-200']) assert.equal(utilities[name].metadata, undefined, name);
+});
