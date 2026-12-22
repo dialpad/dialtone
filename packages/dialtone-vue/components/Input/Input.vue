@@ -238,7 +238,8 @@ export default {
 
     /**
      * When `type` is `textarea`, whether the field can be resized by hand.
-     * No effect when `autoGrow` is true, which never shows a resize handle.
+     * No effect when `autoGrow` is true. Browsers without CSS `field-sizing` then show the
+     * standard, resizable textarea.
      * @values true, false
      */
     resizable: {
