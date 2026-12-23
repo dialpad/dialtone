@@ -987,8 +987,8 @@ describe('DtPopover Tests', () => {
       });
 
       const closeDialog = () => {
+        dialogInput.blur();
         dialog.removeAttribute('open');
-        dialog.remove();
         dialog.dispatchEvent(new Event('close'));
       };
 
@@ -1015,6 +1015,82 @@ describe('DtPopover Tests', () => {
 
         closeDialog();
         expect(document.activeElement).toBe(button.element);
+      });
+
+      it('should return focus to the anchor when the open dialog is removed', async () => {
+        // Browsers don't fire close for a dialog that is removed while open.
+        dialog.remove();
+        await flushPromises();
+
+        expect(document.activeElement).toBe(button.element);
+      });
+
+      it('should leave focus in the dialog when other elements are removed', async () => {
+        const other = document.createElement('div');
+        document.body.appendChild(other);
+        await flushPromises();
+        other.remove();
+        await flushPromises();
+
+        expect(document.activeElement).toBe(dialogInput);
+      });
+
+      it('should not try to focus the anchor when the popover is unmounted before the dialog closes', () => {
+        const focusAnchor = vi.spyOn(button.element, 'focus');
+        wrapper.unmount();
+        closeDialog();
+
+        expect(focusAnchor).not.toHaveBeenCalled();
+      });
+
+      describe('When a second dialog opens over the first', () => {
+        let secondDialog;
+        let secondInput;
+
+        beforeEach(() => {
+          secondDialog = document.createElement('dialog');
+          secondDialog.setAttribute('open', '');
+          secondInput = document.createElement('input');
+          secondDialog.appendChild(secondInput);
+          document.body.appendChild(secondDialog);
+          secondInput.focus();
+          dialog.removeAttribute('open');
+          dialog.dispatchEvent(new Event('close'));
+        });
+
+        afterEach(() => {
+          secondDialog.remove();
+        });
+
+        const closeSecondDialog = () => {
+          secondDialog.removeAttribute('open');
+          secondDialog.dispatchEvent(new Event('close'));
+        };
+
+        it('should leave focus in the second dialog when the first closes', () => {
+          expect(document.activeElement).toBe(secondInput);
+        });
+
+        it('should return focus to the anchor when the second dialog closes', () => {
+          secondInput.blur();
+          closeSecondDialog();
+
+          expect(document.activeElement).toBe(button.element);
+        });
+
+        it('should return focus to the anchor when the second dialog leaves focus in the closed first one', () => {
+          dialogInput.focus();
+          closeSecondDialog();
+
+          expect(document.activeElement).toBe(button.element);
+        });
+
+        it('should return focus to the anchor when the second dialog is removed', async () => {
+          secondDialog.remove();
+          await flushPromises();
+
+          expect(document.activeElement).toBe(button.element);
+        });
       });
 
       it('should not move focus that something else took when the dialog closed', () => {
@@ -1140,9 +1216,9 @@ describe('DtPopover Tests', () => {
         expect(root.activeElement).toBe(button.element);
       });
 
-      it('should return focus to the anchor when the dialog is removed before it closes', () => {
+      it('should return focus to the anchor when the open dialog is removed', async () => {
         dialog.remove();
-        closeDialog();
+        await flushPromises();
 
         expect(root.activeElement).toBe(button.element);
       });

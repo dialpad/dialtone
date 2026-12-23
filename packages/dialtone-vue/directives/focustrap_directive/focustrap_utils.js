@@ -10,6 +10,21 @@ const TABBABLE_ATTRS = `${FOCUSABLE_ATTRS}:not([tabindex="-1"])`;
 const FOCUSABLE_ELEMENTS = 'button,[href],input,select,textarea,details,[tabindex]';
 
 /**
+ * Lists the elements inside a node in Tab order, including those in the shadow roots of web components.
+ * Slots in those shadow roots are replaced by the elements assigned to them.
+ *
+ * @param {Element} node
+ * @param {boolean} [isInShadowRoot=false]
+ * @returns {Element[]}
+ */
+function getDescendantsAcrossShadowRoots (node, isInShadowRoot = false) {
+  const assigned = isInShadowRoot && node.localName === 'slot' ? node.assignedElements() : [];
+  const children = assigned.length ? assigned : [...(node.shadowRoot ?? node).children];
+  const isChildInShadowRoot = !!node.shadowRoot || (isInShadowRoot && !assigned.length);
+  return children.flatMap(child => [child, ...getDescendantsAcrossShadowRoots(child, isChildInShadowRoot)]);
+}
+
+/**
  * Returns all tabbable elements within a container, filtered by visibility and state.
  *
  * "Tabbable" means the element is focusable AND reachable via sequential Tab navigation
@@ -18,11 +33,14 @@ const FOCUSABLE_ELEMENTS = 'button,[href],input,select,textarea,details,[tabinde
  * @param {HTMLElement} container - DOM element to search within
  * @param {object} [options]
  * @param {boolean} [options.includeNegativeTabIndex=false] - Include tabindex="-1" elements
+ * @param {boolean} [options.includeShadowRoots=false] - Include elements in the shadow roots of web components
  * @returns {HTMLElement[]}
  */
-export function getTabbableElements (container, { includeNegativeTabIndex = false } = {}) {
+export function getTabbableElements (container, { includeNegativeTabIndex = false, includeShadowRoots = false } = {}) {
   if (!container) return [];
-  const candidates = [...container.querySelectorAll(FOCUSABLE_ELEMENTS)];
+  const candidates = includeShadowRoots
+    ? getDescendantsAcrossShadowRoots(container).filter(el => el.matches(FOCUSABLE_ELEMENTS))
+    : [...container.querySelectorAll(FOCUSABLE_ELEMENTS)];
   const attrs = includeNegativeTabIndex ? FOCUSABLE_ATTRS : TABBABLE_ATTRS;
   return candidates.filter((el) => {
     const style = window.getComputedStyle(el);

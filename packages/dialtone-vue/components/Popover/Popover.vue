@@ -877,7 +877,7 @@ export default {
         flush: 'sync',
         handler (isOpen) {
           this.visibilityGeneration++;
-          this.cancelFocusReturnOnDialogClose();
+          this.cancelFocusReturnAfterDialog();
           if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
         },
       },
@@ -941,7 +941,7 @@ export default {
 
   beforeUnmount () {
     this._isUnmounting = true;
-    this.cancelFocusReturnOnDialogClose();
+    this.cancelFocusReturnAfterDialog();
     // Release synchronously: the leave transition that normally releases the lock will not run.
     this.enableScrolling();
     // Cancel any in-progress CSS transitions so transitionend cannot fire
@@ -1218,41 +1218,57 @@ export default {
     },
 
     returnFocusToAnchor (anchor) {
+      const dialog = this.findFocusedDialog(anchor);
+      if (dialog) {
+        this.returnFocusAfterDialog(dialog, anchor);
+      } else {
+        anchor?.focus({ preventScroll: true });
+      }
+    },
+
+    // The open dialog that has focus, such as a DtModal opened by a menu item. Ignores a dialog the popover is in.
+    findFocusedDialog (anchor) {
       const active = anchor?.getRootNode().activeElement;
       const dialog = active?.closest('dialog[open]');
-      if (!dialog || dialog.contains(anchor) || this.popoverContentEl?.contains(active)) {
-        anchor?.focus({ preventScroll: true });
-        return;
-      }
-      // A dialog opened from this popover (such as a DtModal opened by a menu item) already has focus. Leave it
-      // there, and return to the anchor when the dialog closes, unless something else took focus.
-      const onDialogClose = () => {
+      if (!dialog || dialog.contains(anchor) || this.popoverContentEl?.contains(active)) return null;
+      return dialog;
+    },
+
+    // Leaves focus in the dialog, and returns it to the anchor once the dialog is gone, unless something else took it.
+    returnFocusAfterDialog (dialog, anchor) {
+      const onDialogChange = () => {
         // The browser queues close events, so the dialog may have reopened before this one arrives.
-        if (dialog.open) return;
-        this.cancelFocusReturnOnDialogClose();
-        if (this.isFocusLost(anchor.ownerDocument) || this.isFocusInside(dialog)) {
+        if (dialog.open && dialog.isConnected) return;
+        this.cancelFocusReturnAfterDialog();
+        const nextDialog = this.findFocusedDialog(anchor);
+        if (nextDialog) {
+          this.returnFocusAfterDialog(nextDialog, anchor);
+        } else if (this.isFocusLost(anchor)) {
           anchor.focus({ preventScroll: true });
         }
       };
-      dialog.addEventListener('close', onDialogClose);
-      this._removeDialogCloseListener = () => dialog.removeEventListener('close', onDialogClose);
+      dialog.addEventListener('close', onDialogChange);
+      // A dialog removed while open never fires close.
+      const removalObserver = new MutationObserver(onDialogChange);
+      removalObserver.observe(dialog.getRootNode(), { childList: true, subtree: true });
+      this._stopWaitingForDialog = () => {
+        dialog.removeEventListener('close', onDialogChange);
+        removalObserver.disconnect();
+      };
     },
 
-    cancelFocusReturnOnDialogClose () {
-      this._removeDialogCloseListener?.();
-      this._removeDialogCloseListener = null;
+    cancelFocusReturnAfterDialog () {
+      this._stopWaitingForDialog?.();
+      this._stopWaitingForDialog = null;
     },
 
-    isFocusLost (anchorDocument) {
-      return [document, anchorDocument].some(pageDocument => {
+    isFocusLost (anchor) {
+      const anchorRoot = anchor.getRootNode();
+      const isInClosedDialog = !!anchorRoot.activeElement?.closest('dialog:not([open])') && isFocusInRoot(anchorRoot);
+      return isInClosedDialog || [document, anchor.ownerDocument].some(pageDocument => {
         const { activeElement, body } = pageDocument;
         return (!activeElement || activeElement === body) && isFocusInRoot(pageDocument);
       });
-    },
-
-    isFocusInside (element) {
-      const root = element.getRootNode();
-      return element.contains(root.activeElement) && isFocusInRoot(root);
     },
 
     async onEnterTransitionComplete () {

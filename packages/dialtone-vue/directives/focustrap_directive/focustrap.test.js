@@ -161,6 +161,92 @@ describe('DtFocustrapDirective', () => {
     });
   });
 
+  // ── Nested shadow root ─────────────────────────────────
+
+  describe('When a web component inside the trap has controls in its own shadow root', () => {
+    let inner;
+
+    const mountWithComponent = async (position, shadowHtml, lightHtml = '') => {
+      wrapper = mountDialog(false);
+      const trap = wrapper.find('[data-qa="trap"]').element;
+      const component = document.createElement('div');
+      component.innerHTML = lightHtml;
+      component.attachShadow({ mode: 'open' }).innerHTML = shadowHtml;
+      trap[position](component);
+      inner = component.shadowRoot;
+      await wrapper.setData({ config: true });
+      await flushPromises();
+      return component;
+    };
+
+    const pressTab = (element, options = {}) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Tab', bubbles: true, composed: true, cancelable: true, ...options,
+      });
+      element.dispatchEvent(event);
+      return event;
+    };
+
+    it('should let Tab reach a control in the component after the last one outside it', async () => {
+      await mountWithComponent('append', '<button>Inner</button>');
+      const third = wrapper.find('[data-qa="third"]').element;
+      third.focus();
+
+      expect(pressTab(third).defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(third);
+    });
+
+    it('should wrap from the last control in the component to the first on Tab', async () => {
+      await mountWithComponent('append', '<button>Inner</button><button data-last>Last</button>');
+      const last = inner.querySelector('[data-last]');
+      last.focus();
+      pressTab(last);
+
+      expect(document.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+    });
+
+    it('should wrap from the first control in the component to the last on Shift+Tab', async () => {
+      await mountWithComponent('prepend', '<button>Inner</button>');
+      const innerButton = inner.querySelector('button');
+      innerButton.focus();
+      pressTab(innerButton, { shiftKey: true });
+
+      expect(document.activeElement).toBe(wrapper.find('[data-qa="third"]').element);
+    });
+
+    it('should follow the slot order when the component has slotted controls', async () => {
+      const component = await mountWithComponent(
+        'append', '<slot></slot><button data-last>Last</button>', '<button data-slotted>Slotted</button>');
+      const slotted = component.querySelector('[data-slotted]');
+      slotted.focus();
+      expect(pressTab(slotted).defaultPrevented).toBe(false);
+
+      const last = inner.querySelector('[data-last]');
+      last.focus();
+      pressTab(last);
+      expect(document.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+    });
+  });
+
+  // ── Named iframe ───────────────────────────────────────
+
+  describe('When the page has an iframe named "host"', () => {
+    afterEach(() => {
+      delete document.host;
+    });
+
+    it('should still wrap focus on Tab', async () => {
+      // A browser exposes a named iframe as a document property that returns its window.
+      Object.defineProperty(document, 'host', { value: window, configurable: true });
+      wrapper = mountDialog();
+      await flushPromises();
+      wrapper.find('[data-qa="third"]').element.focus();
+      await wrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab' });
+
+      expect(document.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+    });
+  });
+
   // ── Iframe ─────────────────────────────────────────────
 
   describe('When the trap is inside an iframe', () => {

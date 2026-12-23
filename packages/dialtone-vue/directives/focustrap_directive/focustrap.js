@@ -1,5 +1,5 @@
 import { getTabbableElements, getFirstFocusCandidate } from './focustrap_utils.js';
-import { isFocusInRoot } from '@/common/focus_context';
+import { getDeepActiveElement, isFocusInRoot } from '@/common/focus_context';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
 /**
@@ -179,7 +179,7 @@ function setInitialFocus (el, config) {
 function handleKeydown (event, el) {
   if (event.key !== 'Tab') return;
 
-  const elements = getTabbableElements(el);
+  const elements = getTabbableElements(el, { includeShadowRoots: true });
 
   if (!elements.length) {
     event.preventDefault();
@@ -191,7 +191,7 @@ function handleKeydown (event, el) {
   // initial focus only, not for Tab wrapping.
   const first = elements[0];
   const last = elements[elements.length - 1];
-  const { activeElement } = el.getRootNode();
+  const activeElement = getDeepActiveElement(el.getRootNode());
 
   if (event.shiftKey) {
     if (activeElement === first) {
