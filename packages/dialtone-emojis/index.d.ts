@@ -25,11 +25,14 @@ export const emojiOrder: Record<string, string[]>;
 /** The codes of the skin-toned variants (light to dark) of the emoji that have them, by the emoji's code. */
 export const skinToneVariants: Record<string, string[]>;
 
+/** An entry of the legacy `emojisGrouped` and `emojisIndexed`, with the unicode character of the emoji. */
+export type LegacyEmojiData = EmojiData & { unicode_character: string };
+
 /** @deprecated Use `emojis`, `emojiOrder` and `skinToneVariants`. */
-export const emojisGrouped: Record<string, Record<string, EmojiData[]> | EmojiData[]>;
+export const emojisGrouped: Record<string, LegacyEmojiData[]>;
 
 /** @deprecated Use `emojis`. */
-export const emojisIndexed: Record<string, EmojiData>;
+export const emojisIndexed: Record<string, LegacyEmojiData>;
 
 /** The emoji data including custom emoji. */
 export const emojiJson: EmojiLookup;
