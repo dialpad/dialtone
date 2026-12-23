@@ -2,6 +2,9 @@ import { mount } from '@vue/test-utils';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { OverlayScrollbars } from 'overlayscrollbars';
+import {
+  DtIconChevronDown, DtIconChevronLeft, DtIconChevronRight, DtIconChevronUp,
+} from '@dialpad/dialtone-icons/vue';
 import { DtScrollbarDirective } from '@/directives/scrollbar_directive/scrollbar.js';
 import { DtButton } from '../Button';
 import DtTabGroup from './TabGroup.vue';
@@ -84,14 +87,14 @@ describe('DtTabGroup overflow arrows Tests', () => {
     });
 
     it.each([
-      ['horizontal', 'left', 'right'],
-      ['vertical', 'up', 'down'],
-    ])('shows chevrons for a %s row: %s and %s', async (orientation, start, end) => {
+      ['horizontal', 'left and right', DtIconChevronLeft, DtIconChevronRight],
+      ['vertical', 'up and down', DtIconChevronUp, DtIconChevronDown],
+    ])('shows chevrons for a %s row: %s', async (orientation, _, startIcon, endIcon) => {
       mockProps = { orientation };
       await updateWrapper();
 
-      expect(['start', 'end'].map(edge => arrow(edge).find('svg').classes().join(' ')))
-        .toEqual([expect.stringContaining(`chevron-${start}`), expect.stringContaining(`chevron-${end}`)]);
+      expect([arrow('start').findComponent(startIcon).exists(), arrow('end').findComponent(endIcon).exists()])
+        .toEqual([true, true]);
     });
 
     // Muted in an inverted group too: its tabs are.
@@ -424,7 +427,8 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       resize();
 
-      expect(scrollBy).toHaveBeenCalled();
+      // The first tab starts 80px before the row, 148 short of the scroll padding.
+      expect(scrollBy.mock.calls).toEqual([[{ left: -148, behavior: 'instant' }]]);
     });
 
     // Too wide to be whole there, but scrolled by the reader, partly or right out of sight: that stands.
@@ -459,7 +463,8 @@ describe('DtTabGroup overflow arrows Tests', () => {
 
       resize();
 
-      expect(scrollBy).toHaveBeenCalled();
+      // The third tab ends at 320, 88 past the padded box.
+      expect(scrollBy.mock.calls).toEqual([[{ left: 88, behavior: 'instant' }]]);
     });
 
     it('keeps a focused tab, not the selected one, in view when the arrows turn on', async () => {

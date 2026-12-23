@@ -461,6 +461,8 @@
     //  A row's arrow is as tall as the tabs and, but for stretched block-icon tabs, square, one width per size; a
     //  column's spans the column at one height.
     --tablist-arrow-size: var(--dt-spacing-450);
+    --tablist-arrow-inline-size: var(--tablist-arrow-size);
+    --tablist-arrow-block-size: auto;
     //  Under the tabs, where the indicator sits: the row's arrows stay level with the tabs.
     --tablist-arrow-row-gap: var(--dt-spacing-100);
     //  A percentage, not 0: these go into calc() with percentages, where a unitless zero voids the whole mask.
@@ -499,6 +501,8 @@
 
     &:where(.d-tablist__scroll--vertical) {
         --tablist-arrow-size: var(--dt-spacing-300);
+        --tablist-arrow-inline-size: 100%;
+        --tablist-arrow-block-size: var(--tablist-arrow-size);
 
         :where(.d-tablist__scroll-viewport) {
             scroll-padding-block: calc(var(--tablist-arrow-size) + var(--tablist-scroll-fade) + var(--dt-spacing-100));
@@ -529,9 +533,9 @@
         flex-shrink: 0;
         align-self: stretch;
         box-sizing: border-box;
-        inline-size: var(--tablist-arrow-size);
+        inline-size: var(--tablist-arrow-inline-size);
         min-block-size: 0;
-        block-size: auto;
+        block-size: var(--tablist-arrow-block-size);
         padding: 0;
     }
 
@@ -564,11 +568,6 @@
 .d-tablist__scroll--vertical > .d-tablist__scroll-arrow {
     inset-inline: 0 var(--dt-spacing-100);
     inset-block: auto;
-
-    > .d-btn {
-        inline-size: 100%;
-        block-size: var(--tablist-arrow-size);
-    }
 }
 
 .d-tablist__scroll--vertical > .d-tablist__scroll-arrow--start {
