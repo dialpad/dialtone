@@ -170,7 +170,7 @@ export default {
   'textarea with scrollbar': {
     metadata: {
       copyNotice: 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css stylesheet ' +
-        'in the app; see https://dialtone.dialpad.com/components/input.html#textarea-scrollbar.',
+        'in the app; see https://dialtone.dialpad.com/components/scrollbar.html#usage.',
       lookupExclude: {
         reason: 'Generated example apps install no directive plugins or stylesheets yet, so the copy would show ' +
           'the native scrollbar. Include it once the generator can set up DtScrollbarDirective and its stylesheet.',

@@ -41,7 +41,7 @@ To add a custom overlay scrollbar to a scrollable region, apply the `v-dt-scroll
 This parent element should have one and only one child. In the case where there are siblings, the scrollable element should be wrapped inside a new `<div>` tag with the directive attached by adding `<div v-dt-scrollbar></div>` around the element.
 There is no need to explicitly add an `overflow` property. If the section overflows the available vertical space, a vertical scrollbar will be present. Similarly, if it exceeds the horizontal space, a horizontal scrollbar will appear.
 
-With `viewport: 'self'` there's no wrapper; see [Self viewport](#self-viewport). For a DtDropdown or DtPopover menu, set their `scrollbar` prop instead of wrapping the list. A [DtInput textarea](/components/input.md#textarea-scrollbar) needs neither: it shows the scrollbar by default once the app is set up.
+With `viewport: 'self'` there's no wrapper; see [Self viewport](#self-viewport). For a DtDropdown or DtPopover menu, set their `scrollbar` prop instead of wrapping the list.
 
 ## Characteristics
 
