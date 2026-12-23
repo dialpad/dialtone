@@ -195,6 +195,7 @@ describe('control_selection.vue test', function () {
       await press('Escape');
       await open();
 
+      expect(searchInput().value).toBe('');
       expect(highlighted()).toBe('beta');
     });
   });

@@ -358,9 +358,7 @@ function onOpened (open) {
   }
   // The popover already focused it; a second, later focus would undo a quick arrow key.
   if (focusSearchAttrs.value.initialFocusElement) return;
-  requestAnimationFrame(() => {
-    searchInput.value?.$el?.querySelector('input')?.focus();
-  });
+  requestAnimationFrame(focusSearch);
 }
 
 async function addValue () {
@@ -447,8 +445,12 @@ function onListArrowUp (e) {
   if (!items.length || !items[0].contains(e.target)) return;
   e.preventDefault();
   e.stopPropagation();
-  searchInput.value?.$el?.querySelector('input')?.focus();
+  focusSearch();
   highlightCurrentRow();
+}
+
+function focusSearch () {
+  searchInput.value?.$el?.querySelector('input')?.focus();
 }
 
 // With nothing typed, Enter keeps the current value, so the highlight goes back to it.
