@@ -1027,6 +1027,32 @@ describe('DtPopover Tests', () => {
         target.remove();
       });
 
+      describe('When the page runs inside an iframe', () => {
+        let outerPage;
+
+        beforeEach(() => {
+          // jsdom can't run the tests inside an iframe, so a stand-in reports what the page around it has focused.
+          outerPage = {};
+          const frameElement = { getRootNode: () => outerPage };
+          outerPage.activeElement = frameElement;
+          vi.spyOn(document.defaultView, 'frameElement', 'get').mockReturnValue(frameElement);
+          dialogInput.blur();
+        });
+
+        it('should return focus to the anchor when focus is in the iframe', () => {
+          closeDialog();
+
+          expect(document.activeElement).toBe(button.element);
+        });
+
+        it('should not take focus from an element in the page around the iframe', () => {
+          outerPage.activeElement = document.createElement('button');
+          closeDialog();
+
+          expect(document.activeElement).toBe(document.body);
+        });
+      });
+
       it('should not move focus to the anchor when the popover is open again', async () => {
         await wrapper.setProps({ open: true });
         await completeTransition('enter');

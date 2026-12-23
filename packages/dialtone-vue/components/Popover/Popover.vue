@@ -1244,8 +1244,10 @@ export default {
     },
 
     isFocusLost (anchorDocument) {
-      const hasNoFocus = ({ activeElement, body }) => !activeElement || activeElement === body;
-      return hasNoFocus(document) || (hasNoFocus(anchorDocument) && isFocusInRoot(anchorDocument));
+      return [document, anchorDocument].some(pageDocument => {
+        const { activeElement, body } = pageDocument;
+        return (!activeElement || activeElement === body) && isFocusInRoot(pageDocument);
+      });
     },
 
     isFocusInside (element) {
