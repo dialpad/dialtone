@@ -64,6 +64,7 @@ reviews:
     - "!packages/dialtone-vue/storybook-static/**"    # Storybook build output
     - "!packages/dialtone-vue/functions/generated/**"
     - "!packages/dialtone-claude-design/out/**"       # generated system (gitignored)
+    - "!apps/dialtone-documentation/docs/scratch*.md" # internal scratch pages
 
   path_instructions:
     # Vue components
@@ -263,7 +264,8 @@ reviews:
 
         - Each rule needs tests covering valid and invalid cases.
 
-        - Flag new rules missing an entry in the plugin's recommended config.
+        - The plugin has no `recommended` preset; rules set `recommended: false`.
+          Do not ask for a preset entry.
 
         Follow the conventions in .claude/rules/eslint-plugin.md.
 
