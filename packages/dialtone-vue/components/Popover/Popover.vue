@@ -1200,7 +1200,7 @@ export default {
       if (this.modal) {
         const anchor = await this.getFirstFocusableElement(this.$refs.anchor);
         if (!this.isCurrentVisibility(generation, false)) return;
-        anchor?.focus({ preventScroll: true });
+        this.returnFocusToAnchor(anchor);
         // Allow consumers to choose their own focus destination.
         await this.$nextTick();
         if (!this.isCurrentVisibility(generation, false)) return;
@@ -1212,6 +1212,27 @@ export default {
       if (this.isCurrentVisibility(generation, false) && this.open !== null) {
         this.$emit('update:open', false);
       }
+    },
+
+    returnFocusToAnchor (anchor) {
+      const active = anchor?.getRootNode().activeElement;
+      const dialog = active?.closest('dialog[open]');
+      if (!dialog || dialog.contains(anchor) || this.popoverContentEl?.contains(active)) {
+        anchor?.focus({ preventScroll: true });
+        return;
+      }
+      // A dialog opened from this popover (such as a DtModal opened by a menu item) already has focus. Leave it
+      // there, and return to the anchor when the dialog closes, unless something else took focus.
+      const onDialogClose = () => {
+        // The browser queues close events, so the dialog may have reopened before this one arrives.
+        if (dialog.open) return;
+        dialog.removeEventListener('close', onDialogClose);
+        const isFocusLost = !document.activeElement || document.activeElement === document.body;
+        if (isFocusLost || dialog.contains(anchor.getRootNode().activeElement)) {
+          anchor.focus({ preventScroll: true });
+        }
+      };
+      dialog.addEventListener('close', onDialogClose);
     },
 
     async onEnterTransitionComplete () {

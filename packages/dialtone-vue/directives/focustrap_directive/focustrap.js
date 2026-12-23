@@ -94,7 +94,8 @@ function activate (el, config) {
 
   state.active = true;
   state.restoreFocus = config.restoreFocus;
-  state.previousActiveElement = document.activeElement;
+  // Inside a shadow root, document.activeElement is the shadow host.
+  state.previousActiveElement = el.getRootNode().activeElement ?? document.activeElement;
 
   // Bind Tab keydown handler
   state.onKeydown = (event) => handleKeydown(event, el);
@@ -188,14 +189,15 @@ function handleKeydown (event, el) {
   // initial focus only, not for Tab wrapping.
   const first = elements[0];
   const last = elements[elements.length - 1];
+  const { activeElement } = el.getRootNode();
 
   if (event.shiftKey) {
-    if (document.activeElement === first) {
+    if (activeElement === first) {
       last.focus({ preventScroll: true });
       event.preventDefault();
     }
   } else {
-    if (document.activeElement === last) {
+    if (activeElement === last) {
       first.focus({ preventScroll: true });
       event.preventDefault();
     }

@@ -7,7 +7,7 @@ import { flushPromises } from '@/common/utils';
 
 const PLUGINS = [DtFocustrapDirective];
 
-function mountDialog (config = true, options = {}) {
+function mountDialog (config = true, options = {}, attachTo = document.body) {
   return mount({
     data () { return { config }; },
     template: `
@@ -20,7 +20,7 @@ function mountDialog (config = true, options = {}) {
     ...options,
   }, {
     global: { plugins: PLUGINS },
-    attachTo: document.body,
+    attachTo,
   });
 }
 
@@ -109,6 +109,55 @@ describe('DtFocustrapDirective', () => {
       await wrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab' });
 
       expect(document.activeElement).toBe(wrapper.find('[data-qa="second"]').element);
+    });
+  });
+
+  // ── Shadow root ────────────────────────────────────────
+
+  describe('When the trap is inside a shadow root', () => {
+    let host;
+    let shadowRoot;
+
+    beforeEach(async () => {
+      host = document.createElement('div');
+      document.body.appendChild(host);
+      shadowRoot = host.attachShadow({ mode: 'open' });
+      const target = document.createElement('div');
+      shadowRoot.appendChild(target);
+      wrapper = mountDialog(true, {}, target);
+      await flushPromises();
+    });
+
+    afterEach(() => {
+      host.remove();
+    });
+
+    it('should wrap focus from last element to first on Tab', async () => {
+      wrapper.find('[data-qa="third"]').element.focus();
+      await wrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab' });
+
+      expect(shadowRoot.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+    });
+
+    it('should wrap focus from first element to last on Shift+Tab', async () => {
+      wrapper.find('[data-qa="first"]').element.focus();
+      await wrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab', shiftKey: true });
+
+      expect(shadowRoot.activeElement).toBe(wrapper.find('[data-qa="third"]').element);
+    });
+
+    it('should restore focus to the previously focused element on deactivation', async () => {
+      await wrapper.setData({ config: false });
+      const trigger = document.createElement('button');
+      shadowRoot.appendChild(trigger);
+      trigger.focus();
+      await wrapper.setData({ config: true });
+      await flushPromises();
+      expect(shadowRoot.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+
+      await wrapper.setData({ config: false });
+
+      expect(shadowRoot.activeElement).toBe(trigger);
     });
   });
 

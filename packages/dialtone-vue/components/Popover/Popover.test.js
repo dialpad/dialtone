@@ -965,6 +965,103 @@ describe('DtPopover Tests', () => {
       expect(button.attributes('aria-expanded')).toBe('true');
     });
 
+    describe('When a dialog opened from the popover takes focus before the popover finishes closing', () => {
+      let dialog;
+      let dialogInput;
+
+      beforeEach(async () => {
+        dialog = document.createElement('dialog');
+        dialog.setAttribute('open', '');
+        dialogInput = document.createElement('input');
+        dialog.appendChild(dialogInput);
+        document.body.appendChild(dialog);
+        await wrapper.setProps({ open: true });
+        await completeTransition('enter');
+        await wrapper.setProps({ open: false });
+        dialogInput.focus();
+        await completeTransition('leave');
+      });
+
+      afterEach(() => {
+        dialog.remove();
+      });
+
+      const closeDialog = () => {
+        dialog.removeAttribute('open');
+        dialog.remove();
+        dialog.dispatchEvent(new Event('close'));
+      };
+
+      it('should leave focus in the dialog', () => {
+        expect(document.activeElement).toBe(dialogInput);
+      });
+
+      it('should return focus to the anchor when the dialog closes', () => {
+        closeDialog();
+
+        expect(document.activeElement).toBe(button.element);
+      });
+
+      it('should return focus to the anchor when the closed dialog still holds focus', () => {
+        dialog.removeAttribute('open');
+        dialog.dispatchEvent(new Event('close'));
+
+        expect(document.activeElement).toBe(button.element);
+      });
+
+      it('should wait for the next close when the dialog reopened before the close event arrived', () => {
+        dialog.dispatchEvent(new Event('close'));
+        expect(document.activeElement).toBe(dialogInput);
+
+        closeDialog();
+        expect(document.activeElement).toBe(button.element);
+      });
+
+      it('should not move focus that something else took when the dialog closed', () => {
+        const target = document.createElement('button');
+        document.body.appendChild(target);
+        target.focus();
+        closeDialog();
+
+        expect(document.activeElement).toBe(target);
+        target.remove();
+      });
+    });
+
+    it('returns focus to the anchor when the popover content is inside a dialog and still holds focus', async () => {
+      const dialog = document.createElement('dialog');
+      dialog.setAttribute('open', '');
+      document.body.appendChild(dialog);
+      await wrapper.setProps({ appendTo: dialog });
+      await wrapper.setProps({ open: true });
+      await completeTransition('enter');
+      const inside = popoverWindow.get('[data-qa="inside"]').element;
+      inside.focus();
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      await wrapper.setProps({ open: false });
+      await completeTransition('leave');
+
+      expect(document.activeElement).toBe(button.element);
+      dialog.remove();
+    });
+
+    it('returns focus to an anchor inside the dialog that holds focus', async () => {
+      const dialog = document.createElement('dialog');
+      dialog.setAttribute('open', '');
+      document.body.appendChild(dialog);
+      dialog.appendChild(wrapper.element.parentElement);
+      const dialogInput = document.createElement('input');
+      dialog.appendChild(dialogInput);
+      await wrapper.setProps({ open: true });
+      await completeTransition('enter');
+      await wrapper.setProps({ open: false });
+      dialogInput.focus();
+      await completeTransition('leave');
+
+      expect(document.activeElement).toBe(button.element);
+      dialog.remove();
+    });
+
     it.each(['enter', 'leave'])('stops a suspended %s completion after disposal', async phase => {
       await wrapper.setProps({ open: true });
       if (phase === 'leave') await wrapper.setProps({ open: false });
