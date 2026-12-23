@@ -44,7 +44,7 @@ with its own configuration, test selection and ignored output directory:
 | Motion             | `prefers-reduced-motion: no-preference`                                             |
 | Time               | Native clock; no pilot time freeze                                                  |
 | Screenshot width   | Clip horizontal overflow at 1280px                                                  |
-| Screenshot height  | At least 1024px, growing with document height                                       |
+| Screenshot height  | Full-page capture, at least 1024px and growing with document height                 |
 | Navigation         | Fresh preview URL with Percy-style encoded args/globals                             |
 | Interactions       | No pilot clicks, Banner normalization/reveal, remount fallback or overlay isolation |
 | Progress animation | Existing Percy progress-bar/circle CSS only                                         |
@@ -58,7 +58,13 @@ fonts, viewport clipping and browser version. Explicit state guards require the
 observed closed Popover Variants and EmojiPicker With Popover views and the
 simultaneously open Tooltip Variants composite. They do not change component state.
 
-The known image fixture manifest and asset/console/request guards remain active.
+Tall pages use `fullPage: true` together with the 1280px-wide document clip. Actual
+PNG width and full clip height are asserted without changing the viewport.
+
+The image fixture manifest and asset/console/request guards remain active. The
+Prose Default placeholder at `https://placehold.co/600x300` is pinned as the direct
+2xx SVG response with a SHA-256 digest. Its bytes use the ignored fixture cache,
+not the reference archive; unknown requests and changed bytes still fail.
 Lazy image loading is preserved; non-lazy images and existing font loads are awaited
 without forcing offscreen images eager. Deferred lazy images are recorded in metadata.
 Missing fixtures or unexpected errors fail the test. Candidate PNGs are attached
@@ -75,9 +81,10 @@ capture dependency. It checks out capture code from the trusted workflow commit
 separately from Storybook source; the complete new test selection can therefore
 capture the old approved source without changing its component/story files.
 
-The build is uncached. Both the source fingerprint and Storybook index hash must
-match the export. A source-equivalent later commit is allowed, with its actual SHA
-recorded; changed rendering sources require a separately reviewed reference export.
+The build is uncached and requires the exact approved export commit, including the
+checked-out capture source when reusing a build stamp. Later commits are rejected
+even when the source/index fingerprints match, because those fingerprints do not
+cover every Nx/shared build input. Both fingerprints must also match the export.
 The full built-output hash is also recorded, but different build-output hashes
 are not treated as proof of source changes or image equivalence.
 
@@ -87,9 +94,11 @@ hidden paths only inside the explicitly selected report directories. Private
 package contents and its temporary dependency store are removed after the run.
 There are no automatic PR/fork triggers, changes to required checks or Percy tokens.
 
-For a dedicated local checkout with matching sources and dependencies:
+For a dedicated local source checkout at the approved commit, with dependencies
+installed and trusted capture code in a separate checkout:
 
 ```sh
+export PERCY_PARITY_SOURCE_ROOT=/absolute/path/to/approved-source-checkout
 pnpm --dir tools/visual-tests percy:build
 pnpm --dir tools/visual-tests assets:fetch
 pnpm --dir tools/visual-tests percy:capture

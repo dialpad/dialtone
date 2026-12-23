@@ -30,6 +30,7 @@ for (const reference of manifest.stories) {
     // Capture a candidate even when readiness/assets or comparison subsequently fail.
     const actual = await page.screenshot({
       clip,
+      fullPage: true,
       animations: 'allow',
       caret: 'hide',
       style: manifest.capture.percyCSS,
@@ -88,6 +89,7 @@ for (const reference of manifest.stories) {
     expect(assets.fonts).toEqual([]);
     expect(externalFailures).toEqual([]);
     expect(actual.readUInt32BE(16)).toBe(1280);
+    expect(actual.readUInt32BE(20)).toBe(clip.height);
     // Snapshot updates, even via a bypassed CLI, can only reach this disposable copy.
     const expected = readFileSync(path.join(referenceRoot, reference.file));
     mkdirSync(path.join(parityOutput, 'expected'), { recursive: true });

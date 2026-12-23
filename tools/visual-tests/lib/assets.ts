@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 
-const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com']);
+const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com', 'placehold.co']);
 type Asset = { file: string; contentType: string; sha256: string };
 
 export async function fixtureAssets(page: Page, directory = path.resolve('fixtures')) {

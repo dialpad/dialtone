@@ -121,14 +121,17 @@ This is an optional pilot. Percy and the existing required checks remain in plac
 
 **Trigger:** Separate maintainer-run `workflow_dispatch` from trusted `staging`,
 with a full `source_sha` already merged into `staging`. The default source is the
-approved Percy build #2270 commit. There are no automatic PR, fork or push triggers.
+approved Percy build #2270 commit, and the capture requires that exact revision;
+later source-equivalent SHAs are rejected. There are no automatic PR, fork or push triggers.
 
 **What it does:** Preserves 287 original approved Percy PNGs in a separate export
 and captures their Storybook states at 1280×1024 with normal motion and the existing
 Percy progress CSS. Source is checked out at the requested merged commit, while
 capture code comes from the trusted workflow commit in a separate checkout. The
 job checks rendering-source and story-index fingerprints, verifies image hashes,
-and runs the native AMD64 capture. It retains actual/expected/diff reports and
+and runs the native AMD64 capture with full document height clipped to 1280px
+width. The Prose placeholder response is pinned in the integrity-checked image
+fixture cache. It retains actual/expected/diff reports and
 state/renderer metadata for seven days, including failures. Snapshot updates are
 unavailable; expected images are disposable copies of the immutable export.
 

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtempSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { request } from '@playwright/test';
@@ -143,4 +144,30 @@ test('a failed lazy image is still reported as broken', { timeout: 1000 }, async
 test('image readiness preserves required-font failure reporting', { timeout: 1000 }, async (t) => {
   const page = readinessPage(t, [], ['Season Sans', 'Season Mix', 'Segoe UI']);
   assert.deepEqual(await assertAssets(page), { broken: [], fonts: ['Season Sans', 'Season Mix'] });
+});
+
+test('the extensionless Prose URL replays a pinned SVG and rejects corrupted bytes', async (t) => {
+  const f = recording(t);
+  process.env.VISUAL_RECORD_ASSETS = '0';
+  const url = 'https://placehold.co/600x300';
+  const body = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"/>');
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  const asset = { file: `external/${sha256}.svg`, contentType: 'image/svg+xml', sha256 };
+  mkdirSync(path.join(f.directory, 'external'));
+  const file = path.join(f.directory, asset.file);
+  writeFileSync(file, body);
+  writeFileSync(path.join(f.directory, 'external-assets.json'), JSON.stringify({ [url]: asset }));
+  const failures = await fixtureAssets(f.page, f.directory);
+  let response;
+  const route = {
+    request: () => ({ url: () => url, resourceType: () => 'image' }),
+    fetch: () => assert.fail('a pinned asset must not use the network'),
+    abort: () => assert.fail('a pinned asset must not be blocked'),
+    fulfill: (value) => { response = value; },
+  };
+  await f.handle(route);
+  assert.deepEqual(response, { body, contentType: asset.contentType });
+  assert.deepEqual(failures, []);
+  writeFileSync(file, 'changed image');
+  await assert.rejects(f.handle(route), /Fixture content changed/);
 });

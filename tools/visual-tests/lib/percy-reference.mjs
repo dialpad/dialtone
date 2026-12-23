@@ -93,7 +93,23 @@ export function readReferenceExport(root = referenceRoot) {
   return manifest;
 }
 
+export function assertApprovedCommit(manifest, provenance) {
+  assert.equal(
+    provenance.sourceCommit,
+    manifest.approvedBuild.sourceCommit,
+    'Percy parity requires the exact approved source commit',
+  );
+  if (provenance.captureCommit !== undefined) {
+    assert.equal(
+      provenance.captureCommit,
+      manifest.approvedBuild.sourceCommit,
+      'Percy parity requires the checked-out approved source commit',
+    );
+  }
+}
+
 export function assertParitySource(manifest, provenance) {
+  assertApprovedCommit(manifest, provenance);
   assert.equal(
     provenance.sourceFingerprint,
     manifest.sourceFingerprint,

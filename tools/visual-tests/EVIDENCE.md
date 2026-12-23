@@ -48,6 +48,35 @@ state differences need native evidence. The [capture guide](PERCY-PARITY.md)
 records commands and the remaining gates. The existing 69 pilot references,
 accepted coverage, Percy workflow/config and historical proof are unchanged.
 
+### Review fixes and focused validation
+
+Code review reproduced viewport-height truncation in the separate capture path.
+The capture now combines `fullPage: true` with the existing 1280px-wide document
+clip and asserts the resulting PNG height. Four macOS ARM64 browser diagnostics
+reproduced 1024px-high images before the fix and retained the full clip afterward:
+Avatar Variants 1280×1858, Box Variants 1280×1083, Text Variants 1280×3134 and
+Prose Default 1280×4011. The viewport stayed 1280×1024. These checks validate
+framing and assets, not native AMD64 pixel parity with the approved references.
+The earlier eight smoke cases checked states but did not catch tall-image framing.
+
+Prose's exact `https://placehold.co/600x300` request returned a direct HTTP 200 SVG
+(3,608 bytes), now pinned in the existing fixture manifest as SHA-256
+`ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51`.
+The binary remains in the ignored cache. All 1,924 fixtures verified; the Prose
+browser capture had no broken-image, font or external-request failures. Existing
+fixture entries, story source, pilot selection and reference images are unchanged.
+
+The separate build/capture now requires the exact approved source revision
+`9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. A later source-equivalent commit
+is rejected because the existing source fingerprint does not cover every shared
+build input. Reusing an older build stamp from a different checked-out revision
+also fails. This restriction applies only to Percy reference capture.
+
+Focused validation passed: 66/66 helper tests, TypeScript checking, fixture/archive
+integrity, 287-case discovery and a pre-build rejection probe on a non-approved
+revision. Native 287-case comparison and the known Datepicker reference gaps remain
+open; neither the 287 archived originals nor the 69 existing pilot PNGs changed.
+
 ## Source and coverage
 
 The Storybook source revision is

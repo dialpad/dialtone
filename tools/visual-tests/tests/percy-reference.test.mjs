@@ -15,6 +15,7 @@ import {
   readReferenceExport,
   referenceRoot,
   assertCaptureOnly,
+  assertApprovedCommit,
   assertParitySource,
 } from '../lib/percy-reference.mjs';
 import { serializePercyArgs } from '../lib/percy-story.ts';
@@ -105,6 +106,7 @@ test('changed pixel bytes or recorded image dimensions are refused', (t) => {
 test('source or story selection drift cannot reuse the approved export silently', () => {
   const manifest = complete();
   const provenance = {
+    sourceCommit: manifest.approvedBuild.sourceCommit,
     sourceFingerprint: manifest.sourceFingerprint,
     indexHash: manifest.indexHash,
   };
@@ -120,6 +122,41 @@ test('source or story selection drift cannot reuse the approved export silently'
   assert.throws(
     () => assertParitySource(manifest, { ...provenance, indexHash: 'changed' }),
     /index differs/,
+  );
+});
+
+test('a later commit cannot reuse the approved source or an older build stamp', () => {
+  const manifest = complete();
+  const approved = manifest.approvedBuild.sourceCommit;
+  const provenance = {
+    sourceCommit: approved,
+    captureCommit: approved,
+    sourceFingerprint: manifest.sourceFingerprint,
+    indexHash: manifest.indexHash,
+  };
+  assert.doesNotThrow(() =>
+    assertApprovedCommit(manifest, { sourceCommit: approved }),
+  );
+  assert.doesNotThrow(() => assertParitySource(manifest, provenance));
+  assert.throws(
+    () => assertApprovedCommit(manifest, { sourceCommit: 'f'.repeat(40) }),
+    /exact approved/,
+  );
+  assert.throws(
+    () =>
+      assertParitySource(manifest, {
+        ...provenance,
+        sourceCommit: 'f'.repeat(40),
+      }),
+    /exact approved/,
+  );
+  assert.throws(
+    () =>
+      assertParitySource(manifest, {
+        ...provenance,
+        captureCommit: 'f'.repeat(40),
+      }),
+    /checked-out approved/,
   );
 });
 

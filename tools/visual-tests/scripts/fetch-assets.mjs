@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const directory = fileURLToPath(new URL('../fixtures/', import.meta.url));
 const manifest = JSON.parse(readFileSync(path.join(directory, 'external-assets.json'), 'utf8'));
-const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com']);
+const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com', 'placehold.co']);
 let fetched = 0;
 for (const [url, asset] of Object.entries(manifest)) {
   const parsed = new URL(url);
