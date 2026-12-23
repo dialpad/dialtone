@@ -12,7 +12,10 @@
     "report": "playwright show-report test-output/visual/reports",
     "assets:fetch": "node --use-system-ca --use-env-proxy scripts/fetch-assets.mjs",
     "renderer:check": "node scripts/check-renderer.mjs",
-    "regression:validate": "node scripts/validate-regression.mjs"
+    "regression:validate": "node scripts/validate-regression.mjs",
+    "percy:verify": "node scripts/verify-percy-reference.mjs",
+    "percy:build": "node scripts/build-percy-storybook.mjs",
+    "percy:capture": "node scripts/run-percy-capture.mjs"
   },
   "devDependencies": {
     "@dialpad/test-goblin": "6.1.2",

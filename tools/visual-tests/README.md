@@ -5,6 +5,14 @@ The existing `dialtone-vue:test:visual` target and workflow remain authoritative
 This pilot does not change required checks or integration credentials.
 See [initial evidence and remaining gates](EVIDENCE.md) for measured local and native results.
 
+## Percy reference capture
+
+The separate [Percy parity capture](PERCY-PARITY.md) archives all 287 original
+approved screenshots from build #2270 and prepares a URL-driven Playwright
+capture at 1280×1024 with normal motion. It writes comparison artifacts and
+disposable expected copies only; it does not update the existing pilot, coverage,
+references or Percy. Native full-set comparison is a post-merge validation gate.
+
 ## Maintainer setup
 
 Use the repository's Node version and pnpm 11.9.0. Docker must be running.

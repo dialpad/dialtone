@@ -117,6 +117,27 @@ The workflow compares existing baselines and never updates them. Until reviewed 
 
 This is an optional pilot. Percy and the existing required checks remain in place. Private pilot validation of public/fork changes waits until those changes are trusted and merged into `staging`.
 
+### `visual_percy_parity.yml`
+
+**Trigger:** Separate maintainer-run `workflow_dispatch` from trusted `staging`,
+with a full `source_sha` already merged into `staging`. The default source is the
+approved Percy build #2270 commit. There are no automatic PR, fork or push triggers.
+
+**What it does:** Preserves 287 original approved Percy PNGs in a separate export
+and captures their Storybook states at 1280×1024 with normal motion and the existing
+Percy progress CSS. Source is checked out at the requested merged commit, while
+capture code comes from the trusted workflow commit in a separate checkout. The
+job checks rendering-source and story-index fingerprints, verifies image hashes,
+and runs the native AMD64 capture. It retains actual/expected/diff reports and
+state/renderer metadata for seven days, including failures. Snapshot updates are
+unavailable; expected images are disposable copies of the immutable export.
+
+This is optional parity preparation, not a required check or a claim of matching
+all Percy pixels. Browser/font, clock, GIF and fixture differences remain validation
+gates. The existing pilot references, coverage, Percy configuration and workflow
+are unchanged. Private dependencies remain restricted to trusted maintainer runs;
+public/fork revisions retain the existing checks and maintainer visual review.
+
 ### `visual_goblin_regression.yml`
 
 **Trigger:** Separate maintainer-run `workflow_dispatch`, restricted to the

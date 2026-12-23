@@ -9,6 +9,45 @@ Coverage is 21 pilot stories, 263 pending and nine excluded. Historical
 39/45-case proof and candidate acceptance records remain scoped to their recorded
 sources. This remains an opt-in pilot; broader states, parity and cutover are open.
 
+## Approved Percy export and separate capture preparation
+
+On December 23, 2026, the complete Auto Approved build #2270 (build ID 56451580)
+was exported as 287 original PNGs under `percy-reference/`. The manifest binds
+story names/IDs, source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`, snapshot
+IDs, dimensions, image asset IDs and SHA-256 hashes. This records an approved
+build's complete image set; it is not a claim that every image had human approval.
+The export also preserves the blank Datepicker Default and incomplete Datepicker
+With Popover images, recording them as reference-quality gaps without approving
+them as healthy captures. The previous build selected as #2270's comparison
+baseline is #2269; the archive
+intentionally preserves #2270's approved head images as the migration reference.
+
+A separate `percy:capture` command and `visual_percy_parity.yml` manual workflow
+prepare all 287 URL-driven story captures. They use a 1280×1024 viewport, normal
+motion, native time, the existing Percy progress CSS and viewport-width clipping.
+They preserve composite Tooltip content and the observed closed Popover/EmojiPicker
+states without pilot-specific interactions. Typed Date URL arguments are retained.
+The workflow checks out trusted capture code separately from merged Storybook
+source, so the complete new harness can run against the original approved commit.
+Rendering-source and story-index drift fail before capture. Expected references
+are copied only into ignored output; update/config override flags are rejected.
+
+Preparation checks passed: all 287 PNGs decoded successfully (12,763,352 bytes),
+64 harness helper tests, TypeScript checking, 236 documentation tests, and discovery
+of all 287 capture cases. Workflow YAML and all ten embedded shell blocks parsed.
+Eight local macOS ARM64 smoke cases verified seven working viewport/motion/story
+states and the known blank Datepicker negative case. These are functional diagnostics,
+not Linux AMD64 pixel comparisons. Export hashes and all 69 existing pilot PNGs
+remain unchanged. Changed Markdown/JavaScript checks passed; the public workflow
+guide introduced no additional Markdown findings.
+
+This change prepares the parity run; it does not report a passing native 287-case
+comparison. The pinned Playwright browser is Chromium 156, while the export used
+Chrome 155; font/rasterization, native time, GIFs, fixture gaps and other remaining
+state differences need native evidence. The [capture guide](PERCY-PARITY.md)
+records commands and the remaining gates. The existing 69 pilot references,
+accepted coverage, Percy workflow/config and historical proof are unchanged.
+
 ## Source and coverage
 
 The Storybook source revision is

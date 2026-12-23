@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-for (const workflowName of ['visual_goblin_pilot.yml', 'visual_goblin_regression.yml']) {
+for (const workflowName of ['visual_goblin_pilot.yml', 'visual_goblin_regression.yml', 'visual_percy_parity.yml']) {
   test(workflowName + ' accepts merged sources and refuses an unmerged checkout', (t) => {
     const workflow = readFileSync(
       new URL('../../../.github/workflows/' + workflowName, import.meta.url),
