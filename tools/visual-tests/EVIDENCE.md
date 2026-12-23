@@ -984,3 +984,99 @@ Independent upstream component and EmojiPicker changes are also retained without
 regenerating any accepted image. Native comparison, repeatability and regression
 validation must use the integrated merged source; historical passes do not validate
 these later upstream changes.
+
+## Expanded 69-capture native repeatability
+
+PR #1965 merged as `9711160e8ffb3ba40b954d76c153dbe2da73515b`. Its 30
+changed files matched reviewed head `0202255c6a8fd4227536288eb5288c57785b6c9e`
+byte-for-byte, including all 20 new PNGs. All 69 canonical hashes matched their
+per-image acceptance records before validation. The three complete native AMD64
+runs used that same source and trusted workflow ref, with ordinary snapshot
+updates disabled:
+
+| Run | Passed comparisons | Visual duration (seconds) |
+| --- | --- | --- |
+| [51213221070](https://github.com/dialpad/dialtone/actions/runs/51213221070) | 69/69 | 191.604 |
+| [51220043697](https://github.com/dialpad/dialtone/actions/runs/51220043697) | 69/69 | 192.310 |
+| [51220103266](https://github.com/dialpad/dialtone/actions/runs/51220103266) | 69/69 | 140.161 |
+
+Total: **207/207 comparisons passed**, with zero failures, retries, skips, flakes
+or runner-level errors. Exact comparison names, source fingerprints, Storybook
+index hashes and renderer/browser metadata match across all three runs. The
+renderer was native AMD64, Docker 28.0.4, Playwright 1.64.1 Noble and Chromium
+156.0.8078.80 at 1280 by 720. Each run passed the 55 harness helper tests,
+typecheck, renderer verification, fresh build/provenance, fixtures and inventory
+before comparison. Upload and private dependency cleanup passed each time.
+There were no additional Banner HTTP 404 or console/request/asset errors.
+
+The tested inventory contained 295 entries: 41 pilot, 245 pending and nine
+excluded. A later Tabs overflow arrows story brings the current inventory to
+296 entries and 246 pending; this later addition and other subsequent component
+changes are not covered by these runs. The current pilot still has 69 references
+across the same 41 selected stories. No coverage decision changes accompany
+this evidence update.
+
+Artifact identities and expiry (UTC):
+
+| Run | Artifact ID | Compressed bytes | Expires |
+| --- | --- | --- | --- |
+| 51213221070 | 17612538683 | 629,148 | `2026-12-30T01:04:41Z` |
+| 51220043697 | 17616201548 | 629,361 | `2026-12-30T01:45:44Z` |
+| 51220103266 | 17616617683 | 627,318 | `2026-12-30T01:52:32Z` |
+
+Every artifact is named `test-goblin-pilot-<full-source-sha>-1`. All 2,067 protected
+local file hashes and all 69 canonical acceptance hashes were unchanged after
+each run. Percy was untouched. Historical 39/45/49-case validation and all
+per-image acceptance records are preserved separately. These passes establish
+repeatability only for the recorded source and capture states, not broader
+interaction coverage, existing-service parity or cutover readiness.
+
+## 69-case native regression, update and restore
+
+The separate manual [run 51232602583](https://github.com/dialpad/dialtone/actions/runs/51232602583)
+validated the same source `9711160e8ffb3ba40b954d76c153dbe2da73515b`.
+Its trusted workflow ref was `ba64d9fefae9aa2de96e4b35e5671082e18e44b6`;
+the workflow definition was verified unchanged from the reviewed source before
+dispatch. Source/index fingerprints and native renderer/browser metadata match
+the repeatability runs. All prerequisite gates passed, including the 55 helper
+tests, typecheck and exact 295-entry inventory reconciliation.
+
+| Phase | Accepted result | Visual duration (seconds) | Snapshot updates |
+| --- | --- | --- | --- |
+| control | 1 comparison passed | 2.890 | `none` |
+| regression | 1 deliberate screenshot mismatch | 3.126 | `none` |
+| update | 1 disposable update passed | 2.954 | `all` |
+| confirm-update | 1 comparison passed | 2.851 | `none` |
+| restored | 69/69 comparisons passed | 148.126 | `none` |
+
+Every selected comparison had one attempt and zero retries, skips or flakes.
+The negative phase failed only for its intended screenshot mismatch; there were
+no additional browser, console or asset errors. Visual inspection of the
+expected/actual/diff PNGs confirms that actual adds only the deliberate red
+outline around the inverted Tooltip and the diff isolates it. Expected matches
+the accepted original hash, and the temporary updated baseline matches actual.
+Confirmation passed with updates disabled. Restoration then passed all 69
+comparisons under the unchanged threshold 0.2 / zero differing-pixel policy.
+
+All 1,990 original native fixture/baseline/style/selection hashes matched their
+originals, including all 69 canonical acceptance hashes. All 2,067 protected
+local file hashes were unchanged. Original-input verification, disposable
+workspace removal, evidence upload and private dependency cleanup passed; no
+workspace files remain in the artifact. Canonical images, fixtures and the normal
+CI update guard were not changed. Only the disposable update phase enabled
+snapshot updates.
+
+Artifact `17620777880` is named
+`test-goblin-regression-9711160e8ffb3ba40b954d76c153dbe2da73515b-1`, contains
+1,871,180 compressed bytes and expires `2026-12-30T03:02:16Z`. It retains phase
+JSON/HTML reports and logs, the expected/actual/diff PNGs, temporary updated PNG,
+renderer metadata and cycle summary. The disposable workspace is excluded.
+
+`current_suite_validation` now records the successful 69-case proof on this
+source. Historical 39/45/49-case evidence, image hashes and acceptance provenance
+remain unchanged. Later revisions require validation at their own source; the
+newer working-tree inventory is not evidence of a new native run. Broader story
+and state migration, Percy parity, contributor CI, required-check coordination,
+cutover and credential retirement remain separate gates. Percy, all canonical
+baselines, comparison policy, runtime code and workflows are unchanged by this
+evidence update.

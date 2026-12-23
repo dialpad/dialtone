@@ -236,9 +236,11 @@ do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
 41 pilot, 246 pending and nine excluded. Regression validation rejects focused
-batches and restores all 69 references. Complete native comparison, same-source
-repeatability and the expanded regression cycle remain pending after merge;
-existing 49-case evidence validates only its recorded source.
+batches and restores all 69 references. The complete suite
+[passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
+(207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)
+on `9711160e8`. These results validate only that tested source; later revisions
+and broader interaction coverage still require validation.
 
 ## Renderer and baseline review
 
@@ -272,8 +274,13 @@ references [passed three native comparisons](EVIDENCE.md#expanded-49-capture-nat
 on `5a5edb45ea0dbca87446428acfacd636b9f23b84`: 147 passes, with no skips,
 retries or flakes. The [49-case native regression/update/restore cycle](EVIDENCE.md#49-case-native-regression-update-and-restore)
 also passed all five phases, including 49 restored comparisons. Historical
-39/45-case evidence remains separate. Existing-service parity, broader coverage
-and cutover remain separate gates; these results do not validate later sources.
+39/45-case evidence remains separate. The expanded 69 references subsequently
+[passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
+on `9711160e8ffb3ba40b954d76c153dbe2da73515b`: 207 passes with no retries,
+skips or flakes. The [69-case regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)
+also passed all five phases, including all 69 restored comparisons.
+Existing-service parity, broader coverage and cutover remain separate gates;
+these results do not validate later sources.
 
 Selected popup frames and content are visible within the viewport. Scrollable
 body text and dropdown items retain the source story's max-height limits; these
@@ -496,7 +503,17 @@ renderer metadata and `summary.json`. Workspace files are excluded from upload.
 The job also checks the original pilot inputs with `git diff` and removes its
 private dependency directory and separate temporary store.
 
-The [49-case native run](EVIDENCE.md#49-case-native-regression-update-and-restore)
+The [69-case native run](EVIDENCE.md#69-case-native-regression-update-and-restore)
+passed all five phases on source `9711160e8ffb3ba40b954d76c153dbe2da73515b`,
+including all 69 restored comparisons without retries, skips or flakes. The
+intended Tooltip mismatch was visually verified; the temporary update matched
+its actual image, confirmation passed, and disposable copies were restored.
+All 1,990 original input hashes and all 69 canonical acceptance hashes matched;
+workspace removal, evidence upload and private dependency cleanup passed. The
+trusted workflow ref was `ba64d9fefae9aa2de96e4b35e5671082e18e44b6`, separate
+from the tested source. This does not validate later revisions.
+
+The previous [49-case native run](EVIDENCE.md#49-case-native-regression-update-and-restore)
 passed all five phases on merged source `5a5edb45ea0dbca87446428acfacd636b9f23b84`,
 including all 49 restored comparisons with no retries, skips or flakes.
 All original canonical hashes matched their acceptance records. Original inputs
@@ -514,9 +531,14 @@ pnpm --dir tools/visual-tests test
 pnpm --dir tools/visual-tests typecheck
 ```
 
-The expanded 69-reference PNG review is complete. A full native comparison,
-two repeat runs on the same merged source, and the 69-case native
-regression/update/restore cycle remain pending.
+The 69-reference PNG review, [three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
+(207/207) and [native regression/update/restore](EVIDENCE.md#69-case-native-regression-update-and-restore)
+are complete on tested source `9711160e8`. The deliberate mismatch was detected,
+the disposable update and confirmation passed, and all 69 restored comparisons
+passed without retries, skips or flakes. The tested inventory had 295 entries
+(41 pilot / 245 pending / nine excluded); the current inventory also includes
+the later pending Tabs overflow arrows story. These runs do not validate that
+addition or other later component changes.
 
 Historical PNG review and [three same-revision native CI comparisons](EVIDENCE.md#expanded-49-capture-native-repeatability)
 are complete for all 49 reviewed references on `5a5edb45e`: 147 passes with no
