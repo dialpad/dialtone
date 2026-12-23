@@ -107,6 +107,7 @@ export default {
     props: {
       glyph: { initialValue: 'ring-turn' },
       seed: { initialValue: 'agent-1' },
+      ariaLabel: { initialValue: 'Sarah, AI agent' },
     },
   },
 
@@ -115,6 +116,7 @@ export default {
       glyph: { initialValue: 'ring-turn' },
       glyphActive: { initialValue: true },
       seed: { initialValue: 'agent-1' },
+      ariaLabel: { initialValue: 'Sarah, AI agent' },
     },
   },
 
