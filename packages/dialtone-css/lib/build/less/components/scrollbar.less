@@ -95,8 +95,9 @@
 // room to move: there it's half the track instead.
 .d-input__textarea > .os-scrollbar {
   --os-handle-min-size: min(var(--dt-spacing-400), 50%);
-  // The library lets presses land 4px outside the handle too, which here is the end of the text.
-  --os-handle-interactive-area-offset: 0;
+  // The library lets presses land 4px outside the handle too, which here is the end of the text. A token, because the
+  // library's calc() needs the unit that a plain zero loses.
+  --os-handle-interactive-area-offset: var(--dt-spacing-0);
 
   // Text that doesn't wrap: the horizontal bar runs along the field's edge, and both bars stop short of the corner
   // where they'd meet or the resize handle sits.

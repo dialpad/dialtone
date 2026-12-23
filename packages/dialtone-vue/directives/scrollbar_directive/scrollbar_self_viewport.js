@@ -31,12 +31,28 @@ function reducedMotionQuery () {
 
 // Track clicks page with a smooth scroll; under reduced motion they jump instead (to the clicked point, since
 // OverlayScrollbars has no instant paging).
+function clickScroll () {
+  return reducedMotionQuery()?.matches ? 'instant' : true;
+}
+
 function followReducedMotion (os) {
   const query = reducedMotionQuery();
   if (!query) return () => {};
-  const apply = () => os.options({ scrollbars: { clickScroll: query.matches ? 'instant' : true } });
+  const apply = () => os.options({ scrollbars: { clickScroll: clickScroll() } });
   query.addEventListener?.('change', apply);
   return () => query.removeEventListener?.('change', apply);
+}
+
+function markBars (os) {
+  const { scrollbarVertical, scrollbarHorizontal } = os.elements();
+  const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
+  bars.forEach((bar) => {
+    bar.setAttribute('aria-hidden', 'true');
+    // What scrollbar.less keys a self viewport's bar styles on: a v-dt-scrollbar nested in another one's viewport
+    // has its bars as direct children of a viewport too.
+    bar.setAttribute('data-dt-scrollbar-self', '');
+  });
+  return bars;
 }
 
 // OverlayScrollbars cancels every wheel over its bars and, for a pixel-mode wheel, scrolls the viewport itself, at
@@ -235,7 +251,7 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
     scrollbars: {
       autoHide,
       autoHideDelay: autoHide === 'never' || autoHide === 'leave' ? 0 : 1300,
-      clickScroll: reducedMotionQuery()?.matches ? 'instant' : true,
+      clickScroll: clickScroll(),
     },
   });
   const cleanups = [];
@@ -244,15 +260,8 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
     os.destroy();
     el.removeAttribute('data-overlayscrollbars-initialize');
   };
-  const { scrollbarVertical, scrollbarHorizontal } = os.elements();
-  const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
+  const bars = markBars(os);
   try {
-    bars.forEach((bar) => {
-      bar.setAttribute('aria-hidden', 'true');
-      // What scrollbar.less keys a self viewport's bar styles on: a v-dt-scrollbar nested in another one's viewport
-      // has its bars as direct children of a viewport too.
-      bar.setAttribute('data-dt-scrollbar-self', '');
-    });
     cleanups.push(followReducedMotion(os));
     cleanups.push(passWheelThrough(el, bars));
     cleanups.push(pinBars(el, os));
@@ -287,17 +296,14 @@ export function createTextareaScrollbar (el, slot) {
       // v-dt-scrollbar's default mode. With a mouse, scrollbar.less decides instead: see its hover rules.
       autoHide: 'leave',
       autoHideDelay: 0,
-      clickScroll: reducedMotionQuery()?.matches ? 'instant' : true,
+      clickScroll: clickScroll(),
     },
   });
-  const { scrollbarVertical, scrollbarHorizontal } = os.elements();
   // Pressing a native scrollbar leaves the focus where it is.
   const keepFocus = event => event.preventDefault();
   // OverlayScrollbars cancels a wheel over its bars and scrolls only for bars inside its own host.
   const scrollText = event => el.scrollBy(event.deltaX, event.deltaY);
-  [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar].forEach((bar) => {
-    bar.setAttribute('aria-hidden', 'true');
-    bar.setAttribute('data-dt-scrollbar-self', '');
+  markBars(os).forEach((bar) => {
     bar.addEventListener('mousedown', keepFocus);
     bar.addEventListener('wheel', scrollText, { passive: true });
   });

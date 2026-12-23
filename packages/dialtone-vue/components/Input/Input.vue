@@ -777,7 +777,7 @@ export default {
     '$attrs.value': {
       flush: 'post',
       handler () {
-        if (this.isTextarea) updateTextareaScrollbar(this.$refs.input);
+        updateTextareaScrollbar(this.$refs.input);
       },
     },
   },

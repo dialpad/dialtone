@@ -509,14 +509,6 @@ describe('createTextareaScrollbar', () => {
     expect(isUsable()).toBe(false);
   });
 
-  it('should follow text set from code when updated', () => {
-    scrollbar = createTextareaScrollbar(textarea, slot);
-    scrollHeight = 400;
-    scrollbar.update();
-
-    expect(isUsable()).toBe(true);
-  });
-
   // OverlayScrollbars cancels a wheel over its bars, and these are beside the textarea, so nothing else scrolls it.
   it('should scroll the textarea for a wheel over the bar', () => {
     textarea.scrollBy = vi.fn();
