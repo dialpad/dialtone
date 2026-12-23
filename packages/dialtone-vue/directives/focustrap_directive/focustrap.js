@@ -1,4 +1,5 @@
 import { getTabbableElements, getFirstFocusCandidate } from './focustrap_utils.js';
+import { isFocusInRoot } from '@/common/focus_context';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
 /**
@@ -94,8 +95,9 @@ function activate (el, config) {
 
   state.active = true;
   state.restoreFocus = config.restoreFocus;
-  // Inside a shadow root, document.activeElement is the shadow host.
-  state.previousActiveElement = el.getRootNode().activeElement ?? document.activeElement;
+  // Inside a shadow root or an iframe, document.activeElement is the shadow host or the iframe element.
+  const root = el.getRootNode();
+  state.previousActiveElement = (isFocusInRoot(root) ? root.activeElement : null) ?? document.activeElement;
 
   // Bind Tab keydown handler
   state.onKeydown = (event) => handleKeydown(event, el);

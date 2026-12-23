@@ -159,6 +159,7 @@ import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
 import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
+import { isFocusInRoot } from '@/common/focus_context';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
 
@@ -1229,7 +1230,7 @@ export default {
         // The browser queues close events, so the dialog may have reopened before this one arrives.
         if (dialog.open) return;
         this.cancelFocusReturnOnDialogClose();
-        if (this.isFocusLost(anchor.ownerDocument) || dialog.contains(anchor.getRootNode().activeElement)) {
+        if (this.isFocusLost(anchor.ownerDocument) || this.isFocusInside(dialog)) {
           anchor.focus({ preventScroll: true });
         }
       };
@@ -1244,9 +1245,12 @@ export default {
 
     isFocusLost (anchorDocument) {
       const hasNoFocus = ({ activeElement, body }) => !activeElement || activeElement === body;
-      if (hasNoFocus(document)) return true;
-      // While focus is in an iframe, the parent document reports the iframe element as focused.
-      return document.activeElement === anchorDocument.defaultView?.frameElement && hasNoFocus(anchorDocument);
+      return hasNoFocus(document) || (hasNoFocus(anchorDocument) && isFocusInRoot(anchorDocument));
+    },
+
+    isFocusInside (element) {
+      const root = element.getRootNode();
+      return element.contains(root.activeElement) && isFocusInRoot(root);
     },
 
     async onEnterTransitionComplete () {

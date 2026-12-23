@@ -1056,6 +1056,22 @@ describe('DtPopover Tests', () => {
           return { host, root, container: root.body };
         },
       },
+      {
+        location: 'an iframe inside a shadow root',
+        createRoot: () => {
+          // jsdom doesn't load an iframe inside a shadow root, so a button there stands in for the frame element.
+          const host = document.createElement('div');
+          const shadowHost = document.createElement('div');
+          const iframe = document.createElement('iframe');
+          host.append(shadowHost, iframe);
+          document.body.appendChild(host);
+          const frame = document.createElement('button');
+          shadowHost.attachShadow({ mode: 'open' }).appendChild(frame);
+          const root = iframe.contentDocument;
+          Object.defineProperty(root.defaultView, 'frameElement', { value: frame });
+          return { host, frame, root, container: root.body };
+        },
+      },
     ])('When the anchor and the dialog are in $location', ({ createRoot }) => {
       let host;
       let root;
@@ -1063,8 +1079,8 @@ describe('DtPopover Tests', () => {
       let dialogInput;
 
       beforeEach(async () => {
-        let container;
-        ({ host, root, container } = createRoot());
+        const { frame, container, ...created } = createRoot();
+        ({ host, root } = created);
         container.appendChild(wrapper.element.parentElement);
         dialog = root.ownerDocument?.createElement('dialog') ?? root.createElement('dialog');
         dialog.setAttribute('open', '');
@@ -1074,7 +1090,7 @@ describe('DtPopover Tests', () => {
         await wrapper.setProps({ open: true });
         await completeTransition('enter');
         await wrapper.setProps({ open: false });
-        host.focus();
+        (frame ?? host).focus();
         dialogInput.focus();
         await completeTransition('leave');
       });
@@ -1085,7 +1101,6 @@ describe('DtPopover Tests', () => {
 
       const closeDialog = () => {
         dialog.removeAttribute('open');
-        dialog.remove();
         dialog.dispatchEvent(new Event('close'));
       };
 
@@ -1099,10 +1114,20 @@ describe('DtPopover Tests', () => {
         expect(root.activeElement).toBe(button.element);
       });
 
-      it('should not move focus that an element outside took', () => {
+      it('should return focus to the anchor when the dialog is removed before it closes', () => {
+        dialog.remove();
+        closeDialog();
+
+        expect(root.activeElement).toBe(button.element);
+      });
+
+      it.each([
+        ['keeps its focused element', () => {}],
+        ['has no focused element', () => dialogInput.blur()],
+      ])('should not move focus that an element outside took while the dialog %s', (_, prepareDialog) => {
         const target = document.createElement('button');
         document.body.appendChild(target);
-        dialogInput.blur();
+        prepareDialog();
         target.focus();
         closeDialog();
 

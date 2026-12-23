@@ -161,6 +161,61 @@ describe('DtFocustrapDirective', () => {
     });
   });
 
+  // ── Iframe ─────────────────────────────────────────────
+
+  describe('When the trap is inside an iframe', () => {
+    let frame;
+
+    beforeEach(async () => {
+      frame = document.createElement('iframe');
+      document.body.appendChild(frame);
+      const target = frame.contentDocument.createElement('div');
+      frame.contentDocument.body.appendChild(target);
+      wrapper = mountDialog(false, {}, target);
+    });
+
+    afterEach(() => {
+      frame.remove();
+    });
+
+    const toggleTrap = async () => {
+      await wrapper.setData({ config: true });
+      await flushPromises();
+      expect(frame.contentDocument.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+      await wrapper.setData({ config: false });
+    };
+
+    it('should restore focus to an element in the iframe', async () => {
+      const trigger = frame.contentDocument.createElement('button');
+      frame.contentDocument.body.appendChild(trigger);
+      frame.focus();
+      trigger.focus();
+      await toggleTrap();
+
+      expect(frame.contentDocument.activeElement).toBe(trigger);
+    });
+
+    it.each([
+      ['no focused element', () => {}],
+      ['its own focused element', () => wrapper.find('[data-qa="second"]').element.focus()],
+    ])('should restore focus to an element in the parent page when the iframe has %s', async (_, prepareFrame) => {
+      const trigger = document.createElement('button');
+      document.body.appendChild(trigger);
+      prepareFrame();
+      trigger.focus();
+      const onFocus = vi.fn();
+      await wrapper.setData({ config: true });
+      await flushPromises();
+      frame.focus();
+      trigger.addEventListener('focus', onFocus);
+      await wrapper.setData({ config: false });
+
+      expect(onFocus).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(trigger);
+      trigger.remove();
+    });
+  });
+
   // ── Initial focus: auto ────────────────────────────────
 
   describe('Initial focus: auto', () => {
