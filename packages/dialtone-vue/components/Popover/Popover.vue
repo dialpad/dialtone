@@ -1240,11 +1240,16 @@ export default {
         // The browser queues close events, so the dialog may have reopened before this one arrives.
         if (dialog.open && dialog.isConnected) return;
         this.cancelFocusReturnAfterDialog();
-        const nextDialog = this.findFocusedDialog(anchor);
+        // The anchor may have been replaced while the dialog was open.
+        const currentAnchor = anchor.isConnected
+          ? anchor
+          : this._getFirstFocusElement(this._getFocusableElements(this.$refs.anchor, true));
+        if (!currentAnchor) return;
+        const nextDialog = this.findFocusedDialog(currentAnchor);
         if (nextDialog) {
-          this.returnFocusAfterDialog(nextDialog, anchor);
-        } else if (this.isFocusLost(anchor)) {
-          anchor.focus({ preventScroll: true });
+          this.returnFocusAfterDialog(nextDialog, currentAnchor);
+        } else if (this.isFocusLost(currentAnchor)) {
+          currentAnchor.focus({ preventScroll: true });
         }
       };
       dialog.addEventListener('close', onDialogChange);

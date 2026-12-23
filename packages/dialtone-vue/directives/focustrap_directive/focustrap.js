@@ -191,7 +191,8 @@ function handleKeydown (event, el) {
   // initial focus only, not for Tab wrapping.
   const first = elements[0];
   const last = elements[elements.length - 1];
-  const activeElement = getDeepActiveElement(el.getRootNode());
+  // A control slotted into the trap from outside its shadow root has focus in the document, not in that root.
+  const activeElement = getDeepActiveElement(el.getRootNode()) ?? getDeepActiveElement(el.ownerDocument);
 
   if (event.shiftKey) {
     if (activeElement === first) {

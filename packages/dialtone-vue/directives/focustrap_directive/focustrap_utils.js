@@ -10,18 +10,53 @@ const TABBABLE_ATTRS = `${FOCUSABLE_ATTRS}:not([tabindex="-1"])`;
 const FOCUSABLE_ELEMENTS = 'button,[href],input,select,textarea,details,[tabindex]';
 
 /**
- * Lists the elements inside a node in Tab order, including those in the shadow roots of web components.
- * Slots in those shadow roots are replaced by the elements assigned to them.
+ * Whether Tab skips an element and everything in it.
  *
- * @param {Element} node
- * @param {boolean} [isInShadowRoot=false]
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function isSubtreeSkippedByTab (el) {
+  if (el.hasAttribute('inert') || window.getComputedStyle(el).display === 'none') return true;
+  // On a shadow host or a slot, a negative tabindex also applies to the controls inside.
+  return (!!el.shadowRoot || el.localName === 'slot') && Number(el.getAttribute('tabindex')) < 0;
+}
+
+/**
+ * Whether an element is only a wrapper around the controls in its shadow root, and never has focus itself.
+ *
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function isShadowHostWithoutFocus (el) {
+  return !!el.shadowRoot && (!el.hasAttribute('tabindex') || el.shadowRoot.delegatesFocus);
+}
+
+/**
+ * The children of an element as rendered: a shadow root replaces the children of its host, and the content
+ * assigned to a slot, even if it is only text, replaces the fallback of the slot.
+ *
+ * @param {Element} el
  * @returns {Element[]}
  */
-function getDescendantsAcrossShadowRoots (node, isInShadowRoot = false) {
-  const assigned = isInShadowRoot && node.localName === 'slot' ? node.assignedElements() : [];
-  const children = assigned.length ? assigned : [...(node.shadowRoot ?? node).children];
-  const isChildInShadowRoot = !!node.shadowRoot || (isInShadowRoot && !assigned.length);
-  return children.flatMap(child => [child, ...getDescendantsAcrossShadowRoots(child, isChildInShadowRoot)]);
+function getRenderedChildren (el) {
+  if (el.localName === 'slot' && el.assignedNodes?.().length) return el.assignedElements();
+  return [...(el.shadowRoot ?? el).children];
+}
+
+/**
+ * Lists the elements inside an element that Tab can go through, in order, including those in the shadow roots
+ * of web components.
+ *
+ * @param {Element} el
+ * @returns {Element[]}
+ */
+function getDescendantsAcrossShadowRoots (el) {
+  return getRenderedChildren(el)
+    .filter(child => !isSubtreeSkippedByTab(child))
+    .flatMap(child => [
+      ...(isShadowHostWithoutFocus(child) ? [] : [child]),
+      ...getDescendantsAcrossShadowRoots(child),
+    ]);
 }
 
 /**

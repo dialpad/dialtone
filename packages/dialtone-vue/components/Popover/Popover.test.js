@@ -1035,12 +1035,66 @@ describe('DtPopover Tests', () => {
         expect(document.activeElement).toBe(dialogInput);
       });
 
-      it('should not try to focus the anchor when the popover is unmounted before the dialog closes', () => {
-        const focusAnchor = vi.spyOn(button.element, 'focus');
+      it('should not return focus when other elements are removed while the open dialog has lost focus', async () => {
+        const other = document.createElement('div');
+        document.body.appendChild(other);
+        dialogInput.blur();
+        other.remove();
+        await flushPromises();
+
+        expect(document.activeElement).toBe(document.body);
+      });
+
+      it('should return focus only once', async () => {
+        closeDialog();
+        button.element.blur();
+        dialog.dispatchEvent(new Event('close'));
+        dialog.remove();
+        await flushPromises();
+
+        expect(document.activeElement).toBe(document.body);
+      });
+
+      it('should leave focus alone when the popover is unmounted before the dialog closes', () => {
+        const anchorEl = button.element;
         wrapper.unmount();
+        // Back on the page, so that a leftover listener could focus it.
+        document.body.appendChild(anchorEl);
         closeDialog();
 
-        expect(focusAnchor).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(document.body);
+        anchorEl.remove();
+      });
+
+      describe('When the anchor is replaced while the dialog is open', () => {
+        let replacement;
+
+        beforeEach(async () => {
+          replacement = document.createElement('button');
+          button.element.replaceWith(replacement);
+          await flushPromises();
+        });
+
+        it('should return focus to the new anchor when the dialog closes', () => {
+          closeDialog();
+
+          expect(document.activeElement).toBe(replacement);
+        });
+
+        it('should leave focus in the dialog until it closes', () => {
+          expect(document.activeElement).toBe(dialogInput);
+        });
+
+        it('should leave focus alone when the new anchor is gone too', () => {
+          const onError = vi.fn();
+          window.addEventListener('error', onError);
+          replacement.remove();
+          closeDialog();
+          window.removeEventListener('error', onError);
+
+          expect(document.activeElement).toBe(document.body);
+          expect(onError).not.toHaveBeenCalled();
+        });
       });
 
       describe('When a second dialog opens over the first', () => {
@@ -1177,11 +1231,13 @@ describe('DtPopover Tests', () => {
     ])('When the anchor and the dialog are in $location', ({ createRoot }) => {
       let host;
       let root;
+      let outerFocus;
       let dialog;
       let dialogInput;
 
       beforeEach(async () => {
         const { frame, container, ...created } = createRoot();
+        outerFocus = frame ?? created.host;
         ({ host, root } = created);
         container.appendChild(wrapper.element.parentElement);
         dialog = root.ownerDocument?.createElement('dialog') ?? root.createElement('dialog');
@@ -1192,7 +1248,7 @@ describe('DtPopover Tests', () => {
         await wrapper.setProps({ open: true });
         await completeTransition('enter');
         await wrapper.setProps({ open: false });
-        (frame ?? host).focus();
+        outerFocus.focus();
         dialogInput.focus();
         await completeTransition('leave');
       });
@@ -1219,6 +1275,15 @@ describe('DtPopover Tests', () => {
       it('should return focus to the anchor when the open dialog is removed', async () => {
         dialog.remove();
         await flushPromises();
+
+        expect(root.activeElement).toBe(button.element);
+      });
+
+      it('should return focus to the anchor when no element on the page has focus', () => {
+        dialogInput.blur();
+        outerFocus.blur();
+        expect(document.activeElement).toBe(document.body);
+        closeDialog();
 
         expect(root.activeElement).toBe(button.element);
       });
