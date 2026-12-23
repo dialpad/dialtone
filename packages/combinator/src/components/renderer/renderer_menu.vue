@@ -19,7 +19,7 @@
         v-bind="attrs"
         @click="onOpen"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon-menu :size="iconSize" />
         </template>
       </dt-button>

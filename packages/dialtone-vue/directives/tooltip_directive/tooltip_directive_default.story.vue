@@ -12,7 +12,7 @@
       circle
       aria-label="example button"
     >
-      <template #icon>
+      <template #startIcon>
         <dt-icon name="phone-hang-up" />
       </template>
     </dt-button>

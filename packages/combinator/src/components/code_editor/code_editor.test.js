@@ -57,7 +57,7 @@ function mountWrapper (className = '', attachTo) {
     global: {
       stubs: {
         DtButton: {
-          template: '<button><slot /><slot name="icon" :icon-size="100" /></button>',
+          template: '<button><slot /><slot name="startIcon" :icon-size="100" /></button>',
         },
         DtIconBraces: {
           template: '<span />',

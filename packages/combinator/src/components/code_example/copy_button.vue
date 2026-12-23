@@ -12,7 +12,7 @@
         kind="muted"
         @click="copyToClipboard"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon-copy
             :size="iconSize"
           />

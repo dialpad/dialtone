@@ -20,7 +20,7 @@
         :size="100"
         data-qa="option-bar-settings-button"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon-settings :size="iconSize" />
         </template>
       </dt-button>

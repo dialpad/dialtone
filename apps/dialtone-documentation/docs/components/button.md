@@ -812,7 +812,7 @@ The width of the button remains determined by the length of the label, which is 
 Use the `#leading` and `#trailing` slots to render freeform content at the start or end of a button — outside the label area but inside the button's border. Common use cases include badges, count indicators, or keyboard shortcut hints. Use `leading-class` and `trailing-class` to add padding or styling to the slot containers.
 
 > [!INFO] Info
-> This is not to be confused with `#icon` slots, which are specifically for icons. `leading` and `trailing` are essentially freeform.
+> This is not to be confused with the icon slots (`#startIcon`, `#endIcon`, `#blockStartIcon`, `#blockEndIcon`), which are specifically for icons. `leading` and `trailing` are essentially freeform.
 
 ### Leading
 

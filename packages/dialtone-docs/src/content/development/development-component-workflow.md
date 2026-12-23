@@ -147,7 +147,7 @@ Use inline HTML comments in the template:
   <slot />
 
   <!-- @slot Optional icon, receives { iconSize } -->
-  <slot name="icon" :icon-size="iconSize" />
+  <slot name="startIcon" :icon-size="iconSize" />
 </template>
 ```
 
@@ -206,7 +206,7 @@ Add `data-qa` to important elements for QA and automation, following the [Vue co
 
 ```vue
 <button data-qa="dt-button">
-  <span data-qa="dt-button-icon"></span>
+  <span data-qa="dt-button-start-icon"></span>
   <span data-qa="dt-button-label"></span>
 </button>
 ```
@@ -215,7 +215,7 @@ Tests query by `data-qa` rather than CSS classes so they remain stable if classe
 
 ```javascript
 button = wrapper.find('[data-qa="dt-button"]');
-icon   = wrapper.find('[data-qa="dt-button-icon"]');
+icon   = wrapper.find('[data-qa="dt-button-start-icon"]');
 ```
 
 ## Storybook Stories

@@ -83,7 +83,8 @@ function mountWrapper ({ props = [], slots = [], attributes = [], options = base
           template: '<button data-qa="option-bar-settings-button">Settings</button>',
         },
         DtButton: {
-          template: '<button data-qa="option-bar-search-button"><slot /><slot name="icon" :icon-size="100" /></button>',
+          template: '<button data-qa="option-bar-search-button">' +
+            '<slot /><slot name="startIcon" :icon-size="100" /></button>',
         },
         DtIcon: {
           template: '<span />',

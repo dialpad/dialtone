@@ -83,16 +83,15 @@
       </div>
       <div style="display:flex;gap:14px;align-items:center;">
         <dt-button>
-          <template #icon="{ iconSize }">
+          <template #startIcon="{ iconSize }">
             <dt-icon-phone :size="iconSize" />
           </template>
           Start call
         </dt-button>
         <dt-button
           importance="outlined"
-          icon-position="right"
         >
-          <template #icon="{ iconSize }">
+          <template #endIcon="{ iconSize }">
             <dt-icon-download :size="iconSize" />
           </template>
           Download
@@ -101,7 +100,7 @@
           importance="outlined"
           aria-label="Settings"
         >
-          <template #icon="{ iconSize }">
+          <template #startIcon="{ iconSize }">
             <dt-icon-settings :size="iconSize" />
           </template>
         </dt-button>
