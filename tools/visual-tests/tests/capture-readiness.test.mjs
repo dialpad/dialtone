@@ -72,7 +72,7 @@ test('only the seven accepted Banner entries opt in; other pilot and subset entr
   assert.ok(optedIn.every((capture) => capture.revealButton === 'Click to show!'));
   const pilot = readCaptureBatch('pilot');
   assert.deepEqual(pilot.filter((capture) => capture.revealButton), optedIn);
-  const untouched = ['pilot', 'avatar-group', 'badge'].flatMap((batch) => readCaptureBatch(batch))
+  const untouched = ['pilot', 'avatar-group', 'badge', 'forms-and-content'].flatMap((batch) => readCaptureBatch(batch))
     .filter((capture) => !capture.revealButton);
   untouched.push(...candidates.filter((capture) => !capture.id.startsWith('components-banner--')));
   const page = new Proxy({}, { get: () => assert.fail('unconfigured capture must not access the page') });
@@ -117,7 +117,7 @@ test('only the six standard Banners normalize in both selections; all other capt
   assert.equal(normalized.length, 6);
   assert.ok(normalized.every(capture => capture.id.startsWith('components-banner--') && capture.id !== 'components-banner--custom-background'));
   assert.deepEqual(readCaptureBatch('pilot').filter(capture => capture.normalizeBackgroundImage), normalized);
-  const unchanged = ['pilot', 'avatar-group', 'badge'].flatMap(batch => readCaptureBatch(batch))
+  const unchanged = ['pilot', 'avatar-group', 'badge', 'forms-and-content'].flatMap(batch => readCaptureBatch(batch))
     .filter(capture => !capture.normalizeBackgroundImage);
   unchanged.push(...candidates.filter(capture => !capture.normalizeBackgroundImage));
   const page = new Proxy({}, { get: () => assert.fail('unconfigured capture must not read the page') });
