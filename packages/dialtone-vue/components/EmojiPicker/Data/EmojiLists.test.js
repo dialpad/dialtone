@@ -1,5 +1,5 @@
 import { isProxy } from 'vue';
-import { emojisGrouped } from '@dialpad/dialtone-emojis';
+import { emojisGrouped, emojiOrder, skinToneVariants } from '@dialpad/dialtone-emojis';
 import { EMOJI_PICKER_SKIN_TONE_MODIFIERS } from '@/components/EmojiPicker/EmojiPickerConstants';
 import { emojiJson } from '@/common/emoji';
 import { EMOJI_CATEGORIES, getEmojiList, getAllEmojis } from './EmojiLists';
@@ -53,6 +53,32 @@ describe('Emoji picker lists', () => {
     ];
 
     expect(getAllEmojis(skinTone)).toStrictEqual(expected);
+  });
+
+  describe('built from @dialpad/dialtone-emojis', () => {
+    const shortnames = (category, skinTone) => getEmojiList(category, skinTone).map(emoji => emoji.shortname);
+    const codes = (category, skinTone) => getEmojiList(category, skinTone).map(emoji => emoji.unicode_character);
+
+    it('follows the package\'s display order', () => {
+      EMOJI_CATEGORIES.forEach((category) => {
+        expect(codes(category, 'Default'), category).toEqual(emojiOrder[category]);
+      });
+      expect(shortnames('People', 'Default').slice(0, 3)).toEqual([':grinning:', ':smiley:', ':smile:']);
+    });
+
+    it.each(SKIN_TONES.filter(skinTone => skinTone !== 'Default'))(
+      'shows each emoji once, as its variant if it has one, in the %s skin tone',
+      (skinTone) => {
+        const index = SKIN_TONES.indexOf(skinTone) - 1;
+
+        EMOJI_CATEGORIES.forEach((category) => {
+          const expected = emojiOrder[category].map(code => skinToneVariants[code]?.[index] ?? code);
+
+          expect(codes(category, skinTone), category).toEqual(expected);
+        });
+        expect(shortnames('People', skinTone)).toContain(':kiss:');
+      },
+    );
   });
 
   it('shows the default skin tone for a skin tone it doesn\'t know', () => {

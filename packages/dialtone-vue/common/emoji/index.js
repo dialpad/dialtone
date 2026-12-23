@@ -1,6 +1,5 @@
 import { emojiPattern } from 'regex-combined-emojis';
-import emojiJsonLocal from 'emoji-toolkit/emoji_strategy.json' with { type: 'json' };
-import { recordNativeEmojiFields, recordNativeEmojiKeys } from './native-emoji-fields';
+import { emojis } from '@dialpad/dialtone-emojis';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -15,10 +14,11 @@ export let emojiFileExtensionSmall = '.png';
 export let emojiImageUrlLarge = defaultEmojiAssetUrl;
 export let emojiFileExtensionLarge = '.png';
 
-export const emojiJson = emojiJsonLocal;
-
-// Before any custom emoji json: the picker takes only these keys for native emoji.
-recordNativeEmojiKeys(Object.keys(emojiJsonLocal));
+/**
+ * Emoji data keyed by code. A copy of the map, so custom emoji json never changes the shared data of
+ * @dialpad/dialtone-emojis, which the emoji picker reads.
+ */
+export const emojiJson = { ...emojis };
 
 export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
 
@@ -100,9 +100,10 @@ export function validateCustomEmojiJson (json) {
 
     if (customEmojiKey in emojiJson) {
       // custom emoji exists in emoji json which means to update some data in the native emoji
-      const emojiData = emojiJson[customEmojiKey];
+      // copied before it changes, so the shared native entry stays as it is
+      const emojiData = { ...emojiJson[customEmojiKey] };
 
-      recordNativeEmojiFields(customEmojiKey, emojiData);
+      emojiJson[customEmojiKey] = emojiData;
 
       for (const customEmojiPropertyName in customEmojiValue) {
         const customEmojiPropertyValue = customEmojiValue[customEmojiPropertyName];
