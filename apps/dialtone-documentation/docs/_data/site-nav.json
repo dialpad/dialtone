@@ -156,6 +156,10 @@
             {
               "text": "Vue 2 removal",
               "link": "/guides/migration/vue2-removal/"
+            },
+            {
+              "text": "Modal mixin",
+              "link": "/guides/migration/modal-mixin/"
             }
           ]
         },

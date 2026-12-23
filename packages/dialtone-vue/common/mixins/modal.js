@@ -18,6 +18,7 @@ const focusableElementsList = `button,[href],input,select,textarea,details,[tabi
  * Note that focusFirstElement WILL focus elements with tabindex="-1",
  * however focusTrappedTabPress will not.
  * @displayName Modal Mixin
+ * @deprecated Use the v-dt-focustrap directive instead. Will be removed in the next major version.
  */
 export default {
   methods: {

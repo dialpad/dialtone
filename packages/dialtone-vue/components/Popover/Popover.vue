@@ -152,8 +152,9 @@ import {
 import { getUniqueString, hasSlotContent, isOutOfViewPort, warnIfUnmounted, disableRootScrolling, enableRootScrolling, returnFirstEl } from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import { DtLazyShow } from '@/components/LazyShow';
-import ModalMixin from '@/common/mixins/modal';
+import { getTabbableElements, getFirstFocusCandidate } from '@/directives/focustrap_directive/focustrap_utils';
 import ModeMixin from '@/common/mixins/mode';
+import legacyModalFocus from '@/common/mixins/modal';
 import { createTippyPopover, getPopperOptions } from './TippyUtils';
 import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
@@ -185,7 +186,7 @@ export default {
     popoverScrollbar,
   },
 
-  mixins: [ModalMixin, ModeMixin],
+  mixins: [ModeMixin],
 
   // Provided by DtScrollbarDirective's install; null when the app never installed it.
   inject: {
@@ -1290,8 +1291,15 @@ export default {
       this.popoverContentEl.style.width = `${this.anchorEl?.clientWidth}px`;
     },
 
+    // Resolves, after the next render, the first element that should receive focus inside `el`
+    // (tabindex="-1" included). Defaults to the component root, as the deprecated mixin method did.
+    async getFirstFocusableElement (el = this.$el) {
+      await this.$nextTick();
+      return getFirstFocusCandidate(getTabbableElements(returnFirstEl(el), { includeNegativeTabIndex: true }));
+    },
+
     async focusFirstElementIfNeeded (domEl, generation = this.visibilityGeneration) {
-      const focusableElements = this._getFocusableElements(domEl, true);
+      const focusableElements = getTabbableElements(returnFirstEl(domEl), { includeNegativeTabIndex: true });
       if (focusableElements.length !== 0) {
         const element = await this.getFirstFocusableElement(domEl);
         if (!this.isCurrentVisibility(generation, true)) return;
@@ -1302,6 +1310,66 @@ export default {
         // if there are no focusable elements at all focus the dialog itself
         returnFirstEl(this.$refs.content?.$el)?.focus();
       }
+    },
+
+    /**
+     * set focus to the first focusable element in your component, includes tabindex="-1".
+     * @param {object} el - optional - ref of dom element to trap focus on.
+     *  will default to the root node of the vue component
+     * @deprecated Use the v-dt-focustrap directive, or getTabbableElements and getFirstFocusCandidate
+     *  from focustrap_utils, instead. Will be removed in the next major version.
+     */
+    async focusFirstElement (el = this.$el) {
+      return legacyModalFocus.methods.focusFirstElement.call(this, el);
+    },
+
+    /**
+     * set focus to the element matching the selector, or to the first focusable element if none matches.
+     * @param {string} elementId - selector of the element to focus, for example "#my-id".
+     * @deprecated Use the v-dt-focustrap directive, or getTabbableElements and getFirstFocusCandidate
+     *  from focustrap_utils, instead. Will be removed in the next major version.
+     */
+    async focusElementById (elementId) {
+      return legacyModalFocus.methods.focusElementById.call(this, elementId);
+    },
+
+    /**
+     * internal use only.
+     *
+     * @param focusableElements - list of focusable elements
+     * @returns {*} - first DOM element that is focusable.
+     * @private
+     * @deprecated Use the v-dt-focustrap directive, or getTabbableElements and getFirstFocusCandidate
+     *  from focustrap_utils, instead. Will be removed in the next major version.
+     */
+    _getFirstFocusElement (focusableElements) {
+      return legacyModalFocus.methods._getFirstFocusElement.call(this, focusableElements);
+    },
+
+    /**
+     * internal use only.
+     *
+     * gets all the focusable elements within the component.
+     *
+     * @param {object} el - the root dom element to find focusable elements in.
+     * @param {boolean} includeNegativeTabIndex - will include tabindex="-1" in the list of focusable elements.
+     * @deprecated Use the v-dt-focustrap directive, or getTabbableElements and getFirstFocusCandidate
+     *  from focustrap_utils, instead. Will be removed in the next major version.
+     */
+    _getFocusableElements (el = this.$el, includeNegativeTabIndex = false) {
+      return legacyModalFocus.methods._getFocusableElements.call(this, el, includeNegativeTabIndex);
+    },
+
+    /**
+     * tabs to the next element contained within your component, does not include tabindex="-1".
+     * @param {object} e - keypress event
+     * @param {object} el - optional - ref of dom element to trap focus on.
+     *  will default to the root node of the vue component
+     * @deprecated Use the v-dt-focustrap directive, or getTabbableElements and getFirstFocusCandidate
+     *  from focustrap_utils, instead. Will be removed in the next major version.
+     */
+    focusTrappedTabPress (e, el) {
+      return legacyModalFocus.methods.focusTrappedTabPress.call(this, e, el);
     },
 
     resolveParentScrimTarget () {
