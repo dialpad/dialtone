@@ -471,6 +471,18 @@ describe('createTextareaScrollbar', () => {
     expect(verticalBar().classList.contains('os-scrollbar-auto-hide-hidden')).toBe(true);
   });
 
+  // The names scrollbar.less and input.less select on. A library update that renames one fails here, not on screen.
+  it('should keep the OverlayScrollbars names the styles rely on', () => {
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    expect(textarea.matches('[data-overlayscrollbars-viewport~="overflowYHidden"]')).toBe(true);
+    expect(verticalBar().classList.contains('os-scrollbar-visible')).toBe(false);
+
+    scrollHeight = 400;
+    scrollbar.update();
+    expect(textarea.matches('[data-overlayscrollbars-viewport~="overflowYScroll"]')).toBe(true);
+    expect([...verticalBar().classList]).toEqual(expect.arrayContaining(['os-scrollbar-visible', 'os-scrollbar-cornerless']));
+  });
+
   // OverlayScrollbars gives a viewport that isn't its target tabindex="-1", which would take the field out of the
   // Tab order, and moves it, which would drop focus.
   it('should keep the textarea focused and in the Tab order', () => {
@@ -505,7 +517,7 @@ describe('createTextareaScrollbar', () => {
     expect(isUsable()).toBe(true);
   });
 
-  // The bar is beside the textarea, so the browser would scroll the page, and OverlayScrollbars cancels the wheel.
+  // OverlayScrollbars cancels a wheel over its bars, and these are beside the textarea, so nothing else scrolls it.
   it('should scroll the textarea for a wheel over the bar', () => {
     textarea.scrollBy = vi.fn();
     scrollbar = createTextareaScrollbar(textarea, slot);

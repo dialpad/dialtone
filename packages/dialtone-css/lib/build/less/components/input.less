@@ -179,9 +179,10 @@
     overflow-block: auto;
 
     // Each textarea rule has two forms: the textarea beside the icon (raw markup), and inside
-    // DtInput's .d-input__textarea. `:where()` keeps both at the same specificity.
+    // DtInput's .d-input__textarea. `:where()` keeps both at the same specificity. This one has no `:has()`,
+    // so browsers without it still place the icon in raw markup.
     .d-textarea + .d-input-icon--right,
-    :where(.d-input__textarea):has(> .d-textarea) + .d-input-icon--right {
+    .d-input__textarea + .d-input-icon--right {
       position: absolute;
       inset-inline-end: var(--dt-spacing-150);
     }
@@ -375,6 +376,7 @@
     display: flex;
     flex: 1;
     min-inline-size: 0;
+    min-block-size: 0;
     // The bars stay under an end icon.
     isolation: isolate;
 }

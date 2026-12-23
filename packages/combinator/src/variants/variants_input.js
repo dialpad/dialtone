@@ -166,6 +166,24 @@ export default {
     },
   },
 
+  // Taller text than the field: hover it to see the scrollbar.
+  'textarea with scrollbar': {
+    metadata: {
+      copyNotice: 'Needs app.use(DtScrollbarDirective) and the overlayscrollbars/overlayscrollbars.css stylesheet ' +
+        'in the app; see https://dialtone.dialpad.com/components/input.html#textarea-scrollbar.',
+      lookupExclude: {
+        reason: 'Generated example apps install no directive plugins or stylesheets yet, so the copy would show ' +
+          'the native scrollbar. Include it once the generator can set up DtScrollbarDirective and its stylesheet.',
+        owner: 'Combinator preset example generator',
+      },
+    },
+    props: {
+      label: { initialValue: 'Call notes' },
+      type: { initialValue: 'textarea' },
+      modelValue: { initialValue: 'Note 1\nNote 2\nNote 3\nNote 4\nNote 5\nNote 6\nNote 7\nNote 8' },
+    },
+  },
+
   'with description': {
     props: {
       label: { initialValue: 'Label' },

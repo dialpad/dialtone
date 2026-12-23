@@ -3,7 +3,7 @@
 // Without either, the textarea keeps the browser's scrollbar and nothing is logged. This module never imports
 // OverlayScrollbars, so apps that don't install the directive don't bundle it.
 //
-// It's created the first time the text overflows, then kept. A field that never scrolls costs nothing and stays
+// It's created the first time the text overflows, then kept. A field that never scrolls gets no scrollbar and stays
 // exactly native: hiding the browser's scrollbar would make it narrower where its parent sizes to its content.
 
 const scrollbars = new WeakMap();
@@ -12,14 +12,20 @@ function overflows (el) {
   return el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
 }
 
+// The app can turn a textarea's scrolling off, which the scrollbar would turn back on.
+function canScroll (el) {
+  return !['hidden', 'clip'].includes(getComputedStyle(el).overflowY);
+}
+
 function createOnOverflow (textarea, slot, adapter) {
   let scrollbar = null;
   let frame = 0;
 
   const check = () => {
-    if (!overflows(textarea)) return;
+    // Keeps watching until all three hold: the stylesheet can load late.
+    if (!overflows(textarea) || !canScroll(textarea) || !adapter.hasStylesheet(textarea)) return;
     stopWatching();
-    if (adapter.hasStylesheet(textarea)) scrollbar = adapter.createTextarea(textarea, slot);
+    scrollbar = adapter.createTextarea(textarea, slot);
   };
   // A frame later: creating it inside the callback starts another observer on the same element, which the browser
   // reports as a ResizeObserver loop error.

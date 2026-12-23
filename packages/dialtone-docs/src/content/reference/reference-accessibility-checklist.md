@@ -38,7 +38,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 - `aria-checked` as string on DtToggle (supports `'mixed'` for indeterminate)
 - `aria-disabled` as string attribute (not just the `disabled` HTML prop)
 - Validation messages connected via `aria-describedby`
-- A DtInput textarea's Dialtone scrollbar shows on hover only; its two bars are `aria-hidden` and not focusable, the textarea keeps its own scrolling, focus and place in the Tab order, and the handle draws in `CanvasText` under forced colors
+- A DtInput textarea's Dialtone scrollbar (in apps that set up `v-dt-scrollbar` and its stylesheet) shows on hover with a mouse and while scrolling on touch; its two bars are `aria-hidden` and not focusable, the textarea keeps its own scrolling, focus and place in the Tab order, and the handle draws in `CanvasText` under forced colors
 
 ### Sliders (DtSlider)
 
@@ -64,7 +64,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 - Explicit `role="menuitemradio"` for persistent mutually exclusive menu choices; consumer-owned `selected` sets `aria-checked` independently of focus/highlight
 - ListItem still defaults to `listitem` for ordinary lists; listbox rows remain `option`. A checkmark never infers a radio role
 - `aria-expanded` on the trigger
-- With DtDropdown's or DtPopover's `scrollbar` prop (v-dt-scrollbar's self-viewport mode), the two bars are `aria-hidden` and not focusable, the `ul` and its rows are unchanged, and the handle draws in `CanvasText` under forced colors. These apply to that mode only: in the wrapper mode (`v-dt-scrollbar` on a wrapper element, as DtBox's `scrollbar` uses), the bars aren't `aria-hidden` and the forced-colors rule doesn't apply
+- With DtDropdown's or DtPopover's `scrollbar` prop (v-dt-scrollbar's self-viewport mode), the two bars are `aria-hidden` and not focusable, the `ul` and its rows are unchanged, and the handle draws in `CanvasText` under forced colors. These apply to that mode and DtInput's textarea only: in the wrapper mode (`v-dt-scrollbar` on a wrapper element, as DtBox's `scrollbar` uses), the bars aren't `aria-hidden` and the forced-colors rule doesn't apply
 
 ## Focus Management
 

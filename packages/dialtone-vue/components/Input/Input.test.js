@@ -1280,6 +1280,11 @@ describe('DtInput textarea scrollbar', () => {
   // Setting a textarea's value from code fires no event, so the scrollbar has to be told, once the text is in.
   it.each([
     ['a new modelValue', () => wrapper.setProps({ modelValue: 'changed' }), 'changed'],
+    ['a new modelValue the textarea already holds', () => {
+      field().element.value = 'changed';
+      return wrapper.setProps({ modelValue: 'changed' });
+    }, 'changed'],
+    ['a new value attribute', () => wrapper.setProps({ value: 'changed' }), 'changed'],
     ['a clear', () => wrapper.vm.clearInput(), ''],
   ])('should follow %s', async (_, change, expected) => {
     let seen;
@@ -1290,9 +1295,35 @@ describe('DtInput textarea scrollbar', () => {
     expect(seen).toBe(expected);
   });
 
+  it.each(['hidden', 'clip'])('should leave a textarea the app set to overflow-y: %s alone until it can scroll', async (overflow) => {
+    const style = document.createElement('style');
+    style.textContent = `.app-field { overflow-y: ${overflow}; }`;
+    document.head.append(style);
+    mountWith({ type: 'textarea', modelValue: LONG, inputClass: 'app-field' }, { attachTo: document.body });
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    style.remove();
+    await field().trigger('input');
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show it once a stylesheet that loads late is there', async () => {
+    adapter.hasStylesheet.mockReturnValue(false);
+    mountWith({ type: 'textarea', modelValue: LONG });
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    adapter.hasStylesheet.mockReturnValue(true);
+    await field().trigger('input');
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+  });
+
   describe('When the app has not set the scrollbar up', () => {
     it.each([
       ['the directive is not installed', () => ({})],
+      // Its adapter has no textarea scrollbar.
+      ['the directive comes from an older copy of Dialtone', () => ({
+        [SCROLLBAR_ADAPTER_KEY]: { create: vi.fn(), hasStylesheet: () => true },
+      })],
       ['the stylesheet is missing', () => {
         adapter.hasStylesheet.mockReturnValue(false);
         return { [SCROLLBAR_ADAPTER_KEY]: adapter };

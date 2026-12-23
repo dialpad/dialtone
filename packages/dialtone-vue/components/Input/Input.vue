@@ -766,10 +766,18 @@ export default {
 
         // Set textarea value programmatically to avoid attribute binding
         // Skip during IME composition to avoid interrupting in-progress input
-        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing && this.$refs.input.value !== newValue) {
-          this.$refs.input.value = newValue;
+        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing) {
+          if (this.$refs.input.value !== newValue) this.$refs.input.value = newValue;
           updateTextareaScrollbar(this.$refs.input);
         }
+      },
+    },
+
+    // Vue writes a `value` attribute to the textarea itself, so its scrollbar is told after the render.
+    '$attrs.value': {
+      flush: 'post',
+      handler () {
+        if (this.isTextarea) updateTextareaScrollbar(this.$refs.input);
       },
     },
   },
