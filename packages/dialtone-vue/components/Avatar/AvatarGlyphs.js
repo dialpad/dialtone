@@ -212,7 +212,7 @@ export const AVATAR_GLYPH_VALIDATOR = (glyph) => AVATAR_GLYPH_NAMES.includes(gly
  * @returns {{ side: number, groups: Array<{ role: string, dots: Array<object> }> } | null}
  */
 export function getGlyphRender (glyph, size) {
-  if (!Object.hasOwn(AVATAR_GLYPHS, glyph)) return null;
+  if (!Object.prototype.hasOwnProperty.call(AVATAR_GLYPHS, glyph)) return null;
   const definition = AVATAR_GLYPHS[glyph];
 
   const sizeKey = String(size);
