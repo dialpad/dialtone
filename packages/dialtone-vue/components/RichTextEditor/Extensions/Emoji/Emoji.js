@@ -2,7 +2,7 @@ import { InputRule, mergeAttributes, Node, nodePasteRule } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import { VueNodeViewRenderer } from '@tiptap/vue-3';
 import Suggestion from '@tiptap/suggestion';
-import { emojiPattern } from 'regex-combined-emojis';
+import { emojiPattern } from '@dialpad/dialtone-emojis';
 
 import EmojiComponent from './EmojiComponent.vue';
 import { codeToEmojiData, emojiShortCodeRegex, emojiRegex, stringToUnicode } from '@/common/emoji';

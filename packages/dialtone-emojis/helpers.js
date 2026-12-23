@@ -1,3 +1,21 @@
+import { emojiPattern } from 'regex-combined-emojis';
+
+/** The pattern that matches one unicode emoji, as a string. */
+export { emojiPattern };
+
+/** Matches every unicode emoji in a text. */
+export const emojiRegex = new RegExp(emojiPattern, 'g');
+
+/**
+ * Finds every unicode emoji in the text, without duplicates.
+ * @param {string} textContent
+ * @returns {Set<string>}
+ */
+export function findEmojis (textContent) {
+  const matches = [...textContent.matchAll(emojiRegex)];
+  return new Set(matches.map(match => match[0]));
+}
+
 /** Matches `:shortcode:` tokens in text. */
 export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
 

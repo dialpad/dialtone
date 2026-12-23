@@ -5,8 +5,8 @@
       "executor": "nx:run-commands",
       "inputs": [
         "{projectRoot}/scripts/**/*",
-        "{projectRoot}/index.js",
-        "{projectRoot}/legacy.js",
+        "{projectRoot}/*.js",
+        "{projectRoot}/index.d.ts",
         "{projectRoot}/vite.config.js",
         "{projectRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml"
@@ -19,7 +19,8 @@
         "cwd": "{projectRoot}",
         "commands": [
           "node scripts/generate.mjs",
-          "vite build"
+          "vite build",
+          "cp index.d.ts dist/index.d.ts"
         ],
         "parallel": false
       }

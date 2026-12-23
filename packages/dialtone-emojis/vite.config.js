@@ -14,6 +14,7 @@ export default defineConfig({
       fileName: (format, entryName) => `${entryName}.${format === 'es' ? 'js' : 'cjs'}`,
     },
     rolldownOptions: {
+      external: ['regex-combined-emojis'],
       output: {
         preserveModules: true,
         exports: 'named',

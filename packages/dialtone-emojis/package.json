@@ -42,6 +42,7 @@
   "module": "./dist/index.js",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     }
@@ -49,10 +50,14 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "build": "node scripts/generate.mjs && vite build",
+    "build": "node scripts/generate.mjs && vite build && cp index.d.ts dist/index.d.ts",
     "test": "node --test"
+  },
+  "dependencies": {
+    "regex-combined-emojis": "1.6.0"
   },
   "devDependencies": {
     "emoji-toolkit": "9.0.1"
-  }
+  },
+  "types": "./dist/index.d.ts"
 }

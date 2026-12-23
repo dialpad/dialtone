@@ -7,7 +7,7 @@ import {
   emojis, emojiOrder, skinToneVariants, emojisGrouped, emojisIndexed,
   codeToEmojiData, shortcodeToEmojiData, getEmojiShortCode,
   findShortCodes, filterValidShortCodes, unicodeToString, stringToUnicode,
-  setCustomEmojiJson, getEmojiData,
+  setCustomEmojiJson, getEmojiData, findEmojis, emojiRegex,
 } from './dist/index.js';
 
 const require = createRequire(import.meta.url);
@@ -231,5 +231,13 @@ describe('custom emoji', () => {
     assert.equal(getEmojiData()['1f44d'].image, 'x.png');
     assert.equal(JSON.stringify(emojis['1f44d']), before);
     assert.equal(emojis.custom1, undefined);
+  });
+});
+
+describe('unicode emoji detection', () => {
+  it('finds every unicode emoji in a text, without duplicates', () => {
+    assert.deepEqual([...findEmojis('hi \u{1F600} and \u{1F44D}\u{1F3FB} \u{1F600}')], ['\u{1F600}', '\u{1F44D}\u{1F3FB}']);
+    assert.equal(findEmojis('no emoji here').size, 0);
+    assert.equal(emojiRegex.global, true);
   });
 });

@@ -1,10 +1,10 @@
-import { emojiPattern } from 'regex-combined-emojis';
-
 export {
   codeToEmojiData,
   emojiJson,
+  emojiRegex,
   emojiShortCodeRegex,
   filterValidShortCodes,
+  findEmojis,
   findShortCodes,
   getEmojiData,
   getEmojiShortCode,
@@ -15,7 +15,6 @@ export {
   validateCustomEmojiJson,
 } from '@dialpad/dialtone-emojis';
 
-export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
 export const defaultEmojiAssetUrl = 'https://cdn.jsdelivr.net/joypixels/assets/' + emojiVersion + '/png/unicode/32/';
 export let customEmojiAssetUrl = null;
@@ -46,13 +45,4 @@ export function setEmojiAssetUrlLarge (url, fileExtension = '.svg') {
 
 export function setCustomEmojiUrl (url) {
   customEmojiAssetUrl = url;
-}
-
-// Finds every emoji in slot text
-// removes duplicates
-// @returns {string[]}
-export function findEmojis (textContent) {
-  const matches = [...textContent.matchAll(emojiRegex)];
-  const emojis = matches.length ? matches.map(match => match[0]) : [];
-  return new Set(emojis);
 }
