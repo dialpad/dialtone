@@ -330,7 +330,11 @@ export function createTextareaScrollbar (el, slot) {
   // Pressing a native scrollbar leaves the focus where it is.
   const keepFocus = event => event.preventDefault();
   // OverlayScrollbars cancels a wheel over its bars and scrolls only for bars inside its own host.
-  const scrollText = event => el.scrollBy(event.deltaX, event.deltaY);
+  // A page-mode wheel (Windows set to scroll a screen at a time) counts pages: one is the textarea's own size.
+  const scrollText = (event) => {
+    const byPage = event.deltaMode === WheelEvent.DOM_DELTA_PAGE;
+    el.scrollBy(event.deltaX * (byPage ? el.clientWidth : 1), event.deltaY * (byPage ? el.clientHeight : 1));
+  };
   markBars(os).forEach((bar) => {
     bar.addEventListener('mousedown', keepFocus);
     bar.addEventListener('wheel', scrollText, { passive: true });

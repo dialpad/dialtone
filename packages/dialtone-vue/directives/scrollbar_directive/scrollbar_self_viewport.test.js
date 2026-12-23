@@ -533,6 +533,17 @@ describe('createTextareaScrollbar', () => {
     expect(textarea.scrollBy).toHaveBeenCalledWith(2, 30);
   });
 
+  // Windows set to scroll a screen at a time reports pages, not pixels.
+  it('should scroll the textarea by its own size for a page wheel over the bar', () => {
+    textarea.scrollBy = vi.fn();
+    Object.defineProperty(textarea, 'clientWidth', { configurable: true, value: 200 });
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    const wheel = { deltaX: -1, deltaY: 2, deltaMode: WheelEvent.DOM_DELTA_PAGE, bubbles: true, cancelable: true };
+    verticalBar().dispatchEvent(new WheelEvent('wheel', wheel));
+
+    expect(textarea.scrollBy).toHaveBeenCalledWith(-200, 160);
+  });
+
   it('should not take focus from the textarea when the bar is pressed', () => {
     scrollbar = createTextareaScrollbar(textarea, slot);
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
