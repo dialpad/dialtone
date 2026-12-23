@@ -170,6 +170,30 @@ describe('control_selection.vue test', function () {
       expect(highlighted()).toBe('epsilon');
     });
 
+    it('moves row focus with the pointer, so Enter picks the highlighted row', async function () {
+      await openMenu({ value: inputValue, validValues: selections });
+      const [first] = document.querySelectorAll('[role="menuitem"]');
+
+      first.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      await flushPromises();
+      document.querySelector('.d-of-y-auto').dispatchEvent(new MouseEvent('mouseleave'));
+      await flushPromises();
+
+      expect(document.activeElement).toBe(first);
+      expect(highlighted()).toBe(first.textContent.trim());
+    });
+
+    it('leaves the highlight clear after a cleared query, once the pointer leaves', async function () {
+      await openMenu({ value: 'epsilon', validValues: manySelections });
+
+      await type('eta');
+      await type('');
+      document.querySelector('.d-of-y-auto').dispatchEvent(new MouseEvent('mouseleave'));
+      await flushPromises();
+
+      expect(highlighted()).toBeUndefined();
+    });
+
     it('returns the highlight to the current row when ArrowUp goes back to the search field', async function () {
       await openMenu({ value: 'beta', validValues: manySelections });
 

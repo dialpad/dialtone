@@ -320,6 +320,8 @@ const { isEmpty, clearDisabled } = useClearableState(props);
 const selectedLabel = computed(() => isEmpty.value ? '\u00A0' : selectedOption.value?.label ?? '');
 
 const query = ref('');
+// Whether anything was typed since the menu opened.
+let queried = false;
 const searchInput = ref(null);
 
 const showSearch = computed(() => options.value.length > SEARCH_THRESHOLD);
@@ -334,7 +336,9 @@ const focusSearchAttrs = computed(() => {
 
 // Reset as the menu starts to open, so the current row is rendered when DtDropdown looks for it.
 function onVisibilityChange (isOpen) {
-  if (isOpen) query.value = '';
+  if (!isOpen) return;
+  query.value = '';
+  queried = false;
 }
 
 const filteredOptions = computed(() => {
@@ -453,28 +457,38 @@ function focusSearch () {
   searchInput.value?.$el?.querySelector('input')?.focus();
 }
 
-// With nothing typed, Enter keeps the current value, so the highlight goes back to it.
+// The row that has focus, else the current one: the row Enter would keep.
 function highlightCurrentRow () {
-  if (!query.value.trim()) dropdown.value.setHighlightId(currentRowId.value);
+  if (!queried) dropdown.value.setHighlightId(focusedRow()?.id ?? currentRowId.value);
 }
 
 const rows = ref(null);
 
-// A typed query starts over: no highlight, and the first match in view.
+function focusedRow () {
+  return rows.value.$el.contains(document.activeElement)
+    ? document.activeElement.closest('[role="menuitem"]')
+    : null;
+}
+
+// A typed query starts over until the menu reopens: no highlight, and the first match in view.
 function onQueryInput () {
+  queried = true;
   dropdown.value.clearHighlightIndex();
   rows.value.$el.scrollTop = 0;
 }
 
 /**
  * A highlighted row turns off the other rows' own hover style, so while the menu
- * shows its current row the highlight follows the pointer.
+ * shows its current row the highlight follows the pointer, and so does row focus:
+ * Enter picks the focused row. Focus in the search field stays there.
  *
  * @param {MouseEvent} e
  */
 function onRowsMouseMove (e) {
-  if (!currentRowId.value || query.value.trim()) return;
-  dropdown.value.setHighlightId(e.target.closest('[role="menuitem"]')?.id);
+  if (!currentRowId.value || queried) return;
+  const row = e.target.closest('[role="menuitem"]');
+  dropdown.value.setHighlightId(row?.id);
+  if (focusedRow()) row?.focus({ preventScroll: true });
 }
 </script>
 
