@@ -1,7 +1,7 @@
 {
   "reviewed_on": "2026-12-18",
-  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review. Four native Badge initial-state PNGs were inspected on December 21, 2026; acceptance and provenance are recorded in badge_review. Twenty native Core Components initial-state PNGs were inspected on December 22, 2026; acceptance and provenance are recorded in core_components_review.",
-  "readiness": "69 initial native baselines reviewed for 41 stories; native comparison, 207/207 same-source repeatability and the 69-case regression/update/restore cycle passed on 9711160e8. Historical 39/45/49-case validation and all per-image acceptance records are preserved; later source revisions, broader coverage and cutover are not validated by these runs.",
+  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review. Four native Badge initial-state PNGs were inspected on December 21, 2026; acceptance and provenance are recorded in badge_review. Twenty native Core Components initial-state PNGs were inspected on December 22, 2026; acceptance and provenance are recorded in core_components_review. All 94 Forms and Content native candidates were visually inspected on December 23, 2026; 93 static initial-state references were accepted and Image Viewer Variants was deferred for its animated GIF. Acceptance and provenance are recorded in forms_and_content_review.",
+  "readiness": "162 initial native baselines reviewed for 134 stories. The expanded 162-case comparison, repeatability and regression/update/restore validation remain pending a trusted merge. Historical 39/45/49/69-case validation is preserved at its recorded sources; the GIF-based Image Viewer Variants candidate remains pending.",
   "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
   "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
   "renderer": {
@@ -27,7 +27,7 @@
   },
   "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
   "remaining_gates": [
-    "Reconcile the 246 pending migrations, broader visual states and existing-service image/content parity before any cutover.",
+    "Reconcile the 153 pending migrations, including the animated Image Viewer Variants capture, broader visual states and existing-service parity before any cutover.",
     "Revalidate later source revisions and coordinate contributor CI, required checks and credential retirement separately; Percy remains in place."
   ],
   "stories": [
@@ -647,9 +647,846 @@
       "candidate_sha256": "ec52d95e6055de8e15a88b9dc7eb9b74fe29484631802dce9ec1cfc62bb94731",
       "width": 1280,
       "height": 720
+    },
+    {
+      "story": "components-box--card-composition",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All three composition cards show their distinct surfaces, borders, radii and shadows with readable content.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-box--card-composition-chromium.png",
+      "candidate_sha256": "ba87b1652c16b1c949d7ff9010341b0f362eaad1efbf462b4a17a426a48010e3",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-box--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Box content and the padded secondary surface render in the initial full-page frame.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-box--default-chromium.png",
+      "candidate_sha256": "e34e713e488a325d67186f8c57f1921ed61f740ce1cbf6d34bdf8efba4a286b0",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-box--nested-inheritance-isolation",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both outer/inner pairs retain their distinct padding and surfaces; the no-padding inner example remains distinct.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-box--nested-inheritance-isolation-chromium.png",
+      "candidate_sha256": "3430fc4afbec7028ae713cc74ba8a60e5b3cf6d61185bfcbac164c58d0b76e88",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-box--padding-cascade",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All four padding-cascade examples and their source labels are visible.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-box--padding-cascade-chromium.png",
+      "candidate_sha256": "5cf29e1ddaa1cf80ec848c08e1cf7edbde54f50c93ddfd776c3ded50a4bc2c22",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-box--positioning",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Sticky header and initial scroll viewport render; lower rows remain behind the source scroll boundary rather than being forced into view.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-box--positioning-chromium.png",
+      "candidate_sha256": "9c659b53678b28b5971e1eb22585d4a4c9317d5c63ae0a8da73318753fa21b8c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-box--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All surface, border-color, width, radius and shadow matrices render. The 1399px full-page frame includes the complete rightmost info-strong border sample; source horizontal overflow is preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-box--variants-chromium.png",
+      "candidate_sha256": "b46e743b458e29dc77dc193c35e911ff447888c015e452fd738e5e792b29d23f",
+      "width": 1399,
+      "height": 1083
+    },
+    {
+      "story": "components-button-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Confirm and Cancel buttons render together in the source order and styles.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button-group--default-chromium.png",
+      "candidate_sha256": "31acda3f6472cb0197ee8cc542baaa11ed976c2b4c42bd2c092a6e952c01401d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-card--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Card body text, padding, border and shadow are visible.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-card--default-chromium.png",
+      "candidate_sha256": "2d5ecd0f2e726b0036f8373cf8cd6bb8d5342060d3f34127463a0f68f4d3dfb8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-card--with-footer",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Body copy and both footer buttons are fully present.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-card--with-footer-chromium.png",
+      "candidate_sha256": "7d2f93f15e8385000137c41c00a2edc0d7503c258f90ff75377facf80beacb31",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-card--with-header",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Header, overflow icon and body copy are fully present.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-card--with-header-chromium.png",
+      "candidate_sha256": "c8737d500e17250d4d03b8d53741d0c8b12652758e4c61711445650c26f4cbcf",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-card--with-header-and-footer",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Header, overflow control, body copy and both footer actions are fully present.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-card--with-header-and-footer-chromium.png",
+      "candidate_sha256": "ffe29ee2723cded577f1908f0020e208567708f0648cdc656127c007689f2740",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-card--with-scrollable-content",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The source maxHeight of 50px intentionally clips the scrollable body; this initial viewport is preserved without expanding or scrolling it.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-card--with-scrollable-content-chromium.png",
+      "candidate_sha256": "d91e2578f27153c0032fb03a03a9d95ea2045c07bfa2e8df4dbd8f4632aed6f1",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-checkbox--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Unchecked checkbox and its visible Checkbox label render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-checkbox--default-chromium.png",
+      "candidate_sha256": "3fde2109d3a86dfdda68172f09f952b4760fff64b8f6d63b3eb7a780decc06a8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-checkbox--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Unchecked, checked, indeterminate, disabled, slot and validation examples render. The unlabeled control is intentional in source and has an aria-label.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-checkbox--variants-chromium.png",
+      "candidate_sha256": "6e677a5400cbaff0a251a32d4af75570557704218b78beaa626748b11f30ad48",
+      "width": 1280,
+      "height": 1063
+    },
+    {
+      "story": "components-checkbox-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Fruits legend and Apple, Banana and Other checkboxes render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-checkbox-group--default-chromium.png",
+      "candidate_sha256": "2f45eea5e977e6b16707921dba859ec3cef96cd7757edbe27b4010afe4251e0f",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-checkbox-group--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The complete long page shows legends, selected values, disabled and validation groups, including the intentionally hidden-message example.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-checkbox-group--variants-chromium.png",
+      "candidate_sha256": "7477835639780188ac6891cf315b3b1298943ecef867fcd301d5b36d4e40dc38",
+      "width": 1280,
+      "height": 1173
+    },
+    {
+      "story": "components-chip--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Chip label, pill surface and close glyph render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-chip--default-chromium.png",
+      "candidate_sha256": "cacaebe27f6d51e052a1e876a5c11e4d218f972114d1f0f0d671cd8ac836d48a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-chip--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Icon, seeded avatar, interactive and all three size examples render; no random avatar identity is introduced.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-chip--variants-chromium.png",
+      "candidate_sha256": "5b33c9f9fb5e6603189144c1a6ba49b4de66ef2f6fd50d1a9c9d354c72b52287",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-choice-card--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All four notification choices and their descriptions render with no initial selection.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--default-chromium.png",
+      "candidate_sha256": "2d7d19b009fa6f90dff03cdd14e711cfeb220c671f6f0973828578333c2a7e39",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-choice-card--details",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Selected Person details and the Daily time input render in their respective groups; lower context text is retained.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--details-chromium.png",
+      "candidate_sha256": "ded5c799b13cc832dfb54caa72a0075da049b0087f7d7105658ea6d4d98253a8",
+      "width": 1280,
+      "height": 860
+    },
+    {
+      "story": "components-choice-card--examples",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Plan choices, selected routing choice, fallback radios and unequal-content cards render with intact descriptions and prices.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--examples-chromium.png",
+      "candidate_sha256": "0f85109bd0dbeabbcb354590527432644443a5af0c86312dc3e160e3eecfb208",
+      "width": 1280,
+      "height": 986
+    },
+    {
+      "story": "components-choice-card--forms",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Plan, billing, channel, maximum-selection and disabled-group examples render with their initial selections and controls.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--forms-chromium.png",
+      "candidate_sha256": "08040a166beb2afa3f15a31b6aaf360ca8e322ec1f879a75c345d402baf30e1e",
+      "width": 1280,
+      "height": 1307
+    },
+    {
+      "story": "components-choice-card--layouts",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Vertical, horizontal, grid, narrow, joined, custom-spacing, icon and 320px reflow examples are present through the bottom of the long page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--layouts-chromium.png",
+      "candidate_sha256": "2f9658808e8d09b399263c0d4a7ef30bbd9ca2236afcfefbb605797bff134d84",
+      "width": 1280,
+      "height": 2828
+    },
+    {
+      "story": "components-choice-card--slots",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Label/end/detail slots, custom control indicators, template icons and support-list content render, including the selected seats input.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--slots-chromium.png",
+      "candidate_sha256": "9257e8471ee981b5cf9ab6575b3999e826ce161df8b26e7cf215159a58f770e9",
+      "width": 1280,
+      "height": 1343
+    },
+    {
+      "story": "components-choice-card--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both Single and Multiple matrices show selected, linked, disabled, invalid and at-cap cases with their expected validation messages.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-choice-card--variants-chromium.png",
+      "candidate_sha256": "9064b8f222f3fdb6028e98c05e056dccd8c5f8032a42c518b79e4f0bd5cbae47",
+      "width": 1280,
+      "height": 2341
+    },
+    {
+      "story": "components-collapsible--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Anchor and both expanded source paragraphs are fully present in the initial open state.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-collapsible--default-chromium.png",
+      "candidate_sha256": "eecb968e8b6d78fcbc8518750840ec8c4267e59c058081ef73a079d588799701",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-description-list--column-direction",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All four term/description pairs render vertically inside the resizable source frame.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-description-list--column-direction-chromium.png",
+      "candidate_sha256": "4b234a499fecaca097a955c31ab4a13b4e22465f50d0345b471af7bd06d740f9",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-description-list--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All four term/description pairs render in the default two-column frame.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-description-list--default-chromium.png",
+      "candidate_sha256": "de548c9ed1c6a60f68bbe9c19f00d9be7aa62dbce90f866ded5e63943817b730",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-description-list--long-text",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Long descriptions wrap within the source frame and all following pairs remain visible.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-description-list--long-text-chromium.png",
+      "candidate_sha256": "6c3eca73f8dbe570b0d1bae3d9c1d8bc6bdfd26b356ab7822527f3ef8050cd4a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-description-list--with-styles",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Term emphasis and the supplied per-term styles render with every description.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-description-list--with-styles-chromium.png",
+      "candidate_sha256": "f49830d6afd7eb0218deda0b867340051a7242d2b844964922548eb1801fb19c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-empty-state--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Loaded illustration, heading, body and both source actions render without missing assets.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-empty-state--default-chromium.png",
+      "candidate_sha256": "643c01a0c2e9d9e11bdddc41f56355dca3915ebde042841344ecdf599818db7c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-empty-state--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Large and Medium illustrations, Small search icon, labels, body content and source actions render across the full long page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-empty-state--variants-chromium.png",
+      "candidate_sha256": "dcfe564fd4d9a4e82efbd7b0813a89c53d54092b9d692b9f9e0181955d5c6cff",
+      "width": 1280,
+      "height": 1273
+    },
+    {
+      "story": "components-illustration--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The complete colorful mind illustration renders without missing or placeholder SVG content.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-illustration--default-chromium.png",
+      "candidate_sha256": "e93ef2fe53c05c08e7e5007a933493085c1e7cfcee92159fd26ba82ed3786d0a",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-image-viewer--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The bundled static JPG preview renders completely; this is not an opened image-viewer overlay.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-image-viewer--default-chromium.png",
+      "candidate_sha256": "5a9269ac2c08a2b68b20fc3520079d2aa944dc533a9bbc90c7ea0f1763b39e6b",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--auto-grow",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial empty auto-growing textarea, label and placeholder render; typing/growth is outside this initial-state reference.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--auto-grow-chromium.png",
+      "candidate_sha256": "11f057f6c87937389e47c25540157b85eb7530642314c9899c022d0fd91763b8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial empty input, label, placeholder and default border render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--default-chromium.png",
+      "candidate_sha256": "11f057f6c87937389e47c25540157b85eb7530642314c9899c022d0fd91763b8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--extra-large",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Extra-large control and text sizing render with the label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--extra-large-chromium.png",
+      "candidate_sha256": "e94b671189ee61d24d022c3d3b30057235fe43228c9057cba53c806835583f07",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--extra-small",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Extra-small control and text sizing render with the label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--extra-small-chromium.png",
+      "candidate_sha256": "124888ba2ed7a30350581ef7231a068ad2b4336936ae2b4caa05f2afaf745181",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--large",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Large control and text sizing render with the label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--large-chromium.png",
+      "candidate_sha256": "32c6e8f19ac99fdc9c2fc337f87bfb94be6064c49a05ce042cacf5276556d41c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--search-variant",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Search glyph, placeholder, label and source search-field framing render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--search-variant-chromium.png",
+      "candidate_sha256": "2ad7a0b536f9467e79b57e675de460b6e8ab30680b2659349e18db85038e2178",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--small",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Small control and text sizing render with the label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--small-chromium.png",
+      "candidate_sha256": "4b6cde1d0f309eb4a8317939e024017c78bf14fb4afbe95789453ab03ebc36a4",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-both-icons",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both send/start and lock/end glyphs render inside the field with label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-both-icons-chromium.png",
+      "candidate_sha256": "a51543d2098dff3e47e0cbe2fabeab7f62340f0f7a41d9633ee8ea4ff292a9fe",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-critical",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Critical border, status icon and critical validation message render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-critical-chromium.png",
+      "candidate_sha256": "edb3fe84ec6fcc9871a648291bb903b80787b2ab60bd36579de5b4556e52f9d8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-description",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Description appears above the field, below its label, with the placeholder present.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-description-chromium.png",
+      "candidate_sha256": "5d34118fbcde7ee2be2d23d42835de09981182757bae28a14ae5d28649667abd",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-description-below",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Description appears below the field with the label and placeholder present.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-description-below-chromium.png",
+      "candidate_sha256": "c23cc880e0c5ae91149ed8fd856af70c656402a5724fd2a4d6550b4c69b862df",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-end-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Lock/end glyph renders inside the field with the label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-end-icon-chromium.png",
+      "candidate_sha256": "6377c7dbc94a5ed3107e491f1b35c9aec5cef890316c4048e014fa2d713a5e02",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-length-validation",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial Max 25 characters description, label and empty field render; no typed validation state is claimed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-length-validation-chromium.png",
+      "candidate_sha256": "e7cdb467ca7958e8c184dff54ef6cd7c1cb126022826855bbbb637217f2fec14",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-multiple-messages",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All three critical messages and their icons render beneath the initial field.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-multiple-messages-chromium.png",
+      "candidate_sha256": "0b1bc6b9b3645bce9f6c4761c42a023a1fb692cfaa2a034dd9d7092e374d62c3",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-positive",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Positive border, status icon and positive message render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-positive-chromium.png",
+      "candidate_sha256": "e7821b13b48e529aa090d49ef518647cb50be8bd0e939f8694323b1932848a60",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-start-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Send/start glyph renders inside the field with the label and placeholder.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-start-icon-chromium.png",
+      "candidate_sha256": "be4d6c49d3fef5dc19ec45845507bb4541318b0bf5dcb1fe31eba90cf207d8c7",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input--with-warning",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Warning border, status icon and warning message render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input--with-warning-chromium.png",
+      "candidate_sha256": "6c874a193b04cc668ca0a8c11dbfc8be29bf64891f73ae5400fa2b5fd4869454",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Fruits legend and all three source native input/label rows render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input-group--default-chromium.png",
+      "candidate_sha256": "bd1780fa18bfc08bd9c8345c5361daab04bd3fba18be75d56a5e764c1209377e",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-input-group--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All initial legend, value, disabled and validation examples render through the final hidden-message group.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-input-group--variants-chromium.png",
+      "candidate_sha256": "d6c12ecdb67928ddc11cbdaa903234a1a0bdc64a2642db184bee7c5849a43cb5",
+      "width": 1280,
+      "height": 1306
+    },
+    {
+      "story": "components-item-layout--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Start, default, subtitle, block-end, end and selected slot content are present in the source layout.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-item-layout--default-chromium.png",
+      "candidate_sha256": "92c884059f8cabf0251e31724201bbded513601c0a2d4bc29332cc9801869e83",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-keyboard-shortcut--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Command, Ctrl and X symbols/text render inside the shortcut frame.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-keyboard-shortcut--default-chromium.png",
+      "candidate_sha256": "3862ec3cd60f360e8d6d68dd2ed6477a591f53fe534a504695a1f6f52e7469d3",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-keyboard-shortcut--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Default, inverted, size, aliases and inline text examples render with their modifier/arrow glyphs.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-keyboard-shortcut--variants-chromium.png",
+      "candidate_sha256": "62bf81e319a7302dafc0c20c632f10f1eb423f7bcc81fa091b80ac7b676baba4",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-list-item--custom",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Custom List Item Example renders; time and action controls remain intentionally opacity-zero until source hover/focus.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-list-item--custom-chromium.png",
+      "candidate_sha256": "3aad71cd5f0780c6e73ac9dc4006963f8695ccdb1dded6d5acfc64bfd084d2d2",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-list-item--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Leading icon, title, description, badge and trailing external-link icon render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-list-item--default-chromium.png",
+      "candidate_sha256": "c9ef9de01ec36773e13ad976768e34a5fdaa8f3bcfe3edf5e924b598c82b3255",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-list-item--links",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Inbox, Contacts and external documentation rows render with their corresponding icons.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-list-item--links-chromium.png",
+      "candidate_sha256": "6316227367a167fd20597b78b5a7bf1f47fd52655692555f3621330c20d12887",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-list-item-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Example Heading and all three grouped list items render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-list-item-group--default-chromium.png",
+      "candidate_sha256": "0387300a62f384a57b8b9bd11eafffca9aa459ddee34c59518ad5616a230b407",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-mode-island--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Inverted foreground and surface swatches render inside the dark island.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-mode-island--default-chromium.png",
+      "candidate_sha256": "1475a4aff826a08383c7d418d3349d7f1b5ab6a4c37c3f39ae19e68bdc770a83",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-mode-island--nested-islands",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both parent/child/grandchild inversion chains and explicit light islands render with their distinct modes.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-mode-island--nested-islands-chromium.png",
+      "candidate_sha256": "a023358c1d4cd2a3963d3971b9db19dd985fa359741e3fe61bda900ba948c774",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-mode-island--with-custom-element",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Section, article and nav examples render with inverted surfaces and readable text.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-mode-island--with-custom-element-chromium.png",
+      "candidate_sha256": "9a7cdc4f26dd1a25461a4f08421a7d478b64b7b0262dbdc46c16fdebb0b8fadb",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--critical",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Critical icon, title, linked body, Action button and close control render on the critical surface.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--critical-chromium.png",
+      "candidate_sha256": "ba187f571b8c1c5d89f7e1c6b63418f5e11b617d59365ddbfd89e588092f3d61",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Bell icon, base title, linked body, Action button and close control render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--default-chromium.png",
+      "candidate_sha256": "bef06afaec23f77c872e049983cf83dcecd034ed9ae245779b5fef6b9734345c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--important",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Inverted bell, title, linked body and actions render against the important dark surface.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--important-chromium.png",
+      "candidate_sha256": "8328ed949259b2ed62c77eacefae43afd81df4e735c17b1a95899738806a6b80",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--info",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Info icon, title, linked body, Action button and close control render on the info surface.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--info-chromium.png",
+      "candidate_sha256": "3f298b56410f990a2f041e35c7001b11fb8d306fff4984d7235f8224251fd0bb",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--positive",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Positive icon, title, linked body, Action button and close control render on the positive surface.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--positive-chromium.png",
+      "candidate_sha256": "c8888cbf78b602bb2d72d896482dab670504dd9bafc585ae7959768667286248",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--truncate-content",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Source title/body truncation and ellipses are preserved inside the notice frame.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--truncate-content-chromium.png",
+      "candidate_sha256": "0855c0159c1a441196c81754fc896864dd2b641347e1dd2648b3daf875d4cef0",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-notice--warning",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Warning icon, title, linked body, Action button and close control render on the warning surface.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-notice--warning-chromium.png",
+      "candidate_sha256": "e377aca309385bbda7e82a21e77d28788674a79123c9d844c1185a723d91a839",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-pagination--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Active first page, remaining page buttons and previous/next chevrons render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-pagination--default-chromium.png",
+      "candidate_sha256": "fc3dbc2a276c329620e6c3be504e6646d1d3886fba143d9f39b472b0716662d0",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-pagination--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "End, beginning, both-side separator and hidden-edge examples render with their source active-page states.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-pagination--variants-chromium.png",
+      "candidate_sha256": "eeef0708fa2bb6d9dbf9224ba65e53f6fce339389ff78b33d57d28d0a4c6022d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-presence--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Active status mark renders in its intended small initial frame.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-presence--default-chromium.png",
+      "candidate_sha256": "903756f96d5b9280a3b2619a56ec0b45868714434cadf2c7d6fc9f93fa13fe30",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-presence--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All five statuses render both with and without icons; small/offline outlined states are intentional.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-presence--variants-chromium.png",
+      "candidate_sha256": "c04340a1adee7053aa13d42049a4288c19b3d12c6124b1d3b8e9b75bcd5b465b",
+      "width": 1280,
+      "height": 767
+    },
+    {
+      "story": "components-radio--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Unchecked Radio control and visible label render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-radio--default-chromium.png",
+      "candidate_sha256": "325e796927e05ff10ff10ebd5bc58bfc2c9f2356eef2dde5bc5cb40dc72d82a7",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-radio--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Slot, checked, disabled and colored validation states render across the complete long page.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-radio--variants-chromium.png",
+      "candidate_sha256": "a016493939281da6735e5208ce7d95ea912dab8ebd167920d26703ae53fac6e0",
+      "width": 1280,
+      "height": 971
+    },
+    {
+      "story": "components-radio-group--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Fruits legend and Apple, Banana and Other radio choices render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-radio-group--default-chromium.png",
+      "candidate_sha256": "9e25bccd3d8aef521df49a07d3f140609692c12f052ad7f46099707dcc6ae6e7",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-radio-group--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial legend, value, disabled, required and validation groups render through the final hidden-message case.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-radio-group--variants-chromium.png",
+      "candidate_sha256": "31e1b27f6c5e4d298cf9fa5cd4da2bb9e1f01fdbec119a078115dc7634254aa0",
+      "width": 1280,
+      "height": 1173
+    },
+    {
+      "story": "components-skeleton--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The intended static gray text skeleton bar renders; it is the component example, not an asset-loading gap.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-skeleton--default-chromium.png",
+      "candidate_sha256": "d6cfb3aee2eac98579d65c605e524924fee00d2eeb5d03009a6e18b799c3d06f",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-skeleton--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Shape, text, list-item and paragraph placeholders render. Source paragraph options use explicit rows/widths or randomWidth false rather than the list-item random-width default.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-skeleton--variants-chromium.png",
+      "candidate_sha256": "bb39c7b579bd2d78d20f6ea7ae072da949447e2c3b739ab6f9a1933dd3d4d5e7",
+      "width": 1280,
+      "height": 1110
+    },
+    {
+      "story": "components-stack--align-self",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The two individual items retain distinct alignment alongside the taller sibling.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-stack--align-self-chromium.png",
+      "candidate_sha256": "769d74d4ff88790faa1f52b8975cac00dbc2bbb6b8676223a5f88297169c4199",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-stack--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The three source stack sections, including the two-line middle item, render with their gaps.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-stack--default-chromium.png",
+      "candidate_sha256": "ef12fc426106c03d673df4ef0b84bbddc91fc05dae66f776773f1ef66c213c96",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-stack--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All direction, gap, align, justify and responsive examples render through the full 5034px page with no missing final section.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-stack--variants-chromium.png",
+      "candidate_sha256": "10014d582215ec99721c2320d724e6f87fb1608a89a80c9666cae723051f1b80",
+      "width": 1280,
+      "height": 5034
+    },
+    {
+      "story": "components-stack--wrapping",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Three source items wrap to two rows without clipping.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-stack--wrapping-chromium.png",
+      "candidate_sha256": "5deea725d89a0586d6b780258e2afcc2731f03d8317e6621498b9e3590b43da4",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-text--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "The complete quick-brown-fox source sentence renders.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-text--default-chromium.png",
+      "candidate_sha256": "f84101b3ab70a66dc5c0f05cbdfbd2c4ce9426e3ccc0596b5c4509ee2e753871",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-text--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All kind, weight, density, tone, alignment, truncation, wrapping, trim and numeric examples render. The 1313px full-page frame retains the rightmost xs headline; intentional nowrap/ellipsis/clamping is unchanged.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-text--variants-chromium.png",
+      "candidate_sha256": "bc17829c947885c0b7e5b1d93fd1b0cef37dacfa3304f49229679a211f687cd2",
+      "width": 1313,
+      "height": 3133
+    },
+    {
+      "story": "components-text-list--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All three unordered source list items render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-text-list--default-chromium.png",
+      "candidate_sha256": "e0c8137c226f34f83e6668360fe8fda3727bf7c4ff9cbf593e8552891721d13c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-text-list--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Unordered, explicit ordered values, custom markers/icons and nested lists render through the final nested item.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-text-list--variants-chromium.png",
+      "candidate_sha256": "d8f7ac388a3b4c4ce1d48626505b2f02a84c5406273097234d7ca64494c95706",
+      "width": 1280,
+      "height": 730
+    },
+    {
+      "story": "components-toggle--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Initial off toggle and visible default label render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-toggle--default-chromium.png",
+      "candidate_sha256": "1ea182763e2a19b35a3943b890e93ac0e8c4fe51a32db99d237856b5e941a7e6",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-toggle--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All 11 initial examples render, including checked/disabled/indeterminate, flex-grow, slot, model, iconless and small states.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-toggle--variants-chromium.png",
+      "candidate_sha256": "d9d0d6a8ac5d73d6c57243715ea69f706e53c0b988d8d5a6047dbfd98106a2ef",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-validation-messages--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Positive validation text and its status icon render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-validation-messages--default-chromium.png",
+      "candidate_sha256": "7ae144a5f5a2b447bef2c9d77b20fab8c80bbb7c5bb339091d5eff61a9117fc2",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-validation-messages--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Positive, warning, critical and info messages/icons render in their source colors.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-validation-messages--variants-chromium.png",
+      "candidate_sha256": "21a15a7da7ee4e011735ca24efe488021212ba3221ae6f46f33d8c7205ee8e03",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-validation-messages--with-custom-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Custom bell icon and warning-colored override message render.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-validation-messages--with-custom-icon-chromium.png",
+      "candidate_sha256": "d24aee43f285ba7595d96dffcfd5f29be2544065f69594b61ad61747bdad51e1",
+      "width": 1280,
+      "height": 720
     }
   ],
-  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 overlay snapshots use overlay_review, six Avatar Group references use avatar_group_review, four Badge references use badge_review, and 20 Core Components references use core_components_review. Historical native_validation, expanded_suite_validation and previous_49_suite_validation cover 39, 45 and 49 captures at their recorded sources. current_suite_validation records successful 69-case native validation on 9711160e8; it does not validate later source revisions.",
+  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 overlay snapshots use overlay_review, six Avatar Group references use avatar_group_review, four Badge references use badge_review, and 20 Core Components references use core_components_review. Historical native_validation, expanded_suite_validation and previous_49_suite_validation cover 39, 45 and 49 captures at their recorded sources. previous_69_suite_validation preserves successful 69-case native validation on 9711160e8. The 93 Forms and Content references use forms_and_content_review. current_suite_validation identifies pending 162-case validation; no historical run validates that expanded suite or later source revisions.",
   "overlay_review": {
     "reviewed_on": "2026-12-18",
     "source_sha": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183",
@@ -1407,6 +2244,55 @@
     }
   },
   "current_suite_validation": {
+    "status": "pending-post-merge-native-validation",
+    "stories": 134,
+    "captures": 162,
+    "scope": "Accepted initial references only. No complete 162-case native comparison, repeatability or regression/update/restore proof exists yet. All original 69 PNGs and their acceptance records are unchanged.",
+    "comparison": "pending",
+    "repeatability": "pending",
+    "regression_update_cycle": "pending"
+  },
+  "core_components_review": {
+    "reviewed_on": "2026-12-22",
+    "source_sha": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/51141599850",
+    "workflow_ref_sha": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
+    "capture_batch": "core-components",
+    "artifact": {
+      "id": 17582814038,
+      "name": "test-goblin-pilot-9ae845a4bca1ac9b3b2a2138d013226855272ef5-1-core-components",
+      "size_in_bytes": 948811,
+      "expires_at": "2026-12-29T19:00:05Z"
+    },
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
+      "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+      "outputHash": "6a12aa89bd91003e0b813e5838d5145480bd7bd149431708f164f03bfeb5f640",
+      "captureCommit": "9ae845a4bca1ac9b3b2a2138d013226855272ef5"
+    },
+    "native_run_result": "All 20 cases passed source screenshot args, content/count, readiness and asset checks, saved PNGs, then failed only for missing references. All seven Banners were captured with zero HTTP 404 or additional console/request/asset errors. One attempt per case, no retries, skips, flakes or runner-level errors. The visual phase took 65.223 seconds; no complete 69-case native comparison has run.",
+    "image_review": "All 20 exact native PNGs visually inspected and accepted as initial references. Seven Banner variants, six Button icon/label layouts, four Breadcrumbs examples including the /settings initial route, both Link examples with all nine variants, and the loaded Icon are visible and uncut. Custom Background repetition follows source contain sizing; Pinned matches Default at the initial scroll position.",
+    "state_scope": "Prepared initial states only; existing parameters.percy args/globals are verified unchanged. Six standard Banners retain the explicit null-to-empty ordinary background normalization, guarded reveal uses the existing show control, and Custom Background retains its real image. Breadcrumbs retain native router timers; all other entries use ordinary frozen time and full-page framing. No hover/focus, scroll, navigation or wider interaction coverage is claimed.",
+    "file_integrity": "Copied byte-for-byte without resizing, cropping, masking or re-encoding; hashes match raw screenshots and JSON/HTML attachments. All 49 original canonical PNGs and per-image review records are unchanged.",
+    "evidence_upload": "success",
+    "private_dependency_cleanup": "success"
+  },
+  "previous_69_suite_validation": {
     "status": "passed",
     "validated_on": "2026-12-23",
     "source_sha": "9711160e8ffb3ba40b954d76c153dbe2da73515b",
@@ -1633,17 +2519,17 @@
       "image_review": "Expected matches the accepted inverted Tooltip reference. Actual shows only the deliberate red outline around the same Tooltip; diff isolates that outline. The temporary updated copy matches the actual hash."
     }
   },
-  "core_components_review": {
-    "reviewed_on": "2026-12-22",
-    "source_sha": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
-    "source_run": "https://github.com/dialpad/dialtone/actions/runs/51141599850",
-    "workflow_ref_sha": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
-    "capture_batch": "core-components",
+  "forms_and_content_review": {
+    "reviewed_on": "2026-12-23",
+    "source_sha": "bf9454a33db561fe67e377fda3954b32485b9534",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/51381636664",
+    "workflow_ref_sha": "bf9454a33db561fe67e377fda3954b32485b9534",
+    "capture_batch": "forms-and-content",
     "artifact": {
-      "id": 17582814038,
-      "name": "test-goblin-pilot-9ae845a4bca1ac9b3b2a2138d013226855272ef5-1-core-components",
-      "size_in_bytes": 948811,
-      "expires_at": "2026-12-29T19:00:05Z"
+      "id": 17684720559,
+      "name": "test-goblin-pilot-bf9454a33db561fe67e377fda3954b32485b9534-1-forms-and-content",
+      "size_in_bytes": 10932391,
+      "expires_at": "2026-12-30T16:37:21Z"
     },
     "renderer": {
       "architecture": "amd64",
@@ -1660,16 +2546,49 @@
     },
     "build_provenance": {
       "version": 2,
-      "sourceCommit": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
-      "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
-      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
-      "outputHash": "6a12aa89bd91003e0b813e5838d5145480bd7bd149431708f164f03bfeb5f640",
-      "captureCommit": "9ae845a4bca1ac9b3b2a2138d013226855272ef5"
+      "sourceCommit": "bf9454a33db561fe67e377fda3954b32485b9534",
+      "sourceFingerprint": "51306705c2d13de389ef19ce8224f27a627df426b1028afe5c884c67a89079c0",
+      "indexHash": "ac45eb79aa9926db83b965e357fbea76fb6845e18d8c31320bba75bcba4bb4ee",
+      "outputHash": "e41cd64daf274ca0db846b7737b2836ee908e7c545b07e06d027c0402924107f",
+      "captureCommit": "bf9454a33db561fe67e377fda3954b32485b9534"
     },
-    "native_run_result": "All 20 cases passed source screenshot args, content/count, readiness and asset checks, saved PNGs, then failed only for missing references. All seven Banners were captured with zero HTTP 404 or additional console/request/asset errors. One attempt per case, no retries, skips, flakes or runner-level errors. The visual phase took 65.223 seconds; no complete 69-case native comparison has run.",
-    "image_review": "All 20 exact native PNGs visually inspected and accepted as initial references. Seven Banner variants, six Button icon/label layouts, four Breadcrumbs examples including the /settings initial route, both Link examples with all nine variants, and the loaded Icon are visible and uncut. Custom Background repetition follows source contain sizing; Pinned matches Default at the initial scroll position.",
-    "state_scope": "Prepared initial states only; existing parameters.percy args/globals are verified unchanged. Six standard Banners retain the explicit null-to-empty ordinary background normalization, guarded reveal uses the existing show control, and Custom Background retains its real image. Breadcrumbs retain native router timers; all other entries use ordinary frozen time and full-page framing. No hover/focus, scroll, navigation or wider interaction coverage is claimed.",
-    "file_integrity": "Copied byte-for-byte without resizing, cropping, masking or re-encoding; hashes match raw screenshots and JSON/HTML attachments. All 49 original canonical PNGs and per-image review records are unchanged.",
+    "reviewed_candidates": 94,
+    "accepted_references": 93,
+    "deferred_candidates": [
+      {
+        "story": "components-image-viewer--variants",
+        "decision": "pending",
+        "candidate_sha256": "a57656ef515ad3eab480feb8216e82241548a83e8e42bab91b4161bb7b166011",
+        "reason": "Bundled fry.gif has 41 frames and loops indefinitely over 1.36 seconds. Existing fixed-Date, settle and disabled-animation capture controls did not freeze its pixels: six host diagnostic screenshots had six distinct hashes at an unchanged Date.now. No native GIF frame is accepted as canonical.",
+        "source_asset": "packages/dialtone-vue/common/assets/fry.gif",
+        "source_asset_sha256": "21e0f1a909cd128dbf2996c192f7c2d276da458c852bd249b2d16fced262ade7",
+        "diagnostic": {
+          "diagnosticOnly": true,
+          "platform": "darwin",
+          "architecture": "arm64",
+          "browser": "156.0.8078.4",
+          "captureControls": "existing freezeTime and settle helpers;animations disabled",
+          "distinctScreenshotHashes": 6
+        },
+        "follow_up": "Make GIF capture deterministic in the isolated pilot, then recapture on native AMD64 and review before acceptance. Do not change Percy or the source story to accept this frame."
+      }
+    ],
+    "native_run_result": "All 94 cases saved native PNGs, then failed only for missing references. One attempt each; no retries, skips, flakes, runner-level or additional request/console/asset errors. The native visual phase took 284.342 seconds; this is candidate-generation evidence, not a 162-case comparison pass.",
+    "image_review": "All 94 native images were reviewed using contact overviews and source-resolution details for long matrices and overflow edges. The 93 static images were accepted; the GIF candidate remains pending. Scroll/clamp/hidden hover examples retain their source initial behavior.",
+    "full_page_overflow": {
+      "components-box--variants": {
+        "width": 1399,
+        "height": 1083,
+        "reason": "The complete rightmost border-color example is included; preserve the existing unwrapped source row and native full-page width."
+      },
+      "components-text--variants": {
+        "width": 1313,
+        "height": 3133,
+        "reason": "The rightmost xs headline is included; preserve existing source overflow, nowrap and intentional truncation."
+      }
+    },
+    "state_scope": "Existing initial states and screenshot args/globals only, including the seeded Chip avatar. No new hover/focus, typing, scroll or opened-image-viewer state is claimed. The unchanged 94-story manual batch contains 93 accepted references plus the deferred GIF candidate; the default pilot excludes that GIF.",
+    "file_integrity": "93 PNGs copied byte-for-byte from verified native artifact/report attachments, without resizing, cropping, masking or re-encoding. All original 69 canonical PNGs and per-image acceptance records are unchanged.",
     "evidence_upload": "success",
     "private_dependency_cleanup": "success"
   }

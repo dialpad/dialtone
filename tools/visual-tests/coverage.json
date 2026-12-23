@@ -205,7 +205,7 @@
       "id": "components-box--card-composition",
       "name": "Components/Box: Card Composition",
       "importPath": "./components/Box/Box.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -214,7 +214,7 @@
       "id": "components-box--default",
       "name": "Components/Box: Default",
       "importPath": "./components/Box/Box.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -223,7 +223,7 @@
       "id": "components-box--nested-inheritance-isolation",
       "name": "Components/Box: Nested Inheritance Isolation",
       "importPath": "./components/Box/Box.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -232,7 +232,7 @@
       "id": "components-box--padding-cascade",
       "name": "Components/Box: Padding Cascade",
       "importPath": "./components/Box/Box.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -241,7 +241,7 @@
       "id": "components-box--positioning",
       "name": "Components/Box: Positioning",
       "importPath": "./components/Box/Box.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -250,7 +250,7 @@
       "id": "components-box--variants",
       "name": "Components/Box: Variants",
       "importPath": "./components/Box/Box.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -364,7 +364,7 @@
       "id": "components-button-group--default",
       "name": "Components/Button Group: Default",
       "importPath": "./components/ButtonGroup/ButtonGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -373,7 +373,7 @@
       "id": "components-card--default",
       "name": "Components/Card: Default",
       "importPath": "./components/Card/Card.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -382,7 +382,7 @@
       "id": "components-card--with-footer",
       "name": "Components/Card: With Footer",
       "importPath": "./components/Card/Card.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -391,7 +391,7 @@
       "id": "components-card--with-header",
       "name": "Components/Card: With Header",
       "importPath": "./components/Card/Card.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -400,7 +400,7 @@
       "id": "components-card--with-header-and-footer",
       "name": "Components/Card: With Header And Footer",
       "importPath": "./components/Card/Card.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -409,7 +409,7 @@
       "id": "components-card--with-scrollable-content",
       "name": "Components/Card: With Scrollable Content",
       "importPath": "./components/Card/Card.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -418,7 +418,7 @@
       "id": "components-checkbox--default",
       "name": "Components/Checkbox: Default",
       "importPath": "./components/Checkbox/Checkbox.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Checkbox: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -429,7 +429,7 @@
       "id": "components-checkbox--variants",
       "name": "Components/Checkbox: Variants",
       "importPath": "./components/Checkbox/Checkbox.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -438,7 +438,7 @@
       "id": "components-checkbox-group--default",
       "name": "Components/Checkbox Group: Default",
       "importPath": "./components/CheckboxGroup/CheckboxGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Checkbox Group: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -449,7 +449,7 @@
       "id": "components-checkbox-group--variants",
       "name": "Components/Checkbox Group: Variants",
       "importPath": "./components/CheckboxGroup/CheckboxGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -458,7 +458,7 @@
       "id": "components-chip--default",
       "name": "Components/Chip: Default",
       "importPath": "./components/Chip/Chip.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Chip: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -469,7 +469,7 @@
       "id": "components-chip--variants",
       "name": "Components/Chip: Variants",
       "importPath": "./components/Chip/Chip.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "avatarSeed": "seed"
@@ -480,7 +480,7 @@
       "id": "components-choice-card--default",
       "name": "Components/Choice Card: Default",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -489,7 +489,7 @@
       "id": "components-choice-card--details",
       "name": "Components/Choice Card: Details",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -498,7 +498,7 @@
       "id": "components-choice-card--examples",
       "name": "Components/Choice Card: Examples",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -507,7 +507,7 @@
       "id": "components-choice-card--forms",
       "name": "Components/Choice Card: Forms",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -516,7 +516,7 @@
       "id": "components-choice-card--layouts",
       "name": "Components/Choice Card: Layouts",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -525,7 +525,7 @@
       "id": "components-choice-card--slots",
       "name": "Components/Choice Card: Slots",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -534,7 +534,7 @@
       "id": "components-choice-card--variants",
       "name": "Components/Choice Card: Variants",
       "importPath": "./components/ChoiceCard/ChoiceCard.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -561,7 +561,7 @@
       "id": "components-collapsible--default",
       "name": "Components/Collapsible: Default",
       "importPath": "./components/Collapsible/Collapsible.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -690,7 +690,7 @@
       "id": "components-description-list--column-direction",
       "name": "Components/Description List: Column Direction",
       "importPath": "./components/DescriptionList/DescriptionList.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -699,7 +699,7 @@
       "id": "components-description-list--default",
       "name": "Components/Description List: Default",
       "importPath": "./components/DescriptionList/DescriptionList.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Description List: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -710,7 +710,7 @@
       "id": "components-description-list--long-text",
       "name": "Components/Description List: Long Text",
       "importPath": "./components/DescriptionList/DescriptionList.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -719,7 +719,7 @@
       "id": "components-description-list--with-styles",
       "name": "Components/Description List: With Styles",
       "importPath": "./components/DescriptionList/DescriptionList.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Description List: With Styles",
       "exclusionStatus": "inactive-in-observed-run",
@@ -897,7 +897,7 @@
       "id": "components-empty-state--default",
       "name": "Components/Empty State: Default",
       "importPath": "./components/EmptyState/EmptyState.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -906,7 +906,7 @@
       "id": "components-empty-state--variants",
       "name": "Components/Empty State: Variants",
       "importPath": "./components/EmptyState/EmptyState.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1072,7 +1072,7 @@
       "id": "components-illustration--default",
       "name": "Components/Illustration: Default",
       "importPath": "./components/Illustration/Illustration.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1081,7 +1081,7 @@
       "id": "components-image-viewer--default",
       "name": "Components/Image Viewer: Default",
       "importPath": "./components/ImageViewer/ImageViewer.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Image Viewer: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1101,7 +1101,7 @@
       "id": "components-input--auto-grow",
       "name": "Components/Input: Auto Grow",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1110,7 +1110,7 @@
       "id": "components-input--default",
       "name": "Components/Input: Default",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1119,7 +1119,7 @@
       "id": "components-input--extra-large",
       "name": "Components/Input: Extra Large",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1128,7 +1128,7 @@
       "id": "components-input--extra-small",
       "name": "Components/Input: Extra Small",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1137,7 +1137,7 @@
       "id": "components-input--large",
       "name": "Components/Input: Large",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1146,7 +1146,7 @@
       "id": "components-input--search-variant",
       "name": "Components/Input: Search Variant",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1155,7 +1155,7 @@
       "id": "components-input--small",
       "name": "Components/Input: Small",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1164,7 +1164,7 @@
       "id": "components-input--with-both-icons",
       "name": "Components/Input: With Both Icons",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1173,7 +1173,7 @@
       "id": "components-input--with-critical",
       "name": "Components/Input: With Critical",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1182,7 +1182,7 @@
       "id": "components-input--with-description",
       "name": "Components/Input: With Description",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1191,7 +1191,7 @@
       "id": "components-input--with-description-below",
       "name": "Components/Input: With Description Below",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1200,7 +1200,7 @@
       "id": "components-input--with-end-icon",
       "name": "Components/Input: With End Icon",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1209,7 +1209,7 @@
       "id": "components-input--with-length-validation",
       "name": "Components/Input: With Length Validation",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1218,7 +1218,7 @@
       "id": "components-input--with-multiple-messages",
       "name": "Components/Input: With Multiple Messages",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1227,7 +1227,7 @@
       "id": "components-input--with-positive",
       "name": "Components/Input: With Positive",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1236,7 +1236,7 @@
       "id": "components-input--with-start-icon",
       "name": "Components/Input: With Start Icon",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1245,7 +1245,7 @@
       "id": "components-input--with-warning",
       "name": "Components/Input: With Warning",
       "importPath": "./components/Input/Input.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1254,7 +1254,7 @@
       "id": "components-input-group--default",
       "name": "Components/Input Group: Default",
       "importPath": "./components/InputGroup/InputGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Input Group: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1265,7 +1265,7 @@
       "id": "components-input-group--variants",
       "name": "Components/Input Group: Variants",
       "importPath": "./components/InputGroup/InputGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1274,7 +1274,7 @@
       "id": "components-item-layout--default",
       "name": "Components/Item Layout: Default",
       "importPath": "./components/ItemLayout/ItemLayout.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1283,7 +1283,7 @@
       "id": "components-keyboard-shortcut--default",
       "name": "Components/Keyboard Shortcut: Default",
       "importPath": "./components/KeyboardShortcut/KeyboardShortcut.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Keyboard Shortcut: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1294,7 +1294,7 @@
       "id": "components-keyboard-shortcut--variants",
       "name": "Components/Keyboard Shortcut: Variants",
       "importPath": "./components/KeyboardShortcut/KeyboardShortcut.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1323,7 +1323,7 @@
       "id": "components-list-item--custom",
       "name": "Components/List Item: Custom",
       "importPath": "./components/ListItem/ListItem.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1332,7 +1332,7 @@
       "id": "components-list-item--default",
       "name": "Components/List Item: Default",
       "importPath": "./components/ListItem/ListItem.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1341,7 +1341,7 @@
       "id": "components-list-item--links",
       "name": "Components/List Item: Links",
       "importPath": "./components/ListItem/ListItem.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1350,7 +1350,7 @@
       "id": "components-list-item-group--default",
       "name": "Components/List Item Group: Default",
       "importPath": "./components/ListItemGroup/ListItemGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1478,7 +1478,7 @@
       "id": "components-mode-island--default",
       "name": "Components/Mode Island: Default",
       "importPath": "./components/ModeIsland/ModeIsland.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1487,7 +1487,7 @@
       "id": "components-mode-island--nested-islands",
       "name": "Components/Mode Island: Nested Islands",
       "importPath": "./components/ModeIsland/ModeIsland.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1496,7 +1496,7 @@
       "id": "components-mode-island--with-custom-element",
       "name": "Components/Mode Island: With Custom Element",
       "importPath": "./components/ModeIsland/ModeIsland.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1532,7 +1532,7 @@
       "id": "components-notice--critical",
       "name": "Components/Notice: Critical",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1541,7 +1541,7 @@
       "id": "components-notice--default",
       "name": "Components/Notice: Default",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1550,7 +1550,7 @@
       "id": "components-notice--important",
       "name": "Components/Notice: Important",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1559,7 +1559,7 @@
       "id": "components-notice--info",
       "name": "Components/Notice: Info",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1568,7 +1568,7 @@
       "id": "components-notice--positive",
       "name": "Components/Notice: Positive",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1577,7 +1577,7 @@
       "id": "components-notice--truncate-content",
       "name": "Components/Notice: Truncate Content",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1586,7 +1586,7 @@
       "id": "components-notice--warning",
       "name": "Components/Notice: Warning",
       "importPath": "./components/Notice/Notice.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1595,7 +1595,7 @@
       "id": "components-pagination--default",
       "name": "Components/Pagination: Default",
       "importPath": "./components/Pagination/Pagination.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Pagination: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1606,7 +1606,7 @@
       "id": "components-pagination--variants",
       "name": "Components/Pagination: Variants",
       "importPath": "./components/Pagination/Pagination.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1663,7 +1663,7 @@
       "id": "components-presence--default",
       "name": "Components/Presence: Default",
       "importPath": "./components/Presence/Presence.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Presence: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1674,7 +1674,7 @@
       "id": "components-presence--variants",
       "name": "Components/Presence: Variants",
       "importPath": "./components/Presence/Presence.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1831,7 +1831,7 @@
       "id": "components-radio--default",
       "name": "Components/Radio: Default",
       "importPath": "./components/Radio/Radio.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Radio: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1842,7 +1842,7 @@
       "id": "components-radio--variants",
       "name": "Components/Radio: Variants",
       "importPath": "./components/Radio/Radio.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1851,7 +1851,7 @@
       "id": "components-radio-group--default",
       "name": "Components/Radio Group: Default",
       "importPath": "./components/RadioGroup/RadioGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Radio Group: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1862,7 +1862,7 @@
       "id": "components-radio-group--variants",
       "name": "Components/Radio Group: Variants",
       "importPath": "./components/RadioGroup/RadioGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2141,7 +2141,7 @@
       "id": "components-skeleton--default",
       "name": "Components/Skeleton: Default",
       "importPath": "./components/Skeleton/Skeleton.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Skeleton: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -2152,7 +2152,7 @@
       "id": "components-skeleton--variants",
       "name": "Components/Skeleton: Variants",
       "importPath": "./components/Skeleton/Skeleton.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2235,7 +2235,7 @@
       "id": "components-stack--align-self",
       "name": "Components/Stack: Align Self",
       "importPath": "./components/Stack/Stack.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2244,7 +2244,7 @@
       "id": "components-stack--default",
       "name": "Components/Stack: Default",
       "importPath": "./components/Stack/Stack.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2253,7 +2253,7 @@
       "id": "components-stack--variants",
       "name": "Components/Stack: Variants",
       "importPath": "./components/Stack/Stack.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2262,7 +2262,7 @@
       "id": "components-stack--wrapping",
       "name": "Components/Stack: Wrapping",
       "importPath": "./components/Stack/Stack.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2450,7 +2450,7 @@
       "id": "components-text--default",
       "name": "Components/Text: Default",
       "importPath": "./components/Text/Text.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Text: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -2470,7 +2470,7 @@
       "id": "components-text--variants",
       "name": "Components/Text: Variants",
       "importPath": "./components/Text/Text.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2479,7 +2479,7 @@
       "id": "components-text-list--default",
       "name": "Components/Text List: Default",
       "importPath": "./components/TextList/TextList.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2488,7 +2488,7 @@
       "id": "components-text-list--variants",
       "name": "Components/Text List: Variants",
       "importPath": "./components/TextList/TextList.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2563,7 +2563,7 @@
       "id": "components-toggle--default",
       "name": "Components/Toggle: Default",
       "importPath": "./components/Toggle/Toggle.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Toggle: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -2574,7 +2574,7 @@
       "id": "components-toggle--variants",
       "name": "Components/Toggle: Variants",
       "importPath": "./components/Toggle/Toggle.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2627,7 +2627,7 @@
       "id": "components-validation-messages--default",
       "name": "Components/Validation Messages: Default",
       "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Validation Messages: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -2647,7 +2647,7 @@
       "id": "components-validation-messages--variants",
       "name": "Components/Validation Messages: Variants",
       "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2656,7 +2656,7 @@
       "id": "components-validation-messages--with-custom-icon",
       "name": "Components/Validation Messages: With Custom Icon",
       "importPath": "./components/ValidationMessages/ValidationMessages.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}

@@ -9,12 +9,12 @@ import { readCaptureBatch, assertRegressionBatch } from '../lib/capture-batches.
 
 const read = (file) => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
 
-test('the pilot selection retains all 69 reviewed capture names', () => {
+test('the pilot selection retains all 162 reviewed capture names', () => {
   const captures = readCaptureBatch('pilot');
   assert.deepEqual(captures, read('pilot.json'));
   const names = captures.flatMap((c) => (c.overlays ?? [null]).map((o) => o ? c.id + '--' + o.name : c.id));
   const references = read('baseline-review.json').stories.flatMap((s) => s.snapshots ?? [s]);
-  assert.equal(names.length, 69);
+  assert.equal(names.length, 162);
   assert.deepEqual(names.map((name) => name + '-chromium.png').sort(),
     references.map((r) => r.baseline.split('/').at(-1)).sort());
 });
@@ -82,7 +82,7 @@ test('the core component subset preserves all 20 accepted selections in the full
   }
 });
 
-test('the forms and content batch selects 94 pending initial states without changing the reviewed pilot', () => {
+test('the forms and content batch retains 93 reviewed states and one deferred GIF candidate', () => {
   const families = {
     box: 6, 'button-group': 1, card: 5, checkbox: 2, 'checkbox-group': 2, chip: 2,
     'choice-card': 7, collapsible: 1, 'description-list': 4, 'empty-state': 2,
@@ -96,7 +96,11 @@ test('the forms and content batch selects 94 pending initial states without chan
   const stories = read('coverage.json').stories;
   const expected = stories.filter((s) => Object.hasOwn(families, family(s.id)) && !deferred.includes(s.id));
   const captures = readCaptureBatch('forms-and-content');
-  const pilotIds = new Set(readCaptureBatch('pilot').map((c) => c.id));
+  const pilot = readCaptureBatch('pilot');
+  const deferredGif = 'components-image-viewer--variants';
+  const decisions = read('baseline-review.json').forms_and_content_review;
+  assert.equal(decisions.accepted_references, 93);
+  assert.deepEqual(decisions.deferred_candidates.map((s) => s.story), [deferredGif]);
   assert.equal(captures.length, 94);
   assert.equal(new Set(captures.map((c) => c.id)).size, 94);
   assert.deepEqual(captures.map((c) => c.id).sort(), expected.map((s) => s.id).sort());
@@ -105,17 +109,22 @@ test('the forms and content batch selects 94 pending initial states without chan
   }
   for (const capture of captures) {
     const story = stories.find((s) => s.id === capture.id);
-    assert.equal(story.decision, 'pending');
-    assert.ok(!pilotIds.has(capture.id));
+    if (capture.id === deferredGif) {
+      assert.equal(story.decision, 'pending');
+      assert.ok(!pilot.some((c) => c.id === capture.id));
+    } else {
+      assert.equal(story.decision, 'pilot');
+      assert.deepEqual(capture, pilot.find((c) => c.id === capture.id));
+    }
     assert.deepEqual(capture.args ?? {}, story.args);
     assert.deepEqual(story.globals, {});
     assert.ok(Number.isInteger(capture.visibleCount) && capture.visibleCount > 0);
     assert.ok(capture.checks.length > 0);
-    assert.ok(!existsSync(new URL('../e2e/pilot.visual.spec.ts-snapshots/' + capture.id + '-chromium.png', import.meta.url)));
-    for (const check of capture.checks) {
+    assert.equal(existsSync(new URL('../e2e/pilot.visual.spec.ts-snapshots/' + capture.id + '-chromium.png', import.meta.url)), capture.id !== deferredGif);
+    capture.checks.forEach((check) => {
       assert.ok(Number.isInteger(check.count) && check.count >= 0);
       if (Array.isArray(check.text)) assert.equal(check.text.length, check.count);
-    }
+    });
   }
 });
 
