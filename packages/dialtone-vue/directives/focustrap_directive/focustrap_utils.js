@@ -10,6 +10,56 @@ const TABBABLE_ATTRS = `${FOCUSABLE_ATTRS}:not([tabindex="-1"])`;
 const FOCUSABLE_ELEMENTS = 'button,[href],input,select,textarea,details,[tabindex]';
 
 /**
+ * Whether Tab skips an element and everything in it.
+ *
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function isSubtreeSkippedByTab (el) {
+  if (el.hasAttribute('inert') || window.getComputedStyle(el).display === 'none') return true;
+  // On a shadow host or a slot, a negative tabindex also applies to the controls inside.
+  return (!!el.shadowRoot || el.localName === 'slot') && Number(el.getAttribute('tabindex')) < 0;
+}
+
+/**
+ * Whether an element is only a wrapper around the controls in its shadow root, and never has focus itself.
+ *
+ * @param {Element} el
+ * @returns {boolean}
+ */
+function isShadowHostWithoutFocus (el) {
+  return !!el.shadowRoot && (!el.hasAttribute('tabindex') || el.shadowRoot.delegatesFocus);
+}
+
+/**
+ * The children of an element as rendered: a shadow root replaces the children of its host, and the content
+ * assigned to a slot, even if it is only text, replaces the fallback of the slot.
+ *
+ * @param {Element} el
+ * @returns {Element[]}
+ */
+function getRenderedChildren (el) {
+  if (el.localName === 'slot' && el.assignedNodes?.().length) return el.assignedElements();
+  return [...(el.shadowRoot ?? el).children];
+}
+
+/**
+ * Lists the elements inside an element that Tab can go through, in order, including those in the shadow roots
+ * of web components.
+ *
+ * @param {Element} el
+ * @returns {Element[]}
+ */
+function getDescendantsAcrossShadowRoots (el) {
+  return getRenderedChildren(el)
+    .filter(child => !isSubtreeSkippedByTab(child))
+    .flatMap(child => [
+      ...(isShadowHostWithoutFocus(child) ? [] : [child]),
+      ...getDescendantsAcrossShadowRoots(child),
+    ]);
+}
+
+/**
  * Returns all tabbable elements within a container, filtered by visibility and state.
  *
  * "Tabbable" means the element is focusable AND reachable via sequential Tab navigation
@@ -18,11 +68,14 @@ const FOCUSABLE_ELEMENTS = 'button,[href],input,select,textarea,details,[tabinde
  * @param {HTMLElement} container - DOM element to search within
  * @param {object} [options]
  * @param {boolean} [options.includeNegativeTabIndex=false] - Include tabindex="-1" elements
+ * @param {boolean} [options.includeShadowRoots=false] - Include elements in the shadow roots of web components
  * @returns {HTMLElement[]}
  */
-export function getTabbableElements (container, { includeNegativeTabIndex = false } = {}) {
+export function getTabbableElements (container, { includeNegativeTabIndex = false, includeShadowRoots = false } = {}) {
   if (!container) return [];
-  const candidates = [...container.querySelectorAll(FOCUSABLE_ELEMENTS)];
+  const candidates = includeShadowRoots
+    ? getDescendantsAcrossShadowRoots(container).filter(el => el.matches(FOCUSABLE_ELEMENTS))
+    : [...container.querySelectorAll(FOCUSABLE_ELEMENTS)];
   const attrs = includeNegativeTabIndex ? FOCUSABLE_ATTRS : TABBABLE_ATTRS;
   return candidates.filter((el) => {
     const style = window.getComputedStyle(el);

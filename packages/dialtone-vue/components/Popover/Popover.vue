@@ -159,6 +159,7 @@ import PopoverHeaderFooter from './PopoverHeaderFooter.vue';
 import SrOnlyCloseButton from '@/common/sr_only_close_button.vue';
 import { useDirectiveWarning } from '@/common/composables/useDirectiveWarning';
 import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
+import { isFocusInRoot } from '@/common/focus_context';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
 
@@ -876,6 +877,7 @@ export default {
         flush: 'sync',
         handler (isOpen) {
           this.visibilityGeneration++;
+          this.cancelFocusReturnAfterDialog();
           if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
         },
       },
@@ -939,6 +941,7 @@ export default {
 
   beforeUnmount () {
     this._isUnmounting = true;
+    this.cancelFocusReturnAfterDialog();
     // Release synchronously: the leave transition that normally releases the lock will not run.
     this.enableScrolling();
     // Cancel any in-progress CSS transitions so transitionend cannot fire
@@ -1200,7 +1203,7 @@ export default {
       if (this.modal) {
         const anchor = await this.getFirstFocusableElement(this.$refs.anchor);
         if (!this.isCurrentVisibility(generation, false)) return;
-        anchor?.focus({ preventScroll: true });
+        this.returnFocusToAnchor(anchor);
         // Allow consumers to choose their own focus destination.
         await this.$nextTick();
         if (!this.isCurrentVisibility(generation, false)) return;
@@ -1212,6 +1215,65 @@ export default {
       if (this.isCurrentVisibility(generation, false) && this.open !== null) {
         this.$emit('update:open', false);
       }
+    },
+
+    returnFocusToAnchor (anchor) {
+      const dialog = this.findFocusedDialog(anchor);
+      if (dialog) {
+        this.returnFocusAfterDialog(dialog, anchor);
+      } else {
+        anchor?.focus({ preventScroll: true });
+      }
+    },
+
+    // The open dialog that has focus, such as a DtModal opened by a menu item. Ignores a dialog the popover is in.
+    findFocusedDialog (anchor) {
+      const active = anchor?.getRootNode().activeElement;
+      const dialog = active?.closest('dialog[open]');
+      if (!dialog || dialog.contains(anchor) || this.popoverContentEl?.contains(active)) return null;
+      return dialog;
+    },
+
+    // Leaves focus in the dialog, and returns it to the anchor once the dialog is gone, unless something else took it.
+    returnFocusAfterDialog (dialog, anchor) {
+      const onDialogChange = () => {
+        // The browser queues close events, so the dialog may have reopened before this one arrives.
+        if (dialog.open && dialog.isConnected) return;
+        this.cancelFocusReturnAfterDialog();
+        // The anchor may have been replaced while the dialog was open.
+        const currentAnchor = anchor.isConnected
+          ? anchor
+          : this._getFirstFocusElement(this._getFocusableElements(this.$refs.anchor, true));
+        if (!currentAnchor) return;
+        const nextDialog = this.findFocusedDialog(currentAnchor);
+        if (nextDialog) {
+          this.returnFocusAfterDialog(nextDialog, currentAnchor);
+        } else if (this.isFocusLost(currentAnchor)) {
+          currentAnchor.focus({ preventScroll: true });
+        }
+      };
+      dialog.addEventListener('close', onDialogChange);
+      // A dialog removed while open never fires close.
+      const removalObserver = new MutationObserver(onDialogChange);
+      removalObserver.observe(dialog.getRootNode(), { childList: true, subtree: true });
+      this._stopWaitingForDialog = () => {
+        dialog.removeEventListener('close', onDialogChange);
+        removalObserver.disconnect();
+      };
+    },
+
+    cancelFocusReturnAfterDialog () {
+      this._stopWaitingForDialog?.();
+      this._stopWaitingForDialog = null;
+    },
+
+    isFocusLost (anchor) {
+      const anchorRoot = anchor.getRootNode();
+      const isInClosedDialog = !!anchorRoot.activeElement?.closest('dialog:not([open])') && isFocusInRoot(anchorRoot);
+      return isInClosedDialog || [document, anchor.ownerDocument].some(pageDocument => {
+        const { activeElement, body } = pageDocument;
+        return (!activeElement || activeElement === body) && isFocusInRoot(pageDocument);
+      });
     },
 
     async onEnterTransitionComplete () {
