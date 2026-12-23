@@ -43,7 +43,7 @@ test('matches exclusions against the adapter name instead of a reconstructed tit
 });
 
 test('requires reviewed decisions for changes from the observed capture inventory', () => {
-  assert.equal(expectedCaptureNames().length, 287);
+  assert.equal(expectedCaptureNames().length, 288);
   assert.deepEqual(
     expectedCaptureNames({
       capturedNames: ['kept', 'removed'],

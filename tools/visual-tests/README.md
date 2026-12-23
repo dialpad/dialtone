@@ -63,11 +63,11 @@ The inventory resolves inherited parameters and reconciles actual capture names.
 current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
-added in PR #1746, the Input Auto Grow story, an Input story added with
-`descriptionPosition` and the Tabs overflow arrows story are recorded as explicit
-includes in `intentionalDifferences`.
-The current inventory therefore accounts for 287 selected stories: 41 pilot and
-246 pending. Nine stories are excluded, including two Tabs overflow interaction
+added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
+story added with `descriptionPosition` and the Tabs overflow arrows story are
+recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 288 selected stories: 41 pilot and
+247 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -272,7 +272,7 @@ sizing; Pinned matches Default at the initial scroll position. These observation
 do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 246 pending and nine excluded. Regression validation rejects focused
+41 pilot, 247 pending and nine excluded. Regression validation rejects focused
 batches and restores all 69 references. The complete suite
 [passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
 (207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)
@@ -574,8 +574,8 @@ are complete on tested source `9711160e8`. The deliberate mismatch was detected,
 the disposable update and confirmation passed, and all 69 restored comparisons
 passed without retries, skips or flakes. The tested inventory had 295 entries
 (41 pilot / 245 pending / nine excluded); the current inventory also includes
-the later pending Tabs overflow arrows story. These runs do not validate that
-addition or other later component changes.
+the later pending Tabs overflow arrows and Textarea Scrollbar stories. These
+runs do not validate those additions or other later component changes.
 
 Historical PNG review and [three same-revision native CI comparisons](EVIDENCE.md#expanded-49-capture-native-repeatability)
 are complete for all 49 reviewed references on `5a5edb45e`: 147 passes with no

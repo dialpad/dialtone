@@ -409,7 +409,9 @@ describe('DtScrollbarDirective Tests', () => {
         });
 
         expect(typeof adapter.create).toBe('function');
-        // DtPopover checks the stylesheet through it before creating.
+        // DtInput creates its textarea's scrollbar through it.
+        expect(typeof adapter.createTextarea).toBe('function');
+        // DtPopover and DtInput check the stylesheet through it before creating.
         expect(typeof adapter.hasStylesheet).toBe('function');
       });
     });

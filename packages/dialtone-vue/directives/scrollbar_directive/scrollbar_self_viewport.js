@@ -2,7 +2,8 @@ import { OverlayScrollbars, ClickScrollPlugin } from 'overlayscrollbars';
 
 // The Dialtone scrollbar on an element that already scrolls, with no wrapper: the element is its own viewport and
 // OverlayScrollbars appends its two bars as the element's last children. Used by v-dt-scrollbar's
-// `viewport: 'self'` and, through DtScrollbarDirective's install, by DtPopover's `scrollbar` prop.
+// `viewport: 'self'` and, through DtScrollbarDirective's install, by DtPopover's `scrollbar` prop. DtInput's textarea
+// is its own viewport too, with its bars beside it: see createTextareaScrollbar.
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -30,12 +31,28 @@ function reducedMotionQuery () {
 
 // Track clicks page with a smooth scroll; under reduced motion they jump instead (to the clicked point, since
 // OverlayScrollbars has no instant paging).
+function clickScroll () {
+  return reducedMotionQuery()?.matches ? 'instant' : true;
+}
+
 function followReducedMotion (os) {
   const query = reducedMotionQuery();
   if (!query) return () => {};
-  const apply = () => os.options({ scrollbars: { clickScroll: query.matches ? 'instant' : true } });
+  const apply = () => os.options({ scrollbars: { clickScroll: clickScroll() } });
   query.addEventListener?.('change', apply);
   return () => query.removeEventListener?.('change', apply);
+}
+
+function markBars (os) {
+  const { scrollbarVertical, scrollbarHorizontal } = os.elements();
+  const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
+  bars.forEach((bar) => {
+    bar.setAttribute('aria-hidden', 'true');
+    // What scrollbar.less keys a self viewport's bar styles on: a v-dt-scrollbar nested in another one's viewport
+    // has its bars as direct children of a viewport too.
+    bar.setAttribute('data-dt-scrollbar-self', '');
+  });
+  return bars;
 }
 
 // OverlayScrollbars cancels every wheel over its bars and, for a pixel-mode wheel, scrolls the viewport itself, at
@@ -68,16 +85,17 @@ function shadowAtBars (event, bars) {
   });
 }
 
+const allowPressAfterWheel = event => event.currentTarget.classList.remove('os-scrollbar-wheel');
+
 function passWheelThrough (el, bars) {
   const shadow = (event) => {
     if (bars.some(bar => bar.contains(event.target))) shadowAtBars(event, bars);
   };
-  const ready = event => event.currentTarget.classList.remove('os-scrollbar-wheel');
   el.addEventListener('wheel', shadow, { capture: true, passive: true });
-  bars.forEach(bar => bar.addEventListener('wheel', ready, { capture: true, passive: true }));
+  bars.forEach(bar => bar.addEventListener('wheel', allowPressAfterWheel, { capture: true, passive: true }));
   return () => {
     el.removeEventListener('wheel', shadow, { capture: true });
-    bars.forEach(bar => bar.removeEventListener('wheel', ready, { capture: true }));
+    bars.forEach(bar => bar.removeEventListener('wheel', allowPressAfterWheel, { capture: true }));
   };
 }
 
@@ -234,7 +252,7 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
     scrollbars: {
       autoHide,
       autoHideDelay: autoHide === 'never' || autoHide === 'leave' ? 0 : 1300,
-      clickScroll: reducedMotionQuery()?.matches ? 'instant' : true,
+      clickScroll: clickScroll(),
     },
   });
   const cleanups = [];
@@ -243,15 +261,8 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
     os.destroy();
     el.removeAttribute('data-overlayscrollbars-initialize');
   };
-  const { scrollbarVertical, scrollbarHorizontal } = os.elements();
-  const bars = [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar];
+  const bars = markBars(os);
   try {
-    bars.forEach((bar) => {
-      bar.setAttribute('aria-hidden', 'true');
-      // What scrollbar.less keys a self viewport's bar styles on: a v-dt-scrollbar nested in another one's viewport
-      // has its bars as direct children of a viewport too.
-      bar.setAttribute('data-dt-scrollbar-self', '');
-    });
     cleanups.push(followReducedMotion(os));
     cleanups.push(passWheelThrough(el, bars));
     cleanups.push(pinBars(el, os));
@@ -261,4 +272,114 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
     return null;
   }
   return { instance: os, bars, destroy };
+}
+
+// The space the browser's resize handle takes in the textarea's block-end corner (15 to 16px in every engine).
+const RESIZE_HANDLE_SPACE = 'var(--dt-spacing-200)';
+const BLOCK_END_OFFSET = '--dt-scrollbar-offset-block-end';
+const VIEWPORT_MARKS = 'data-overlayscrollbars-viewport';
+
+// OverlayScrollbars marks each axis whose text fitted when it last measured as hidden, and its stylesheet then stops
+// the textarea scrolling. scrollbar.less overrides that, but not when the app imports the library's stylesheet into a
+// cascade layer: an `!important` rule in a layer beats one outside it. Marked visible instead, which a textarea
+// treats as auto, the text can always be scrolled to, and an app's overflow utilities still win.
+function unlockScrolling (el) {
+  const marks = el.getAttribute(VIEWPORT_MARKS);
+  el.setAttribute(VIEWPORT_MARKS, marks.replace(/\boverflow([XY])Hidden\b/g, 'overflow$1Visible'));
+}
+
+// OverlayScrollbars stops the document's next click after any press on a bar, taking it for the press's own. A press
+// without one (a right-press, a cancelled touch) would cost the user their next click, anywhere on the page. By the
+// next press or key, the press's own click has come or never will: a click sent to the bar then uses up the stop.
+function releaseNextClick (event) {
+  const bar = event.currentTarget;
+  const doc = bar.ownerDocument;
+  const clicked = new AbortController();
+  const options = { capture: true, signal: clicked.signal };
+  const sendClick = () => {
+    const target = bar.isConnected ? bar : doc.body;
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+  };
+  doc.addEventListener('click', () => clicked.abort(), options);
+  doc.addEventListener('pointerdown', sendClick, options);
+  doc.addEventListener('keydown', sendClick, options);
+}
+
+/**
+ * Creates the Dialtone scrollbar for a textarea. A textarea can't hold the bars, so they go in `slot`, the
+ * positioned element around it. The textarea still does its own scrolling: the caret, selection, resizing and
+ * height stay the browser's. It isn't moved and gets no tabindex, as it would as v-dt-scrollbar's `child` viewport.
+ * Needs no scroll-driven animations: the bars don't scroll with the text, so nothing has to pin them.
+ * OverlayScrollbars 2.10 dependency: `scrollbars.slot` with an element that is its own viewport. Pinned by the
+ * createTextareaScrollbar tests in scrollbar_self_viewport.test.js.
+ * @param {HTMLTextAreaElement} el
+ * @param {HTMLElement} slot the element that holds the textarea and nothing else.
+ * @returns {{ update: Function, destroy: Function }} call `update` after setting the textarea's value from code.
+ */
+export function createTextareaScrollbar (el, slot) {
+  registerPlugin();
+  registerScrollPercentProperty();
+  const os = OverlayScrollbars({ target: el, elements: { viewport: el }, scrollbars: { slot } }, {
+    scrollbars: {
+      // v-dt-scrollbar's default mode. With a mouse, scrollbar.less decides instead: see its hover rules.
+      autoHide: 'leave',
+      autoHideDelay: 0,
+      clickScroll: clickScroll(),
+    },
+  });
+  // Pressing a native scrollbar leaves the focus where it is.
+  const keepFocus = event => event.preventDefault();
+  // OverlayScrollbars cancels a wheel over its bars and scrolls only for bars inside its own host.
+  // A wheel can count lines, or pages (Windows set to scroll a screen at a time): one page is the textarea's own size.
+  // The deltas are read before deltaMode: Firefox reports a mouse wheel in lines to code that asks for the mode first.
+  const scrollText = (event) => {
+    const { deltaX, deltaY, deltaMode } = event;
+    let width = 1;
+    let height = 1;
+    if (deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+      width = el.clientWidth;
+      height = el.clientHeight;
+    } else if (deltaMode === WheelEvent.DOM_DELTA_LINE) {
+      const style = getComputedStyle(el);
+      // A `normal` line height has no number: the font size is the nearest one.
+      width = height = parseFloat(style.lineHeight) || parseFloat(style.fontSize);
+    }
+    el.scrollBy(deltaX * width, deltaY * height);
+  };
+  markBars(os).forEach((bar) => {
+    bar.addEventListener('mousedown', keepFocus);
+    bar.addEventListener('wheel', scrollText, { passive: true });
+    bar.addEventListener('wheel', allowPressAfterWheel, { passive: true });
+    bar.addEventListener('pointerdown', releaseNextClick);
+  });
+  slot.classList.add('d-scrollbar');
+
+  // Read from the element, not from DtInput's props: `resize` also comes from utility classes and consumer CSS.
+  const clearResizeHandle = () => {
+    if (getComputedStyle(el).resize === 'none') slot.style.removeProperty(BLOCK_END_OFFSET);
+    else slot.style.setProperty(BLOCK_END_OFFSET, RESIZE_HANDLE_SPACE);
+  };
+  // Also after a class or size change, which OverlayScrollbars notices by itself.
+  const refresh = () => {
+    unlockScrolling(el);
+    clearResizeHandle();
+  };
+  os.on('updated', refresh);
+  refresh();
+
+  // Typing changes neither the DOM nor the element's size, so OverlayScrollbars can't notice it.
+  const update = () => os.update();
+  el.addEventListener('input', update);
+  const stopFollowingMotion = followReducedMotion(os);
+
+  return {
+    update,
+    destroy: () => {
+      el.removeEventListener('input', update);
+      stopFollowingMotion();
+      os.destroy();
+      slot.classList.remove('d-scrollbar');
+      slot.style.removeProperty(BLOCK_END_OFFSET);
+    },
+  };
 }

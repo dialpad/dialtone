@@ -64,7 +64,8 @@ By default the directive expects the scrollable content to be wrapped in a singl
 which becomes the OverlayScrollbars viewport. With `{ viewport: 'self' }` the element itself
 scrolls and keeps its children, and only the two scrollbars are added. Don't wrap a DtDropdown
 or DtPopover list in `v-dt-scrollbar`: the wrapper puts `div` elements inside the `ul`, takes
-focus on open and drops the list's padding. Set their `scrollbar` prop instead.
+focus on open and drops the list's padding. Set their `scrollbar` prop instead. Don't wrap a
+DtInput textarea either: it shows the scrollbar by default once the app is set up.
 
 ## Object configuration and cleanup
 

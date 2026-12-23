@@ -77,24 +77,30 @@
             :icon-size="iconSize"
           />
         </span>
-        <textarea
+        <!-- Its class stays static: the scrollbar adds its own, which a class binding would remove on an update. -->
+        <div
           v-if="isTextarea"
-          ref="input"
-          :name="name"
-          :disabled="disabled"
-          :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="[inputClasses(), {
-            'd-textarea--auto-grow': autoGrow,
-            'd-textarea--no-resize': resizable === false && !autoGrow,
-          }]"
-          :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
-          :aria-label="!showLabel && label ? label : undefined"
-          :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
-          data-qa="dt-input-input"
-          v-bind="textareaAttrs()"
-          v-on="inputListeners"
-        />
+          v-textarea-scrollbar="scrollbarAdapter"
+          class="d-input__textarea"
+        >
+          <textarea
+            ref="input"
+            :name="name"
+            :disabled="disabled"
+            :autocomplete="$attrs.autocomplete ?? 'off'"
+            :class="[inputClasses(), {
+              'd-textarea--auto-grow': autoGrow,
+              'd-textarea--no-resize': resizable === false && !autoGrow,
+            }]"
+            :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
+            :aria-label="!showLabel && label ? label : undefined"
+            :aria-invalid="ariaInvalid"
+            :aria-describedby="ariaDescribedBy"
+            data-qa="dt-input-input"
+            v-bind="textareaAttrs()"
+            v-on="inputListeners"
+          />
+        </div>
         <input
           v-else
           ref="input"
@@ -196,6 +202,8 @@ import { ordinalSizeValidator } from '@/common/validators';
 import { DtValidationMessages } from '@/components/ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
 import { MessagesMixin } from '@/common/mixins/input';
+import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
+import { textareaScrollbar, updateTextareaScrollbar } from './input_scrollbar';
 
 const isValidInputSize = ordinalSizeValidator(INPUT_ICON_SIZES);
 const isValidRows = (rows) => Number.isInteger(rows) && rows > 0;
@@ -212,7 +220,14 @@ export default {
 
   components: { DtValidationMessages, DtText },
 
+  directives: { textareaScrollbar },
+
   mixins: [MessagesMixin],
+
+  // Provided by DtScrollbarDirective's install; null when the app never installed it.
+  inject: {
+    scrollbarAdapter: { from: SCROLLBAR_ADAPTER_KEY, default: null },
+  },
 
   inheritAttrs: false,
 
@@ -751,9 +766,18 @@ export default {
 
         // Set textarea value programmatically to avoid attribute binding
         // Skip during IME composition to avoid interrupting in-progress input
-        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing && this.$refs.input.value !== newValue) {
-          this.$refs.input.value = newValue;
+        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing) {
+          if (this.$refs.input.value !== newValue) this.$refs.input.value = newValue;
+          updateTextareaScrollbar(this.$refs.input);
         }
+      },
+    },
+
+    // Vue writes a `value` attribute to the textarea itself, so its scrollbar is told after the render.
+    '$attrs.value': {
+      flush: 'post',
+      handler () {
+        updateTextareaScrollbar(this.$refs.input);
       },
     },
   },
@@ -762,6 +786,7 @@ export default {
     // Set initial textarea value programmatically
     if (this.isTextarea && this.$refs.input) {
       this.$refs.input.value = this.modelValue;
+      updateTextareaScrollbar(this.$refs.input);
     }
     this.runValidations();
   },
@@ -873,6 +898,7 @@ export default {
 
     clearInput () {
       this.$refs.input.value = '';
+      updateTextareaScrollbar(this.$refs.input);
       this.$refs.input.focus();
       this.emitClearEvents();
     },
