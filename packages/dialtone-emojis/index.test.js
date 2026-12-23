@@ -6,6 +6,7 @@ import {
   emojis, emojiOrder, skinToneVariants, emojisGrouped, emojisIndexed,
   createEmojiHelpers, codeToEmojiData, shortcodeToEmojiData, getEmojiShortCode,
   findShortCodes, filterValidShortCodes, unicodeToString, stringToUnicode,
+  setCustomEmojiJson, getEmojiData,
 } from './dist/index.js';
 
 const require = createRequire(import.meta.url);
@@ -211,5 +212,23 @@ describe('helpers', () => {
     assert.equal(h.shortcodeToEmojiData(':bee:'), undefined);
     h.clearShortcodeIndex();
     assert.equal(h.shortcodeToEmojiData(':bee:').key, 'bb');
+  });
+});
+
+describe('custom emoji', () => {
+  it('adds custom emoji and edits native ones without changing the shared data', () => {
+    const before = JSON.stringify(emojis['1f44d']);
+    setCustomEmojiJson({
+      '1f44d': { shortname_alternates: [':custom_thumb:'], image: 'x.png' },
+      custom1: {
+        date_added: 'd', image: 'c.png', unicode_output: 'custom1', shortname: ':custom1:',
+        shortname_alternates: [], custom: true, name: 'custom one',
+      },
+    });
+    assert.equal(shortcodeToEmojiData(':custom1:').key, 'custom1');
+    assert.equal(shortcodeToEmojiData(':custom_thumb:').key, '1f44d');
+    assert.equal(getEmojiData()['1f44d'].image, 'x.png');
+    assert.equal(JSON.stringify(emojis['1f44d']), before);
+    assert.equal(emojis.custom1, undefined);
   });
 });

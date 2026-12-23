@@ -1,5 +1,4 @@
 import { emojis, emojiOrder, skinToneVariants } from './data/emojis.js';
-import { createEmojiHelpers } from './helpers.js';
 
 /**
  * Every emoji, keyed by its code: the unicode code points joined with `-`, without variation selectors (`fe0f`) or
@@ -30,19 +29,14 @@ export {
   unicodeToString,
 } from './helpers.js';
 
-const helpers = /* @__PURE__ */ createEmojiHelpers(emojis);
-
-/** Returns the data of the emoji with the shortcode (its shortname or an alternate), with its `key`. */
-export const shortcodeToEmojiData = helpers.shortcodeToEmojiData;
-
-/** Returns the data of an emoji given as a shortcode or unicode characters, with its `key`. */
-export const codeToEmojiData = helpers.codeToEmojiData;
-
-/** Returns the shortcode of an emoji given as a shortcode or unicode characters. */
-export const getEmojiShortCode = helpers.getEmojiShortCode;
-
-/** Finds every existing shortcode in a text, without duplicates. */
-export const findShortCodes = helpers.findShortCodes;
-
-/** Keeps the shortcodes that exist, without duplicates. */
-export const filterValidShortCodes = helpers.filterValidShortCodes;
+export {
+  codeToEmojiData,
+  emojiJson,
+  filterValidShortCodes,
+  findShortCodes,
+  getEmojiData,
+  getEmojiShortCode,
+  setCustomEmojiJson,
+  shortcodeToEmojiData,
+  validateCustomEmojiJson,
+} from './registry.js';
