@@ -45,7 +45,7 @@ describe('DtTabGroup overflow arrows Tests', () => {
   const root = () => wrapper.find('[data-qa="dt-tab-group-scroll"]');
   const viewport = () => wrapper.find('[data-qa="dt-tab-group-scroll-viewport"]');
   const arrowWrap = edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"]`);
-  const arrow = edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"] button`);
+  const arrow = edge => wrapper.find(`[data-qa="dt-tab-group-scroll-arrow-${edge}"] [data-qa="dt-button"]`);
 
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
