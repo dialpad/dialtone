@@ -1,6 +1,7 @@
 /* eslint-disable max-lines */
 import { action } from 'storybook/actions';
 import { createTemplateFromVueFile, getIconNames } from '@/common/storybook_utils';
+import { DESCRIPTION_POSITIONS } from '@/common/constants';
 import DtInput from './Input.vue';
 import { INPUT_SIZES, INPUT_TYPES } from './InputConstants';
 
@@ -70,8 +71,30 @@ export const argTypesData = {
     },
   },
   // Props
+  autoGrow: {
+    control: { type: 'boolean' },
+  },
+  minRows: {
+    control: { type: 'number', min: 1, step: 1 },
+    table: {
+      defaultValue: {
+        summary: 'null',
+      },
+    },
+  },
+  maxRows: {
+    control: { type: 'number', min: 1, step: 1 },
+    table: {
+      defaultValue: {
+        summary: 'null',
+      },
+    },
+  },
   modelValue: {
     control: 'text',
+  },
+  resizable: {
+    control: { type: 'boolean' },
   },
   type: {
     control: 'select',
@@ -84,6 +107,10 @@ export const argTypesData = {
   },
   messages: {
     control: 'object',
+  },
+  descriptionPosition: {
+    control: 'select',
+    options: DESCRIPTION_POSITIONS,
   },
   size: {
     control: 'select',
@@ -275,6 +302,15 @@ export const WithDescription = {
   },
 };
 
+export const WithDescriptionBelow = {
+  ...Default,
+  args: {
+    label: 'Label',
+    description: 'Description',
+    descriptionPosition: 'blockEnd',
+  },
+};
+
 export const WithStartIcon = {
   ...Default,
   args: {
@@ -380,6 +416,15 @@ export const WithLengthValidation = {
         limitMaxLength: false,
       },
     },
+  },
+};
+
+export const AutoGrow = {
+  ...Default,
+  args: {
+    type: 'textarea',
+    autoGrow: true,
+    maxRows: 6,
   },
 };
 

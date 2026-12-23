@@ -967,3 +967,20 @@ focused batches. Reclassifying the 293 native extracted stories produces no
 inventory differences beyond the 20 reviewed decision changes. All 61 preserved
 theme/keyword inputs remain unchanged. Docker is unavailable locally; these
 checks do not replace the pending native 69-case validation.
+
+### Integration with new Input coverage
+
+While the Core Components acceptance PR was open, `staging` added the Input
+Auto Grow and With Description Below stories as explicit pending includes.
+The integration preserves those two additions and the 20 accepted Core Components
+promotions. The current inventory therefore has 295 entries: 41 pilot, 245 pending
+and nine excluded; the pilot still compares 69 references. The 293-entry native
+extraction and 243 pending count recorded above describe the original candidate
+source, not this later integrated inventory.
+
+All 69 accepted PNG bytes and per-image review records remain unchanged. The
+upstream selection policy and its tests are retained as merged; Percy is untouched.
+Independent upstream component and EmojiPicker changes are also retained without
+regenerating any accepted image. Native comparison, repeatability and regression
+validation must use the integrated merged source; historical passes do not validate
+these later upstream changes.

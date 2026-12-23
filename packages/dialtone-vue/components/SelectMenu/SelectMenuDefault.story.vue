@@ -4,6 +4,7 @@
     :options="$attrs.options"
     :size="$attrs.size"
     :description="$attrs.description"
+    :description-position="$attrs.descriptionPosition"
     :show-messages="$attrs.showMessages"
     :messages="$attrs.messages"
     :name="$attrs.name"

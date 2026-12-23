@@ -1,3 +1,12 @@
+# [1.20.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.19.0...dialtone-cli/v1.20.0) (2026-12-22)
+
+
+### Features
+
+* **Input, Select Menu:** DLT-4208 add descriptionPosition prop ([#1967](https://github.com/dialpad/dialtone/issues/1967)) ([4bb2271](https://github.com/dialpad/dialtone/commit/4bb2271028b220bd7a084d9fcc450996d445c206))
+* **Input:** DLT-4161 add textarea auto-grow ([#1966](https://github.com/dialpad/dialtone/issues/1966)) ([808fa0b](https://github.com/dialpad/dialtone/commit/808fa0bffa8847219191261a7ef3cb5d4702378e))
+* **Input:** DLT-4207 add resizable prop ([#1968](https://github.com/dialpad/dialtone/issues/1968)) ([a569e2a](https://github.com/dialpad/dialtone/commit/a569e2ae25b23a3b95737b00668b26ae5b0df3f5))
+
 # [1.19.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.18.0...dialtone-cli/v1.19.0) (2026-12-22)
 
 

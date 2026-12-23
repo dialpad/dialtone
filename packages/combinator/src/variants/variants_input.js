@@ -1,3 +1,14 @@
+import { disableAndClearProps, hasNoValue } from '@/src/lib/exclusion_rules';
+
+// descriptionPosition only moves something that renders: a description or a length hint
+const nothingToMove = {
+  when: {
+    description: hasNoValue,
+    validate: validate => !(validate?.length?.description && validate?.length?.max),
+  },
+  whenSlots: { description: hasNoValue },
+};
+
 export default {
   defaults: {
     props: {
@@ -9,6 +20,26 @@ export default {
     {
       when: { showLabel: false },
       hide: { props: ['labelClass', 'labelSize', 'labelStrength'] },
+    },
+    { ...nothingToMove, disable: { props: ['descriptionPosition'] } },
+    // Clearing an untouched default counts as an edit and drops the selected preset
+    {
+      ...nothingToMove,
+      when: { ...nothingToMove.when, descriptionPosition: 'blockEnd' },
+      clear: { props: ['descriptionPosition'] },
+    },
+    {
+      when: { type: (type) => type !== 'textarea' },
+      ...disableAndClearProps(['autoGrow', 'minRows', 'maxRows']),
+    },
+    // Disabled but not cleared: `resizable` defaults to true, and a cleared value reads as off.
+    {
+      when: { type: (type) => type !== 'textarea' },
+      disable: { props: ['resizable'] },
+    },
+    {
+      when: { autoGrow: true },
+      disable: { props: ['resizable'] },
     },
   ],
 
@@ -122,10 +153,34 @@ export default {
     },
   },
 
+  'auto-grow textarea': {
+    props: {
+      label: { initialValue: 'Label' },
+      type: { initialValue: 'textarea' },
+      autoGrow: { initialValue: true },
+      minRows: { initialValue: 2 },
+      maxRows: { initialValue: 5 },
+    },
+    attributes: {
+      placeholder: { initialValue: 'Placeholder' },
+    },
+  },
+
   'with description': {
     props: {
       label: { initialValue: 'Label' },
       description: { initialValue: 'Helpful description text' },
+    },
+    attributes: {
+      placeholder: { initialValue: 'Placeholder' },
+    },
+  },
+
+  'with description below': {
+    props: {
+      label: { initialValue: 'Label' },
+      description: { initialValue: 'Helpful description text' },
+      descriptionPosition: { initialValue: 'blockEnd' },
     },
     attributes: {
       placeholder: { initialValue: 'Placeholder' },

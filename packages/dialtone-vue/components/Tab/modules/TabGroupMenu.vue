@@ -43,7 +43,7 @@
         forward-anchor-arrow-keys
         sticky="reference"
         @update:open="onUpdateOpen"
-        @opened="onOpened"
+        @opened="onMenuOpened"
         @keydown="onMenuKeydown"
       >
         <template #anchor>
@@ -182,9 +182,9 @@ const group = useOverflowGroup({
   },
 });
 // refresh: for changes the observer doesn't see (the selection, the tab set or order, spread, orientation).
-const { layout, pending, menu, lockStyle, refresh } = group;
+const { layout, pending, menu, lockStyle, refresh, onMenuOpened } = group;
 const {
-  open, inBody, menuMode, initialHighlightId, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen, onOpened,
+  open, inBody, menuMode, initialHighlightId, menuEl, focusTrigger, canFocusTrigger, onUpdateOpen,
   onMenuKeydown, onWrapperFocusout, onRowKeydown,
 } = menu;
 
@@ -222,12 +222,13 @@ function registryChanged () {
 const menuTabs = computed(() => group.menuRecords.value.map(record => record.tab));
 // While More is hidden it's measured for its reserve: like the count, the hidden tabs are then every tab, so a trigger
 // that shows something about them is measured at its widest.
+// The layout's menu, not menuTabs: a closing menu keeps its rows, while the trigger's count and these don't wait.
 const hiddenTabs = computed(() => {
-  if (layout.overflow) return menuTabs.value.map(tabRecord);
   void group.version.value;
   const byId = tabsById();
-  const tabs = layout.order.length ? layout.order.map(id => byId.get(id)).filter(Boolean) : props.getTabs();
-  return tabs.map(tabRecord);
+  const mounted = ids => ids.map(id => byId.get(id)).filter(Boolean);
+  if (layout.overflow) return mounted(layout.menu).map(tabRecord);
+  return (layout.order.length ? mounted(layout.order) : props.getTabs()).map(tabRecord);
 });
 // The Dialtone scrollbar on the menu: the group's overflowMenuProps.scrollbar, else the app's dropdown switch when
 // it's provided as true or false, else on, as for the other components' own menus.
@@ -341,7 +342,7 @@ function afterPick (id, key) {
 function onRowKey (event, row) {
   const consume = () => { event.preventDefault(); event.stopPropagation(); };
   // A closing menu's rows don't act again.
-  if (!open.value) return consume();
+  if (!open.value || menu.closeIfInert()) return consume();
   const tab = tabsById().get(row.dataset.tabId);
   if (!tab || event.repeat || tabDisabled(tab) || event.defaultPrevented) return consume();
   if (isLinkRow(row)) {
@@ -365,8 +366,8 @@ function onRowClick (id, event) {
   const row = event.currentTarget;
   const fromEnter = enterOnLinkRow;
   enterOnLinkRow = false;
-  if (!open.value) {
-    // A second click on a closing menu's row.
+  if (!open.value || menu.closeIfInert()) {
+    // A second click on a closing menu's row, or a pick in an inert group: the link goes nowhere either.
     event.preventDefault();
     return;
   }
@@ -388,6 +389,8 @@ function onRowClick (id, event) {
 function onRowAuxclick (event) {
   const row = event.target.closest?.('[data-qa="dt-tab-overflow-item"]');
   if (event.button !== 1 || !isLinkRow(row)) return;
+  // Made inert: the browser doesn't open the link either.
+  if (menu.closeIfInert()) return event.preventDefault();
   open.value = false;
   focusTrigger();
 }

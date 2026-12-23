@@ -289,6 +289,57 @@
     min-block-size: var(--dt-spacing-175); // 112
 }
 
+//  $$  NOT RESIZABLE
+//  ----------------------------------------------------------------------------
+.d-textarea--no-resize {
+    resize: none;
+}
+
+// There is no resize handle to make room for.
+.d-input__wrapper:has(.d-textarea--no-resize) {
+    border-end-end-radius: var(--input-border-radius);
+}
+
+//  $$  AUTO-GROW
+//  Browsers without field-sizing keep the textarea above. Must stay after the
+//  sizes, which set their own min-block-size.
+//  ----------------------------------------------------------------------------
+@supports (field-sizing: content) {
+    .d-textarea--auto-grow {
+        // Not inherited, so only the field's own values set the limits.
+        --input-min-rows: initial;
+        --input-max-rows: initial;
+
+        // field-sizing would otherwise size the width from the content too.
+        contain: inline-size;
+        contain-intrinsic-inline-size: 20ch;
+        field-sizing: content;
+        // A min larger than the max wins, as min-block-size does.
+        min-block-size: calc(var(--input-min-rows, 1) * 1lh + 2 * var(--input-padding-y));
+        // Unset --input-max-rows makes this invalid, so there is no limit.
+        max-block-size: calc(var(--input-max-rows) * 1lh + 2 * var(--input-padding-y));
+        resize: none;
+    }
+
+    // There is no resize handle to make room for.
+    .d-input__wrapper:has(.d-textarea--auto-grow) {
+        border-end-end-radius: var(--input-border-radius);
+    }
+
+    // Icons and buttons are centered on the first line, in a box one line tall, as
+    // in a text input. The end icon sits beside the text instead of over it.
+    // Keep this as one rule: minifiers have dropped a selector when it was split.
+    .d-input__wrapper .d-textarea--auto-grow + .d-input-icon--right,
+    .d-input__wrapper .d-input-icon:has(+ .d-textarea--auto-grow) {
+        position: static;
+        align-items: center;
+        align-self: flex-start;
+        font: var(--input-typography);
+        min-block-size: calc(1lh + 2 * var(--input-padding-y));
+        padding-block-start: 0;
+    }
+}
+
 //  $$  VALIDATION STATES
 //  ----------------------------------------------------------------------------
 .d-input--warning {

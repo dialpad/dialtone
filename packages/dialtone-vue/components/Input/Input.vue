@@ -26,7 +26,7 @@
         </dt-text>
       </slot>
       <dt-text
-        v-if="hasSlotContent($slots.description) || description || shouldValidateLength"
+        v-if="!isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         ref="description"
         kind="body"
@@ -83,13 +83,16 @@
           :name="name"
           :disabled="disabled"
           :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="inputClasses()"
+          :class="[inputClasses(), {
+            'd-textarea--auto-grow': autoGrow,
+            'd-textarea--no-resize': resizable === false && !autoGrow,
+          }]"
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
           :aria-describedby="ariaDescribedBy"
           data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
+          v-bind="textareaAttrs()"
           v-on="inputListeners"
         />
         <input
@@ -130,6 +133,37 @@
           />
         </span>
       </div>
+      <dt-text
+        v-if="isDescriptionBelow && hasDescription()"
+        :id="descriptionKey"
+        ref="description"
+        kind="body"
+        :size="resolvedDescriptionSize"
+        tone="tertiary"
+        :density="resolvedDescriptionDensity"
+        as="div"
+        :class="[
+          'd-input__description',
+          'd-description',
+          'd-description--block-end',
+          descriptionClass,
+        ]"
+        data-qa="dt-input-description"
+      >
+        <div
+          v-if="hasSlotContent($slots.description) || description"
+        >
+          <!-- @slot Slot for description, defaults to description prop -->
+          <slot name="description">{{ description }}</slot>
+        </div>
+        <div
+          v-if="shouldValidateLength"
+          data-qa="dt-input-length-description"
+          class="d-input__length-description"
+        >
+          {{ validationProps.length.description }}
+        </div>
+      </dt-text>
     </label>
     <dt-validation-messages
       v-bind="messagesChildProps"
@@ -144,7 +178,7 @@
 
 <script>
 /* eslint-disable max-lines */
-import { DESCRIPTION_SIZE_TYPES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { DESCRIPTION_POSITIONS, DESCRIPTION_SIZE_TYPES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import {
   INPUT_TYPES,
   INPUT_SIZES,
@@ -164,6 +198,7 @@ import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/componen
 import { MessagesMixin } from '@/common/mixins/input';
 
 const isValidInputSize = ordinalSizeValidator(INPUT_ICON_SIZES);
+const isValidRows = (rows) => Number.isInteger(rows) && rows > 0;
 
 /**
  * An input field is an input control that allows users to enter alphanumeric information.
@@ -200,6 +235,47 @@ export default {
       type: String,
       default: INPUT_TYPES.TEXT,
       validator: (t) => Object.values(INPUT_TYPES).includes(t),
+    },
+
+    /**
+     * When `type` is `textarea`, the field grows with its content, from a minimum of one line.
+     * Browsers without CSS `field-sizing` show the standard textarea.
+     * @values true, false
+     */
+    autoGrow: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
+     * Fewest lines an `autoGrow` textarea shows. One line when unset. Wins over `maxRows`.
+     * Only applies when `autoGrow` is true.
+     */
+    minRows: {
+      type: Number,
+      default: null,
+      validator: isValidRows,
+    },
+
+    /**
+     * Most lines an `autoGrow` textarea shows before it scrolls. No limit when unset.
+     * Only applies when `autoGrow` is true.
+     */
+    maxRows: {
+      type: Number,
+      default: null,
+      validator: isValidRows,
+    },
+
+    /**
+     * When `type` is `textarea`, whether the field can be resized by hand.
+     * No effect when `autoGrow` is true. Browsers without CSS `field-sizing` then show the
+     * standard, resizable textarea.
+     * @values true, false
+     */
+    resizable: {
+      type: Boolean,
+      default: true,
     },
 
     /**
@@ -251,6 +327,18 @@ export default {
     descriptionClass: {
       type: [String, Array, Object],
       default: '',
+    },
+
+    /**
+     * Where the description sits: `blockStart` (aka top) between the label and the control,
+     * or `blockEnd` (aka bottom) below the control and above any validation messages.
+     * Only applies when there is a description or a length hint (`validate.length.description`).
+     * @values blockStart, blockEnd
+     */
+    descriptionPosition: {
+      type: String,
+      default: 'blockStart',
+      validator: (position) => DESCRIPTION_POSITIONS.includes(position),
     },
 
     /**
@@ -446,6 +534,10 @@ export default {
 
     isTextarea () {
       return this.type === INPUT_TYPES.TEXTAREA;
+    },
+
+    isDescriptionBelow () {
+      return this.descriptionPosition === 'blockEnd';
     },
 
     isDefaultSize () {
@@ -675,7 +767,10 @@ export default {
   },
 
   methods: {
-    removeClassStyleAttrs,
+    // A method, not a computed: $slots isn't reactive
+    hasDescription () {
+      return hasSlotContent(this.$slots.description) || !!this.description || this.shouldValidateLength;
+    },
 
     // Vue writes `value` to the element on every render. While composing, render the element's
     // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still
@@ -689,6 +784,18 @@ export default {
     inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
+      return attrs;
+    },
+
+    // The style key is only added with a row limit: server rendering writes `style=""` for an
+    // undefined `:style`.
+    textareaAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      if (!this.autoGrow) return attrs;
+
+      const limits = { '--input-min-rows': this.minRows, '--input-max-rows': this.maxRows };
+      const style = Object.fromEntries(Object.entries(limits).filter(([, rows]) => isValidRows(rows)));
+      if (Object.keys(style).length) attrs.style = style;
       return attrs;
     },
 

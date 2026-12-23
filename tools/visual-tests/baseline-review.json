@@ -28,7 +28,7 @@
   "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
   "remaining_gates": [
     "Confirm all 69 current references pass native AMD64 comparison after merge, repeat twice at the same revision, and validate the expanded regression/update/restore cycle.",
-    "Reconcile the 243 pending migrations, broader visual states and existing-service image/content parity before any cutover."
+    "Reconcile the 245 pending migrations, broader visual states and existing-service image/content parity before any cutover."
   ],
   "stories": [
     {

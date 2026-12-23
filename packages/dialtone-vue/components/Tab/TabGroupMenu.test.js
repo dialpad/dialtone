@@ -97,6 +97,8 @@ describe('DtTabGroup overflow="menu" Tests', () => {
   const triggerName = () => wrapper.find('[data-qa="dt-tab-overflow-name"]').text();
   const rows = () => [...document.querySelectorAll('[data-qa="dt-tab-overflow-item"]')];
   const row = id => rows().find(r => r.dataset.tabId === id);
+  // By the menu element, which a closed popover takes out of the document.
+  const rowIdsIn = menu => [...menu.querySelectorAll('[data-qa="dt-tab-overflow-item"]')].map(r => r.dataset.tabId);
   const openMenu = async () => {
     await trigger().trigger('click');
     await flushPromises();
@@ -1207,6 +1209,21 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       expect([document.activeElement, scrolled.at(-1)]).toEqual([row('9'), '9']);
     });
 
+    it('forgets an Up that an inert group refused', async () => {
+      await openCollapsed();
+      trigger().element.focus();
+      // Inert in the same task as the key, before the menu opens.
+      const refused = keydown(trigger().element, 'ArrowUp');
+      wrapper.element.setAttribute('inert', '');
+      await refused;
+      wrapper.element.removeAttribute('inert');
+
+      await openMenu();
+      await settle();
+
+      expect(document.activeElement).toBe(row('9'));
+    });
+
     it('scrolls to the selected row as the menu shows, before DtPopover reports it opened', async () => {
       await openCollapsed();
 
@@ -1623,6 +1640,122 @@ describe('DtTabGroup overflow="menu" Tests', () => {
       await flushPromises();
 
       expect(wrapper.emitted('before-change').length).toBe(1);
+    });
+
+    // The menu renders in the body, so a lock on the group, or on anything around it, doesn't reach it.
+    it('closes the menu when something around the group is made inert while it\'s open', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+
+      wrapper.element.parentElement.setAttribute('inert', '');
+      await flushPromises();
+
+      expect(trigger().attributes('aria-expanded')).toBe('false');
+    });
+
+    // Nothing changes for the observer to see: the lock was there before it started watching.
+    it('doesn\'t stay open in a group that\'s already inert', async () => {
+      await updateWrapper();
+      await resize(390);
+      wrapper.element.setAttribute('inert', '');
+
+      await openMenu();
+
+      expect(trigger().attributes('aria-expanded')).toBe('false');
+    });
+
+    it('closes the menu in a shadow root when something there is made inert', async () => {
+      await mountInShadowRoot();
+      await resize(390);
+      await openMenu();
+
+      wrapper.element.parentElement.setAttribute('inert', '');
+      await flushPromises();
+
+      expect(trigger().attributes('aria-expanded')).toBe('false');
+    });
+
+    it('stops watching for inert when unmounted with the menu open', async () => {
+      const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const watcher = observe.mock.contexts[observe.mock.calls.findIndex(([, options]) => options.attributeFilter?.join() === 'inert')];
+
+      wrapper.unmount();
+
+      expect(disconnect.mock.contexts).toContain(watcher);
+      // For afterEach to unmount.
+      await updateWrapper();
+    });
+
+    // The pick comes in the same task as the lock, before anything can react to it.
+    it.each([
+      ['a click on a tab row', {}, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
+      ['a click on a link row', { href: '#billing' }, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
+      ['a click on a router link row', { to: '/billing' }, () => new MouseEvent('click', { bubbles: true, cancelable: true })],
+      ['a modified click', { href: '#billing' }, () => new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true })],
+      ['a middle click', { href: '#billing' }, () => new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })],
+      ['Enter on a link row', { href: '#billing' }, () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })],
+    ])('refuses %s once the group has been made inert', async (_, tabProps, pickEvent) => {
+      mockTabProps = { 6: tabProps };
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const push = vi.spyOn(router, 'push');
+      const event = pickEvent();
+      wrapper.element.setAttribute('inert', '');
+
+      row('6').dispatchEvent(event);
+      await flushPromises();
+
+      expect([event.defaultPrevented, push.mock.calls.length, wrapper.emitted('before-change'), wrapper.emitted('change'),
+        trigger().attributes('aria-expanded')]).toEqual([true, 0, undefined, undefined, 'false']);
+    });
+
+    // The rows the menu showed stay while it fades; the row, the count and #overflow's hidden tabs don't wait.
+    it('keeps the closing menu\'s rows, and updates everything else, until the menu has closed', async () => {
+      mockSlots = {
+        overflow: ({ count, hiddenTabs }) => [
+          h(DtTabOverflow),
+          h('span', { 'data-qa': 'hidden-tabs' }, `${count}: ${hiddenTabs.map(tab => tab.id)}`),
+        ],
+      };
+      await updateWrapper();
+      // A wider sixth tab: picking it changes the count too.
+      await resize(390, { 6: 160 });
+      await openMenu();
+      // Held by reference: the closed popover takes the menu out of the document.
+      const menu = document.getElementById(trigger().attributes('aria-controls'));
+
+      row('6').click();
+      await flushPromises();
+      const whileClosing = rowIdsIn(menu);
+      const [strip, hidden] = [visibleIds(), wrapper.find('[data-qa="hidden-tabs"]').text()];
+      wrapper.findComponent(DtPopover).findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await flushPromises();
+
+      expect([whileClosing, strip, hidden, rowIdsIn(menu)]).toEqual([
+        ['5', '6', '7', '8', '9', '10'],
+        ['1', '2', '6'],
+        '7: 3,4,5,7,8,9,10',
+        ['3', '4', '5', '7', '8', '9', '10'],
+      ]);
+    });
+
+    // An orientation change closes the menu and, in the same task, empties the layout's menu.
+    it('keeps the closing menu\'s rows when the orientation changes while it\'s open', async () => {
+      await updateWrapper();
+      await resize(390);
+      await openMenu();
+      const menu = document.getElementById(trigger().attributes('aria-controls'));
+
+      await wrapper.setProps({ orientation: 'vertical' });
+      await flushPromises();
+
+      expect(rowIdsIn(menu)).toEqual(['5', '6', '7', '8', '9', '10']);
     });
 
     it('asks nothing before re-picking the selected tab', async () => {

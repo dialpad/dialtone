@@ -31,7 +31,7 @@
         ref="searchInputRef"
         v-model="internalSearchQuery"
         :search-placeholder-label="searchPlaceholderLabel"
-        @select-first-emoji="emits('selected-emoji', highlightedEmoji)"
+        @select-first-emoji="selectHighlightedEmoji"
         @focus-tabset="$refs.tabsetRef.focusTabset()"
         @focus-emoji-selector="$refs.emojiSelectorRef.focusEmojiSelector()"
         @keydown.esc="emits('close')"
@@ -267,5 +267,13 @@ function updateScrollIntoTab (value) {
 
 function updateHighlightedEmoji (emoji) {
   highlightedEmoji.value = emoji;
+}
+
+/**
+ * Emits the highlighted emoji, as a copy: the picker's emoji objects are shared by every picker and skin tone,
+ * so a handler that changes the payload must not change the emoji the next event emits.
+ */
+function selectHighlightedEmoji () {
+  emits('selected-emoji', highlightedEmoji.value && { ...highlightedEmoji.value });
 }
 </script>
