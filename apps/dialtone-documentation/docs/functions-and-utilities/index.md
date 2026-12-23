@@ -39,6 +39,8 @@ import {
   formatNoYear,
   formatNumerical,
 } from '@dialpad/dialtone/vue';
+
+const date = new Date(2026, 11, 22);
 ```
 
 | Call | Example output (`en-US`) |
