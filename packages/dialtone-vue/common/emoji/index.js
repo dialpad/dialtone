@@ -1,5 +1,11 @@
 import { emojiPattern } from 'regex-combined-emojis';
-import { emojis } from '@dialpad/dialtone-emojis';
+import {
+  createEmojiHelpers,
+  emojis,
+  emojiShortCodeRegex,
+  stringToUnicode,
+  unicodeToString,
+} from '@dialpad/dialtone-emojis';
 
 export const emojiRegex = new RegExp(emojiPattern, 'g');
 export const emojiVersion = '9.0';
@@ -20,7 +26,17 @@ export let emojiFileExtensionLarge = '.png';
  */
 export const emojiJson = { ...emojis };
 
-export const emojiShortCodeRegex = /(^| |(?<=:))(:\w+:)/g;
+const helpers = createEmojiHelpers(emojiJson);
+
+export const {
+  shortcodeToEmojiData,
+  codeToEmojiData,
+  getEmojiShortCode,
+  findShortCodes,
+  filterValidShortCodes,
+} = helpers;
+
+export { emojiShortCodeRegex, stringToUnicode, unicodeToString };
 
 export function getEmojiData () {
   return emojiJson;
@@ -93,7 +109,7 @@ export function validateCustomEmojiJson (json) {
 
   // Cleared before the loop, not after: if an entry throws partway, the entries before it have already changed
   // the emoji data, and a lookup built before them would be wrong. Nothing reads the lookup during the loop.
-  shortcodeKeys = null;
+  helpers.clearShortcodeIndex();
 
   Object.entries(json).forEach((item) => {
     const [customEmojiKey, customEmojiValue] = item;
@@ -127,102 +143,6 @@ export function validateCustomEmojiJson (json) {
       }
     }
   });
-}
-
-// Each shortcode's key in the emoji data, built on first use.
-// validateCustomEmojiJson clears it, since custom emoji add and change shortcodes.
-let shortcodeKeys = null;
-
-function getShortcodeKeys () {
-  if (shortcodeKeys) return shortcodeKeys;
-
-  shortcodeKeys = new Map();
-  Object.keys(emojiJson).forEach((key) => {
-    const emoji = emojiJson[key];
-    if (!emoji || typeof emoji !== 'object' || !('shortname' in emoji)) return;
-
-    // The first emoji with a shortcode keeps it, as when the data was scanned in key order.
-    [emoji.shortname, ...(emoji.shortname_alternates || [])].forEach((shortcode) => {
-      if (!shortcodeKeys.has(shortcode)) shortcodeKeys.set(shortcode, key);
-    });
-  });
-  return shortcodeKeys;
-}
-
-// A copy of an emoji's data with its key, so the shared data is never written to.
-function emojiDataWithKey (key) {
-  return { ...emojiJson[key], key };
-}
-
-// Returns the data of the emoji with the specified shortcode (its shortname or an alternate), with its key.
-export function shortcodeToEmojiData (shortcode) {
-  const key = getShortcodeKeys().get(shortcode);
-  return key === undefined ? undefined : emojiDataWithKey(key);
-}
-
-export function getEmojiShortCode (emoji) {
-  if (emoji.startsWith(':')) return emoji;
-
-  const unicode = unicodeToString(emoji);
-  return emojiJson[unicode]?.shortname;
-}
-
-// Takes in an emoji unicode character(s) and converts it to an emoji string in the format the emoji data object expects
-// as a key. There can be multiple unicode characters in an emoji to denote the emoji itself, skin tone, gender
-// and such. Note that this function does NOT return variation selectors (fe0f) or zero width joiners (200d), as these
-// are not included as part of the key in the emoji.json.
-//
-// Example:
-// return value for smile emoji (no skin tone): 1f600
-// return value for left facing fist (light skin tone): 1f91b-1f3fb
-export function unicodeToString (emoji) {
-  let key = '';
-  for (const codePoint of emoji) {
-    const codepoint = codePoint.codePointAt(0).toString(16).padStart(4, '0');
-
-    // skip 200d and fe0f as these are not included in emoji_strategy.json keys
-    if (['200d', 'fe0f'].includes(codepoint)) continue;
-    if (key !== '') { key = key + '-'; }
-    key = key + codepoint;
-  }
-  return key;
-}
-
-// Takes in unicode in string form ex: '1f91b-1f3fb' and converts it to an actual unicode character.
-export function stringToUnicode (str) {
-  const uChars = str.split('-');
-  let result = '';
-  uChars.forEach((uChar) => {
-    result = result + String.fromCodePoint(parseInt(uChar, 16));
-  });
-  return result;
-}
-
-// Takes in a code (which could be unicode or shortcode) and returns the emoji data for it.
-export function codeToEmojiData (code) {
-  code = code?.trim();
-  if (code.startsWith(':') && code.endsWith(':')) {
-    return shortcodeToEmojiData(code);
-  } else {
-    const unicodeString = unicodeToString(code);
-    return emojiJson[unicodeString] ? emojiDataWithKey(unicodeString) : emojiJson[unicodeString];
-  }
-}
-
-// Finds every shortcode in slot text
-// filters only the existing codes in emojiJson
-// removes duplicates.
-// @returns {string[]}
-export function findShortCodes (textContent) {
-  const shortcodes = (
-    textContent.match(emojiShortCodeRegex) || []
-  ).map(code => code.trim());
-  return filterValidShortCodes(shortcodes);
-}
-
-export function filterValidShortCodes (shortcodes) {
-  const filtered = shortcodes ? shortcodes.filter(code => shortcodeToEmojiData(code)) : [];
-  return new Set(filtered);
 }
 
 // Finds every emoji in slot text

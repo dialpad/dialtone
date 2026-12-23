@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { buildEmojiData, SKIN_TONE_MODIFIERS } from './scripts/build-emoji-data.mjs';
-import { emojis, emojiOrder, skinToneVariants, emojisGrouped, emojisIndexed } from './dist/index.js';
+import {
+  emojis, emojiOrder, skinToneVariants, emojisGrouped, emojisIndexed,
+  createEmojiHelpers, codeToEmojiData, shortcodeToEmojiData, getEmojiShortCode,
+  findShortCodes, filterValidShortCodes, unicodeToString, stringToUnicode,
+} from './dist/index.js';
 
 const require = createRequire(import.meta.url);
 const strategy = require('emoji-toolkit/emoji_strategy.json');
@@ -167,5 +171,45 @@ describe('builds', () => {
     assert.deepEqual(cjs.emojis, emojis);
     assert.deepEqual(cjs.emojiOrder, emojiOrder);
     assert.deepEqual(cjs.skinToneVariants, skinToneVariants);
+  });
+});
+
+describe('helpers', () => {
+  it('finds an emoji by shortcode, alternate shortcode and unicode, with its key', () => {
+    const thumbs = codeToEmojiData(':thumbsup:');
+    assert.equal(thumbs.key, '1f44d');
+    assert.equal(codeToEmojiData('\u{1F44D}').key, '1f44d');
+    assert.equal(shortcodeToEmojiData(emojis['1f44d'].shortname_alternates[0] ?? ':thumbsup:').key, '1f44d');
+    assert.equal(shortcodeToEmojiData(':not_an_emoji:'), undefined);
+  });
+
+  it('never writes to the data', () => {
+    const before = JSON.stringify(emojis['1f44d']);
+    shortcodeToEmojiData(':thumbsup:').name = 'changed';
+    assert.equal(JSON.stringify(emojis['1f44d']), before);
+  });
+
+  it('converts between unicode and keys, skipping fe0f and 200d', () => {
+    assert.equal(unicodeToString('\u{1F600}'), '1f600');
+    assert.equal(unicodeToString('\u{1F91B}\u{1F3FB}'), '1f91b-1f3fb');
+    assert.equal(unicodeToString('\u2764\uFE0F'), '2764');
+    assert.equal(stringToUnicode('1f91b-1f3fb'), '\u{1F91B}\u{1F3FB}');
+  });
+
+  it('finds and filters shortcodes in text', () => {
+    assert.deepEqual([...findShortCodes('hi :thumbsup: :nope: :thumbsup:')], [':thumbsup:']);
+    assert.deepEqual([...filterValidShortCodes([':smile:', ':nope:'])], [':smile:']);
+    assert.equal(getEmojiShortCode(':smile:'), ':smile:');
+    assert.equal(getEmojiShortCode('\u{1F44D}'), ':thumbsup:');
+  });
+
+  it('indexes the data it is given and rebuilds after clearShortcodeIndex', () => {
+    const data = { aa: { shortname: ':a:' } };
+    const h = createEmojiHelpers(data);
+    assert.equal(h.shortcodeToEmojiData(':a:').key, 'aa');
+    data.bb = { shortname: ':b:', shortname_alternates: [':bee:'] };
+    assert.equal(h.shortcodeToEmojiData(':bee:'), undefined);
+    h.clearShortcodeIndex();
+    assert.equal(h.shortcodeToEmojiData(':bee:').key, 'bb');
   });
 });
