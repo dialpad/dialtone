@@ -544,6 +544,16 @@ describe('createTextareaScrollbar', () => {
     expect(textarea.scrollBy).toHaveBeenCalledWith(-200, 160);
   });
 
+  it('should scroll the textarea by its line height for a line wheel over the bar', () => {
+    textarea.scrollBy = vi.fn();
+    textarea.style.lineHeight = '20px';
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    const wheel = { deltaX: -1, deltaY: 3, deltaMode: WheelEvent.DOM_DELTA_LINE, bubbles: true, cancelable: true };
+    verticalBar().dispatchEvent(new WheelEvent('wheel', wheel));
+
+    expect(textarea.scrollBy).toHaveBeenCalledWith(-20, 60);
+  });
+
   it('should not take focus from the textarea when the bar is pressed', () => {
     scrollbar = createTextareaScrollbar(textarea, slot);
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });

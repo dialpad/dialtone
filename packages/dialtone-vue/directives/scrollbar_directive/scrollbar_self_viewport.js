@@ -330,10 +330,21 @@ export function createTextareaScrollbar (el, slot) {
   // Pressing a native scrollbar leaves the focus where it is.
   const keepFocus = event => event.preventDefault();
   // OverlayScrollbars cancels a wheel over its bars and scrolls only for bars inside its own host.
-  // A page-mode wheel (Windows set to scroll a screen at a time) counts pages: one is the textarea's own size.
+  // A wheel can count lines, or pages (Windows set to scroll a screen at a time): one page is the textarea's own size.
+  // The deltas are read before deltaMode: Firefox reports a mouse wheel in lines to code that asks for the mode first.
   const scrollText = (event) => {
-    const byPage = event.deltaMode === WheelEvent.DOM_DELTA_PAGE;
-    el.scrollBy(event.deltaX * (byPage ? el.clientWidth : 1), event.deltaY * (byPage ? el.clientHeight : 1));
+    const { deltaX, deltaY, deltaMode } = event;
+    let width = 1;
+    let height = 1;
+    if (deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+      width = el.clientWidth;
+      height = el.clientHeight;
+    } else if (deltaMode === WheelEvent.DOM_DELTA_LINE) {
+      const style = getComputedStyle(el);
+      // A `normal` line height has no number: the font size is the nearest one.
+      width = height = parseFloat(style.lineHeight) || parseFloat(style.fontSize);
+    }
+    el.scrollBy(deltaX * width, deltaY * height);
   };
   markBars(os).forEach((bar) => {
     bar.addEventListener('mousedown', keepFocus);
