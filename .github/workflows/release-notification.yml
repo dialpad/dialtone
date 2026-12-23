@@ -9,46 +9,6 @@ env:
   RELEASE_URL: ${{ format('https://github.com/dialpad/dialtone/releases/tag/{0}', github.ref_name) }}
 
 jobs:
-  send-sms:
-    name: Send SMS
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      API_URL: https://us-central1-dp-dialtone-design-system.cloudfunctions.net/send-sms-to-dialtone-channel
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract release notes
-        id: extract-release-notes
-        uses: ffurrer2/extract-release-notes@v2.1.0
-
-      - id: auth
-        name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.DIALTONE_GCP_WIP }}
-          service_account: ${{ secrets.DIALTONE_GCP_SA }}
-          token_format: "id_token"
-          id_token_audience: ${{ env.API_URL }}
-
-      - name: Send sms
-        env:
-          NOTES: ${{ steps.extract-release-notes.outputs.release_notes }}
-          TAG: ${{ github.ref_name }}
-          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
-        run: |
-          # Release notes contain commit text: keep them in env, never interpolate them into this script.
-          NOTES=$(printf '%s' "$NOTES" | sed -e 's/[(][^)]*[)]//g' | tr -d '()')
-          jq -n --arg version "${TAG#dialtone/v}" --arg notes "$NOTES" --arg url "$RELEASE_URL" \
-            '{message: "Dialtone \($version) has been published 🎉. Included changes:\n```markdown\n\($notes)```\nRead the full changelog: \($url)"}' |
-            curl -m 70 -X POST "$API_URL" \
-              -H "Authorization: bearer $ID_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d @-
-
   post-slack:
     name: Post to Slack
     runs-on: ubuntu-latest

@@ -50,7 +50,7 @@ Types of contributions:
 
 There are a couple important considerations when thinking about contributing to Dialtone. The first is to remember that Dialtone strives to offer styles, components, or patterns intended to be shared by multiple teams or features. Generally, one-off or first-time elements (i.e. snowflakes) aren't a great fit, though there may be the occasional exception.
 
-The second is to check with the Dialtone team (in the #dialtone Dialpad channel) to ensure the contribution isn't already requested, planned, or even complete. You may also see our [Jira backlog](https://dialpad.atlassian.net/jira/software/c/projects/DLT/boards/548/backlog) for upcoming work, and our [Jira timeline](https://dialpad.atlassian.net/jira/software/c/projects/DLT/boards/548/timeline) for our long term quarterly roadmap.
+The second is to check with the Dialtone team (in the #dialtone Slack channel) to ensure the contribution isn't already requested, planned, or even complete. You may also see our [Jira backlog](https://dialpad.atlassian.net/jira/software/c/projects/DLT/boards/548/backlog) for upcoming work, and our [Jira timeline](https://dialpad.atlassian.net/jira/software/c/projects/DLT/boards/548/timeline) for our long term quarterly roadmap.
 
 ### Roles
 
@@ -74,14 +74,14 @@ To request a new Dialtone feature or enhancement, submit a [feature request](htt
 
 ### Bug report
 
-If you would like to report a bug, please post it in the #dialtone Dialpad channel. We will assist you in determining whether it is a Dialtone bug. Please give us a working example of the bug on a private beta or deploy preview link. A branch we can checkout is also helpful. If we have determined that this is a bug in Dialtone, then you may create a [bug report](https://dialpad.atlassian.net/secure/CreateIssue.jspa?issuetype=1&pid=12508) on Jira for the bug. We will get to fixing the bug in the future, or you can fix the bug yourself by [Making a Pull Request](#making-a-pull-request)
+If you would like to report a bug, please post it in the #dialtone Slack channel. We will assist you in determining whether it is a Dialtone bug. Please give us a working example of the bug on a private beta or deploy preview link. A branch we can checkout is also helpful. If we have determined that this is a bug in Dialtone, then you may create a [bug report](https://dialpad.atlassian.net/secure/CreateIssue.jspa?issuetype=1&pid=12508) on Jira for the bug. We will get to fixing the bug in the future, or you can fix the bug yourself by [Making a Pull Request](#making-a-pull-request)
 
 ## Making a Pull Request
 
 ### Before Submitting
 
 Before submitting a pull request, make sure to communicate what you wish to change to the Dialtone team.
-The easiest way to do this is via the #dialtone Dialpad channel.
+The easiest way to do this is via the #dialtone Slack channel.
 It's possible your change is already being worked on, has already been fixed, or maybe we just need to discuss the best solution to the problem.
 This prevents you from having to re-write your entire change, or even having to scrap it entirely.
 
