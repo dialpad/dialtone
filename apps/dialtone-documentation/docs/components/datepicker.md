@@ -139,7 +139,7 @@ The following functions are available for date formatting.
   </dt-stack>
 </div>
 
-These functions work anywhere, with or without a date picker. See [Date formats in Functions and Utilities](../functions-and-utilities/#date-formats) for examples, or [Date and Time in Storybook](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) for parameters.
+These functions work anywhere, with or without a date picker. See [Date and Time in Storybook](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) for examples and parameters.
 
 ## Accessibility
 

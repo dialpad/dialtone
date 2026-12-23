@@ -24,36 +24,8 @@ Stateless helpers for formatting and transforming data.
 
 | Function | Description |
 | --- | --- |
-| [Date and Time](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) | Format dates, relative timestamps, and durations with i18n locale support |
+| [Date and Time](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) | Format dates, relative timestamps, and durations with i18n locale support. Import from `@dialpad/dialtone/vue` |
 | [Phone Number](https://dialtone.dialpad.com/vue/?path=/docs/functions-phone-number--docs) | Format phone numbers for display, following the content guide. Import from `@dialpad/dialtone/vue3/phone` |
-
-### Date formats
-
-Five functions format a `Date` as text. They need no setup and no [date picker](../components/datepicker.md), and follow the user's language.
-
-```js
-import {
-  formatLong,
-  formatMedium,
-  formatShort,
-  formatNoYear,
-  formatNumerical,
-} from '@dialpad/dialtone/vue';
-
-const date = new Date(2026, 11, 22);
-```
-
-| Call | Example output (`en-US`) |
-| --- | --- |
-| `formatLong(date)` | Tuesday, December 22, 2026 |
-| `formatMedium(date)` | December 22, 2026 |
-| `formatShort(date)` | Tue, Dec 22, 2026 |
-| `formatShort(date, null, false)` (no weekday) | Dec 22, 2026 |
-| `formatNoYear(date)` | December 22 |
-| `formatNoYear(date, null, true)` (abbreviated) | Dec 22 |
-| `formatNumerical(date)` | 12/22/26 |
-
-The second argument is an optional locale, such as `'de-DE'`, and defaults to the user's preferred locale. `formatShort` includes the weekday and `formatNoYear` uses the full month unless the third argument says otherwise. See [Date and Time in Storybook](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) for the parameters.
 
 ## Utilities
 
