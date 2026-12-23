@@ -103,6 +103,98 @@ describe('combinator.vue test', function () {
     }
   });
 
+  describe('preset menu', function () {
+    let wrappers = [];
+
+    function mountPresetMenu () {
+      const wrapper = mount(DtcCombinator, {
+        attachTo: document.body,
+        props: {
+          component: markRaw(DtInput),
+          documentation: inputDoc,
+          variants: { default: {}, 'Beta (two)': {}, Gamma: {} },
+        },
+        global: {
+          directives: { 'dt-focustrap': {} },
+          stubs: { DtcRenderer: true, DtcOptionBar: true, DtcCodePanel: true },
+        },
+      });
+      wrappers.push(wrapper);
+      // A pointer click (detail 1): a keyboard one would start on the first row by itself.
+      const open = async () => {
+        await nextTick();
+        wrapper.findAll('button').find(button => button.text().includes('DtInput:')).element
+          .dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        await flushPromises();
+      };
+      return { wrapper, open };
+    }
+
+    afterEach(function () {
+      wrappers.forEach(wrapper => wrapper.unmount());
+      wrappers = [];
+    });
+
+    it('opens on the current preset, with row ids unique to each instance', async () => {
+      const first = mountPresetMenu();
+      const second = mountPresetMenu();
+      first.wrapper.vm.updateVariant('Beta (two)');
+      second.wrapper.vm.updateVariant('Gamma');
+
+      await first.open();
+      const firstRow = document.activeElement;
+      await second.open();
+      const secondRow = document.activeElement;
+
+      expect(firstRow.textContent.trim()).toBe('Beta (two)');
+      expect(secondRow.textContent.trim()).toBe('Gamma');
+      const ids = first.wrapper.findAllComponents({ name: 'DtListItem' })
+        .concat(second.wrapper.findAllComponents({ name: 'DtListItem' }))
+        .map(row => row.element.id);
+      expect(new Set(ids).size).toBe(6);
+    });
+
+    it('moves on from the current preset with the arrow keys', async () => {
+      const { wrapper, open } = mountPresetMenu();
+      wrapper.vm.updateVariant('Beta (two)');
+      await open();
+
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true }));
+      await flushPromises();
+
+      expect(document.activeElement.textContent.trim()).toBe('Gamma');
+      expect(document.querySelector('.d-list-item--highlighted').textContent.trim()).toBe('Gamma');
+    });
+
+    // A fixed 352px taller than the window scrolls the page to reach the starting row.
+    it('caps the menu at 352px, or the window height when that is shorter', () => {
+      const { wrapper } = mountPresetMenu();
+
+      // The prop, since jsdom drops a min() style. --dt-layout-550 is 352px.
+      expect(wrapper.findComponent({ name: 'DtDropdown' }).props('maxHeight'))
+        .toBe('min(var(--dt-layout-550), calc(100vh - var(--dt-spacing-50)))');
+    });
+
+    // Tethered to its trigger, a menu that fits neither above nor below it hangs out of the window.
+    it('lets the menu leave its trigger to stay inside the window', () => {
+      const { wrapper } = mountPresetMenu();
+
+      expect(wrapper.findComponent({ name: 'DtDropdown' }).props('tether')).toBe(false);
+    });
+
+    it('opens with no starting row when no preset is selected', async () => {
+      const { wrapper, open } = mountPresetMenu();
+      wrapper.vm.updateVariant('');
+
+      expect(document.querySelector('[role="menuitem"]')).toBeNull();
+      await open();
+
+      expect(document.querySelector('[role="menuitem"]')).not.toBeNull();
+      expect(document.querySelector('.d-list-item--highlighted')).toBeNull();
+    });
+  });
+
   it('resets an edited grid cell to its owned preset values', async () => {
     const wrapper = mount(DtcCombinator, {
       attachTo: document.body,
