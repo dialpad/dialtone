@@ -66,8 +66,8 @@ skips take effect. That observed run selected 278 stories. Six Avatar Group stor
 added in PR #1746, the Input Auto Grow story, an Input story added with
 `descriptionPosition` and the Tabs overflow arrows story are recorded as explicit
 includes in `intentionalDifferences`.
-The current inventory therefore accounts for 287 selected stories: 41 pilot and
-246 pending. Nine stories are excluded, including two Tabs overflow interaction
+The current inventory therefore accounts for 287 selected stories: 134 pilot and
+153 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -92,48 +92,62 @@ a Storybook upgrade must pass the inventory and pilot before adoption.
 
 ## Capture batches
 
-The default manual run selects 41 pilot stories and compares their 69 reviewed
+The default manual run selects 134 pilot stories and compares their 162 reviewed
 capture states. The optional `capture_batch=avatar-group`, `capture_batch=badge`
 and `capture_batch=core-components` selections compare six Avatar Group, four
 Badge and 20 Core Components references as focused subsets of that same pilot.
-Omitting the input or selecting `pilot` runs all 69 cases. Unknown names fail;
+Omitting the input or selecting `pilot` runs all 162 cases. Unknown names fail;
 input values cannot select arbitrary files. A merged source that predates batch
 support fails its non-pilot compatibility check before private installation.
 
-The optional `capture_batch=forms-and-content` selection prepares **94 pending
-initial-state stories across 30 component families**. It is candidate-only and
-is not part of the default pilot or its 69 accepted references:
+The optional `capture_batch=forms-and-content` selection retains the original
+**94 initial-state stories across 30 component families**. After [native image
+review](EVIDENCE.md#forms-and-content-native-baseline-acceptance), 93 static
+references are part of the default pilot; Image Viewer Variants remains pending.
+The batch selection itself is unchanged:
 
-| Area | Stories | Families (story counts) |
+| Area | Selected stories | Accepted references |
 | --- | --- | --- |
-| Layout and composition | 20 | Box (6), Button Group (1), Card (5), Item Layout (1), Mode Island (3), Stack (4) |
-| Selection controls | 17 | Checkbox (2), Checkbox Group (2), Choice Card (7), Radio (2), Radio Group (2), Toggle (2) |
-| Inputs and validation | 22 | Input (17), Input Group (2), Validation Messages (3) |
-| Text and lists | 14 | Description List (4), Keyboard Shortcut (2), List Item (3), List Item Group (1), Text (2), Text List (2) |
-| Feedback and content | 21 | Chip (2), Collapsible (1), Empty State (2), Illustration (1), Image Viewer (2), Notice (7), Pagination (2), Presence (2), Skeleton (2) |
+| Layout and composition | 20 | 20 |
+| Selection controls | 17 | 17 |
+| Inputs and validation | 22 | 22 |
+| Text and lists | 14 | 14 |
+| Feedback and content | 21 | 20 |
+| Total | 94 | 93 |
 
-These captures preserve resolved screenshot args/globals, including the Chip
-Variants seed, and assert source content and component counts. They capture the
-stories' initial states: no new clicks, hover/focus, validation input, expanded
-Image Viewer or other interaction coverage is implied. The existing Collapsible
-initial state includes its expanded content. Text Slide and the interactive
-Validation Messages form remain deferred. Five Emoji/Emoji Text Wrapper stories
-need reviewed SVG/custom-image fixtures; Prose needs a reviewed external
-placeholder-image fixture. Local preflight detected those asset gaps and left
-all six out rather than relaxing request, console or asset guards.
+The 93 accepted PNGs were copied byte-for-byte from native run 51381636664, with
+per-image hashes and reasons in `baseline-review.json`. Existing screenshot
+args/globals, including the Chip Variants seed, and content/count assertions
+remain unchanged. Initial scroll boundaries, clamped text and hidden hover
+controls are preserved; these images add no interaction coverage.
 
-After this option is merged, dispatch only on a reviewed merged source:
+Box Variants is 1399x1083 and Text Variants is 1313x3133. Both were reviewed at
+the right edge: the final border sample and xs headline are included. Their
+source rows overflow horizontally, so full-page PNG width exceeds the configured
+1280x720 viewport. The original native framing is preserved without resizing,
+cropping, masking or changing source styles. The 5034px Stack Variants page also
+includes its final responsive examples.
 
-```sh
-gh workflow run visual_goblin_pilot.yml --ref staging \
-  -f source_sha=<merged-full-sha> -f capture_batch=forms-and-content
-```
+Image Viewer Variants includes a 41-frame, infinitely looping GIF. The existing
+fixed-Date/settle controls and disabled screenshot animations do not freeze it:
+six host diagnostic samples produced six different images at the same fixed
+Date. It has no canonical reference and stays outside the default pilot until
+deterministic pilot capture is implemented, recaptured on native AMD64 and
+reviewed. The unchanged 94-story focused batch therefore compares 93 accepted
+references plus this one missing-reference candidate; it is not an all-green
+subset. Use `pilot` for complete accepted-suite validation.
 
-Its first native run should fail on the 94 missing references while saving
-`*-candidate.png` attachments for review. Confirm all 94 files, native renderer,
-source/provenance and clean request/console/asset results before any acceptance.
-Coverage remains 41 pilot / 246 pending / 9 excluded until a separate reviewed
-baseline promotion. The regression workflow rejects this candidate batch.
+The initial 100-story assessment also deferred five Emoji/Emoji Text Wrapper
+stories with SVG/custom-image fixture gaps and Prose with an external placeholder
+fixture gap. Text Slide, the interactive Validation Messages form and broader
+interaction states remain pending. No story, fixture, allowlist, screenshot args
+or comparison/error guard was changed to accept the 93 static images.
+
+After this acceptance is merged, dispatch the default `pilot` on the full merged
+SHA to validate all 162 comparisons, then complete same-source repeatability and
+native regression/update/restore. Existing historical 69-case proof does not
+validate the expanded suite. Coverage is now 134 pilot / 153 pending / 9 excluded.
+The regression workflow still rejects focused/candidate batch selections.
 
 Pilot, Avatar Group, Badge, Core Components and Forms and Content requests use
 separate concurrency groups for each source SHA, so one batch cannot replace
@@ -170,7 +184,7 @@ checks still apply. Missing references fail and retain candidate PNGs for review
 they are never accepted automatically. The focused artifact name retains its
 `-avatar-group` suffix. No snapshot updates are enabled in normal CI comparisons.
 The regression/update/restore self-test accepts only the complete `pilot`
-selection and restores all 69 reviewed references, not just a selected subset.
+selection and restores all 162 reviewed references, not just a selected subset.
 
 ### Badge batch
 
@@ -201,8 +215,8 @@ A merged source without Badge support fails the batch preflight before private
 dependency installation. Missing references fail comparison while retaining
 candidate PNGs for review; normal CI never accepts them automatically. The Badge
 artifact name retains `-badge`; all existing queue keys and artifact names remain
-unchanged. The complete pilot now compares 69 references, and the self-test still
-rejects focused selections so its restore phase covers all 69.
+unchanged. The complete pilot now compares 162 references, and the self-test still
+rejects focused selections so its restore phase covers all 162.
 
 ### Core components batch
 
@@ -271,13 +285,13 @@ request or asset errors. The tiled Custom Background follows source `contain`
 sizing; Pinned matches Default at the initial scroll position. These observations
 do not validate scroll or navigation interactions.
 
-The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 246 pending and nine excluded. Regression validation rejects focused
-batches and restores all 69 references. The complete suite
-[passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
-(207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)
-on `9711160e8`. These results validate only that tested source; later revisions
-and broader interaction coverage still require validation.
+The Core Components acceptance brought the previous suite to 69 references.
+That suite [passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
+(207/207) and the [69-case regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)
+on source `9711160e8`. After the 93 static Forms and Content references, the
+default pilot selects 162 captures across 134 stories; its native comparison,
+repeatability and regression/update/restore remain pending. Historical runs
+validate only their recorded source and capture set.
 
 ## Renderer and baseline review
 
@@ -288,11 +302,12 @@ Do not generate canonical baselines with a host browser or another architecture.
 
 Canonical PNGs belong beside `e2e/pilot.visual.spec.ts`. Stable story IDs name
 them. Compare never updates an existing baseline; CI fails on missing baselines.
-The [visual review](baseline-review.json) records 69 native AMD64 references
-for all 41 selected stories. Popover has 11 states and Tooltip has 19 states;
-the other 39 selected stories retain one full-page capture each. The 30 overlay,
-six Avatar Group, four Badge and 20 Core Components PNGs were inspected and copied
-byte-for-byte from their recorded native candidate runs. The record preserves
+The [visual review](baseline-review.json) records 162 native AMD64 references
+for all 134 selected stories. Popover has 11 states and Tooltip has 19 states;
+the other 132 selected stories retain one full-page capture each. The 30 overlay,
+six Avatar Group, four Badge, 20 Core Components and 93 static Forms and Content
+PNGs were inspected and copied byte-for-byte from their recorded native candidate
+runs. Image Viewer Variants remains pending because its GIF is animated. The record preserves
 each capture source and every image hash. The original 39 references
 passed three complete native AMD64 comparisons on merged source
 `a318df3c031fca002fb3a1508c23482b977020c1`: 117 passes, with no skips,
@@ -513,7 +528,7 @@ On a prepared native AMD64 maintainer checkout, the same cycle is available as
 exclusive pilot build, fixture preparation and inventory first. The command
 accepts no arguments or ARM64 diagnostic mode.
 
-The runner copies all 69 reviewed baselines and the capture stylesheet into
+The runner copies all 162 reviewed baselines and the capture stylesheet into
 ignored `test-output/regression-validation/run-*/workspace/`. Its dedicated
 Playwright config points screenshots and styles at these copies. Five phases
 run with zero retries:
@@ -524,7 +539,7 @@ run with zero retries:
 3. Explicitly update the copied Tooltip baseline and require it to change.
 4. Compare again with updates disabled and require a pass.
 5. Restore the copied stylesheet and all copied baselines, then require all
-   69 original comparisons to pass.
+   162 original comparisons to pass.
 
 Only the dedicated self-test's `update` phase allows snapshot updates, and its
 path is fixed inside the disposable workspace. `CI` stays enabled. The normal
@@ -568,14 +583,19 @@ pnpm --dir tools/visual-tests test
 pnpm --dir tools/visual-tests typecheck
 ```
 
-The 69-reference PNG review, [three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
+The 162-reference image review is complete, but full-suite native comparison,
+repeatability and regression/update/restore are pending. The Image Viewer GIF
+candidate remains outside the accepted selection.
+
+For the historical 69-reference suite, [three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
 (207/207) and [native regression/update/restore](EVIDENCE.md#69-case-native-regression-update-and-restore)
 are complete on tested source `9711160e8`. The deliberate mismatch was detected,
 the disposable update and confirmation passed, and all 69 restored comparisons
 passed without retries, skips or flakes. The tested inventory had 295 entries
-(41 pilot / 245 pending / nine excluded); the current inventory also includes
-the later pending Tabs overflow arrows story. These runs do not validate that
-addition or other later component changes.
+(41 pilot / 245 pending / nine excluded). The current 296-entry inventory has
+134 pilot / 153 pending / nine excluded, including the later Tabs overflow arrows
+story. Those historical runs do not validate the 93 newly accepted states,
+that later addition or other later component changes.
 
 Historical PNG review and [three same-revision native CI comparisons](EVIDENCE.md#expanded-49-capture-native-repeatability)
 are complete for all 49 reviewed references on `5a5edb45e`: 147 passes with no

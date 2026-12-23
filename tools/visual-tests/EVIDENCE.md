@@ -1138,3 +1138,98 @@ Verify the source, native renderer, all attachments and clean guards before
 image review and a separate baseline-acceptance change. Local functional results
 are not native repeatability or baseline-acceptance evidence. Percy, all 69
 canonical images, acceptance records and existing fixture hashes are unchanged.
+
+## Forms and content native baseline acceptance
+
+All 94 exact candidate PNGs from native [run 51381636664](https://github.com/dialpad/dialtone/actions/runs/51381636664)
+were visually reviewed on December 23, 2026. The tested source and trusted
+workflow ref were `bf9454a33db561fe67e377fda3954b32485b9534`, the PR #1980
+merge. All eight merged files matched the reviewed head. The native run passed
+all prerequisite gates, including 56 helper tests, typecheck, native renderer,
+uncached Storybook build, fixture checks and 296-entry inventory reconciliation.
+
+The visual phase saved all 94 candidates in 284.342 seconds. Each case then
+failed only because its canonical reference was missing, with one attempt and
+zero retries, skips, flakes or additional browser/request/console/asset errors.
+This is successful candidate generation, not a passed baseline comparison.
+All 94 files were verified against JSON and HTML attachments, PNG structures
+and chunk CRCs; the downloaded ZIP digest matched GitHub's artifact digest.
+Evidence upload and private dependency cleanup succeeded.
+
+The native renderer was Linux AMD64, Docker 28.0.4, Playwright 1.64.1 Noble and
+Chromium 156.0.8078.80, with a 1280x720 viewport. Source/index fingerprints were
+`51306705c2d13de389ef19ce8224f27a627df426b1028afe5c884c67a89079c0` and
+`ac45eb79aa9926db83b965e357fbea76fb6845e18d8c31320bba75bcba4bb4ee`.
+The native output hash was
+`e41cd64daf274ca0db846b7737b2836ee908e7c545b07e06d027c0402924107f`.
+Artifact `17684720559`, named
+`test-goblin-pilot-bf9454a33db561fe67e377fda3954b32485b9534-1-forms-and-content`,
+contains 10,932,391 compressed bytes and expires `2026-12-30T16:37:21Z`.
+
+### Visual review decisions
+
+**93 static initial-state PNGs are accepted** and copied byte-for-byte into the
+canonical snapshot directory. Per-image reasons, dimensions and SHA-256 hashes
+are appended to `baseline-review.json`, with source/renderer metadata in
+`forms_and_content_review`. The original 69 canonical PNGs and all original
+per-image acceptance records are unchanged.
+
+The review covered all 30 component families, including the long Choice Card,
+Checkbox/Radio Group, Skeleton, Stack and Text matrices; icon/image assets,
+validation messages, dark/light islands, selected/disabled states and final page
+sections are present. Static Skeleton examples retain their explicitly supplied
+paragraph widths/options. Source-limited Card/Box scroll areas, intentional Text
+clamps/nowrap/ellipses and opacity-hidden Custom List Item hover controls remain
+as their initial source state; this does not add interaction coverage.
+
+Box Variants (1399x1083) and Text Variants (1313x3133) were inspected in detail
+at the right edge. Their rightmost border sample and xs headline are included.
+These unwrapped source rows overflow horizontally, so the full-page bitmap is
+wider than the configured viewport. The exact native framing is accepted with
+no resizing, cropping, masking or source-style change. The 5034px Stack Variants
+page includes its final responsive examples.
+
+**Image Viewer Variants remains pending and has no canonical baseline.** Its
+bundled `fry.gif` has 41 frames, a 1.36-second cycle and an infinite loop. Source
+review showed that fixed Date and settling do not stop image animation. A
+separate macOS ARM64 diagnostic using the existing `freezeTime` and `settle`
+helpers plus `animations: disabled` produced six different screenshot hashes
+while `Date.now()` stayed fixed. That diagnostic is functional evidence of the
+unstable asset, not a source for any canonical PNG. The pilot needs deterministic
+GIF capture followed by native recapture/review before accepting this story.
+Percy, the story and the GIF fixture were not changed to hide the instability.
+
+### Expanded selection and remaining validation
+
+The default pilot now has **162 references across 134 stories**. Coverage is
+**134 pilot / 153 pending / 9 excluded**, with the GIF story still pending. The
+original 94-story `forms-and-content` batch remains unchanged: it contains the
+93 accepted references plus the unaccepted GIF candidate and is therefore not
+an all-green focused subset. All accepted entries retain their source screenshot
+args/globals and existing readiness/content/count/asset guards.
+
+The full-suite regression guard is updated from 69 to 162 so the disposable
+restore phase includes every accepted reference. The target, phase order,
+negative mismatch checks, update restrictions, cleanup and original-input hash
+guards are unchanged. No baseline update mode was run against canonical inputs.
+
+A full 162-case native comparison, same-source repeatability and native
+regression/update/restore remain **pending after a trusted merge**. The prior
+69-case native validation and 207/207 repeatability are preserved unchanged in
+`previous_69_suite_validation`; `current_suite_validation` marks the expanded
+suite as pending. No historical run is represented as validation of all 162.
+Broader states, Percy parity, contributor CI, required checks and credential
+retirement remain separate gates. Percy remains authoritative throughout.
+
+Local acceptance checks passed: all 56 helper tests, harness typecheck,
+JavaScript/JSON lint with no new warnings, all 236 documentation tests, public
+documentation build and its four prerequisites, contributor-instruction contract
+checks, and pilot Markdown lint. The public workflow guide added zero findings
+to its 43 pre-existing Markdown findings. Configuration-only checks select
+162 / 6 / 4 / 20 / 94 cases for the default / Avatar Group / Badge / Core
+Components / Forms and Content batches, with normal updates disabled. The actual
+regression config selects 1 / 1 / 1 / 1 / 162 cases; updates are enabled only for
+the disposable update phase, with zero retries. A host metadata diagnostic
+reconciled all 296 inventory entries against the new coverage decisions and
+generated no canonical screenshots. These checks do not replace native
+162-case comparison or repeatability evidence.
