@@ -876,6 +876,7 @@ export default {
         flush: 'sync',
         handler (isOpen) {
           this.visibilityGeneration++;
+          this.cancelFocusReturnOnDialogClose();
           if (!this._isUnmounting) this.visibilityChangeCallback?.(isOpen);
         },
       },
@@ -939,6 +940,7 @@ export default {
 
   beforeUnmount () {
     this._isUnmounting = true;
+    this.cancelFocusReturnOnDialogClose();
     // Release synchronously: the leave transition that normally releases the lock will not run.
     this.enableScrolling();
     // Cancel any in-progress CSS transitions so transitionend cannot fire
@@ -1226,13 +1228,25 @@ export default {
       const onDialogClose = () => {
         // The browser queues close events, so the dialog may have reopened before this one arrives.
         if (dialog.open) return;
-        dialog.removeEventListener('close', onDialogClose);
-        const isFocusLost = !document.activeElement || document.activeElement === document.body;
-        if (isFocusLost || dialog.contains(anchor.getRootNode().activeElement)) {
+        this.cancelFocusReturnOnDialogClose();
+        if (this.isFocusLost(anchor.ownerDocument) || dialog.contains(anchor.getRootNode().activeElement)) {
           anchor.focus({ preventScroll: true });
         }
       };
       dialog.addEventListener('close', onDialogClose);
+      this._removeDialogCloseListener = () => dialog.removeEventListener('close', onDialogClose);
+    },
+
+    cancelFocusReturnOnDialogClose () {
+      this._removeDialogCloseListener?.();
+      this._removeDialogCloseListener = null;
+    },
+
+    isFocusLost (anchorDocument) {
+      const hasNoFocus = ({ activeElement, body }) => !activeElement || activeElement === body;
+      if (hasNoFocus(document)) return true;
+      // While focus is in an iframe, the parent document reports the iframe element as focused.
+      return document.activeElement === anchorDocument.defaultView?.frameElement && hasNoFocus(anchorDocument);
     },
 
     async onEnterTransitionComplete () {
