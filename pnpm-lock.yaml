@@ -153,9 +153,6 @@ importers:
       overlayscrollbars:
         specifier: 2.10.0
         version: 2.10.0
-      regex-combined-emojis:
-        specifier: 1.6.0
-        version: 1.6.0
       tippy.js:
         specifier: 6.3.7
         version: 6.3.7
