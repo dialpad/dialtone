@@ -123,4 +123,4 @@ If none of the above apply, no action is required.
 
 ### Need help?
 
-Reach out in the **#dialtone** Dialpad channel with any questions or issues.
+Reach out in the **#dialtone** Slack channel with any questions or issues.

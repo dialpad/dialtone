@@ -57,7 +57,7 @@ for reporting any issue.
 
 ## Contact us
 
-- #dialtone Dialpad channel
+- #dialtone Slack channel
 - [dialtone@dialpad.com](mailto:dialtone@dialpad.com)
 
 <script setup>

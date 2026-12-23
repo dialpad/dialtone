@@ -69,4 +69,4 @@ Requesting a feature or reporting a bug? Please do so at the below links:
 - [Request Feature](https://dialpad.atlassian.net/secure/CreateIssue.jspa?issuetype=10975&pid=12508)
 - [Report Bug](https://dialpad.atlassian.net/secure/CreateIssue.jspa?issuetype=1&pid=12508)
 
-Please also feel free to contact us via the #dialtone Dialpad channel with any questions.
+Please also feel free to contact us via the #dialtone Slack channel with any questions.
