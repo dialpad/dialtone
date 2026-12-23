@@ -545,4 +545,52 @@ describe('createTextareaScrollbar', () => {
     expect(slot.classList.contains('d-scrollbar')).toBe(false);
     expect(handleSpace()).toBe('');
   });
+
+  // OverlayScrollbars locks a viewport whose text fits, and scrollbar.less overrides that. In a cascade layer the
+  // library's `!important` lock wins instead. jsdom has no layers, so each test loads the rule that would win.
+  describe('When the stylesheet that wins is', () => {
+    const LOCK = '[data-overlayscrollbars-viewport~="overflowYHidden"] { overflow-y: hidden !important; }';
+    const DIALTONE = '[data-overlayscrollbars-viewport] { overflow-y: auto !important; }';
+    let style;
+
+    const load = (css) => {
+      style = document.createElement('style');
+      style.textContent = css;
+      document.head.append(style);
+    };
+    const inlineOverflow = () => ['overflow-x', 'overflow-y'].map(name =>
+      [textarea.style.getPropertyValue(name), textarea.style.getPropertyPriority(name)].join(' ').trim());
+
+    beforeEach(() => {
+      textarea.style.setProperty('overflow-x', 'hidden');
+      textarea.style.setProperty('overflow-y', 'auto');
+    });
+
+    afterEach(() => {
+      style.remove();
+    });
+
+    it('the library\'s, should keep the overflow the textarea had, so its text can be scrolled to', () => {
+      load(LOCK);
+      scrollbar = createTextareaScrollbar(textarea, slot);
+
+      expect(inlineOverflow()).toEqual(['hidden important', 'auto important']);
+    });
+
+    it('the library\'s, should put the textarea\'s own inline overflow back on destroy', () => {
+      load(LOCK);
+      const before = textarea.outerHTML;
+      createTextareaScrollbar(textarea, slot).destroy();
+
+      expect(slot.innerHTML).toBe(before);
+    });
+
+    // An inline style would also beat an app's overflow utilities, which hide the text today.
+    it('Dialtone\'s, should set no overflow on the textarea', () => {
+      load(DIALTONE);
+      scrollbar = createTextareaScrollbar(textarea, slot);
+
+      expect(inlineOverflow()).toEqual(['hidden', 'auto']);
+    });
+  });
 });

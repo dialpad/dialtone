@@ -277,6 +277,34 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
 const RESIZE_HANDLE_SPACE = 'var(--dt-spacing-200)';
 const BLOCK_END_OFFSET = '--dt-scrollbar-offset-block-end';
 
+// OverlayScrollbars stops a textarea scrolling while the text it last measured fits. scrollbar.less overrides that,
+// but not when the app imports the library's stylesheet into a cascade layer: an `!important` rule in a layer beats
+// one outside it. Tried on a textarea of its own, so the app's own overflow on the real one doesn't count.
+function isScrollLocked (slot) {
+  const probe = document.createElement('textarea');
+  probe.className = 'd-textarea';
+  probe.style.display = 'none';
+  probe.setAttribute('data-overlayscrollbars-viewport', 'overflowYHidden');
+  slot.append(probe);
+  const locked = getComputedStyle(probe).overflowY === 'hidden';
+  probe.remove();
+  return locked;
+}
+
+// Only an inline style beats that lock. It's set only then, because it would beat the app's overflow utilities too.
+function keepOverflow (el, slot) {
+  if (!isScrollLocked(slot)) return () => {};
+  const computed = getComputedStyle(el);
+  const own = ['overflow-x', 'overflow-y'].map(name => ({
+    name,
+    value: el.style.getPropertyValue(name),
+    priority: el.style.getPropertyPriority(name),
+    kept: computed.getPropertyValue(name),
+  }));
+  own.forEach(({ name, kept }) => el.style.setProperty(name, kept, 'important'));
+  return () => own.forEach(({ name, value, priority }) => el.style.setProperty(name, value, priority));
+}
+
 /**
  * Creates the Dialtone scrollbar for a textarea. A textarea can't hold the bars, so they go in `slot`, the
  * positioned element around it. The textarea still does its own scrolling: the caret, selection, resizing and
@@ -291,6 +319,7 @@ const BLOCK_END_OFFSET = '--dt-scrollbar-offset-block-end';
 export function createTextareaScrollbar (el, slot) {
   registerPlugin();
   registerScrollPercentProperty();
+  const restoreOverflow = keepOverflow(el, slot);
   const os = OverlayScrollbars({ target: el, elements: { viewport: el }, scrollbars: { slot } }, {
     scrollbars: {
       // v-dt-scrollbar's default mode. With a mouse, scrollbar.less decides instead: see its hover rules.
@@ -332,6 +361,7 @@ export function createTextareaScrollbar (el, slot) {
       el.removeEventListener('input', update);
       stopFollowingMotion();
       os.destroy();
+      restoreOverflow();
       slot.classList.remove('d-scrollbar');
       slot.style.removeProperty(BLOCK_END_OFFSET);
     },
