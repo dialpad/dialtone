@@ -1,5 +1,5 @@
 import { getTabbableElements, getFirstFocusCandidate } from './focustrap_utils.js';
-import { getDeepActiveElement, isFocusInRoot } from '@/common/focus_context';
+import { getDeepActiveElement } from '@/common/focus_context';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
 /**
@@ -95,9 +95,7 @@ function activate (el, config) {
 
   state.active = true;
   state.restoreFocus = config.restoreFocus;
-  // Inside a shadow root or an iframe, document.activeElement is the shadow host or the iframe element.
-  const root = el.getRootNode();
-  state.previousActiveElement = (isFocusInRoot(root) ? root.activeElement : null) ?? document.activeElement;
+  state.previousActiveElement = document.activeElement;
 
   // Bind Tab keydown handler
   state.onKeydown = (event) => handleKeydown(event, el);
@@ -195,7 +193,8 @@ function handleKeydown (event, el) {
   const activeElement = getDeepActiveElement(el.getRootNode()) ?? getDeepActiveElement(el.ownerDocument);
 
   if (event.shiftKey) {
-    if (activeElement === first) {
+    // The trap element itself has focus when initial focus found no control, such as when all are in web components.
+    if (activeElement === first || activeElement === el) {
       last.focus({ preventScroll: true });
       event.preventDefault();
     }

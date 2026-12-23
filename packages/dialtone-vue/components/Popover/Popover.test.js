@@ -1,6 +1,7 @@
 import { DtDropdown } from '@/components/Dropdown';
 import { DtListItem } from '@/components/ListItem';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { DtModal } from '@/components/Modal';
+import { defineComponent, h, nextTick, ref, Transition } from 'vue';
 import { mount } from '@vue/test-utils';
 import { DtPopover } from '@/components/Popover';
 import { DtTooltip } from '@/components/Tooltip';
@@ -986,6 +987,11 @@ describe('DtPopover Tests', () => {
         dialog.remove();
       });
 
+      const addToPage = element => {
+        document.body.appendChild(element);
+        onTestFinished(() => element.remove());
+      };
+
       const closeDialog = () => {
         dialogInput.blur();
         dialog.removeAttribute('open');
@@ -1059,11 +1065,10 @@ describe('DtPopover Tests', () => {
         const anchorEl = button.element;
         wrapper.unmount();
         // Back on the page, so that a leftover listener could focus it.
-        document.body.appendChild(anchorEl);
+        addToPage(anchorEl);
         closeDialog();
 
         expect(document.activeElement).toBe(document.body);
-        anchorEl.remove();
       });
 
       describe('When the anchor is replaced while the dialog is open', () => {
@@ -1149,12 +1154,28 @@ describe('DtPopover Tests', () => {
 
       it('should not move focus that something else took when the dialog closed', () => {
         const target = document.createElement('button');
-        document.body.appendChild(target);
+        addToPage(target);
         target.focus();
         closeDialog();
 
         expect(document.activeElement).toBe(target);
-        target.remove();
+      });
+
+      describe('When the page has an iframe named "host"', () => {
+        beforeEach(() => {
+          // A browser exposes a named iframe as a document property that returns its window.
+          Object.defineProperty(document, 'host', { value: window, configurable: true });
+        });
+
+        afterEach(() => {
+          delete document.host;
+        });
+
+        it('should return focus to the anchor when the dialog closes', () => {
+          closeDialog();
+
+          expect(document.activeElement).toBe(button.element);
+        });
       });
 
       describe('When the page runs inside an iframe', () => {
@@ -1177,6 +1198,14 @@ describe('DtPopover Tests', () => {
 
         it('should not take focus from an element in the page around the iframe', () => {
           outerPage.activeElement = document.createElement('button');
+          closeDialog();
+
+          expect(document.activeElement).toBe(document.body);
+        });
+
+        it('should not take focus from an element in the page around two nested iframes', () => {
+          const topPage = { activeElement: document.createElement('button') };
+          outerPage.defaultView = { frameElement: { getRootNode: () => topPage } };
           closeDialog();
 
           expect(document.activeElement).toBe(document.body);
@@ -1294,48 +1323,120 @@ describe('DtPopover Tests', () => {
       ])('should not move focus that an element outside took while the dialog %s', (_, prepareDialog) => {
         const target = document.createElement('button');
         document.body.appendChild(target);
+        onTestFinished(() => target.remove());
         prepareDialog();
         target.focus();
         closeDialog();
 
         expect(document.activeElement).toBe(target);
         expect(root.activeElement).not.toBe(button.element);
-        target.remove();
       });
     });
 
-    it('returns focus to the anchor when the popover content is inside a dialog and still holds focus', async () => {
-      const dialog = document.createElement('dialog');
-      dialog.setAttribute('open', '');
-      document.body.appendChild(dialog);
-      await wrapper.setProps({ appendTo: dialog });
-      await wrapper.setProps({ open: true });
-      await completeTransition('enter');
-      const inside = popoverWindow.get('[data-qa="inside"]').element;
-      inside.focus();
-      expect(dialog.contains(document.activeElement)).toBe(true);
-      await wrapper.setProps({ open: false });
-      await completeTransition('leave');
+    describe('When the popover or its anchor is inside an open dialog', () => {
+      let dialog;
 
-      expect(document.activeElement).toBe(button.element);
-      dialog.remove();
+      beforeEach(() => {
+        dialog = document.createElement('dialog');
+        dialog.setAttribute('open', '');
+        document.body.appendChild(dialog);
+      });
+
+      afterEach(() => {
+        dialog.remove();
+      });
+
+      it('should return focus to the anchor when the popover content still holds focus', async () => {
+        await wrapper.setProps({ appendTo: dialog });
+        await wrapper.setProps({ open: true });
+        await completeTransition('enter');
+        popoverWindow.get('[data-qa="inside"]').element.focus();
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        await wrapper.setProps({ open: false });
+        await completeTransition('leave');
+
+        expect(document.activeElement).toBe(button.element);
+      });
+
+      it('should return focus to an anchor in the dialog when another element there has focus', async () => {
+        dialog.appendChild(wrapper.element.parentElement);
+        const dialogInput = document.createElement('input');
+        dialog.appendChild(dialogInput);
+        await wrapper.setProps({ open: true });
+        await completeTransition('enter');
+        await wrapper.setProps({ open: false });
+        dialogInput.focus();
+        await completeTransition('leave');
+
+        expect(document.activeElement).toBe(button.element);
+      });
     });
 
-    it('returns focus to an anchor inside the dialog that holds focus', async () => {
-      const dialog = document.createElement('dialog');
-      dialog.setAttribute('open', '');
-      document.body.appendChild(dialog);
-      dialog.appendChild(wrapper.element.parentElement);
-      const dialogInput = document.createElement('input');
-      dialog.appendChild(dialogInput);
-      await wrapper.setProps({ open: true });
-      await completeTransition('enter');
-      await wrapper.setProps({ open: false });
-      dialogInput.focus();
-      await completeTransition('leave');
+    describe('When a dropdown item opens a DtModal', () => {
+      let modalInput;
 
-      expect(document.activeElement).toBe(button.element);
-      dialog.remove();
+      beforeEach(async () => {
+        // jsdom has the open property but not the methods. Browsers fire close asynchronously.
+        Object.assign(HTMLDialogElement.prototype, {
+          show () { this.open = true; },
+          close () {
+            this.open = false;
+            Promise.resolve().then(() => this.dispatchEvent(new Event('close')));
+          },
+        });
+        wrapper.unmount();
+        wrapper = mount({
+          components: { DtDropdown, DtListItem, DtModal },
+          data: () => ({ isModalOpen: false }),
+          template: `<div>
+            <dt-dropdown>
+              <template #anchor="{ attrs }"><button data-qa="dt-button" v-bind="attrs">Actions</button></template>
+              <template #list="{ close }">
+                <dt-list-item role="menuitem" data-qa="menu-item" @click="isModalOpen = true; close()">
+                  Rename
+                </dt-list-item>
+              </template>
+            </dt-dropdown>
+            <dt-modal v-model:open="isModalOpen" initial-focus-element="#new-name">
+              <input id="new-name" data-qa="modal-input">
+            </dt-modal>
+          </div>`,
+        }, {
+          global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
+          attachTo: document.body,
+        });
+        button = wrapper.get('[data-qa="dt-button"]');
+        popoverWindow = wrapper.findComponent(DtPopover).findComponent({ ref: 'content' });
+        await button.trigger('click');
+        await completeTransition('enter');
+        await popoverWindow.get('[data-qa="menu-item"]').trigger('click');
+        await completeModalTransition('enter');
+        modalInput = wrapper.get('[data-qa="modal-input"]');
+        await completeTransition('leave');
+      });
+
+      afterEach(() => {
+        // The modal closes its dialog when it unmounts.
+        wrapper.unmount();
+        delete HTMLDialogElement.prototype.show;
+        delete HTMLDialogElement.prototype.close;
+      });
+
+      const completeModalTransition = async phase => {
+        wrapper.findComponent(DtModal).findComponent(Transition).vm.$emit(`after-${phase}`);
+        await flushPromises();
+      };
+
+      it('should keep focus in the modal', () => {
+        expect(document.activeElement).toBe(modalInput.element);
+      });
+
+      it('should return focus to the anchor when the modal closes', async () => {
+        await modalInput.trigger('keydown', { key: 'Escape' });
+        await completeModalTransition('leave');
+
+        expect(document.activeElement).toBe(button.element);
+      });
     });
 
     it.each(['enter', 'leave'])('stops a suspended %s completion after disposal', async phase => {

@@ -147,18 +147,18 @@ describe('DtFocustrapDirective', () => {
       expect(shadowRoot.activeElement).toBe(wrapper.find('[data-qa="third"]').element);
     });
 
-    it('should restore focus to the previously focused element on deactivation', async () => {
+    it('should leave focus on another element that took it before deactivation', async () => {
       await wrapper.setData({ config: false });
       const trigger = document.createElement('button');
-      shadowRoot.appendChild(trigger);
+      const other = document.createElement('button');
+      shadowRoot.append(trigger, other);
       trigger.focus();
       await wrapper.setData({ config: true });
       await flushPromises();
-      expect(shadowRoot.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
-
+      other.focus();
       await wrapper.setData({ config: false });
 
-      expect(shadowRoot.activeElement).toBe(trigger);
+      expect(shadowRoot.activeElement).toBe(other);
     });
   });
 
@@ -239,6 +239,27 @@ describe('DtFocustrapDirective', () => {
       pressTab(inside('nested', nested.shadowRoot));
 
       expect(document.activeElement).toBe(outside('first'));
+    });
+
+    describe('When every control in the trap is in the component', () => {
+      beforeEach(async () => {
+        await mountWithComponent('<button data-qa="inner">Inner</button><button data-qa="last">Last</button>');
+        await wrapper.setData({ config: false });
+        ['first', 'second', 'third'].forEach(name => outside(name).remove());
+        await wrapper.setData({ config: true });
+        await flushPromises();
+        expect(document.activeElement).toBe(outside('trap'));
+      });
+
+      it('should wrap to the last control on Shift+Tab right after activation', () => {
+        pressTab(outside('trap'), { shiftKey: true });
+
+        expect(inner.activeElement).toBe(inside('last'));
+      });
+
+      it('should let Tab reach the first control right after activation', () => {
+        expectNotWrapped(pressTab(outside('trap')));
+      });
     });
 
     describe('When the component has slots', () => {
@@ -338,20 +359,26 @@ describe('DtFocustrapDirective', () => {
     });
   });
 
-  it('should wrap focus inside a closed shadow root', async () => {
-    const host = document.createElement('div');
-    const root = host.attachShadow({ mode: 'closed' });
-    const container = document.createElement('div');
-    root.append(container);
-    document.body.append(host);
-    const shadowWrapper = mountDialog(true, {}, container);
-    await flushPromises();
-    shadowWrapper.find('[data-qa="third"]').element.focus();
-    await shadowWrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab' });
+  describe('When the trap is inside a closed shadow root', () => {
+    let host;
 
-    expect(root.activeElement).toBe(shadowWrapper.find('[data-qa="first"]').element);
-    shadowWrapper.unmount();
-    host.remove();
+    afterEach(() => {
+      host.remove();
+    });
+
+    it('should wrap focus from last element to first on Tab', async () => {
+      host = document.createElement('div');
+      const root = host.attachShadow({ mode: 'closed' });
+      const container = document.createElement('div');
+      root.append(container);
+      document.body.append(host);
+      wrapper = mountDialog(true, {}, container);
+      await flushPromises();
+      wrapper.find('[data-qa="third"]').element.focus();
+      await wrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab' });
+
+      expect(root.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
+    });
   });
 
   describe('When the trap is in a shadow root and shows slotted controls', () => {
@@ -430,53 +457,21 @@ describe('DtFocustrapDirective', () => {
   describe('When the trap is inside an iframe', () => {
     let frame;
 
-    beforeEach(async () => {
-      frame = document.createElement('iframe');
-      document.body.appendChild(frame);
-      const target = frame.contentDocument.createElement('div');
-      frame.contentDocument.body.appendChild(target);
-      wrapper = mountDialog(false, {}, target);
-    });
-
     afterEach(() => {
       frame.remove();
     });
 
-    const toggleTrap = async () => {
-      await wrapper.setData({ config: true });
+    it('should wrap focus from last element to first on Tab', async () => {
+      frame = document.createElement('iframe');
+      document.body.appendChild(frame);
+      const target = frame.contentDocument.createElement('div');
+      frame.contentDocument.body.appendChild(target);
+      wrapper = mountDialog(true, {}, target);
       await flushPromises();
+      wrapper.find('[data-qa="third"]').element.focus();
+      await wrapper.find('[data-qa="trap"]').trigger('keydown', { key: 'Tab' });
+
       expect(frame.contentDocument.activeElement).toBe(wrapper.find('[data-qa="first"]').element);
-      await wrapper.setData({ config: false });
-    };
-
-    it('should restore focus to an element in the iframe', async () => {
-      const trigger = frame.contentDocument.createElement('button');
-      frame.contentDocument.body.appendChild(trigger);
-      frame.focus();
-      trigger.focus();
-      await toggleTrap();
-
-      expect(frame.contentDocument.activeElement).toBe(trigger);
-    });
-
-    it.each([
-      ['no focused element', () => {}],
-      ['its own focused element', () => wrapper.find('[data-qa="second"]').element.focus()],
-    ])('should restore focus to an element in the parent page when the iframe has %s', async (_, prepareFrame) => {
-      const trigger = document.createElement('button');
-      document.body.appendChild(trigger);
-      prepareFrame();
-      trigger.focus();
-      const onFocus = vi.fn();
-      await wrapper.setData({ config: true });
-      await flushPromises();
-      frame.focus();
-      trigger.addEventListener('focus', onFocus);
-      await wrapper.setData({ config: false });
-
-      expect(onFocus).toHaveBeenCalledOnce();
-      expect(document.activeElement).toBe(trigger);
-      trigger.remove();
     });
   });
 
