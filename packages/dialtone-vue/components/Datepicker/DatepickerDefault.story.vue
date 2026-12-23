@@ -5,6 +5,15 @@
     </p>
     <br>
     <br>
+    <p>
+      These functions work anywhere. See
+      <dt-link
+        href="./?path=/docs/functions-date-and-time--docs"
+        target="_top"
+      >
+        Date and Time functions
+      </dt-link>.
+    </p>
     <table class="d-table">
       <tr>
         <th>Format</th>
@@ -54,6 +63,7 @@
 
 <script setup>
 import DtDatepicker from './Datepicker.vue';
+import { DtLink } from '../Link';
 import { formatLong, formatMedium, formatShort, formatNoYear, formatNumerical } from './FormatUtils.js';
 import { ref } from 'vue';
 

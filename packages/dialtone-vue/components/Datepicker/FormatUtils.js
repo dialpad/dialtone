@@ -4,7 +4,7 @@ import { DialtoneLocalization } from '@/localization';
  * Formats a date into a long format using the specified locale.
  *
  * @param {Date} date - The date to format.
- * @param {string} [locale='default'] - The locale to use for formatting. Defaults to 'default'.
+ * @param {string} [locale] - The locale to use for formatting. Defaults to the user's preferred locale.
  * @returns {string} The formatted date string.
  */
 export function formatLong (date, locale = null) {
@@ -15,7 +15,7 @@ export function formatLong (date, locale = null) {
  * Formats the given date in medium format.
  *
  * @param {Date} date - The date to be formatted.
- * @param {string} [locale='default'] - The locale to be used for formatting. Defaults to 'default'.
+ * @param {string} [locale] - The locale to be used for formatting. Defaults to the user's preferred locale.
  * @returns {string} The formatted date string in medium format.
  */
 export function formatMedium (date, locale = null) {
@@ -25,7 +25,7 @@ export function formatMedium (date, locale = null) {
 /**
  * Formats a date into a short string representation.
  * @param {Date} date - The date to format.
- * @param {string} [locale='default'] - The locale to use for formatting. Defaults to 'default'.
+ * @param {string} [locale] - The locale to use for formatting. Defaults to the user's preferred locale.
  * @param {boolean} [showWeekday=true] - Whether to include the weekday in the formatted string. Defaults to true.
  * @returns {string} The formatted date string.
  */
@@ -38,7 +38,7 @@ export function formatShort (date, locale = null, showWeekday = true) {
  * Formats a date without the year.
  *
  * @param {Date} date - The date to format.
- * @param {string} [locale='default'] - The locale to use for formatting. Defaults to 'default'.
+ * @param {string} [locale] - The locale to use for formatting. Defaults to the user's preferred locale.
  * @param {boolean} [abbreviated=false] - Whether to use abbreviated month names. Defaults to false.
  * @returns {string} The formatted date without the year.
  */
@@ -51,7 +51,7 @@ export function formatNoYear (date, locale = null, abbreviated = false) {
  * Formats a date into a numerical string representation.
  *
  * @param {Date} date - The date to format.
- * @param {string} [locale='default'] - The locale to use for formatting. Defaults to 'default'.
+ * @param {string} [locale] - The locale to use for formatting. Defaults to the user's preferred locale.
  * @returns {string} The formatted numerical date string.
  */
 export function formatNumerical (date, locale = null) {
