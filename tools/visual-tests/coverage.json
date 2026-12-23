@@ -1161,6 +1161,15 @@
       "globals": {}
     },
     {
+      "id": "components-input--textarea-scrollbar",
+      "name": "Components/Input: Textarea Scrollbar",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-input--with-both-icons",
       "name": "Components/Input: With Both Icons",
       "importPath": "./components/Input/Input.stories.js",

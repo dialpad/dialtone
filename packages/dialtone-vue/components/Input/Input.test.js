@@ -5,6 +5,7 @@ import { INPUT_SIZES } from './InputConstants';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { DtIcon } from '@/components/Icon';
 import { DtText } from '@/components/Text';
+import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import DtInput from './Input.vue';
 
 const MOCK_INPUT_STUB = vi.fn();
@@ -1199,6 +1200,110 @@ describe('DtInput tests', () => {
 
         expect(wrapper.classes().includes(MOCK_ROOT_CLASS)).toBe(true);
       });
+    });
+  });
+});
+
+describe('DtInput textarea scrollbar', () => {
+  let wrapper;
+  let scrollbar;
+  let adapter;
+
+  const field = () => wrapper.get('[data-qa="dt-input-input"]');
+  const mountWith = (props, { provide = { [SCROLLBAR_ADAPTER_KEY]: adapter }, ...options } = {}) => {
+    wrapper = mount(DtInput, { props: { ...baseProps, ...props }, global: { provide }, ...options });
+  };
+
+  const LONG = 'one\ntwo\nthree\nfour';
+
+  beforeEach(() => {
+    scrollbar = { update: vi.fn(), destroy: vi.fn() };
+    adapter = { createTextarea: vi.fn(() => scrollbar), hasStylesheet: vi.fn(() => true) };
+    // jsdom has no layout: a field three lines tall.
+    vi.spyOn(HTMLTextAreaElement.prototype, 'clientHeight', 'get').mockReturnValue(60);
+    vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(function () {
+      return Math.max(60, this.value.split('\n').length * 20);
+    });
+  });
+
+  afterEach(() => {
+    wrapper.unmount();
+    vi.restoreAllMocks();
+  });
+
+  it('should show it on a textarea that overflows, in the element around it', () => {
+    mountWith({ type: 'textarea', modelValue: LONG });
+
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+    expect(adapter.createTextarea).toHaveBeenCalledWith(field().element, field().element.parentElement);
+  });
+
+  it.each([
+    ['typed', () => field().setValue(LONG)],
+    ['set from code', () => wrapper.setProps({ modelValue: LONG })],
+  ])('should leave a textarea native until the text overflows when %s', async (_, change) => {
+    mountWith({ type: 'textarea' });
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    await change();
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show it when a resize makes the text overflow', async () => {
+    let resized;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor (callback) { resized = callback; }
+      observe () {}
+      disconnect () {}
+    });
+    mountWith({ type: 'textarea', modelValue: 'one\ntwo' });
+    vi.spyOn(HTMLTextAreaElement.prototype, 'clientHeight', 'get').mockReturnValue(20);
+    resized();
+    // Never inside the callback, which the browser would report as a loop.
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(adapter.createTextarea).toHaveBeenCalledTimes(1));
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['the type changes', () => wrapper.setProps({ type: 'text' })],
+    ['it unmounts', async () => wrapper.unmount()],
+  ])('should remove it when %s', async (_, leave) => {
+    mountWith({ type: 'textarea', modelValue: LONG });
+    expect(scrollbar.destroy).not.toHaveBeenCalled();
+
+    await leave();
+    expect(scrollbar.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  // Setting a textarea's value from code fires no event, so the scrollbar has to be told, once the text is in.
+  it.each([
+    ['a new modelValue', () => wrapper.setProps({ modelValue: 'changed' }), 'changed'],
+    ['a clear', () => wrapper.vm.clearInput(), ''],
+  ])('should follow %s', async (_, change, expected) => {
+    let seen;
+    scrollbar.update.mockImplementation(() => { seen = field().element.value; });
+    mountWith({ type: 'textarea', modelValue: LONG });
+    await change();
+
+    expect(seen).toBe(expected);
+  });
+
+  describe('When the app has not set the scrollbar up', () => {
+    it.each([
+      ['the directive is not installed', () => ({})],
+      ['the stylesheet is missing', () => {
+        adapter.hasStylesheet.mockReturnValue(false);
+        return { [SCROLLBAR_ADAPTER_KEY]: adapter };
+      }],
+    ])('should keep the native scrollbar without a console message when %s', (_, provide) => {
+      const messages = ['info', 'warn', 'error'].map(level => vi.spyOn(console, level));
+      mountWith({ type: 'textarea', modelValue: LONG }, { provide: provide() });
+
+      expect(field().element.value).toBe(LONG);
+      expect(adapter.createTextarea).not.toHaveBeenCalled();
+      messages.forEach(message => expect(message).not.toHaveBeenCalled());
     });
   });
 });

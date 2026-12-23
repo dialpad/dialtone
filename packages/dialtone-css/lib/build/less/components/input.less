@@ -178,43 +178,57 @@
     padding: 0;
     overflow-block: auto;
 
-    .d-textarea + .d-input-icon--right {
+    // Each textarea rule has two forms: the textarea beside the icon (raw markup), and inside
+    // DtInput's .d-input__textarea. `:where()` keeps both at the same specificity.
+    .d-textarea + .d-input-icon--right,
+    :where(.d-input__textarea):has(> .d-textarea) + .d-input-icon--right {
       position: absolute;
       inset-inline-end: var(--dt-spacing-150);
     }
 
-    .d-input-icon--left:has(+ .d-textarea) {
+    .d-input-icon--left:has(+ .d-textarea),
+    .d-input-icon--left:has(+ :where(.d-input__textarea) > .d-textarea) {
         align-items: flex-start;
     }
 
     .d-input-icon:has(+ .d-textarea),
-    .d-textarea+.d-input-icon {
+    .d-input-icon:has(+ :where(.d-input__textarea) > .d-textarea),
+    .d-textarea+.d-input-icon,
+    :where(.d-input__textarea):has(> .d-textarea) + .d-input-icon {
         padding-block-start: calc(var(--input-padding-y) + var(--dt-spacing-25));
     }
 
     .d-input-icon:has(+ .d-textarea--xs),
-    .d-textarea--xs + .d-input-icon {
+    .d-input-icon:has(+ :where(.d-input__textarea) > .d-textarea--xs),
+    .d-textarea--xs + .d-input-icon,
+    :where(.d-input__textarea):has(> .d-textarea--xs) + .d-input-icon {
         #d-internal__input-and-select-xs();
 
         padding-block-start: calc(var(--input-padding-y) + var(--dt-spacing-1));
     }
 
     .d-input-icon:has(+ .d-textarea--sm),
-    .d-textarea--sm+.d-input-icon {
+    .d-input-icon:has(+ :where(.d-input__textarea) > .d-textarea--sm),
+    .d-textarea--sm+.d-input-icon,
+    :where(.d-input__textarea):has(> .d-textarea--sm) + .d-input-icon {
         #d-internal__input-and-select-sm();
 
         padding-block-start: calc(var(--input-padding-y) + var(--dt-spacing-1));
     }
 
     .d-input-icon:has(+ .d-textarea--lg),
-    .d-textarea--lg+.d-input-icon {
+    .d-input-icon:has(+ :where(.d-input__textarea) > .d-textarea--lg),
+    .d-textarea--lg+.d-input-icon,
+    :where(.d-input__textarea):has(> .d-textarea--lg) + .d-input-icon {
         #d-internal__input-and-select-lg();
 
         padding-block-start: calc(var(--input-padding-y) + var(--dt-spacing-1));
     }
 
     .d-input-icon:has(+ .d-textarea--xl),
-    .d-textarea--xl+.d-input-icon {
+    .d-input-icon:has(+ :where(.d-input__textarea) > .d-textarea--xl),
+    .d-textarea--xl+.d-input-icon,
+    :where(.d-input__textarea):has(> .d-textarea--xl) + .d-input-icon {
         #d-internal__input-and-select-xl();
 
         padding-block-start: calc(var(--input-padding-y) + (var(--dt-spacing-75) - var(--dt-spacing-1)));
@@ -330,7 +344,9 @@
     // in a text input. The end icon sits beside the text instead of over it.
     // Keep this as one rule: minifiers have dropped a selector when it was split.
     .d-input__wrapper .d-textarea--auto-grow + .d-input-icon--right,
-    .d-input__wrapper .d-input-icon:has(+ .d-textarea--auto-grow) {
+    .d-input__wrapper :where(.d-input__textarea):has(> .d-textarea--auto-grow) + .d-input-icon--right,
+    .d-input__wrapper .d-input-icon:has(+ .d-textarea--auto-grow),
+    .d-input__wrapper .d-input-icon:has(+ :where(.d-input__textarea) > .d-textarea--auto-grow) {
         position: static;
         align-items: center;
         align-self: flex-start;
@@ -338,6 +354,35 @@
         min-block-size: calc(1lh + 2 * var(--input-padding-y));
         padding-block-start: 0;
     }
+}
+
+//  $$  SCROLLBAR
+//  DtInput puts its textarea in this element, which also holds the Dialtone
+//  scrollbar when the app has set it up. Raw markup has no such element and
+//  keeps the browser's scrollbar.
+//  ----------------------------------------------------------------------------
+.d-input__textarea {
+    // Keeps the bar's ends off the rounded corners. While there's a resize handle, the scrollbar sets
+    // the block-end offset to clear it instead.
+    --input-scrollbar-corner: max(0px, calc(var(--input-border-radius) / 2 - var(--dt-spacing-25)));
+    --dt-scrollbar-offset-block-start: var(--input-scrollbar-corner);
+    --dt-scrollbar-offset-block-end: var(--input-scrollbar-corner);
+    // Inherited: an outer v-dt-scrollbar's offsets aren't for these bars.
+    --dt-scrollbar-offset-inline-start: initial;
+    --dt-scrollbar-offset-inline-end: initial;
+
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    // The bars stay under an end icon.
+    isolation: isolate;
+}
+
+// OverlayScrollbars sets this attribute while the text overflows. The handle is 8px wide when
+// hovered, 2px from the edge: the smallest size's own padding is narrower.
+:where(.d-input__textarea) > .d-textarea[data-overlayscrollbars-viewport~='overflowYScroll'] {
+    padding-inline-end: max(var(--input-padding-x), calc(var(--dt-spacing-100) + var(--dt-spacing-25)));
 }
 
 //  $$  VALIDATION STATES

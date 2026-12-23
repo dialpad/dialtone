@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-15
+last_updated: 2026-12-23
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -38,6 +38,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 - `aria-checked` as string on DtToggle (supports `'mixed'` for indeterminate)
 - `aria-disabled` as string attribute (not just the `disabled` HTML prop)
 - Validation messages connected via `aria-describedby`
+- A DtInput textarea's Dialtone scrollbar shows on hover only; its two bars are `aria-hidden` and not focusable, the textarea keeps its own scrolling, focus and place in the Tab order, and the handle draws in `CanvasText` under forced colors
 
 ### Sliders (DtSlider)
 

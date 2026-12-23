@@ -1,4 +1,6 @@
-import { createSelfViewportScrollbar, hasScrollbarStylesheet } from './scrollbar_self_viewport.js';
+import {
+  createSelfViewportScrollbar, createTextareaScrollbar, hasScrollbarStylesheet,
+} from './scrollbar_self_viewport.js';
 
 // jsdom has no scroll-driven animations: a ScrollTimeline stand-in, and Element#animate recording its calls.
 class FakeScrollTimeline {
@@ -422,5 +424,121 @@ describe('createSelfViewportScrollbar', () => {
 
       expect(loadRemoves).toBe(loadAdds);
     });
+  });
+});
+
+describe('createTextareaScrollbar', () => {
+  let slot;
+  let textarea;
+  let scrollHeight;
+  let scrollbar;
+
+  const verticalBar = () => slot.querySelector('.os-scrollbar-vertical');
+  // OverlayScrollbars marks a bar that has nothing to scroll.
+  const isUsable = () => !verticalBar().classList.contains('os-scrollbar-unusable');
+  const handleSpace = () => slot.style.getPropertyValue('--dt-scrollbar-offset-block-end');
+
+  beforeEach(() => {
+    slot = document.createElement('div');
+    textarea = document.createElement('textarea');
+    slot.append(textarea);
+    document.body.append(slot);
+    // jsdom has no layout: a field 80px tall whose text height the tests set.
+    scrollHeight = 80;
+    Object.defineProperty(textarea, 'clientHeight', { configurable: true, value: 80 });
+    Object.defineProperty(textarea, 'scrollHeight', { configurable: true, get: () => scrollHeight });
+  });
+
+  afterEach(() => {
+    scrollbar?.destroy();
+    scrollbar = null;
+    slot.remove();
+  });
+
+  it('should put the bars beside the textarea, hidden from assistive technology', () => {
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    const bars = [...slot.children].filter(child => child !== textarea);
+
+    expect(textarea.children).toHaveLength(0);
+    expect(bars.map(bar => bar.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+  });
+
+  it('should hide the bar until it is needed', () => {
+    scrollHeight = 400;
+    scrollbar = createTextareaScrollbar(textarea, slot);
+
+    expect(isUsable()).toBe(true);
+    expect(verticalBar().classList.contains('os-scrollbar-auto-hide-hidden')).toBe(true);
+  });
+
+  // OverlayScrollbars gives a viewport that isn't its target tabindex="-1", which would take the field out of the
+  // Tab order, and moves it, which would drop focus.
+  it('should keep the textarea focused and in the Tab order', () => {
+    const onBlur = vi.fn();
+    textarea.focus();
+    textarea.addEventListener('blur', onBlur);
+    scrollbar = createTextareaScrollbar(textarea, slot);
+
+    expect(textarea.hasAttribute('tabindex')).toBe(false);
+    expect(document.activeElement).toBe(textarea);
+    expect(onBlur).not.toHaveBeenCalled();
+  });
+
+  it('should follow text typed into the textarea', () => {
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    expect(isUsable()).toBe(false);
+
+    scrollHeight = 400;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(isUsable()).toBe(true);
+
+    scrollHeight = 80;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(isUsable()).toBe(false);
+  });
+
+  it('should follow text set from code when updated', () => {
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    scrollHeight = 400;
+    scrollbar.update();
+
+    expect(isUsable()).toBe(true);
+  });
+
+  // The bar is beside the textarea, so the browser would scroll the page, and OverlayScrollbars cancels the wheel.
+  it('should scroll the textarea for a wheel over the bar', () => {
+    textarea.scrollBy = vi.fn();
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    verticalBar().dispatchEvent(new WheelEvent('wheel', { deltaX: 2, deltaY: 30, bubbles: true, cancelable: true }));
+
+    expect(textarea.scrollBy).toHaveBeenCalledTimes(1);
+    expect(textarea.scrollBy).toHaveBeenCalledWith(2, 30);
+  });
+
+  it('should not take focus from the textarea when the bar is pressed', () => {
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    verticalBar().dispatchEvent(press);
+
+    expect(press.defaultPrevented).toBe(true);
+  });
+
+  it('should leave room for the resize handle only while there is one', () => {
+    textarea.style.resize = 'vertical';
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    expect(handleSpace()).not.toBe('');
+
+    textarea.style.resize = 'none';
+    scrollbar.update();
+    expect(handleSpace()).toBe('');
+  });
+
+  it('should give the textarea back as it was on destroy', () => {
+    const before = textarea.outerHTML;
+    createTextareaScrollbar(textarea, slot).destroy();
+
+    expect(slot.innerHTML).toBe(before);
+    expect(slot.classList.contains('d-scrollbar')).toBe(false);
+    expect(handleSpace()).toBe('');
   });
 });

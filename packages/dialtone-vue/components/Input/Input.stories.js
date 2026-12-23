@@ -6,6 +6,7 @@ import DtInput from './Input.vue';
 import { INPUT_SIZES, INPUT_TYPES } from './InputConstants';
 
 import InputDefault from './InputDefault.story.vue';
+import InputScrollbar from './InputScrollbar.story.vue';
 import InputSearchVariant from './InputSearchVariant.story.vue';
 
 const iconsList = getIconNames();
@@ -425,6 +426,17 @@ export const AutoGrow = {
     type: 'textarea',
     autoGrow: true,
     maxRows: 6,
+  },
+};
+
+export const TextareaScrollbar = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, InputScrollbar),
+  parameters: {
+    docs: {
+      description: {
+        story: 'Hover the field to see the Dialtone scrollbar, which a textarea shows by default when its text is taller than the field. The app needs `app.use(DtScrollbarDirective)` and the `overlayscrollbars/overlayscrollbars.css` stylesheet; without them the textarea keeps the browser\'s scrollbar.',
+      },
+    },
   },
 };
 

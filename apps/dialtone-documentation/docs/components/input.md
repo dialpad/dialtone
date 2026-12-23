@@ -1,7 +1,7 @@
 ---
 title: Input
 description: Text field for entering short or long-form values.
-last_updated: "2026-12-22"
+last_updated: "2026-12-23"
 status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-input--default
@@ -264,6 +264,21 @@ A textarea can be resized by hand. Set `:resizable="false"` to remove the handle
 <dt-input label="Fixed height" type="textarea" placeholder="Can't be resized" :resizable="false" />
 ```
 
+### Textarea scrollbar
+
+When a textarea's text is taller than the field, hovering the field shows the [Dialtone scrollbar](/components/scrollbar.md). There's no prop to set. It's a progressive enhancement: an app that hasn't [set up the scrollbar directive and its stylesheet](/components/scrollbar.md#usage) keeps the browser's scrollbar, and so does raw `d-textarea` markup.
+
+<!-- @example {"exclude":{"reason":"Needs app.use(DtScrollbarDirective) and the overlayscrollbars stylesheet, which generated example apps don't set up yet, so the copy would show the native scrollbar.","owner":"Dialtone documentation maintainers"}} -->
+
+```vue demo
+<!-- @wrapper -->
+<dt-box inline-size="100p">
+  <dt-input label="Call notes" type="textarea" :model-value="callNotes" />
+</dt-box>
+```
+
+DtInput puts the textarea in a `d-input__textarea` element, which also holds the scrollbar. In custom CSS, don't rely on the textarea being a direct child of `d-input__wrapper`.
+
 ## Icon support
 
 ```vue demo
@@ -392,6 +407,7 @@ import { ref } from 'vue';
 
 const inputValue = ref('');
 const inputSearchValue = ref('Some text');
+const callNotes = Array.from({ length: 12 }, (_, index) => `Note ${index + 1}`).join('\n');
 
 const messages = {
   warning: { "message": "Warning validation message", "type": "warning" },

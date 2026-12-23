@@ -330,6 +330,11 @@
       "reason": "Input story added after the observed capture run; keep visible as pending migration coverage."
     },
     {
+      "name": "Components/Input: Textarea Scrollbar",
+      "action": "include",
+      "reason": "Input story added after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
       "name": "Components/Input: With Description Below",
       "action": "include",
       "reason": "Input story added with descriptionPosition after the observed capture run; keep visible as pending migration coverage."

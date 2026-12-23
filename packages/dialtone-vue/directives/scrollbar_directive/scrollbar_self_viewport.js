@@ -2,7 +2,8 @@ import { OverlayScrollbars, ClickScrollPlugin } from 'overlayscrollbars';
 
 // The Dialtone scrollbar on an element that already scrolls, with no wrapper: the element is its own viewport and
 // OverlayScrollbars appends its two bars as the element's last children. Used by v-dt-scrollbar's
-// `viewport: 'self'` and, through DtScrollbarDirective's install, by DtPopover's `scrollbar` prop.
+// `viewport: 'self'` and, through DtScrollbarDirective's install, by DtPopover's `scrollbar` prop. DtInput's textarea
+// is its own viewport too, with its bars beside it: see createTextareaScrollbar.
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -261,4 +262,72 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
     return null;
   }
   return { instance: os, bars, destroy };
+}
+
+// The space the browser's resize handle takes in the textarea's block-end corner (15 to 16px in every engine).
+const RESIZE_HANDLE_SPACE = 'var(--dt-spacing-200)';
+const BLOCK_END_OFFSET = '--dt-scrollbar-offset-block-end';
+
+/**
+ * Creates the Dialtone scrollbar for a textarea. A textarea can't hold the bars, so they go in `slot`, the
+ * positioned element around it. The textarea still does its own scrolling: the caret, selection, resizing and
+ * height stay the browser's. It isn't moved and gets no tabindex, as it would as v-dt-scrollbar's `child` viewport.
+ * Needs no scroll-driven animations: the bars don't scroll with the text, so nothing has to pin them.
+ * OverlayScrollbars 2.10 dependency: `scrollbars.slot` with an element that is its own viewport. Pinned by the
+ * createTextareaScrollbar tests in scrollbar_self_viewport.test.js.
+ * @param {HTMLTextAreaElement} el
+ * @param {HTMLElement} slot the element that holds the textarea and nothing else.
+ * @returns {{ update: Function, destroy: Function }} call `update` after setting the textarea's value from code.
+ */
+export function createTextareaScrollbar (el, slot) {
+  registerPlugin();
+  registerScrollPercentProperty();
+  const os = OverlayScrollbars({ target: el, elements: { viewport: el }, scrollbars: { slot } }, {
+    scrollbars: {
+      // v-dt-scrollbar's default mode. With a mouse, scrollbar.less decides instead: see its hover rules.
+      autoHide: 'leave',
+      autoHideDelay: 0,
+      clickScroll: reducedMotionQuery()?.matches ? 'instant' : true,
+    },
+  });
+  const { scrollbarVertical, scrollbarHorizontal } = os.elements();
+  // Pressing a native scrollbar leaves the focus where it is.
+  const keepFocus = event => event.preventDefault();
+  // OverlayScrollbars cancels a wheel over its bars and scrolls only for bars inside its own host.
+  const scrollText = event => el.scrollBy(event.deltaX, event.deltaY);
+  [scrollbarVertical.scrollbar, scrollbarHorizontal.scrollbar].forEach((bar) => {
+    bar.setAttribute('aria-hidden', 'true');
+    bar.setAttribute('data-dt-scrollbar-self', '');
+    bar.addEventListener('mousedown', keepFocus);
+    bar.addEventListener('wheel', scrollText, { passive: true });
+  });
+  slot.classList.add('d-scrollbar');
+
+  // Read from the element, not from DtInput's props: `resize` also comes from utility classes and consumer CSS.
+  const clearResizeHandle = () => {
+    if (getComputedStyle(el).resize === 'none') slot.style.removeProperty(BLOCK_END_OFFSET);
+    else slot.style.setProperty(BLOCK_END_OFFSET, RESIZE_HANDLE_SPACE);
+  };
+  // Also after a class or size change, which OverlayScrollbars notices by itself.
+  os.on('updated', clearResizeHandle);
+  clearResizeHandle();
+
+  // Typing changes neither the DOM nor the element's size, so OverlayScrollbars can't notice it.
+  const update = () => {
+    os.update();
+    clearResizeHandle();
+  };
+  el.addEventListener('input', update);
+  const stopFollowingMotion = followReducedMotion(os);
+
+  return {
+    update,
+    destroy: () => {
+      el.removeEventListener('input', update);
+      stopFollowingMotion();
+      os.destroy();
+      slot.classList.remove('d-scrollbar');
+      slot.style.removeProperty(BLOCK_END_OFFSET);
+    },
+  };
 }
