@@ -23,7 +23,6 @@ export { skinToneVariants };
 export { emojisGrouped, emojisIndexed } from './legacy.js';
 
 export {
-  createEmojiHelpers,
   emojiShortCodeRegex,
   stringToUnicode,
   unicodeToString,

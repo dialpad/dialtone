@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
+import { createEmojiHelpers } from './helpers.js';
 import { buildEmojiData, SKIN_TONE_MODIFIERS } from './scripts/build-emoji-data.mjs';
 import {
   emojis, emojiOrder, skinToneVariants, emojisGrouped, emojisIndexed,
-  createEmojiHelpers, codeToEmojiData, shortcodeToEmojiData, getEmojiShortCode,
+  codeToEmojiData, shortcodeToEmojiData, getEmojiShortCode,
   findShortCodes, filterValidShortCodes, unicodeToString, stringToUnicode,
   setCustomEmojiJson, getEmojiData,
 } from './dist/index.js';
