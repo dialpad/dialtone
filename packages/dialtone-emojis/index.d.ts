@@ -7,21 +7,23 @@ export interface EmojiData {
   keywords: string[];
   unicode_output: string;
   custom?: boolean;
-  date_added?: string;
+  date_added?: string | number;
   image?: string;
 }
 
 /**
  * A custom emoji added with `setCustomEmojiJson`. It has no `category` or `keywords` unless the custom emoji json
- * sets them.
+ * sets them. A new custom emoji needs `name`, `shortname`, `shortname_alternates`, `unicode_output`, `custom`,
+ * `date_added` and `image`: an entry missing any of them is logged and skipped. Other fields are kept as they are.
  */
 export interface CustomEmojiData {
+  [field: string]: unknown;
   name: string;
   shortname: string;
   shortname_alternates: string[];
   unicode_output: string;
   custom: boolean;
-  date_added: string;
+  date_added: string | number;
   image: string;
   category?: string;
   keywords?: string[];
