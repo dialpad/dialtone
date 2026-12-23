@@ -303,5 +303,422 @@
     "id": "components-badge--variants",
     "visible": "[data-qa=\"dt-badge\"]",
     "visibleCount": 35
+  },
+  {
+    "id": "components-banner--critical",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--custom-background",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "The power of Dialpad. On your desktop"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 0
+      }
+    ],
+    "revealButton": "Click to show!"
+  },
+  {
+    "id": "components-banner--default",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--info",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--pinned",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--positive",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--warning",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-button--default",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Button"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-block-end-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Block End Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-block-start-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Block Start Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-both-icons",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Both Icons"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-end-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "End Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-start-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Start Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--breadcrumb-item",
+    "visible": "[data-qa=\"dt-breadcrumb-item\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 1,
+        "text": [
+          "Breadcrumb Item"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--default",
+    "visible": "[data-qa=\"dt-breadcrumbs\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 5,
+        "text": [
+          "Root",
+          "Section",
+          "Section",
+          "Section",
+          "Current Page"
+        ]
+      },
+      {
+        "selector": "[aria-current=\"location\"]",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--router-destinations",
+    "visible": "[data-qa=\"dt-breadcrumbs\"]",
+    "visibleCount": 2,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 3,
+        "text": [
+          "Team (navigates)",
+          "Team (cancelled)",
+          "Team (replaces)"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"router-destinations-route\"]",
+        "count": 1,
+        "text": "Current route: /settings"
+      },
+      {
+        "selector": "[data-qa=\"router-destinations-cancelled\"]",
+        "count": 1,
+        "text": "Cancelled clicks: 0"
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--variants",
+    "visible": "[data-qa=\"dt-breadcrumbs\"]",
+    "visibleCount": 2,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 10,
+        "text": [
+          "Root",
+          "Section",
+          "Section",
+          "Section",
+          "Current Page",
+          "Root",
+          "Section",
+          "Section",
+          "Section",
+          "Current Page"
+        ]
+      },
+      {
+        "selector": "[aria-current=\"location\"]",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "components-link--default",
+    "visible": "[data-qa=\"dt-link\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-link\"][href=\"#\"]",
+        "count": 1,
+        "text": [
+          "Default link"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-link--variants",
+    "visible": "[data-qa=\"dt-link\"]",
+    "visibleCount": 9,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-link\"][href=\"#\"]",
+        "count": 9,
+        "text": [
+          "default link",
+          "critical link",
+          "warning link",
+          "positive link",
+          "info link",
+          "muted link",
+          "mention link",
+          "unstyled link",
+          "No underline link"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-icon--default",
+    "visible": "svg[data-qa=\"dt-icon\"]",
+    "visibleCount": 1,
+    "args": {
+      "showSkeleton": false
+    }
   }
 ]

@@ -64,13 +64,16 @@ test('a visibility probe error is propagated before any reveal action', async ()
   await assert.rejects(revealCaptureIfHidden(page, capture), (error) => error === failure);
 });
 
-test('only the seven pending Banner entries opt in; all existing pilot/subset and other candidate entries avoid page calls', async () => {
+test('only the seven accepted Banner entries opt in; other pilot and subset entries avoid page calls', async () => {
   const candidates = readCaptureBatch('core-components');
   const optedIn = candidates.filter((capture) => capture.revealButton);
   assert.equal(optedIn.length, 7);
   assert.ok(optedIn.every((capture) => capture.id.startsWith('components-banner--') && capture.args.show === true));
   assert.ok(optedIn.every((capture) => capture.revealButton === 'Click to show!'));
-  const untouched = ['pilot', 'avatar-group', 'badge'].flatMap((batch) => readCaptureBatch(batch));
+  const pilot = readCaptureBatch('pilot');
+  assert.deepEqual(pilot.filter((capture) => capture.revealButton), optedIn);
+  const untouched = ['pilot', 'avatar-group', 'badge'].flatMap((batch) => readCaptureBatch(batch))
+    .filter((capture) => !capture.revealButton);
   untouched.push(...candidates.filter((capture) => !capture.id.startsWith('components-banner--')));
   const page = new Proxy({}, { get: () => assert.fail('unconfigured capture must not access the page') });
   for (const capture of untouched) {
@@ -108,12 +111,14 @@ test('background normalization rejects non-Banner capture entries', async () => 
   await assert.rejects(prepareCaptureArgs(page, { ...banner(), id: 'components-button--default' }), /requires a Banner/);
 });
 
-test('only the six standard Banners normalize; custom backgrounds, other candidates and reviewed captures retain args and avoid page reads', async () => {
+test('only the six standard Banners normalize in both selections; all other captures retain args and avoid page reads', async () => {
   const candidates = readCaptureBatch('core-components');
   const normalized = candidates.filter(capture => capture.normalizeBackgroundImage);
   assert.equal(normalized.length, 6);
   assert.ok(normalized.every(capture => capture.id.startsWith('components-banner--') && capture.id !== 'components-banner--custom-background'));
-  const unchanged = ['pilot', 'avatar-group', 'badge'].flatMap(batch => readCaptureBatch(batch));
+  assert.deepEqual(readCaptureBatch('pilot').filter(capture => capture.normalizeBackgroundImage), normalized);
+  const unchanged = ['pilot', 'avatar-group', 'badge'].flatMap(batch => readCaptureBatch(batch))
+    .filter(capture => !capture.normalizeBackgroundImage);
   unchanged.push(...candidates.filter(capture => !capture.normalizeBackgroundImage));
   const page = new Proxy({}, { get: () => assert.fail('unconfigured capture must not read the page') });
   for (const capture of unchanged) {

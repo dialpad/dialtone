@@ -1,7 +1,7 @@
 {
   "reviewed_on": "2026-12-18",
-  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review. Four native Badge initial-state PNGs were inspected on December 21, 2026; acceptance and provenance are recorded in badge_review.",
-  "readiness": "49 initial native baselines reviewed for 21 stories; historical 45-case repeatability (135/135) and regression/update/restore evidence retained; expanded 49-case native comparison, repeatability and regression validation pending",
+  "review": "Assistant visual inspection of the 11 original native PNGs (nine accepted) and all 30 revised native overlay PNGs. These are initial pilot references, not cutover approval or proof of native repeatability. Six Avatar Group initial-state native PNGs were inspected on December 21, 2026; their acceptance and provenance are recorded in avatar_group_review. Four native Badge initial-state PNGs were inspected on December 21, 2026; acceptance and provenance are recorded in badge_review. Twenty native Core Components initial-state PNGs were inspected on December 22, 2026; acceptance and provenance are recorded in core_components_review.",
+  "readiness": "69 initial native baselines reviewed for 41 stories; historical 39/45/49-case native evidence retained, including 147/147 repeatability and the 49-case regression/update/restore pass; expanded 69-case native comparison, repeatability and regression validation pending",
   "source_sha": "f46ad570b57cbcef408afa9193dca3a4d5cec0dd",
   "source_run": "https://github.com/dialpad/dialtone/actions/runs/50374156316",
   "renderer": {
@@ -27,8 +27,8 @@
   },
   "comparison_policy": "Existing threshold 0.2, zero differing pixels, updateSnapshots none; no policy change.",
   "remaining_gates": [
-    "Confirm all 49 current references pass native AMD64 comparison after merge, repeat at the same revision, and validate the expanded regression/update/restore cycle.",
-    "Reconcile the 263 pending migrations, broader visual states and existing-service image/content parity before any cutover."
+    "Confirm all 69 current references pass native AMD64 comparison after merge, repeat twice at the same revision, and validate the expanded regression/update/restore cycle.",
+    "Reconcile the 245 pending migrations, broader visual states and existing-service image/content parity before any cutover."
   ],
   "stories": [
     {
@@ -467,9 +467,189 @@
       "candidate_sha256": "e99499fa6dca8cf27cdcd6ba9fa603408af33a21da5c4f4e08e34fc50f9fc74c",
       "width": 1280,
       "height": 720
+    },
+    {
+      "story": "components-banner--critical",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Critical red Banner, alert icon, title, message/link, action and close control are visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--critical-chromium.png",
+      "candidate_sha256": "cca39f9a1fba25fec46484cd20e4cb640e8f8bd7e8808059b6a2d20616620664",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-banner--custom-background",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Source contain-sized gradient PNG repeats across the Banner; white message and close control are visible. Empty title/action and absent icon match source args.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--custom-background-chromium.png",
+      "candidate_sha256": "0a56403184b3e366b4be6b02c0907bc6ed15202ddc6db26275a794a0d7c91b8b",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-banner--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Neutral Banner with bell icon, title, message/link, action and close control is visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--default-chromium.png",
+      "candidate_sha256": "b675a45b63229f08822fe5b9c55002ad66912d35b896c9aa754a4f8bd43fa885",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-banner--info",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Blue information Banner with info icon, title, message/link, action and close control is visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--info-chromium.png",
+      "candidate_sha256": "0149ee5459467e5bbac5a8125b4e48314bbb9e8485c52fcee890b118dfa88027",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-banner--pinned",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Pinned initial Banner renders complete at the initial scroll position; identical pixels to Default are expected here, not evidence of scroll behavior.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--pinned-chromium.png",
+      "candidate_sha256": "b675a45b63229f08822fe5b9c55002ad66912d35b896c9aa754a4f8bd43fa885",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-banner--positive",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Green positive Banner with check icon, title, message/link, action and close control is visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--positive-chromium.png",
+      "candidate_sha256": "cb9922a3ab7c1ac566839d3556fd5400f97bead63be1ff8000588c3b0840b6fa",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-banner--warning",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Amber warning Banner with triangle icon, title, message/link, action and close control is visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-banner--warning-chromium.png",
+      "candidate_sha256": "da7814d39a200d1e56c73a52bb637474de075fdc78bd245b12b969fc5d420e88",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-breadcrumbs--breadcrumb-item",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Single Breadcrumb Item label renders clearly with source full-page whitespace preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-breadcrumbs--breadcrumb-item-chromium.png",
+      "candidate_sha256": "945d0ea135f9d5cf57c60ebbb7404f0828c3f3e66a521602dc4b4c2f7aa46a44",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-breadcrumbs--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All five breadcrumb labels and four separators render with Current Page distinguished at the end.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-breadcrumbs--default-chromium.png",
+      "candidate_sha256": "4c9d336cb9c9bfd9a6780003c9e3ab715c201876de18c96fe858527bbed224d6",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-breadcrumbs--router-destinations",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Navigation/cancel/replace labels, /settings initial route, zero cancelled clicks and Back control are visible. No navigation interaction is claimed.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-breadcrumbs--router-destinations-chromium.png",
+      "candidate_sha256": "3335279a6d7f0803fbdacd23d14cb06474d8fabfe0b5d87d4329fb91c1af8dc6",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-breadcrumbs--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Both five-item breadcrumb variant rows and their separators/current labels are visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-breadcrumbs--variants-chromium.png",
+      "candidate_sha256": "e6f406879d54241afb10d47a445dceda4c627a2eb946723361af69edec673b05",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-button--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Primary Button label, shape and padding are visible and uncut.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--default-chromium.png",
+      "candidate_sha256": "0c68d099f4354b1e8c67c8dd579f3c8aac035e2dc7bc5e131999a645b24e4427",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-button--with-block-end-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Phone icon renders beneath the Block End Icon label with complete button bounds.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--with-block-end-icon-chromium.png",
+      "candidate_sha256": "592f52cb145a8f779b67a304082ded87249d1bf8befd8dd7fc0980bb8201132c",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-button--with-block-start-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Phone icon renders above the Block Start Icon label with complete button bounds.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--with-block-start-icon-chromium.png",
+      "candidate_sha256": "8ac3dc3fa73d951370046dff8ab2bc9f1dcfa914869521a1fdfcca05d2ad1e63",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-button--with-both-icons",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Start send icon, Both Icons label and end arrow all render inside the button.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--with-both-icons-chromium.png",
+      "candidate_sha256": "ac07f91c5305cd4428d8328edf433d373a9b9d874bd9beb00caadcf21f632c6f",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-button--with-end-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "End Icon label and trailing arrow render inside the button without clipping.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--with-end-icon-chromium.png",
+      "candidate_sha256": "b2a06061661c8052e9fd4a7a7a48750e98253f889c82622711d4728f843bf78d",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-button--with-start-icon",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Leading send icon and Start Icon label render inside the button without clipping.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-button--with-start-icon-chromium.png",
+      "candidate_sha256": "37c4c2b37e1bfecd88cd31f0c9d18c362d08165e2ae90de03e276cbb01cee308",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-icon--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Source accessibility icon renders fully with skeleton disabled; full-page whitespace is preserved.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-icon--default-chromium.png",
+      "candidate_sha256": "d81210f367c46abec26e45592e8a33c718b2f510597bbe8ac31975bcd78c1640",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-link--default",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "Default link renders with its expected purple underlined appearance.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-link--default-chromium.png",
+      "candidate_sha256": "73256f4e5e53e1b602f2e26bac704777a03b41b689d9d27e0f69696eaeb76838",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "story": "components-link--variants",
+      "decision": "prepared-initial-pilot-baseline",
+      "reason": "All nine source examples are visible: default, critical, warning, positive, info, muted, mention, unstyled and no-underline links.",
+      "baseline": "e2e/pilot.visual.spec.ts-snapshots/components-link--variants-chromium.png",
+      "candidate_sha256": "ec52d95e6055de8e15a88b9dc7eb9b74fe29484631802dce9ec1cfc62bb94731",
+      "width": 1280,
+      "height": 720
     }
   ],
-  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 overlay snapshots use overlay_review, six Avatar Group references use avatar_group_review, and four Badge references use badge_review. Historical native_validation covers 39 captures and expanded_suite_validation covers 45 captures at their recorded sources. current_suite_validation records the pending 49-case expansion.",
+  "source_scope": "Top-level source and renderer metadata describe the nine original references. The 30 overlay snapshots use overlay_review, six Avatar Group references use avatar_group_review, four Badge references use badge_review, and 20 Core Components references use core_components_review. Historical native_validation, expanded_suite_validation and previous_49_suite_validation cover 39, 45 and 49 captures at their recorded sources. current_suite_validation records the pending 69-case expansion.",
   "overlay_review": {
     "reviewed_on": "2026-12-18",
     "source_sha": "a4c41028ed8bf634b0541f0d6c1c7e95afcfa183",
@@ -1006,7 +1186,7 @@
     "evidence_upload": "success",
     "private_dependency_cleanup": "success"
   },
-  "current_suite_validation": {
+  "previous_49_suite_validation": {
     "status": "passed",
     "validated_on": "2026-12-22",
     "source_sha": "5a5edb45ea0dbca87446428acfacd636b9f23b84",
@@ -1225,5 +1405,51 @@
       },
       "image_review": "Actual shows only the intended red Tooltip outline; diff isolates that outline. Expected matches original reference hash; temporary update matches actual."
     }
+  },
+  "current_suite_validation": {
+    "status": "pending",
+    "stories": 41,
+    "captures": 69,
+    "scope": "All 69 initial references are visually reviewed and accepted. Complete native comparison, three same-source runs and the 69-case regression/update/restore cycle remain pending after merge. Historical 49-case validation is preserved in previous_49_suite_validation and does not validate this expansion."
+  },
+  "core_components_review": {
+    "reviewed_on": "2026-12-22",
+    "source_sha": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
+    "source_run": "https://github.com/dialpad/dialtone/actions/runs/51141599850",
+    "workflow_ref_sha": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
+    "capture_batch": "core-components",
+    "artifact": {
+      "id": 17582814038,
+      "name": "test-goblin-pilot-9ae845a4bca1ac9b3b2a2138d013226855272ef5-1-core-components",
+      "size_in_bytes": 948811,
+      "expires_at": "2026-12-29T19:00:05Z"
+    },
+    "renderer": {
+      "architecture": "amd64",
+      "serverVersion": "28.0.4",
+      "playwright": "1.64.1",
+      "image": "mcr.microsoft.com/playwright:v1.64.1-noble",
+      "targetArchitecture": "amd64",
+      "native": true
+    },
+    "browser": {
+      "browserVersion": "156.0.8078.80",
+      "width": 1280,
+      "height": 720
+    },
+    "build_provenance": {
+      "version": 2,
+      "sourceCommit": "9ae845a4bca1ac9b3b2a2138d013226855272ef5",
+      "sourceFingerprint": "606e4d6cce1370ca52d77188401c05b435431e98f3ffdb88f6315d551a2706a3",
+      "indexHash": "c0d42c3876b760284efcd67356ced4849419bb5c1fb8281a21c50f449b6758ed",
+      "outputHash": "6a12aa89bd91003e0b813e5838d5145480bd7bd149431708f164f03bfeb5f640",
+      "captureCommit": "9ae845a4bca1ac9b3b2a2138d013226855272ef5"
+    },
+    "native_run_result": "All 20 cases passed source screenshot args, content/count, readiness and asset checks, saved PNGs, then failed only for missing references. All seven Banners were captured with zero HTTP 404 or additional console/request/asset errors. One attempt per case, no retries, skips, flakes or runner-level errors. The visual phase took 65.223 seconds; no complete 69-case native comparison has run.",
+    "image_review": "All 20 exact native PNGs visually inspected and accepted as initial references. Seven Banner variants, six Button icon/label layouts, four Breadcrumbs examples including the /settings initial route, both Link examples with all nine variants, and the loaded Icon are visible and uncut. Custom Background repetition follows source contain sizing; Pinned matches Default at the initial scroll position.",
+    "state_scope": "Prepared initial states only; existing parameters.percy args/globals are verified unchanged. Six standard Banners retain the explicit null-to-empty ordinary background normalization, guarded reveal uses the existing show control, and Custom Background retains its real image. Breadcrumbs retain native router timers; all other entries use ordinary frozen time and full-page framing. No hover/focus, scroll, navigation or wider interaction coverage is claimed.",
+    "file_integrity": "Copied byte-for-byte without resizing, cropping, masking or re-encoding; hashes match raw screenshots and JSON/HTML attachments. All 49 original canonical PNGs and per-image review records are unchanged.",
+    "evidence_upload": "success",
+    "private_dependency_cleanup": "success"
   }
 }

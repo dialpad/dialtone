@@ -128,7 +128,7 @@
       "id": "components-banner--critical",
       "name": "Components/Banner: Critical",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -139,7 +139,7 @@
       "id": "components-banner--custom-background",
       "name": "Components/Banner: Custom Background",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -150,7 +150,7 @@
       "id": "components-banner--default",
       "name": "Components/Banner: Default",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -161,7 +161,7 @@
       "id": "components-banner--info",
       "name": "Components/Banner: Info",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -172,7 +172,7 @@
       "id": "components-banner--pinned",
       "name": "Components/Banner: Pinned",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -183,7 +183,7 @@
       "id": "components-banner--positive",
       "name": "Components/Banner: Positive",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -194,7 +194,7 @@
       "id": "components-banner--warning",
       "name": "Components/Banner: Warning",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -259,7 +259,7 @@
       "id": "components-breadcrumbs--breadcrumb-item",
       "name": "Components/Breadcrumbs: Breadcrumb Item",
       "importPath": "./components/Breadcrumbs/BreadcrumbItem.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Breadcrumbs: Breadcrumb Item",
       "exclusionStatus": "inactive-in-observed-run",
@@ -270,7 +270,7 @@
       "id": "components-breadcrumbs--default",
       "name": "Components/Breadcrumbs: Default",
       "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Breadcrumbs: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -281,7 +281,7 @@
       "id": "components-breadcrumbs--router-destinations",
       "name": "Components/Breadcrumbs: Router Destinations",
       "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -290,7 +290,7 @@
       "id": "components-breadcrumbs--variants",
       "name": "Components/Breadcrumbs: Variants",
       "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -299,7 +299,7 @@
       "id": "components-button--default",
       "name": "Components/Button: Default",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Button: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -319,7 +319,7 @@
       "id": "components-button--with-block-end-icon",
       "name": "Components/Button: With Block End Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -328,7 +328,7 @@
       "id": "components-button--with-block-start-icon",
       "name": "Components/Button: With Block Start Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -337,7 +337,7 @@
       "id": "components-button--with-both-icons",
       "name": "Components/Button: With Both Icons",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -346,7 +346,7 @@
       "id": "components-button--with-end-icon",
       "name": "Components/Button: With End Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -355,7 +355,7 @@
       "id": "components-button--with-start-icon",
       "name": "Components/Button: With Start Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1047,7 +1047,7 @@
       "id": "components-icon--default",
       "name": "Components/Icon: Default",
       "importPath": "./components/Icon/Icon.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Icon: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1303,7 +1303,7 @@
       "id": "components-link--default",
       "name": "Components/Link: Default",
       "importPath": "./components/Link/Link.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Link: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1314,7 +1314,7 @@
       "id": "components-link--variants",
       "name": "Components/Link: Variants",
       "importPath": "./components/Link/Link.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
