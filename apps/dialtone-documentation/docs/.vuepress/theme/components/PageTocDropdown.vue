@@ -1,6 +1,7 @@
 <template>
   <dt-list-item
-    v-for="item in items"
+    v-for="(item, index) in items"
+    :id="getTocMenuRowId(index)"
     :key="item.slug || item.link"
     role="menuitem"
     navigation-type="arrow-keys"
@@ -14,7 +15,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { flattenHeadersWithDepth } from '../utils/pageToc.js';
+import { flattenHeadersWithDepth, getTocMenuRowId } from '../utils/pageToc.js';
 
 const props = defineProps({
   headers: {

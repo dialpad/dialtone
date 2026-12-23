@@ -6,6 +6,8 @@ import {
   createRouteHashScrollGuard,
   flattenHeadersWithDepth,
   getCurrentBrowserHash,
+  getCurrentTocMenuRowId,
+  getTocMenuRowId,
   getPageScrollPosition,
   getRightRailTocViewportValues,
   findPageStickyHeader,
@@ -231,6 +233,16 @@ describe('pageToc utilities', () => {
     };
 
     assert.equal(getScrollOffset(scrollContainer), 136);
+  });
+
+  it('names the menu row of the current section by its place in the flattened list', () => {
+    const headers = [
+      { link: '#usage', children: [{ link: '#classes' }] },
+      { link: '#accessibility' },
+    ];
+
+    assert.equal(getCurrentTocMenuRowId(headers, '#accessibility'), getTocMenuRowId(2));
+    assert.equal(getCurrentTocMenuRowId(headers, ''), undefined);
   });
 
   it('computes the nested scroll position for a heading', () => {
