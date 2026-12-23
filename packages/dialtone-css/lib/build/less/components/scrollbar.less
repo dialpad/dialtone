@@ -91,6 +91,13 @@
   overflow: auto !important;
 }
 
+// Right to left, the library measures with the text collapsed (font-size and line-height 0). An auto-growing field
+// would lose its height for that moment, and a page scrolled near its end would jump. The library raises its rule with an
+// id that matches nothing, so beating it takes one too.
+.d-input__textarea > .d-textarea[data-overlayscrollbars-viewport~='noContent']:not(#d-no-such-id) {
+  font: var(--input-typography) !important;
+}
+
 // The library's smallest handle (33px) can be as long as the whole track in DtInput's shorter textareas, with no
 // room to move: there it's half the track instead.
 .d-input__textarea > .os-scrollbar {

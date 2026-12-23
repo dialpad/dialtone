@@ -85,16 +85,17 @@ function shadowAtBars (event, bars) {
   });
 }
 
+const allowPressAfterWheel = event => event.currentTarget.classList.remove('os-scrollbar-wheel');
+
 function passWheelThrough (el, bars) {
   const shadow = (event) => {
     if (bars.some(bar => bar.contains(event.target))) shadowAtBars(event, bars);
   };
-  const ready = event => event.currentTarget.classList.remove('os-scrollbar-wheel');
   el.addEventListener('wheel', shadow, { capture: true, passive: true });
-  bars.forEach(bar => bar.addEventListener('wheel', ready, { capture: true, passive: true }));
+  bars.forEach(bar => bar.addEventListener('wheel', allowPressAfterWheel, { capture: true, passive: true }));
   return () => {
     el.removeEventListener('wheel', shadow, { capture: true });
-    bars.forEach(bar => bar.removeEventListener('wheel', ready, { capture: true }));
+    bars.forEach(bar => bar.removeEventListener('wheel', allowPressAfterWheel, { capture: true }));
   };
 }
 
@@ -276,33 +277,32 @@ export function createSelfViewportScrollbar (el, { autoHide = 'never' } = {}) {
 // The space the browser's resize handle takes in the textarea's block-end corner (15 to 16px in every engine).
 const RESIZE_HANDLE_SPACE = 'var(--dt-spacing-200)';
 const BLOCK_END_OFFSET = '--dt-scrollbar-offset-block-end';
+const VIEWPORT_MARKS = 'data-overlayscrollbars-viewport';
 
-// OverlayScrollbars stops a textarea scrolling while the text it last measured fits. scrollbar.less overrides that,
-// but not when the app imports the library's stylesheet into a cascade layer: an `!important` rule in a layer beats
-// one outside it. Tried on a textarea of its own, so the app's own overflow on the real one doesn't count.
-function isScrollLocked (slot) {
-  const probe = document.createElement('textarea');
-  probe.className = 'd-textarea';
-  probe.style.display = 'none';
-  probe.setAttribute('data-overlayscrollbars-viewport', 'overflowYHidden');
-  slot.append(probe);
-  const locked = getComputedStyle(probe).overflowY === 'hidden';
-  probe.remove();
-  return locked;
+// OverlayScrollbars marks each axis whose text fitted when it last measured as hidden, and its stylesheet then stops
+// the textarea scrolling. scrollbar.less overrides that, but not when the app imports the library's stylesheet into a
+// cascade layer: an `!important` rule in a layer beats one outside it. Marked visible instead, which a textarea
+// treats as auto, the text can always be scrolled to, and an app's overflow utilities still win.
+function unlockScrolling (el) {
+  const marks = el.getAttribute(VIEWPORT_MARKS);
+  el.setAttribute(VIEWPORT_MARKS, marks.replace(/\boverflow([XY])Hidden\b/g, 'overflow$1Visible'));
 }
 
-// Only an inline style beats that lock. It's set only then, because it would beat the app's overflow utilities too.
-function keepOverflow (el, slot) {
-  if (!isScrollLocked(slot)) return () => {};
-  const computed = getComputedStyle(el);
-  const own = ['overflow-x', 'overflow-y'].map(name => ({
-    name,
-    value: el.style.getPropertyValue(name),
-    priority: el.style.getPropertyPriority(name),
-    kept: computed.getPropertyValue(name),
-  }));
-  own.forEach(({ name, kept }) => el.style.setProperty(name, kept, 'important'));
-  return () => own.forEach(({ name, value, priority }) => el.style.setProperty(name, value, priority));
+// OverlayScrollbars stops the document's next click after any press on a bar, taking it for the press's own. A press
+// without one (a right-press, a cancelled touch) would cost the user their next click, anywhere on the page. By the
+// next press or key, the press's own click has come or never will: a click sent to the bar then uses up the stop.
+function releaseNextClick (event) {
+  const bar = event.currentTarget;
+  const doc = bar.ownerDocument;
+  const clicked = new AbortController();
+  const options = { capture: true, signal: clicked.signal };
+  const sendClick = () => {
+    const target = bar.isConnected ? bar : doc.body;
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true }));
+  };
+  doc.addEventListener('click', () => clicked.abort(), options);
+  doc.addEventListener('pointerdown', sendClick, options);
+  doc.addEventListener('keydown', sendClick, options);
 }
 
 /**
@@ -319,7 +319,6 @@ function keepOverflow (el, slot) {
 export function createTextareaScrollbar (el, slot) {
   registerPlugin();
   registerScrollPercentProperty();
-  const restoreOverflow = keepOverflow(el, slot);
   const os = OverlayScrollbars({ target: el, elements: { viewport: el }, scrollbars: { slot } }, {
     scrollbars: {
       // v-dt-scrollbar's default mode. With a mouse, scrollbar.less decides instead: see its hover rules.
@@ -335,6 +334,8 @@ export function createTextareaScrollbar (el, slot) {
   markBars(os).forEach((bar) => {
     bar.addEventListener('mousedown', keepFocus);
     bar.addEventListener('wheel', scrollText, { passive: true });
+    bar.addEventListener('wheel', allowPressAfterWheel, { passive: true });
+    bar.addEventListener('pointerdown', releaseNextClick);
   });
   slot.classList.add('d-scrollbar');
 
@@ -344,14 +345,15 @@ export function createTextareaScrollbar (el, slot) {
     else slot.style.setProperty(BLOCK_END_OFFSET, RESIZE_HANDLE_SPACE);
   };
   // Also after a class or size change, which OverlayScrollbars notices by itself.
-  os.on('updated', clearResizeHandle);
-  clearResizeHandle();
-
-  // Typing changes neither the DOM nor the element's size, so OverlayScrollbars can't notice it.
-  const update = () => {
-    os.update();
+  const refresh = () => {
+    unlockScrolling(el);
     clearResizeHandle();
   };
+  os.on('updated', refresh);
+  refresh();
+
+  // Typing changes neither the DOM nor the element's size, so OverlayScrollbars can't notice it.
+  const update = () => os.update();
   el.addEventListener('input', update);
   const stopFollowingMotion = followReducedMotion(os);
 
@@ -361,7 +363,6 @@ export function createTextareaScrollbar (el, slot) {
       el.removeEventListener('input', update);
       stopFollowingMotion();
       os.destroy();
-      restoreOverflow();
       slot.classList.remove('d-scrollbar');
       slot.style.removeProperty(BLOCK_END_OFFSET);
     },

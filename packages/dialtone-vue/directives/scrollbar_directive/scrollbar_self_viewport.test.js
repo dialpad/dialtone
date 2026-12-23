@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import {
   createSelfViewportScrollbar, createTextareaScrollbar, hasScrollbarStylesheet,
 } from './scrollbar_self_viewport.js';
@@ -474,13 +476,25 @@ describe('createTextareaScrollbar', () => {
   // The names scrollbar.less and input.less select on. A library update that renames one fails here, not on screen.
   it('should keep the OverlayScrollbars names the styles rely on', () => {
     scrollbar = createTextareaScrollbar(textarea, slot);
-    expect(textarea.matches('[data-overlayscrollbars-viewport~="overflowYHidden"]')).toBe(true);
     expect(verticalBar().classList.contains('os-scrollbar-visible')).toBe(false);
 
     scrollHeight = 400;
     scrollbar.update();
     expect(textarea.matches('[data-overlayscrollbars-viewport~="overflowYScroll"]')).toBe(true);
     expect([...verticalBar().classList]).toEqual(expect.arrayContaining(['os-scrollbar-visible', 'os-scrollbar-cornerless']));
+  });
+
+  // Right to left, OverlayScrollbars measures with the text collapsed; scrollbar.less keeps an autoGrow field's height.
+  it('should keep the OverlayScrollbars name for a textarea being measured', () => {
+    textarea.style.direction = 'rtl';
+    // It only measures an element that has a size.
+    Object.defineProperty(textarea, 'offsetHeight', { configurable: true, value: 80 });
+    Object.defineProperty(textarea, 'offsetWidth', { configurable: true, value: 200 });
+    const states = new MutationObserver(() => {});
+    states.observe(textarea, { attributeFilter: ['data-overlayscrollbars-viewport'], attributeOldValue: true });
+    scrollbar = createTextareaScrollbar(textarea, slot);
+
+    expect(states.takeRecords().some(({ oldValue }) => oldValue?.split(' ').includes('noContent'))).toBe(true);
   });
 
   // OverlayScrollbars gives a viewport that isn't its target tabindex="-1", which would take the field out of the
@@ -527,6 +541,62 @@ describe('createTextareaScrollbar', () => {
     expect(press.defaultPrevented).toBe(true);
   });
 
+  // OverlayScrollbars' wheel class turns off the bar's pointer events for a moment.
+  it('should leave the bar ready for a press right after a wheel', () => {
+    textarea.scrollBy = vi.fn();
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    verticalBar().dispatchEvent(new WheelEvent('wheel', { deltaY: 30, bubbles: true, cancelable: true }));
+
+    expect(verticalBar().classList.contains('os-scrollbar-wheel')).toBe(false);
+  });
+
+  // OverlayScrollbars stops the document's next click after any press on a bar, wherever that click is.
+  describe('When the bar is pressed', () => {
+    const fire = (target, type) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+    let button;
+    let onButtonClick;
+    let onSlotClick;
+
+    beforeEach(() => {
+      onButtonClick = vi.fn();
+      onSlotClick = vi.fn();
+      button = document.createElement('button');
+      button.addEventListener('click', onButtonClick);
+      document.body.append(button);
+      slot.addEventListener('click', onSlotClick);
+      scrollbar = createTextareaScrollbar(textarea, slot);
+      fire(verticalBar(), 'pointerdown');
+    });
+
+    afterEach(() => {
+      button.remove();
+    });
+
+    // A right-press or a cancelled touch has no click of its own.
+    it.each([
+      ['a press', () => fire(button, 'pointerdown')],
+      ['a key', () => button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))],
+      ['a press once the textarea is gone', () => {
+        slot.remove();
+        fire(button, 'pointerdown');
+      }],
+    ])('and no click follows, should let the next click through after %s', (_, start) => {
+      start();
+      fire(button, 'click');
+
+      expect(onButtonClick).toHaveBeenCalledTimes(1);
+      expect(onSlotClick).not.toHaveBeenCalled();
+    });
+
+    // A click that reached DtInput's label would focus the textarea.
+    it('and its click follows, should keep that click, and send no other', () => {
+      fire(verticalBar(), 'click');
+      fire(button, 'pointerdown');
+
+      expect(onSlotClick).not.toHaveBeenCalled();
+    });
+  });
+
   it('should leave room for the resize handle only while there is one', () => {
     textarea.style.resize = 'vertical';
     scrollbar = createTextareaScrollbar(textarea, slot);
@@ -546,51 +616,25 @@ describe('createTextareaScrollbar', () => {
     expect(handleSpace()).toBe('');
   });
 
-  // OverlayScrollbars locks a viewport whose text fits, and scrollbar.less overrides that. In a cascade layer the
-  // library's `!important` lock wins instead. jsdom has no layers, so each test loads the rule that would win.
-  describe('When the stylesheet that wins is', () => {
-    const LOCK = '[data-overlayscrollbars-viewport~="overflowYHidden"] { overflow-y: hidden !important; }';
-    const DIALTONE = '[data-overlayscrollbars-viewport] { overflow-y: auto !important; }';
-    let style;
+  // OverlayScrollbars' own stylesheet and nothing of Dialtone's: what wins when an app imports it into a cascade layer.
+  // Red if a library update renames the attribute or its values, or stops setting them.
+  it('should never let the library lock a textarea whose text fits', () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync(createRequire(import.meta.url).resolve('overlayscrollbars/overlayscrollbars.css'), 'utf8');
+    document.head.append(style);
+    const overflow = () => [getComputedStyle(textarea).overflowX, getComputedStyle(textarea).overflowY];
 
-    const load = (css) => {
-      style = document.createElement('style');
-      style.textContent = css;
-      document.head.append(style);
-    };
-    const inlineOverflow = () => ['overflow-x', 'overflow-y'].map(name =>
-      [textarea.style.getPropertyValue(name), textarea.style.getPropertyPriority(name)].join(' ').trim());
+    scrollbar = createTextareaScrollbar(textarea, slot);
+    expect(overflow()).toEqual(['visible', 'visible']);
 
-    beforeEach(() => {
-      textarea.style.setProperty('overflow-x', 'hidden');
-      textarea.style.setProperty('overflow-y', 'auto');
-    });
+    // The library writes its state again at each change.
+    scrollHeight = 400;
+    scrollbar.update();
+    expect(overflow()).toEqual(['visible', 'scroll']);
 
-    afterEach(() => {
-      style.remove();
-    });
-
-    it('the library\'s, should keep the overflow the textarea had, so its text can be scrolled to', () => {
-      load(LOCK);
-      scrollbar = createTextareaScrollbar(textarea, slot);
-
-      expect(inlineOverflow()).toEqual(['hidden important', 'auto important']);
-    });
-
-    it('the library\'s, should put the textarea\'s own inline overflow back on destroy', () => {
-      load(LOCK);
-      const before = textarea.outerHTML;
-      createTextareaScrollbar(textarea, slot).destroy();
-
-      expect(slot.innerHTML).toBe(before);
-    });
-
-    // An inline style would also beat an app's overflow utilities, which hide the text today.
-    it('Dialtone\'s, should set no overflow on the textarea', () => {
-      load(DIALTONE);
-      scrollbar = createTextareaScrollbar(textarea, slot);
-
-      expect(inlineOverflow()).toEqual(['hidden', 'auto']);
-    });
+    scrollHeight = 80;
+    scrollbar.update();
+    expect(overflow()).toEqual(['visible', 'visible']);
+    style.remove();
   });
 });
