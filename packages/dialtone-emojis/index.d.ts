@@ -11,13 +11,30 @@ export interface EmojiData {
   image?: string;
 }
 
-/** Emoji data with the code it is keyed by in `emojis`. */
-export type EmojiDataWithKey = EmojiData & { key: string };
+/**
+ * A custom emoji added with `setCustomEmojiJson`. It has no `category` or `keywords` unless the custom emoji json
+ * sets them.
+ */
+export interface CustomEmojiData {
+  name: string;
+  shortname: string;
+  shortname_alternates: string[];
+  unicode_output: string;
+  custom: boolean;
+  date_added: string;
+  image: string;
+  category?: string;
+  keywords?: string[];
+}
 
-export type EmojiLookup = Record<string, EmojiData>;
+/** Emoji data with the code it is keyed by. */
+export type EmojiDataWithKey = (EmojiData | CustomEmojiData) & { key: string };
 
-/** Every emoji, keyed by its code. */
-export const emojis: EmojiLookup;
+/** Emoji data keyed by code, including custom emoji. */
+export type EmojiLookup = Record<string, EmojiData | CustomEmojiData>;
+
+/** Every native emoji, keyed by its code. */
+export const emojis: Record<string, EmojiData>;
 
 /** The codes of each category's emoji in display order, by category name. */
 export const emojiOrder: Record<string, string[]>;
@@ -38,8 +55,8 @@ export const emojisIndexed: Record<string, LegacyEmojiData>;
 export const emojiJson: EmojiLookup;
 
 export function getEmojiData(): EmojiLookup;
-export function setCustomEmojiJson(json: Record<string, Partial<EmojiData>>): void;
-export function validateCustomEmojiJson(json: Record<string, Partial<EmojiData>>): void;
+export function setCustomEmojiJson(json: Record<string, Partial<EmojiData | CustomEmojiData>>): void;
+export function validateCustomEmojiJson(json: Record<string, Partial<EmojiData | CustomEmojiData>>): void;
 
 export function shortcodeToEmojiData(shortcode: string): EmojiDataWithKey | undefined;
 export function codeToEmojiData(code: string): EmojiDataWithKey | undefined;
