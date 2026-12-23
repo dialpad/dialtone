@@ -59,6 +59,7 @@ jobs:
     outputs:
       base_sha: ${{ steps.release-base.outputs.base_sha }}
       release_sha: ${{ steps.release-final.outputs.release_sha }}
+      dialtone_skipped: ${{ steps.release-dialtone.outputs.skipped }}
     permissions:
       actions: read
       contents: write
@@ -180,8 +181,17 @@ jobs:
         run: pnpm nx run dialtone-cli:release
 
       - name: Release Dialtone ${{ env.RELEASE_TAG }}
+        id: release-dialtone
         if: ${{ github.event_name == 'schedule' || github.event.inputs.package == 'all' || github.event.inputs.package == 'dialtone' }}
-        run: pnpm nx run dialtone:release
+        # bash enables pipefail, so a failed release still fails through tee.
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/dialtone-release.log"
+          pnpm nx run dialtone:release 2>&1 | tee "$log"
+          # semantic-release exits 0 when it skips a stale checkout, so look for its message.
+          if grep -qE '\[semantic-release\].*The local branch .* is behind the remote one' "$log"; then
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Record prepared release commit
         id: release-final
@@ -227,3 +237,17 @@ jobs:
         run: |
           git merge --ff-only origin/staging
           git push
+
+  # A separate job turns the run red without blocking the jobs that depend on the release.
+  verify-dialtone-release:
+    needs: [get-branch-name, release]
+    if: ${{ needs.release.outputs.dialtone_skipped == 'true' && needs.get-branch-name.outputs.current_branch == 'staging' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Dialtone was not released
+        run: |
+          message="The dialtone package was NOT released: staging received new commits while this run was in progress, so semantic-release skipped it. No dialtone/v* tag was pushed and no release notification was sent. Other packages may already have been released. To fix: once nothing is merging into staging, start a new 'Release packages' run with package 'all'. Do not use 'Re-run jobs', which checks out the same outdated commit."
+          echo "::error title=Dialtone was not released::$message"
+          echo "## Dialtone was not released"$'\n\n'"$message" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

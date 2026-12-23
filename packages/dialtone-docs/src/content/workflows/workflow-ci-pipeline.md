@@ -248,6 +248,7 @@ The 5% threshold is set via `INCREASE_THRESHOLD` environment variable.
 1. `get-branch-name` job — Detects current branch
 2. `release` job — For each selected package, runs `pnpm nx run {packageName}:release`. Sets `RELEASE_TAG=latest` when on `staging`, otherwise uses branch name.
 3. `update-production` job — Only runs when branch is `staging`. Fast-forward merges staging into production: `git merge --ff-only origin/staging && git push`
+4. `verify-dialtone-release` job — Fails the run when semantic-release skipped `dialtone` on `staging` because the branch moved during the run. No `dialtone/v*` tag or release notification is produced. Once nothing is merging, start a new run with package `all`; re-running the old run checks out the same outdated commit.
 
 ---
 
