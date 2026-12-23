@@ -50,7 +50,7 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "build": "node scripts/generate.mjs && vite build && cp index.d.ts dist/index.d.ts",
+    "build": "node scripts/generate.mjs && vite build && vite build --mode cjs && cp index.d.ts dist/index.d.ts",
     "test": "node --test"
   },
   "dependencies": {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { createEmojiHelpers } from './helpers.js';
@@ -239,5 +240,12 @@ describe('unicode emoji detection', () => {
     assert.deepEqual([...findEmojis('hi \u{1F600} and \u{1F44D}\u{1F3FB} \u{1F600}')], ['\u{1F600}', '\u{1F44D}\u{1F3FB}']);
     assert.equal(findEmojis('no emoji here').size, 0);
     assert.equal(emojiRegex.global, true);
+  });
+});
+
+describe('CommonJS build', () => {
+  it('bundles regex-combined-emojis instead of requiring the ESM-only package', () => {
+    const source = readFileSync(new URL('./dist/index.cjs', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /require\(['"]regex-combined-emojis/);
   });
 });

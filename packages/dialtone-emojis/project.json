@@ -20,6 +20,7 @@
         "commands": [
           "node scripts/generate.mjs",
           "vite build",
+          "vite build --mode cjs",
           "cp index.d.ts dist/index.d.ts"
         ],
         "parallel": false
