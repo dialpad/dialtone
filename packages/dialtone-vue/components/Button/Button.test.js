@@ -806,7 +806,7 @@ describe('DtButton Tests', () => {
     describe('When button is clicked', () => {
       beforeEach(async () => {
         mockAttrs = { onClick: MOCK_BUTTON_STUB };
-        mockSlots = { icon: EmptyComponentFixture };
+        mockSlots = { startIcon: EmptyComponentFixture };
 
         updateWrapper();
 

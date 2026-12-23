@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [vitest, testing, vue-test-utils, jsdom, coverage, mount, shallowMount, fixtures, assertions, dialtone-vue, co-located, thresholds]
 ai_summary: How testing works in dialtone-vue with Vitest and Vue Test Utils — file structure, coverage thresholds, test patterns, and utilities.
-last_updated: 2026-12-01
+last_updated: 2026-12-22
 related_packages: [dialtone-vue]
 ---
 
@@ -243,7 +243,7 @@ Always query by `data-qa` attributes, not CSS classes. `data-qa` attributes are 
 
 ```javascript
 button = wrapper.find('[data-qa="dt-button"]');
-icon   = wrapper.find('[data-qa="dt-button-icon"]');
+icon   = wrapper.find('[data-qa="dt-button-start-icon"]');
 
 // Finding a Vue component instance
 popover = wrapper.findComponent({ ref: 'popover' });
@@ -271,7 +271,7 @@ expect(fn).toHaveBeenCalledWith(arg);                   // Called with args
 
 ```javascript
 import EmptyComponentFixture from '@/tests/fixtures/component.vue';
-mockSlots = { icon: EmptyComponentFixture };
+mockSlots = { startIcon: EmptyComponentFixture };
 ```
 
 **`tests/helpers/router.js`** — Helpers for tests that navigate with a real Vue Router memory router (`vue-router` is a dev dependency of dialtone-vue). Use them when a stub can't show the behavior, such as `replace`, modified clicks or click cancellation:

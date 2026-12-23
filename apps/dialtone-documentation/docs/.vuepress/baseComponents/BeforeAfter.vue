@@ -27,7 +27,7 @@
             aria-label="Expand comparison"
             @click="expanded = true"
           >
-            <template #icon>
+            <template #startIcon>
               <dt-icon
                 name="maximize"
                 size="200"

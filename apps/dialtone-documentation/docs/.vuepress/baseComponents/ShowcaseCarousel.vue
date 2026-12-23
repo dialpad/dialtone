@@ -59,7 +59,7 @@
         size="300"
         @click="togglePause"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon :name="isPaused ? 'play' : 'pause'" :size="iconSize" />
         </template>
       </dt-button>

@@ -30,7 +30,7 @@
           kind="muted"
           @click="clearSearch"
         >
-          <template #icon>
+          <template #startIcon>
             <dt-icon-close
               size="200"
             />

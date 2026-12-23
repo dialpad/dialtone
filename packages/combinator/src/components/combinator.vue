@@ -120,7 +120,7 @@
             :active="viewMode === 'grid'"
             @click="toggleViewMode"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-layout-grid :size="iconSize" />
             </template>
           </dt-button>
@@ -138,7 +138,7 @@
             :size="200"
             @click="resetOptions"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-refresh :size="iconSize" />
             </template>
           </dt-button>
@@ -149,7 +149,7 @@
             :size="200"
             @click="toggleFullScreen"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-minimize
                 v-if="isFullScreen"
                 :size="iconSize"

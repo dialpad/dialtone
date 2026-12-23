@@ -22,7 +22,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 related_packages: [dialtone-vue]
 ---
 
@@ -172,7 +172,8 @@ update:activePage   — active page changed (DtPagination)
 | Slot name                | Used by                   | Purpose                 |
 | ------------------------ | ------------------------- | ----------------------- |
 | `default`                | Components that expose it | Primary content         |
-| `icon`                   | Button, Badge, Avatar     | Single icon placement   |
+| `icon`                   | Avatar                    | Single icon placement   |
+| `startIcon` / `endIcon`  | Button, Badge             | Directional icon slots  |
 | `leftIcon` / `rightIcon` | Input                     | Directional icon slots  |
 | `header` / `footer`      | Modal                     | Section slots           |
 | `banner`                 | Modal                     | Top banner area         |
@@ -182,7 +183,7 @@ update:activePage   — active page changed (DtPagination)
 Icon slots pass sizing data via slot props:
 
 ```vue
-<slot name="icon" :icon-size="iconSize" />
+<slot name="startIcon" :icon-size="iconSize" />
 ```
 
 ## Icon Size Mapping
@@ -282,7 +283,7 @@ DtTooltip, DtPopover, and DtHovercard use Tippy.js with a similar `appendTo` pro
 All components use `data-qa` attributes for test selectors. Pattern: `dt-{component}` for the root, `dt-{component}-{element}` for children:
 
 ```html
-data-qa="dt-button" data-qa="dt-button-icon" data-qa="dt-button-label"
+data-qa="dt-button" data-qa="dt-button-start-icon" data-qa="dt-button-label"
 data-qa="dt-modal-title" data-qa="dt-input-label"
 ```
 

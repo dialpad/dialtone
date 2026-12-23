@@ -202,7 +202,7 @@ The `#icon` slot on `dt-button` is ambiguous: its position depends on the `iconP
 **After**
 
 ```vue
-<dt-button icon-position="start">
+<dt-button>
   <template #startIcon>
     <dt-icon name="phone" />
   </template>

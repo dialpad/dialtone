@@ -120,7 +120,7 @@
             :title="closeButtonTitle"
             @click="close"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-close
                 :size="iconSize"
               />

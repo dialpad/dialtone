@@ -29,7 +29,7 @@
             @click="changeYear(-1)"
             @keydown="handleKeyDown($event)"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-chevrons-left :size="iconSize" />
             </template>
           </dt-button>
@@ -54,7 +54,7 @@
             @click="changeMonth(-1)"
             @keydown="handleKeyDown($event)"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-chevron-left :size="iconSize" />
             </template>
           </dt-button>
@@ -95,7 +95,7 @@
             @click="changeMonth(1)"
             @keydown="handleKeyDown($event)"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-chevron-right :size="iconSize" />
             </template>
           </dt-button>
@@ -120,7 +120,7 @@
             @click="changeYear(1)"
             @keydown="handleKeyDown($event)"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-chevrons-right :size="iconSize" />
             </template>
           </dt-button>

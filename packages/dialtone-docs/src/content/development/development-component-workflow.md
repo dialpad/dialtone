@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [vue-component, yeoman, generator, dialtone-vue, storybook, vitest, props, slots, events, jsdoc, constants]
 ai_summary: Current Vue component files, legacy generator limitations, source-owned API conventions, and export and build steps.
-last_updated: 2026-12-07
+last_updated: 2026-12-22
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -147,7 +147,7 @@ Use inline HTML comments in the template:
   <slot />
 
   <!-- @slot Optional icon, receives { iconSize } -->
-  <slot name="icon" :icon-size="iconSize" />
+  <slot name="startIcon" :icon-size="iconSize" />
 </template>
 ```
 
@@ -206,7 +206,7 @@ Add `data-qa` to important elements for QA and automation, following the [Vue co
 
 ```vue
 <button data-qa="dt-button">
-  <span data-qa="dt-button-icon"></span>
+  <span data-qa="dt-button-start-icon"></span>
   <span data-qa="dt-button-label"></span>
 </button>
 ```
@@ -215,7 +215,7 @@ Tests query by `data-qa` rather than CSS classes so they remain stable if classe
 
 ```javascript
 button = wrapper.find('[data-qa="dt-button"]');
-icon   = wrapper.find('[data-qa="dt-button-icon"]');
+icon   = wrapper.find('[data-qa="dt-button-start-icon"]');
 ```
 
 ## Storybook Stories

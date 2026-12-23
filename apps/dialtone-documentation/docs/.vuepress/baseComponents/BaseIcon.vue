@@ -56,7 +56,7 @@
                 kind="muted"
                 importance="clear"
               >
-                <template #icon="{ iconSize }">
+                <template #startIcon="{ iconSize }">
                   <dt-icon-figma :size="iconSize" />
                 </template>
                 Figma

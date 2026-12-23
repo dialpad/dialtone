@@ -56,7 +56,7 @@
             :title="closeButtonTitle"
             @click="close"
           >
-            <template #icon>
+            <template #startIcon>
               <dt-icon-close
                 class="d-image-viewer__close-button"
                 size="400"

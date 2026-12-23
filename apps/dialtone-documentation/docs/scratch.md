@@ -84,7 +84,6 @@ layout: Blank
           importance="outlined"
           :size="200"
           kind="muted"
-          icon-position="right"
           class="dialtone-shell-btn"
         >
           <template #startIcon="{ iconSize }">

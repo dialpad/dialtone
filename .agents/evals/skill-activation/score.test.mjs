@@ -39,6 +39,6 @@ test('button text inside a default slot template is read', () => {
 });
 
 test('text in a named slot template is not the button label', () => {
-  const result = buttonResult('<dt-button><template #icon>Add Holiday</template></dt-button>');
+  const result = buttonResult('<dt-button><template #startIcon>Add Holiday</template></dt-button>');
   assert.deepEqual(result.reasons, ['no button added']);
 });
