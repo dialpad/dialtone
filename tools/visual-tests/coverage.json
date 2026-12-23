@@ -2387,6 +2387,15 @@
       "globals": {}
     },
     {
+      "id": "components-tabs--overflow-scroll-arrows",
+      "name": "Components/Tabs: Overflow Scroll Arrows",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-tabs--overflow-scroll-right-to-left",
       "name": "Components/Tabs: Overflow Scroll Right To Left",
       "importPath": "./components/Tab/Tabs.stories.js",

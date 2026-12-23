@@ -8,6 +8,7 @@
       :size="$attrs.size"
       :spread="$attrs.spread"
       :overflow="$attrs.overflow"
+      :show-overflow-arrows="$attrs.showOverflowArrows"
       :inverted="$attrs.inverted"
       :borderless="$attrs.borderless"
       :disabled="$attrs.disabled"

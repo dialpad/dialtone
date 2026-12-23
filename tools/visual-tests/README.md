@@ -63,10 +63,11 @@ The inventory resolves inherited parameters and reconciles actual capture names.
 current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
-added in PR #1746, the Input Auto Grow story and an Input story added with
-`descriptionPosition` are recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 286 selected stories: 41 pilot and
-245 pending. Nine stories are excluded, including two Tabs overflow interaction
+added in PR #1746, the Input Auto Grow story, an Input story added with
+`descriptionPosition` and the Tabs overflow arrows story are recorded as explicit
+includes in `intentionalDifferences`.
+The current inventory therefore accounts for 287 selected stories: 41 pilot and
+246 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -234,7 +235,7 @@ sizing; Pinned matches Default at the initial scroll position. These observation
 do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 245 pending and nine excluded. Regression validation rejects focused
+41 pilot, 246 pending and nine excluded. Regression validation rejects focused
 batches and restores all 69 references. Complete native comparison, same-source
 repeatability and the expanded regression cycle remain pending after merge;
 existing 49-case evidence validates only its recorded source.

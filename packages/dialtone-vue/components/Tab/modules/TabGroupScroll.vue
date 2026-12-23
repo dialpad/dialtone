@@ -4,8 +4,9 @@
     :class="[
       'd-tablist__scroll',
       hostClass,
+      showArrows && ['d-tablist__scroll--arrows', sizeClass],
       {
-        'd-tablist__scroll--overlay': overlay,
+        'd-tablist__scroll--overlay': overlay && !showArrows,
         'd-tablist__scroll--vertical': isVertical,
         'd-tablist__scroll--fade-start': fade.start,
         'd-tablist__scroll--fade-end': fade.end,
@@ -30,12 +31,51 @@
         <slot />
       </div>
     </div>
+    <!-- Beside the scrollbar's host, so nothing of them sits inside role="tablist" or scrolls with it. CSS shows each
+         one while the row can scroll its way. Rendered in the browser only: a server-rendered label would keep the
+         server's language. -->
+    <template v-if="showArrows && mounted">
+      <div
+        v-for="arrow in arrows"
+        :key="arrow.edge"
+        :class="['d-tablist__scroll-arrow', `d-tablist__scroll-arrow--${arrow.edge}`]"
+        :data-qa="`dt-tab-group-scroll-arrow-${arrow.edge}`"
+        @wheel="onArrowWheel"
+        @pointerdown="holdSpot"
+        @pointerleave="releaseSpot"
+      >
+        <!-- Not a Tab stop: the arrow keys already reach every tab. A mouse press never moves focus here. Muted, as
+             unselected tabs are, in an inverted group too. -->
+        <dt-button
+          :size="buttonSize"
+          kind="muted"
+          importance="clear"
+          tabindex="-1"
+          :aria-label="arrow.label"
+          @mousedown.prevent
+          @click="page(arrow.direction)"
+        >
+          <template #startIcon="{ iconSize }">
+            <component
+              :is="arrow.icon"
+              :size="iconSize"
+            />
+          </template>
+        </dt-button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 // @ts-nocheck
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import {
+  DtIconChevronDown, DtIconChevronLeft, DtIconChevronRight, DtIconChevronUp,
+} from '@dialpad/dialtone-icons/vue';
+import { DtButton } from '../../Button';
+import { TAB_LIST_SIZE_MODIFIERS } from '../TabsConstants';
+import { DialtoneLocalization } from '@/localization';
 
 // Internal to DtTabGroup: rendered only when `overflow` is `scroll`. The scrollbar's host wraps a viewport, which wraps
 // the tablist, so nothing of the scrollbar sits inside role="tablist", and the selection indicator scrolls with the tabs.
@@ -65,11 +105,50 @@ const props = defineProps({
     type: [String, Array, Object],
     default: '',
   },
+
+  // Previous and next buttons over the row's ends, instead of a scrollbar. They take the group's size.
+  showArrows: {
+    type: Boolean,
+    default: false,
+  },
+
+  size: {
+    type: [String, Number],
+    default: 300,
+  },
+});
+
+// The tablist's size modifier, on the scroll host; 300, the default, has none.
+const sizeClass = computed(() => TAB_LIST_SIZE_MODIFIERS[props.size]?.replace('d-tablist--', 'd-tablist__scroll--'));
+// "default" is the tabs' legacy name for 300; DtButton has no such size.
+const buttonSize = computed(() => (props.size === 'default' ? 300 : props.size));
+
+// The scroll padding adds this peek (--dt-spacing-100 in tabs.less) to the arrow and the fade; a tab in it is whole.
+const PEEK = 8;
+
+const i18n = new DialtoneLocalization();
+const arrows = computed(() => {
+  const vertical = props.orientation === 'vertical';
+  return [
+    {
+      edge: 'start',
+      direction: -1,
+      icon: vertical ? DtIconChevronUp : DtIconChevronLeft,
+      label: i18n.$t('DIALTONE_TABS_SCROLL_PREVIOUS'),
+    },
+    {
+      edge: 'end',
+      direction: 1,
+      icon: vertical ? DtIconChevronDown : DtIconChevronRight,
+      label: i18n.$t('DIALTONE_TABS_SCROLL_NEXT'),
+    },
+  ];
 });
 
 const rootEl = ref(null);
 const hostEl = ref(null);
 const viewportEl = ref(null);
+const mounted = ref(false);
 const fade = reactive({ start: false, end: false });
 const isVertical = computed(() => props.orientation === 'vertical');
 
@@ -111,10 +190,10 @@ function rowSize () {
   return viewport ? `${viewport.clientWidth}x${viewport.clientHeight}|${tablist?.offsetWidth}x${tablist?.offsetHeight}` : '';
 }
 
-/** Scroll the viewport, never the page, so the tab sits clear of the edge fades; see `reveal`. */
-function scrollViewportBy (delta) {
+/** Scroll the viewport, never the page: `reveal` clears the edge fades with it, and an arrow click pages with it. */
+function scrollViewportBy (delta, behavior = 'instant') {
   if (Math.abs(delta) < 0.5) return;
-  viewportEl.value?.scrollBy?.(isVertical.value ? { top: delta, behavior: 'instant' } : { left: delta, behavior: 'instant' });
+  viewportEl.value?.scrollBy?.(isVertical.value ? { top: delta, behavior } : { left: delta, behavior });
 }
 
 function scrollPosition () {
@@ -129,6 +208,8 @@ function scrollPosition () {
 function reveal (tabEl) {
   readerScrolled = false;
   if (tabEl) placed = tabEl;
+  // The selected tab is the group's to show again, even when the row is too narrow for updateState to measure it.
+  if (props.showArrows && tabEl && tabEl === props.selectedTab()) selectedWasInView = true;
   const viewport = viewportEl.value;
   if (viewport && tabEl) {
     const view = viewport.getBoundingClientRect();
@@ -168,13 +249,24 @@ function updateState () {
     ? viewport.scrollHeight - viewport.clientHeight
     : viewport.scrollWidth - viewport.clientWidth;
   fade.start = position >= 1;
-  fade.end = max - position >= 1;
+  // Chromium's smooth scroll can stop a pixel short of a column's end, which would leave an arrow with nowhere to go.
+  fade.end = props.showArrows ? max - position > 1 : max - position >= 1;
 
   const selected = props.selectedTab();
-  if (selected) selectedWasInView = inView(selected);
+  // With arrows, a row too narrow to hold the tab hasn't had it scrolled away, so what was true before stands.
+  if (selected && (!props.showArrows || fits(selected))) selectedWasInView = inView(selected);
   if (placed?.isConnected) placedWasInView = inView(placed);
   recordFocus();
   lastSize = rowSize();
+}
+
+/** Whether the viewport is big enough to hold the whole tab, within a pixel. */
+function fits (el) {
+  const view = viewportEl.value.getBoundingClientRect();
+  const tab = el.getBoundingClientRect();
+  return isVertical.value
+    ? tab.bottom - tab.top <= view.bottom - view.top + 1
+    : tab.right - tab.left <= view.right - view.left + 1;
 }
 
 /** Whether a tab is whole in the viewport, within a pixel. */
@@ -209,8 +301,12 @@ function onReaderInput () {
 function onScroll () {
   const own = ownPosition !== null && Math.abs(scrollPosition() - ownPosition) < 1;
   const layoutMoved = !measured || rowSize() !== lastSize;
-  if (!own && !readerScrolled && layoutMoved && placedWasInView && placed?.isConnected) reveal(placed);
-  else updateState();
+  if (!own && !readerScrolled && layoutMoved && placedWasInView && placed?.isConnected) return reveal(placed);
+  // In a row too narrow for the selected tab, any scroll by the reader takes it from there, even one that leaves part
+  // of it in sight.
+  const selected = !own && readerScrolled && !layoutMoved && props.showArrows && props.selectedTab();
+  if (selected && !fits(selected)) selectedWasInView = false;
+  updateState();
 }
 
 // A resize keeps a focused tab that was whole in view whole, so the resize never puts focus under a fade. Otherwise it
@@ -227,7 +323,7 @@ function onResize () {
 // already scrolled, and starting it at mount would show it for every arrival on a tab far down the row. Until then the
 // native scrollbar is hidden (d-tablist__scroll--overlay) and the edge fades say the row continues.
 function startScrollbar (event) {
-  if (scrollbarStarted || !overlay.value || event.pointerType === 'touch') return;
+  if (scrollbarStarted || !overlay.value || props.showArrows || event.pointerType === 'touch') return;
   try {
     scrollbarDirective.mounted(hostEl.value, scrollbarBinding);
     scrollbarStarted = true;
@@ -236,6 +332,123 @@ function startScrollbar (event) {
     console.error('DtTabGroup: the scrollbar directive failed to start; the row keeps its native scrollbar.', error);
   }
 }
+
+function stopScrollbar () {
+  if (!scrollbarStarted) return;
+  scrollbarDirective.unmounted?.(hostEl.value, scrollbarBinding);
+  scrollbarStarted = false;
+}
+
+// A quick second click would land on the tab under an arrow the first one hid, so a press holds the spot (see
+// tabs.less) until a mouse pointer leaves, or HOLD_MS after the arrow hides. Touch and pen send pointerleave before the
+// click, so only the timer releases theirs.
+const HOLD_MS = 500;
+const holdTimers = {};
+
+function holdSpot (event) {
+  event.currentTarget.setAttribute('data-held', '');
+}
+
+function releaseSpot (event) {
+  if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
+  event.currentTarget.removeAttribute('data-held');
+}
+
+// The selected tab, or with none selected the tablist's Tab stop.
+function focusATab () {
+  const viewport = viewportEl.value;
+  const tab = props.selectedTab()
+    ?? viewport.querySelector(`${props.tabSelector}[tabindex="0"]`)
+    ?? viewport.querySelector(props.tabSelector);
+  tab?.focus({ preventScroll: true });
+}
+
+// An arrow hides by visibility, which would drop a screen reader's or script's focus to the page. Runs before the DOM
+// updates, while the arrow still has it. The same change starts or cancels the hold's timer.
+watch([() => fade.start, () => fade.end], () => {
+  if (!props.showArrows) return;
+  for (const edge of ['start', 'end']) {
+    const arrow = rootEl.value?.querySelector(`.d-tablist__scroll-arrow--${edge}`);
+    if (!arrow) continue;
+    if (fade[edge]) {
+      clearTimeout(holdTimers[edge]);
+      holdTimers[edge] = undefined;
+      continue;
+    }
+    if (arrow.contains(arrow.getRootNode().activeElement)) focusATab();
+    holdTimers[edge] ??= setTimeout(() => {
+      arrow.removeAttribute('data-held');
+      holdTimers[edge] = undefined;
+    }, HOLD_MS);
+  }
+});
+
+/**
+ * One click brings the first tab hidden on that side to the other side of the clear area (the box inside the scroll
+ * padding, so clear of both arrows and fades). A tab wider than that area is brought to the far edge first, and moves
+ * a page per click after that.
+ */
+function page (direction) {
+  const viewport = viewportEl.value;
+  if (!viewport) return;
+  const style = getComputedStyle(viewport);
+  const vertical = isVertical.value;
+  const rtl = !vertical && style.direction === 'rtl';
+  const inset = parseFloat(vertical ? style.scrollPaddingBlockStart : style.scrollPaddingInlineStart) || 0;
+  // Coordinates that grow from the row's start toward its end, in either direction of text.
+  const span = el => {
+    const rect = el.getBoundingClientRect();
+    if (vertical) return [rect.top, rect.bottom];
+    return rtl ? [-rect.right, -rect.left] : [rect.left, rect.right];
+  };
+  const [viewStart, viewEnd] = span(viewport);
+  const clearStart = viewStart + inset;
+  const clearEnd = viewEnd - inset;
+  // A hidden tab has no box, so it isn't a target.
+  const tabs = [...viewport.querySelectorAll('.d-tablist__item')].map(span).filter(([start, end]) => end > start);
+
+  let delta = 0;
+  if (direction === 1) {
+    const next = tabs.find(([, end]) => end > clearEnd + PEEK + 1);
+    if (next) delta = next[0] - clearStart;
+  } else {
+    const previous = tabs.reverse().find(([start]) => start < clearStart - PEEK - 1);
+    if (previous) delta = previous[1] - clearEnd;
+  }
+  if (delta * direction < 1) delta = direction * Math.max(clearEnd - clearStart, (viewEnd - viewStart) / 2);
+
+  // The reader's scroll, even from a click that sent no pointerdown (a screen reader's, voice control's).
+  readerScrolled = true;
+  const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  scrollViewportBy(rtl ? -delta : delta, behavior);
+}
+
+// The arrows sit over the viewport without being inside it, so pass their wheel on: along the row or column only.
+// A row keeps a sideways wheel to itself, as its overscroll does; a column lets the page take over at its ends.
+function onArrowWheel (event) {
+  if (event.ctrlKey) return;
+  const vertical = isVertical.value;
+  const delta = vertical ? event.deltaY : event.deltaX || (event.shiftKey ? event.deltaY : 0);
+  // A mostly vertical swipe over a row is the page's, whatever it drifts sideways.
+  if (!vertical && !event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) return;
+  if (!delta || (vertical && !(delta < 0 ? fade.start : fade.end))) return;
+  event.preventDefault();
+  viewportEl.value?.scrollBy?.({ [vertical ? 'top' : 'left']: delta, behavior: 'instant' });
+}
+
+// Turned off while one has focus: move it to a tab before the arrows leave the DOM.
+watch(() => props.showArrows, shown => {
+  if (shown) return;
+  const active = rootEl.value?.getRootNode().activeElement;
+  if (rootEl.value?.contains(active) && active.closest('.d-tablist__scroll-arrow')) focusATab();
+});
+
+// Turned on after mount: the overlay scrollbar goes, and the wider scroll padding applies to a tab that was in view.
+watch(() => props.showArrows, shown => {
+  if (!shown) return;
+  stopScrollbar();
+  onResize();
+}, { flush: 'post' });
 
 // The reader's ways of scrolling the row, watched without handling them.
 const READER_INPUTS = ['wheel', 'pointerdown', 'touchstart', 'keydown'];
@@ -249,6 +462,7 @@ function listenOnRoot () {
 }
 
 onMounted(() => {
+  mounted.value = true;
   reveal(props.selectedTab());
   listenOnRoot();
 
@@ -271,9 +485,23 @@ function stopListeningOnRoot () {
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
+  Object.values(holdTimers).forEach(clearTimeout);
   stopListeningOnRoot();
-  if (scrollbarStarted) scrollbarDirective.unmounted?.(hostEl.value, scrollbarBinding);
+  stopScrollbar();
 });
 
-defineExpose({ reveal });
+// A selection or a focus move made while an arrow's smooth scroll is running ends that scroll where it is, so it can't
+// carry the revealed tab back out of view.
+function stopPagingAndReveal (tabEl) {
+  const viewport = viewportEl.value;
+  if (props.showArrows && viewport) {
+    const { scrollLeft: left, scrollTop: top } = viewport;
+    // Firefox lets the smooth scroll run on after a scroll to where it already is, so step a pixel off and back.
+    viewport.scrollTo?.({ left: left - (Math.sign(left) || -1), top: top - (Math.sign(top) || -1), behavior: 'instant' });
+    viewport.scrollTo?.({ left, top, behavior: 'instant' });
+  }
+  reveal(tabEl);
+}
+
+defineExpose({ reveal: stopPagingAndReveal });
 </script>

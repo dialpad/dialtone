@@ -55,6 +55,7 @@
         :orientation="$attrs.orientation"
         :size="$attrs.size"
         :spread="$attrs.spread"
+        :show-overflow-arrows="$attrs.showOverflowArrows"
         :selected="selected"
         :class="{ 'd-h100p': $attrs.orientation === 'vertical' }"
         @change="onChange"

@@ -5,7 +5,7 @@ thumb: true
 description: Navigation for switching between related panels on one page.
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-tabs--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=2129-4760
-keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs", "too many tabs"]
+keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs", "too many tabs", "scroll arrows"]
 combinator: DtTabGroup
 ---
 
@@ -454,6 +454,95 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
       </dt-tab-panel>
     </dt-tab-group>
   </dt-box>
+</template>
+```
+
+Add `show-overflow-arrows` for previous and next buttons at the ends of the row, or, with `orientation="vertical"`, at the top and bottom of the column. The buttons replace the scrollbar, and each one shows only while there's more to scroll in its direction.
+
+<!-- @example {"key":"arrows"} -->
+```vue demo
+<dt-stack gap="500">
+  <dt-box inline-size="600">
+    <dt-tab-group aria-label="Workspace views" overflow="scroll" show-overflow-arrows selected="arrows-panel-4">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in overflowViews" :id="`arrows-tab-${i}`" :key="view" :panel-id="`arrows-panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+        <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-panel-${i}`" :key="view" :tab-id="`arrows-tab-${i}`">
+          <dt-text as="p" variant="code-xs" tone="muted" align="center">
+            <strong>{{ view }}</strong> tab content panel
+          </dt-text>
+        </dt-tab-panel>
+      </dt-box>
+    </dt-tab-group>
+  </dt-box>
+  <dt-box block-size="500" inline-size="100p">
+    <dt-tab-group
+      aria-label="Settings sections"
+      orientation="vertical"
+      overflow="scroll"
+      show-overflow-arrows
+      selected="arrows-column-panel-4"
+      class="d-h100p"
+    >
+      <template #tabs>
+        <dt-tab v-for="(view, i) in overflowViews" :id="`arrows-column-tab-${i}`" :key="view" :panel-id="`arrows-column-panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-box border-width="200" border-color="subtle" inline-size="100p" padding-block="800" padding-inline="200" class="d-bas-dashed">
+        <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-column-panel-${i}`" :key="view" :tab-id="`arrows-column-tab-${i}`">
+          <dt-text as="p" variant="code-xs" tone="muted" align="center">
+            <strong>{{ view }}</strong> tab content panel
+          </dt-text>
+        </dt-tab-panel>
+      </dt-box>
+    </dt-tab-group>
+  </dt-box>
+</dt-stack>
+<!-- @code -->
+<script setup>
+import { DtBox, DtStack, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-stack gap="500">
+    <dt-box inline-size="600">
+      <dt-tab-group aria-label="Workspace views" overflow="scroll" show-overflow-arrows selected="panel-4">
+        <template #tabs>
+          <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+            {{ view }}
+          </dt-tab>
+        </template>
+        <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+          <dt-text as="p">{{ view }}</dt-text>
+        </dt-tab-panel>
+      </dt-tab-group>
+    </dt-box>
+    <dt-box block-size="500">
+      <dt-tab-group
+        aria-label="Settings sections"
+        orientation="vertical"
+        overflow="scroll"
+        show-overflow-arrows
+        selected="column-panel-4"
+        class="d-h100p"
+      >
+        <template #tabs>
+          <dt-tab v-for="(view, i) in views" :id="`column-tab-${i}`" :key="view" :panel-id="`column-panel-${i}`">
+            {{ view }}
+          </dt-tab>
+        </template>
+        <dt-tab-panel v-for="(view, i) in views" :id="`column-panel-${i}`" :key="view" :tab-id="`column-tab-${i}`">
+          <dt-text as="p">{{ view }}</dt-text>
+        </dt-tab-panel>
+      </dt-tab-group>
+    </dt-box>
+  </dt-stack>
 </template>
 ```
 
