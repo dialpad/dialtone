@@ -68,7 +68,9 @@
     "build-functions": {
       "executor": "nx:run-commands",
       "inputs": [
-        "{projectRoot}/common/**/*"
+        "{projectRoot}/common/**/*",
+        "{projectRoot}/components/Datepicker/FormatUtils.js",
+        "{projectRoot}/typedoc.config.js"
       ],
       "outputs": [ "{projectRoot}/functions/generated" ],
       "options": {

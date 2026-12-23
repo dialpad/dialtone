@@ -89,7 +89,7 @@ const maxDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() 
 
 The following functions are available for date formatting.
 
-<div class="d-bgc-secondary d-bar-400 d-p-200">
+<div class="d-bgc-secondary d-bar-400 d-p-200 d-mbe-200">
   <dt-stack
     :direction="{ 'default': 'column', 'md': 'row' }"
     gap="600"
@@ -120,7 +120,7 @@ The following functions are available for date formatting.
         </tr>
         <tr>
           <th class="d-pis-0" scope="row"><dt-text as="code" kind="code" :size="100" class="d-bgc-transparent">formatShort (no weekday)</dt-text></th>
-          <td><dt-text kind="body" :size="100">{{ formatShort(currentSelectedDate, false) }}</dt-text></td>
+          <td><dt-text kind="body" :size="100">{{ formatShort(currentSelectedDate, null, false) }}</dt-text></td>
         </tr>
         <tr>
           <th class="d-pis-0" scope="row"><dt-text as="code" kind="code" :size="100" class="d-bgc-transparent">formatNoYear</dt-text></th>
@@ -128,7 +128,7 @@ The following functions are available for date formatting.
         </tr>
         <tr>
           <th class="d-pis-0" scope="row"><dt-text as="code" kind="code" :size="100" class="d-bgc-transparent">formatNoYear (abbreviated)</dt-text></th>
-          <td><dt-text kind="body" :size="100">{{ formatNoYear(currentSelectedDate, true) }}</dt-text></td>
+          <td><dt-text kind="body" :size="100">{{ formatNoYear(currentSelectedDate, null, true) }}</dt-text></td>
         </tr>
         <tr>
           <th class="d-pis-0" scope="row"><dt-text as="code" kind="code" :size="100" class="d-bgc-transparent">formatNumerical</dt-text></th>
@@ -139,103 +139,7 @@ The following functions are available for date formatting.
   </dt-stack>
 </div>
 
-<!-- TODO: Autogenerate the docs from JSDocs in packages/dialtone-vue/components/datepicker/formatUtils.js -->
-### formatLong
-
-**formatLong**(`date`, `locale`): `string`
-
-Formats a date into a long format using the specified locale.
-
-#### Parameters
-
-| Name | Type | Description                                                   |
-| :------ | :------ |:--------------------------------------------------------------|
-| `date` | `Date` | The date to format                                            |
-| `locale` | `string` | The locale to use for formatting. Defaults to Dialtone preferred locale. |
-
-#### Returns
-
-`string`
-
-The formatted date string.
-
-### formatMedium
-
-**formatMedium**(`date`, `locale`): `string`
-
-Formats the given date in medium format.
-
-#### Parameters
-
-| Name | Type | Description |
-| :------ | :------ | :------ |
-| `date` | `Date` | The date to format |
-| `locale` | `string` | The locale to use for formatting. Defaults to Dialtone preferred locale. |
-
-#### Returns
-
-`string`
-
-The formatted date string.
-
-### formatShort
-
-**formatShort**(`date`, `locale`, `showWeekday`= true): `string`
-
-Formats a date into a short string representation.
-
-#### Parameters
-
-| Name | Type | Description |
-| :------ | :------ | :------ |
-| `date` | `Date` | The date to format |
-| `locale` | `string` | The locale to use for formatting. Defaults to Dialtone preferred locale. |
-| `showWeekday` | `boolean` | Whether to include the weekday in the formatted string. Defaults to true. |
-
-#### Returns
-
-`string`
-
-The formatted date string.
-
-### formatNoYear
-
-**formatNoYear**(`date`, `locale`, `abbreviated`= false): `string`
-
-Formats a date without the year.
-
-#### Parameters
-
-| Name | Type | Description |
-| :------ | :------ | :------ |
-| `date` | `Date` | The date to format |
-| `locale` | `string` | The locale to use for formatting. Defaults to Dialtone preferred locale. |
-| `abbreviated` | `boolean` | Whether to use abbreviated month names. Defaults to false. |
-
-#### Returns
-
-`string`
-
-The formatted date without the year.
-
-### formatNumerical
-
-**formatNumerical**(`date`, `locale`): `string`
-
-Formats a date into a numerical string representation.
-
-#### Parameters
-
-| Name | Type | Description |
-| :------ | :------ | :------ |
-| `date` | `Date` | The date to format |
-| `locale` | `string` | The locale to use for formatting. Defaults to Dialtone preferred locale. |
-
-#### Returns
-
-`string`
-
-The formatted numerical date string.
+These functions work anywhere, with or without a date picker. See [Date and Time in Storybook](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) for examples and parameters.
 
 ## Accessibility
 
