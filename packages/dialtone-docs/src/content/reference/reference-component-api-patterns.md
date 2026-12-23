@@ -22,7 +22,7 @@ keywords:
     logical-props,
   ]
 ai_summary: Recurring Dialtone Vue props, events, slots, and API patterns; supported values and exceptions depend on the selected component.
-last_updated: 2026-12-21
+last_updated: 2026-12-22
 related_packages: [dialtone-vue]
 ---
 

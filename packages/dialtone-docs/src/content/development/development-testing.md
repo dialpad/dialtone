@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [vitest, testing, vue-test-utils, jsdom, coverage, mount, shallowMount, fixtures, assertions, dialtone-vue, co-located, thresholds]
 ai_summary: How testing works in dialtone-vue with Vitest and Vue Test Utils — file structure, coverage thresholds, test patterns, and utilities.
-last_updated: 2026-12-01
+last_updated: 2026-12-22
 related_packages: [dialtone-vue]
 ---
 

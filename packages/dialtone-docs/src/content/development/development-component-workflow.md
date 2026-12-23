@@ -3,7 +3,7 @@ type: development
 category: development
 keywords: [vue-component, yeoman, generator, dialtone-vue, storybook, vitest, props, slots, events, jsdoc, constants]
 ai_summary: Current Vue component files, legacy generator limitations, source-owned API conventions, and export and build steps.
-last_updated: 2026-12-07
+last_updated: 2026-12-22
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
