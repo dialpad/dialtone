@@ -37,7 +37,7 @@ For a component page’s `description`, follow the [component page description g
 ## Links and Images
 
 - In Markdown, link to another page's source file with `.md` (for example `modal.md`); VuePress rewrites it. For a page that is an `index.md`, link to its directory path.
-- An inline image beside text that already says what it shows takes `alt=""`.
+- An inline image beside text that already says what it shows takes `alt=""`, unless it's the only content of a link or button, which then needs a name.
 
 ## Global Components
 
