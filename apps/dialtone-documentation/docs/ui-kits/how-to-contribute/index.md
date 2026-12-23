@@ -21,7 +21,7 @@ keywords: ["ui kits", "contribution", "patterns", "proposal", "review"]
 
 ## Feature requests and bug reports
 
-If you find a bug or have a feature request, please reach out and let us know in the Dialpad app `#dialpad-uikits` or `#dialtone` channels.
+If you find a bug or have a feature request, please reach out and let us know in the `#dialtone` Slack channel or the Dialpad app `#dialpad-uikits` channel.
 
 <!-- Use the links below to submit formal bug reports and feature requests once it has been discussed with the team:
 
