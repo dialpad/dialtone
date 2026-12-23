@@ -9,12 +9,12 @@ import { readCaptureBatch, assertRegressionBatch } from '../lib/capture-batches.
 
 const read = (file) => JSON.parse(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
 
-test('the pilot selection retains all 49 reviewed capture names', () => {
+test('the pilot selection retains all 69 reviewed capture names', () => {
   const captures = readCaptureBatch('pilot');
   assert.deepEqual(captures, read('pilot.json'));
   const names = captures.flatMap((c) => (c.overlays ?? [null]).map((o) => o ? c.id + '--' + o.name : c.id));
   const references = read('baseline-review.json').stories.flatMap((s) => s.snapshots ?? [s]);
-  assert.equal(names.length, 49);
+  assert.equal(names.length, 69);
   assert.deepEqual(names.map((name) => name + '-chromium.png').sort(),
     references.map((r) => r.baseline.split('/').at(-1)).sort());
 });
@@ -55,23 +55,25 @@ test('the Badge subset selects the same four reviewed stories as the full pilot 
   }
 });
 
-test('the core component candidates preserve all 20 pending source selections outside the reviewed pilot', () => {
+test('the core component subset preserves all 20 accepted selections in the full pilot', () => {
   const captures = readCaptureBatch('core-components');
   const stories = read('coverage.json').stories;
   const pilot = readCaptureBatch('pilot');
-  const expected = stories.filter((s) => s.decision === 'pending' && [
+  const expected = stories.filter((s) => s.decision === 'pilot' && [
     'components-banner--', 'components-button--', 'components-breadcrumbs--',
     'components-link--', 'components-icon--',
-  ].some((prefix) => s.id.startsWith(prefix)));
+  ].some((prefix) => s.id.startsWith(prefix)) && ![
+    'components-button--variants', 'components-icon--variants',
+  ].includes(s.id));
   assert.equal(captures.length, 20);
   assert.equal(new Set(captures.map((c) => c.id)).size, 20);
   assert.deepEqual(captures.map((c) => c.id).sort(), expected.map((s) => s.id).sort());
   for (const capture of captures) {
     const story = stories.find((s) => s.id === capture.id);
-    assert.equal(story.decision, 'pending');
+    assert.equal(story.decision, 'pilot');
     assert.deepEqual(capture.args ?? {}, story.args);
     assert.deepEqual(story.globals, {});
-    assert.ok(!pilot.some((c) => c.id === capture.id));
+    assert.deepEqual(capture, pilot.find((c) => c.id === capture.id));
     assert.ok(capture.visibleCount > 0);
     for (const check of capture.checks ?? []) {
       assert.ok(Number.isInteger(check.count) && check.count >= 0);

@@ -9,6 +9,11 @@ Apply to `apps/dialtone-documentation/**`.
 - Page links and frontmatter should follow existing local examples.
 - For a component page's `description`, follow the [component page description rule](../../../apps/dialtone-documentation/.github/CONTRIBUTING.md#component-page-descriptions).
 
+## Links and images
+
+- In Markdown, link to another page's source file with `.md` (for example `modal.md`); VuePress rewrites it. For a page that is an `index.md`, link to its directory path.
+- An inline image beside text that already says what it shows takes `alt=""`, unless it's the only content of a link or button, which then needs a name.
+
 ## Page frontmatter
 
 - Every page needs a `title`. Component pages (`docs/components/<name>.md` or `docs/components/<name>/index.md`) also need a `description` and a `status`.
