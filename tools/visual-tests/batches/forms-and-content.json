@@ -1,0 +1,2274 @@
+[
+  {
+    "id": "components-box--card-composition",
+    "visible": "[data-qa=\"dt-box\"]",
+    "visibleCount": 3,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 3,
+        "text": [
+          "Card: subtle border + radius + card shadow",
+          "Elevated card",
+          "Brand card: no shadow"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-box--default",
+    "visible": "[data-qa=\"dt-box\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-box\"]",
+        "count": 1,
+        "text": "Box content"
+      }
+    ]
+  },
+  {
+    "id": "components-box--nested-inheritance-isolation",
+    "visible": "[data-qa=\"dt-box\"]",
+    "visibleCount": 4,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 4,
+        "text": [
+          "Outer: padding 500",
+          "Inner: padding 100 (no inheritance leak)",
+          "Outer: padding 500",
+          "Inner: no padding (should be 0, not 500)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-box--padding-cascade",
+    "visible": "[data-qa=\"dt-box\"]",
+    "visibleCount": 4,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 4,
+        "text": [
+          "padding=\"300\" (all sides)",
+          "+ paddingInline=\"100\"",
+          "+ paddingInlineStart=\"0\"",
+          "+ paddingBlock=\"200\" + paddingBlockEnd=\"500\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-box--positioning",
+    "visible": "[data-qa=\"dt-box\"]",
+    "visibleCount": 10,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 10,
+        "text": [
+          "Sticky header",
+          "zIndex=\"navigation\"",
+          "Scrollable content 1",
+          "Scrollable content 2",
+          "Scrollable content 3",
+          "Scrollable content 4",
+          "Scrollable content 5",
+          "Scrollable content 6",
+          "Scrollable content 7",
+          "Scrollable content 8"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-box--variants",
+    "visible": "[data-qa=\"dt-box\"]",
+    "visibleCount": 73,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 82,
+        "text": [
+          "Surface",
+          "Neutral",
+          "primary",
+          "secondary",
+          "moderate",
+          "bold",
+          "strong",
+          "contrast",
+          "Semantic",
+          "brand",
+          "info",
+          "positive",
+          "warning",
+          "critical",
+          "Subtle / Strong",
+          "brand-subtle",
+          "brand-strong",
+          "info-subtle",
+          "info-strong",
+          "positive-subtle",
+          "positive-strong",
+          "warning-subtle",
+          "warning-strong",
+          "critical-subtle",
+          "critical-strong",
+          "Opaque",
+          "primary-opaque",
+          "secondary-opaque",
+          "moderate-opaque",
+          "bold-opaque",
+          "strong-opaque",
+          "contrast-opaque",
+          "Border Color",
+          "transparent",
+          "subtle",
+          "default",
+          "moderate",
+          "bold",
+          "accent",
+          "focus",
+          "brand",
+          "positive",
+          "warning",
+          "critical",
+          "info",
+          "brand-subtle",
+          "brand-strong",
+          "positive-subtle",
+          "positive-strong",
+          "warning-subtle",
+          "warning-strong",
+          "critical-subtle",
+          "critical-strong",
+          "info-subtle",
+          "info-strong",
+          "Border Width",
+          "0",
+          "50",
+          "100",
+          "150",
+          "200",
+          "300",
+          "400",
+          "Border Radius",
+          "0",
+          "100",
+          "200",
+          "300",
+          "350",
+          "400",
+          "450",
+          "500",
+          "550",
+          "600",
+          "pill",
+          "circle",
+          "Shadow",
+          "small",
+          "medium",
+          "large",
+          "extra-large",
+          "card"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-button-group--default",
+    "visible": "[data-qa=\"dt-button-group\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button-label\"]",
+        "count": 2,
+        "text": [
+          "Confirm",
+          "Cancel"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-card--default",
+    "visible": "[data-qa=\"dt-card\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-card\"]",
+        "count": 1,
+        "text": "Default content slot. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec fermentum molestie semper. Morbi finibus nulla turpis, nec molestie mi rutrum."
+      }
+    ]
+  },
+  {
+    "id": "components-card--with-footer",
+    "visible": "[data-qa=\"dt-card\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-card\"]",
+        "count": 1,
+        "text": "Default content slot. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec fermentum molestie semper. Morbi finibus nulla turpis, nec molestie mi rutrum. Button 1 Button 2"
+      }
+    ]
+  },
+  {
+    "id": "components-card--with-header",
+    "visible": "[data-qa=\"dt-card\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-card\"]",
+        "count": 1,
+        "text": "Header Default content slot. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec fermentum molestie semper. Morbi finibus nulla turpis, nec molestie mi rutrum."
+      }
+    ]
+  },
+  {
+    "id": "components-card--with-header-and-footer",
+    "visible": "[data-qa=\"dt-card\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-card\"]",
+        "count": 1,
+        "text": "Header Default content slot. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec fermentum molestie semper. Morbi finibus nulla turpis, nec molestie mi rutrum. Button 1 Button 2"
+      }
+    ]
+  },
+  {
+    "id": "components-card--with-scrollable-content",
+    "visible": "[data-qa=\"dt-card\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-card\"]",
+        "count": 1,
+        "text": "Default content slot. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec fermentum molestie semper. Morbi finibus nulla turpis, nec molestie mi rutrum."
+      }
+    ]
+  },
+  {
+    "id": "components-checkbox--default",
+    "visible": "input.d-checkbox",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"checkbox-label\"]",
+        "count": 1,
+        "text": "Checkbox"
+      }
+    ]
+  },
+  {
+    "id": "components-checkbox--variants",
+    "visible": "input.d-checkbox",
+    "visibleCount": 21,
+    "checks": [
+      {
+        "selector": "[data-qa=\"checkbox-label\"]",
+        "count": 20,
+        "text": [
+          "Default",
+          "With",
+          "With Slotted Label",
+          "With",
+          "With Slotted Label",
+          "Checked",
+          "Checked",
+          "Indeterminate Checkbox",
+          "Indeterminate Disabled Checkbox",
+          "Positive",
+          "Warning",
+          "Critical",
+          "Checked Positive",
+          "Checked Warning",
+          "Checked Critical",
+          "Disabled",
+          "Disabled",
+          "Disabled",
+          "Checked Disabled",
+          "Checked"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-checkbox-group--default",
+    "visible": "[data-qa=\"checkbox-group\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"checkbox-group-legend\"]",
+        "count": 1,
+        "text": "Fruits"
+      },
+      {
+        "selector": "[data-qa=\"checkbox-label\"]",
+        "count": 3,
+        "text": [
+          "Apple",
+          "Banana",
+          "Other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-checkbox-group--variants",
+    "visible": "[data-qa=\"checkbox-group\"]",
+    "visibleCount": 10,
+    "checks": [
+      {
+        "selector": "[data-qa=\"checkbox-group-legend\"]",
+        "count": 9,
+        "text": [
+          "With Legend",
+          "With Slotted Legend",
+          "With Selected Values",
+          "Disabled",
+          "Required",
+          "With Positive Message",
+          "With Warning Message",
+          "With Critical Message",
+          "With Critical Messages Hidden"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"checkbox-label\"]",
+        "count": 30,
+        "text": [
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-chip--default",
+    "visible": "[data-qa=\"dt-chip\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-chip-label\"]",
+        "count": 1,
+        "text": "Chip"
+      },
+      {
+        "selector": "[data-qa=\"dt-chip-avatar\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-chip-icon\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-chip--variants",
+    "visible": "[data-qa=\"dt-chip\"]",
+    "visibleCount": 6,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-chip-label\"]",
+        "count": 6,
+        "text": [
+          "Chip",
+          "Chip",
+          "Chip",
+          "Chip 100",
+          "Chip 200",
+          "Chip 300 (default)"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-chip-avatar\"]",
+        "count": 1,
+        "text": "J"
+      },
+      {
+        "selector": "[data-qa=\"dt-chip-icon\"]",
+        "count": 1
+      }
+    ],
+    "args": {
+      "avatarSeed": "seed"
+    }
+  },
+  {
+    "id": "components-choice-card--default",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 4,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 4,
+        "text": [
+          "Email",
+          "Text message",
+          "Phone call",
+          "Push notification"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-choice-card--details",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 6,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 6,
+        "text": [
+          "Shared inbox",
+          "One person",
+          "Another address",
+          "Daily",
+          "Weekly",
+          "Manually"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 2,
+        "text": [
+          "PersonAvery LeeJordan Park",
+          "Time"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-choice-card--examples",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 9,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 9,
+        "text": [
+          "Starter",
+          "Team",
+          "Business",
+          "Ring everyone",
+          "Ring in order",
+          "Longest idle first",
+          "From scratch",
+          "Import",
+          "From a template"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-choice-card--forms",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 12,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 12,
+        "text": [
+          "Starter",
+          "Team",
+          "Business",
+          "Calls",
+          "Chat",
+          "Email",
+          "Releases",
+          "Incidents",
+          "Design reviews",
+          "Starter",
+          "Team",
+          "Business"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-choice-card--layouts",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 41,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 41,
+        "text": [
+          "Email",
+          "Text message",
+          "Phone call",
+          "Push notification",
+          "Email",
+          "Text message",
+          "Phone call",
+          "Push notification",
+          "Email",
+          "Text message",
+          "Phone call",
+          "Push notification",
+          "Voicemail",
+          "Forward",
+          "End the call",
+          "Option 1",
+          "Option 2",
+          "Option 3",
+          "Option 4",
+          "Option 1",
+          "Option 2",
+          "Option 3",
+          "Option 4",
+          "Option 5",
+          "Option 6",
+          "Option 7",
+          "Option 8",
+          "Option 9",
+          "Option 10",
+          "Option 11",
+          "Option 12",
+          "Default",
+          "Square corners",
+          "More padding",
+          "Email",
+          "Text message",
+          "Phone call",
+          "Push notification",
+          "Notifications",
+          "Announcements",
+          "Recommendations"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-choice-card--slots",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 18,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 18,
+        "text": [
+          "Starter",
+          "Team",
+          "Business",
+          "Email",
+          "Text message",
+          "Push notification",
+          "Email",
+          "Text message",
+          "Push notification",
+          "Light",
+          "Dark",
+          "System",
+          "Blank",
+          "Two columns",
+          "Dashboard",
+          "Self-serve",
+          "Standard",
+          "Priority"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 1,
+        "text": "Seats on Team"
+      }
+    ]
+  },
+  {
+    "id": "components-choice-card--variants",
+    "visible": "[data-qa=\"dt-choice-card\"]",
+    "visibleCount": 51,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-choice-card-label\"]",
+        "count": 51,
+        "text": [
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding",
+          "Shared inbox",
+          "Personal inbox",
+          "Email forwarding"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-choice-card-details\"]",
+        "count": 4,
+        "text": [
+          "Review routing rules",
+          "criticalwarningpositiveinfomuted",
+          "Review routing rules",
+          "criticalwarningpositiveinfomuted"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-collapsible--default",
+    "visible": ".d-collapsible__anchor-text",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-collapsible--content\"]",
+        "count": 1,
+        "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam et ex risus. In id pellentesque tellus. In hac habitasse platea dictumst. Suspendisse nec egestas nulla. Nam fermentum nisi sit amet arcu fringilla, in porta libero volutpat. Proin ac odio egestas, luctus magna a, luctus leo. Maecenas eget orci vel nibh sollicitudin maximus quis at quam. Curabitur imperdiet lacus nec malesuada pharetra. Nullam leo mi, suscipit at arcu vitae, vestibulum rutrum eros. Mauris convallis, elit quis imperdiet aliquet, elit elit tincidunt dui, at tincidunt ligula metus ac tortor. Vestibulum vehicula, nibh pulvinar consequat faucibus, turpis metus tempus dui, eu facilisis risus risus at ipsum. Praesent feugiat nibh non ipsum facilisis, volutpat ullamcorper dui vehicula. Nunc mollis dui porta purus tristique aliquam sed at turpis. Phasellus in aliquet sem, sed consequat turpis. Suspendisse potenti. Aenean vitae leo quam. Fusce ipsum nulla, egestas at eros sit amet, consectetur consectetur turpis. Fusce sit amet tellus rutrum, sollicitudin ante porta, consequat dolor. Quisque ut nulla iaculis, eleifend neque in, euismod massa. Sed pulvinar erat nec interdum porttitor. Pellentesque interdum tincidunt nisl, nec finibus augue faucibus sit amet. Morbi vestibulum rhoncus tristique. Duis at vehicula nulla. Sed hendrerit est id lacus placerat cursus. Cras in lacus sit amet ligula ullamcorper vehicula vitae porttitor est."
+      }
+    ]
+  },
+  {
+    "id": "components-description-list--column-direction",
+    "visible": "[data-qa=\"dt-description-list\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-description-list-term\"]",
+        "count": 4,
+        "text": [
+          "Customer Intent",
+          "Reason",
+          "Country",
+          "Random"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-description-list-description\"]",
+        "count": 4,
+        "text": [
+          "Hello, I'm looking to return my TV",
+          "Refound",
+          "England",
+          "Value"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-description-list--default",
+    "visible": "[data-qa=\"dt-description-list\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-description-list-term\"]",
+        "count": 4,
+        "text": [
+          "Customer Intent",
+          "Reason",
+          "Country",
+          "Random"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-description-list-description\"]",
+        "count": 4,
+        "text": [
+          "Hello, I'm looking to return my TV",
+          "Refound",
+          "England",
+          "Value"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-description-list--long-text",
+    "visible": "[data-qa=\"dt-description-list\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-description-list-term\"]",
+        "count": 4,
+        "text": [
+          "Customer Intent",
+          "Three word term",
+          "Country",
+          "Random"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-description-list-description\"]",
+        "count": 4,
+        "text": [
+          "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
+          "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+          "England",
+          "Value"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-description-list--with-styles",
+    "visible": "[data-qa=\"dt-description-list\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-description-list-term\"]",
+        "count": 4,
+        "text": [
+          "Customer Intent",
+          "Reason",
+          "Country",
+          "Random"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-description-list-description\"]",
+        "count": 4,
+        "text": [
+          "Hello, I'm looking to return my TV",
+          "Refound",
+          "England",
+          "Value"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-empty-state--default",
+    "visible": ".d-empty-state",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-illustration\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-empty-state-body-slot\"]",
+        "count": 1,
+        "text": "Click meClick me"
+      }
+    ]
+  },
+  {
+    "id": "components-empty-state--variants",
+    "visible": ".d-empty-state",
+    "visibleCount": 3,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-illustration\"]",
+        "count": 2
+      },
+      {
+        "selector": "[data-qa=\"dt-empty-state-body-slot\"]",
+        "count": 1,
+        "text": "Cancel Get started"
+      }
+    ]
+  },
+  {
+    "id": "components-illustration--default",
+    "visible": "[data-qa=\"dt-illustration\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-illustration\"]",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-image-viewer--default",
+    "visible": "[data-qa=\"dt-image-viewer-preview\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-image-viewer-preview\"] img",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-image-viewer--variants",
+    "visible": "[data-qa=\"dt-image-viewer-preview\"]",
+    "visibleCount": 2,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-image-viewer-preview\"] img",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "components-input--auto-grow",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--default",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--extra-large",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--extra-small",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--large",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--search-variant",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--small",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-both-icons",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-critical",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 1,
+        "text": "This is a critical message"
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-description",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 1,
+        "text": "Description"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-description-below",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 1,
+        "text": "Description"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-end-icon",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-length-validation",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 1,
+        "text": "Max 25 characters."
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-multiple-messages",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 3,
+        "text": [
+          "This is the first message",
+          "This is the second message",
+          "This is the third message"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-positive",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 1,
+        "text": "This is a positive message"
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-start-icon",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-input--with-warning",
+    "visible": "[data-qa=\"dt-input\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-input-input\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-input-label\"]",
+        "count": 1,
+        "text": "Label"
+      },
+      {
+        "selector": "[data-qa=\"dt-input-description\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-left-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-input-right-icon-wrapper\"] svg",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 1,
+        "text": "This is a warning message"
+      }
+    ]
+  },
+  {
+    "id": "components-input-group--default",
+    "visible": "[data-qa=\"input-group\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"input-group-legend\"]",
+        "count": 1,
+        "text": "Fruits"
+      },
+      {
+        "selector": "[data-qa=\"input-decorator-label\"]",
+        "count": 3,
+        "text": [
+          "Apple",
+          "Banana",
+          "Other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-input-group--variants",
+    "visible": "[data-qa=\"input-group\"]",
+    "visibleCount": 9,
+    "checks": [
+      {
+        "selector": "[data-qa=\"input-group-legend\"]",
+        "count": 8,
+        "text": [
+          "With Legend",
+          "With Slotted Legend",
+          "With Value",
+          "Disabled",
+          "With Positive Message",
+          "With Warning Message",
+          "With Critical Message",
+          "With Critical Messages Hidden"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"input-decorator-label\"]",
+        "count": 27,
+        "text": [
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-item-layout--default",
+    "visible": ".d-item-layout",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-item-layout-title-wrapper\"]",
+        "count": 1,
+        "text": "Default slot"
+      },
+      {
+        "selector": "[data-qa=\"dt-item-layout-subtitle-wrapper\"]",
+        "count": 1,
+        "text": "Subtitle slot"
+      },
+      {
+        "selector": "[data-qa=\"dt-item-layout-bottom-wrapper\"]",
+        "count": 1,
+        "text": "Block End slot"
+      },
+      {
+        "selector": "[data-qa=\"dt-item-layout-left-wrapper\"]",
+        "count": 1,
+        "text": "Start slot"
+      },
+      {
+        "selector": "[data-qa=\"dt-item-layout-right-wrapper\"]",
+        "count": 1,
+        "text": "End slot"
+      }
+    ]
+  },
+  {
+    "id": "components-keyboard-shortcut--default",
+    "visible": "[data-qa=\"dt-keyboard-shortcut\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-keyboard-shortcut\"]",
+        "count": 1,
+        "text": "Command plus Control plus XCtrlX"
+      }
+    ]
+  },
+  {
+    "id": "components-keyboard-shortcut--variants",
+    "visible": "[data-qa=\"dt-keyboard-shortcut\"]",
+    "visibleCount": 5,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-keyboard-shortcut\"]",
+        "count": 5,
+        "text": [
+          "Option plus Command plus Windows plus Shift plus Up ArrowOptionShift",
+          "Windows plus Right Arrow plus Left Arrow plus Up Arrow plus Down Arrow plus E plus BEB",
+          "Command plus YY",
+          "Windows plus Right Arrow plus Left Arrow plus Up Arrow plus Down Arrow plus Command plus Option",
+          "Ctrl and F5Ctrl F5"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-list-item--custom",
+    "visible": ".custom-list-item",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": ".custom-list-item--time",
+        "count": 1,
+        "text": "10:00"
+      },
+      {
+        "selector": ".custom-list-item > span",
+        "count": 1,
+        "text": "Custom List Item Example"
+      }
+    ]
+  },
+  {
+    "id": "components-list-item--default",
+    "visible": "[data-qa=\"dt-list-item-wrapper\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-item-layout-title-wrapper\"]",
+        "count": 1,
+        "text": "Default List Item"
+      }
+    ]
+  },
+  {
+    "id": "components-list-item--links",
+    "visible": "[data-qa=\"dt-list-item-wrapper\"]",
+    "visibleCount": 3,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-item-layout-title-wrapper\"]",
+        "count": 3,
+        "text": [
+          "Inbox",
+          "Contacts",
+          "Dialtone documentation"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-list-item-group--default",
+    "visible": "[data-qa=\"dt-dropdown-list-wrapper\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-list-item-wrapper\"]",
+        "count": 3,
+        "text": [
+          "item1",
+          "item2",
+          "item3"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-mode-island--default",
+    "visible": "[data-qa=\"dt-mode-island\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-mode-island\"]",
+        "count": 1,
+        "text": "Primary Foreground Tertiary Foreground Positive Foreground Critical Foreground Secondary Surface Moderate Surface Critical Surface Positive Surface"
+      }
+    ]
+  },
+  {
+    "id": "components-mode-island--nested-islands",
+    "visible": "[data-qa=\"dt-mode-island\"]",
+    "visibleCount": 8,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-mode-island\"]",
+        "count": 8,
+        "text": [
+          "Inverted Mode Island (Parent)Inverted Island (Child)Inverted Island (Grandchild)Explicit Light Island",
+          "Inverted Island (Child)Inverted Island (Grandchild)",
+          "Inverted Island (Grandchild)",
+          "Explicit Light Island",
+          "Dark Mode Island (Parent)Inverted Island (Child - Light)Inverted Island (Grandchild - Dark)Explicit Light Island (Always Light)",
+          "Inverted Island (Child - Light)Inverted Island (Grandchild - Dark)",
+          "Inverted Island (Grandchild - Dark)",
+          "Explicit Light Island (Always Light)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-mode-island--with-custom-element",
+    "visible": "[data-qa=\"dt-mode-island\"]",
+    "visibleCount": 3,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-mode-island\"]",
+        "count": 3,
+        "text": [
+          "This is a <section> element",
+          "This is an <article> element",
+          "This is a <nav> element"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-notice--critical",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Critical title (optional)"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      }
+    ]
+  },
+  {
+    "id": "components-notice--default",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Base title (optional)"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      }
+    ]
+  },
+  {
+    "id": "components-notice--important",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Base title (optional)"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      }
+    ]
+  },
+  {
+    "id": "components-notice--info",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Info title (optional)"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      }
+    ]
+  },
+  {
+    "id": "components-notice--positive",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Positive title (optional)"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      }
+    ]
+  },
+  {
+    "id": "components-notice--truncate-content",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+      }
+    ]
+  },
+  {
+    "id": "components-notice--warning",
+    "visible": "[data-qa=\"notice\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Warning title (optional)"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      }
+    ]
+  },
+  {
+    "id": "components-pagination--default",
+    "visible": ".d-pagination",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-pagination-page\"]",
+        "count": 5,
+        "text": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-pagination-prev\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"dt-pagination-next\"]",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-pagination--variants",
+    "visible": ".d-pagination",
+    "visibleCount": 4,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-pagination-page\"]",
+        "count": 20,
+        "text": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "10",
+          "1",
+          "12",
+          "13",
+          "14",
+          "15",
+          "1",
+          "4",
+          "5",
+          "6",
+          "10",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"dt-pagination-prev\"]",
+        "count": 4
+      },
+      {
+        "selector": "[data-qa=\"dt-pagination-next\"]",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "components-presence--default",
+    "visible": "[data-qa=\"dt-presence\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-presence-inner\"]",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-presence--variants",
+    "visible": "[data-qa=\"dt-presence\"]",
+    "visibleCount": 10,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-presence-inner\"]",
+        "count": 10
+      }
+    ]
+  },
+  {
+    "id": "components-radio--default",
+    "visible": "input.d-radio",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"radio-label\"]",
+        "count": 1,
+        "text": "Radio"
+      }
+    ]
+  },
+  {
+    "id": "components-radio--variants",
+    "visible": "input.d-radio",
+    "visibleCount": 18,
+    "checks": [
+      {
+        "selector": "[data-qa=\"radio-label\"]",
+        "count": 18,
+        "text": [
+          "Default",
+          "With",
+          "With Slotted Label",
+          "With",
+          "With Slotted Label",
+          "Checked",
+          "Checked",
+          "Positive",
+          "Warning",
+          "Critical",
+          "Warning",
+          "Critical",
+          "Positive",
+          "Disabled",
+          "Disabled",
+          "Disabled & Checked",
+          "Disabled & Checked",
+          "Validation Message Positive"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-radio-group--default",
+    "visible": "[data-qa=\"radio-group\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"radio-group-legend\"]",
+        "count": 1,
+        "text": "Fruits"
+      },
+      {
+        "selector": "[data-qa=\"radio-label\"]",
+        "count": 3,
+        "text": [
+          "Apple",
+          "Banana",
+          "Other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-radio-group--variants",
+    "visible": "[data-qa=\"radio-group\"]",
+    "visibleCount": 10,
+    "checks": [
+      {
+        "selector": "[data-qa=\"radio-group-legend\"]",
+        "count": 9,
+        "text": [
+          "With Legend",
+          "With Slotted Legend",
+          "With Value",
+          "Disabled",
+          "Required",
+          "With Positive Message",
+          "With Warning Message",
+          "With Critical Message",
+          "With Critical Messages Hidden"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"radio-label\"]",
+        "count": 30,
+        "text": [
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other",
+          "Apple",
+          "Banana",
+          "Other"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-skeleton--default",
+    "visible": "[data-qa=\"dt-skeleton\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"skeleton-text-body\"]",
+        "count": 1
+      },
+      {
+        "selector": "[data-qa=\"skeleton-shape\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"skeleton-paragraph-row\"]",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-skeleton--variants",
+    "visible": "[data-qa=\"dt-skeleton\"]",
+    "visibleCount": 16,
+    "checks": [
+      {
+        "selector": "[data-qa=\"skeleton-text-body\"]",
+        "count": 5
+      },
+      {
+        "selector": "[data-qa=\"skeleton-shape\"]",
+        "count": 7
+      },
+      {
+        "selector": "[data-qa=\"skeleton-paragraph-row\"]",
+        "count": 11
+      }
+    ]
+  },
+  {
+    "id": "components-stack--align-self",
+    "visible": "[data-qa=\"dt-stack\"]",
+    "visibleCount": 2,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-stack\"]",
+        "count": 2,
+        "text": [
+          "Stack item 1 Stack item 2 Sibling that sets the row height",
+          "Stack item 1 Stack item 2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-stack--default",
+    "visible": "[data-qa=\"dt-stack\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-stack\"]",
+        "count": 1,
+        "text": "Stack item 1 Stack item 2a Stack item 2b Stack item 3"
+      }
+    ]
+  },
+  {
+    "id": "components-stack--variants",
+    "visible": "[data-qa=\"dt-stack\"]",
+    "visibleCount": 106,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-stack\"]",
+        "count": 106
+      },
+      {
+        "selector": "[data-qa=\"dt-stack\"] >> nth=-1",
+        "count": 1,
+        "text": "Stack item 3"
+      }
+    ]
+  },
+  {
+    "id": "components-stack--wrapping",
+    "visible": "[data-qa=\"dt-stack\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-stack\"]",
+        "count": 1,
+        "text": "Stack item 1 Stack item 2 Stack item 3"
+      }
+    ]
+  },
+  {
+    "id": "components-text--default",
+    "visible": "[data-qa=\"dt-text\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 1,
+        "text": "The quick brown fox jumps over the lazy dog."
+      }
+    ]
+  },
+  {
+    "id": "components-text--variants",
+    "visible": "[data-qa=\"dt-text\"]",
+    "visibleCount": 99,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text\"]",
+        "count": 99
+      },
+      {
+        "selector": "[data-qa=\"dt-text\"] >> nth=-1",
+        "count": 1,
+        "text": "00123456789 (default)"
+      }
+    ]
+  },
+  {
+    "id": "components-text-list--default",
+    "visible": "[data-qa=\"dt-text-list\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text-list-item-content\"]",
+        "count": 3,
+        "text": [
+          "Collaborative inboxes",
+          "AI-powered call summaries",
+          "Unified customer history"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-text-list--variants",
+    "visible": "[data-qa=\"dt-text-list\"]",
+    "visibleCount": 6,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-text-list-item-content\"]",
+        "count": 15,
+        "text": [
+          "Connect voice, meetings, and messaging in one workspace.",
+          "Search across conversations without switching tools.",
+          "Summarize follow-ups for every customer touchpoint.",
+          "Invite the implementation team.",
+          "Map shared inboxes to current queues.",
+          "Review routing changes before launch.",
+          "Included in every plan.",
+          "Requires admin approval.",
+          "Custom marker slot.",
+          "Prepare the launch workspace. Confirm owners.Publish onboarding notes.",
+          "Confirm owners.",
+          "Publish onboarding notes.",
+          "Track unresolved tasks. PermissionsBilling handoff",
+          "Permissions",
+          "Billing handoff"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-toggle--default",
+    "visible": ".d-toggle-wrapper",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"toggle-label\"]",
+        "count": 1,
+        "text": "Toggle Default"
+      }
+    ]
+  },
+  {
+    "id": "components-toggle--variants",
+    "visible": ".d-toggle-wrapper",
+    "visibleCount": 11,
+    "checks": [
+      {
+        "selector": "[data-qa=\"toggle-label\"]",
+        "count": 11,
+        "text": [
+          "Unchecked Initial",
+          "Checked Initial",
+          "Indeterminate",
+          "Disabled Checked",
+          "Disabled Unchecked",
+          "Indeterminate Disabled",
+          "With Flex Grow",
+          "With Slot Label",
+          "With V-Model",
+          "Without icon",
+          "Small size"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-validation-messages--default",
+    "visible": "[data-qa=\"validation-message\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 1,
+        "text": "Validation Message"
+      },
+      {
+        "selector": "[data-qa=\"validation-message-icon\"]",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-validation-messages--variants",
+    "visible": "[data-qa=\"validation-message\"]",
+    "visibleCount": 4,
+    "checks": [
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 4,
+        "text": [
+          "With Positive Validation Message",
+          "With Warning Validation Message",
+          "With Critical Validation Message",
+          "With Info Validation Message"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"validation-message-icon\"]",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "components-validation-messages--with-custom-icon",
+    "visible": "[data-qa=\"validation-message\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"validation-message\"]",
+        "count": 1,
+        "text": "Custom icon override"
+      },
+      {
+        "selector": "[data-qa=\"validation-message-icon\"]",
+        "count": 0
+      }
+    ]
+  }
+]

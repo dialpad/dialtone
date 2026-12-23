@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -82,6 +82,43 @@ test('the core component subset preserves all 20 accepted selections in the full
   }
 });
 
+test('the forms and content batch selects 94 pending initial states without changing the reviewed pilot', () => {
+  const families = {
+    box: 6, 'button-group': 1, card: 5, checkbox: 2, 'checkbox-group': 2, chip: 2,
+    'choice-card': 7, collapsible: 1, 'description-list': 4, 'empty-state': 2,
+    illustration: 1, 'image-viewer': 2, input: 17, 'input-group': 2, 'item-layout': 1,
+    'keyboard-shortcut': 2, 'list-item': 3, 'list-item-group': 1, 'mode-island': 3,
+    notice: 7, pagination: 2, presence: 2, radio: 2, 'radio-group': 2, skeleton: 2,
+    stack: 4, text: 2, 'text-list': 2, toggle: 2, 'validation-messages': 3,
+  };
+  const deferred = ['components-text--slide', 'components-validation-messages--interactive-form'];
+  const family = (id) => id.split('--')[0].replace('components-', '');
+  const stories = read('coverage.json').stories;
+  const expected = stories.filter((s) => Object.hasOwn(families, family(s.id)) && !deferred.includes(s.id));
+  const captures = readCaptureBatch('forms-and-content');
+  const pilotIds = new Set(readCaptureBatch('pilot').map((c) => c.id));
+  assert.equal(captures.length, 94);
+  assert.equal(new Set(captures.map((c) => c.id)).size, 94);
+  assert.deepEqual(captures.map((c) => c.id).sort(), expected.map((s) => s.id).sort());
+  for (const [name, count] of Object.entries(families)) {
+    assert.equal(captures.filter((c) => family(c.id) === name).length, count, name);
+  }
+  for (const capture of captures) {
+    const story = stories.find((s) => s.id === capture.id);
+    assert.equal(story.decision, 'pending');
+    assert.ok(!pilotIds.has(capture.id));
+    assert.deepEqual(capture.args ?? {}, story.args);
+    assert.deepEqual(story.globals, {});
+    assert.ok(Number.isInteger(capture.visibleCount) && capture.visibleCount > 0);
+    assert.ok(capture.checks.length > 0);
+    assert.ok(!existsSync(new URL('../e2e/pilot.visual.spec.ts-snapshots/' + capture.id + '-chromium.png', import.meta.url)));
+    for (const check of capture.checks) {
+      assert.ok(Number.isInteger(check.count) && check.count >= 0);
+      if (Array.isArray(check.text)) assert.equal(check.text.length, check.count);
+    }
+  }
+});
+
 test('unknown batches cannot select arbitrary files or inherit object properties', () => {
   for (const batch of ['../pilot.json', '/tmp/captures.json', '__proto__', 'constructor', 'future-batch']) {
     assert.throws(() => readCaptureBatch(batch), /Unknown visual capture batch/);
@@ -90,7 +127,7 @@ test('unknown batches cannot select arbitrary files or inherit object properties
 
 test('the regression self-test refuses a migration batch before capture begins', () => {
   assert.doesNotThrow(() => assertRegressionBatch('pilot'));
-  for (const batch of ['avatar-group', 'badge', 'core-components']) {
+  for (const batch of ['avatar-group', 'badge', 'core-components', 'forms-and-content']) {
     assert.throws(() => assertRegressionBatch(batch), /requires the reviewed pilot/);
   }
   assert.throws(() => assertRegressionBatch('../pilot.json'), /requires the reviewed pilot/);
@@ -105,7 +142,7 @@ test('an absent environment selection defaults to the pilot and the self-test re
   delete process.env.VISUAL_CAPTURE_BATCH;
   assert.deepEqual(readCaptureBatch(), read('pilot.json'));
   assert.doesNotThrow(() => assertRegressionBatch());
-  for (const batch of ['avatar-group', 'badge', 'core-components']) {
+  for (const batch of ['avatar-group', 'badge', 'core-components', 'forms-and-content']) {
     process.env.VISUAL_CAPTURE_BATCH = batch;
     assert.deepEqual(readCaptureBatch(), read('batches/' + batch + '.json'));
     assert.throws(() => assertRegressionBatch(), /requires the reviewed pilot/);
@@ -124,7 +161,7 @@ test('manual dispatch refuses an older source without batch support instead of s
     cwd, encoding: 'utf8', env: { ...process.env, VISUAL_CAPTURE_BATCH: batch },
   });
   assert.equal(run(oldSource, 'pilot').status, 0);
-  for (const batch of ['avatar-group', 'badge', 'core-components']) {
+  for (const batch of ['avatar-group', 'badge', 'core-components', 'forms-and-content']) {
     assert.notEqual(run(oldSource, batch).status, 0);
     assert.equal(run(current, batch).status, 0);
   }

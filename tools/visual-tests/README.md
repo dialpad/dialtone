@@ -100,9 +100,46 @@ Omitting the input or selecting `pilot` runs all 69 cases. Unknown names fail;
 input values cannot select arbitrary files. A merged source that predates batch
 support fails its non-pilot compatibility check before private installation.
 
-Pilot, Avatar Group, Badge and Core Components requests use separate concurrency
-groups for each source SHA, so one batch cannot replace another batch's pending
-run. Existing pilot/subset keys remain unchanged. Active runs are not canceled.
+The optional `capture_batch=forms-and-content` selection prepares **94 pending
+initial-state stories across 30 component families**. It is candidate-only and
+is not part of the default pilot or its 69 accepted references:
+
+| Area | Stories | Families (story counts) |
+| --- | --- | --- |
+| Layout and composition | 20 | Box (6), Button Group (1), Card (5), Item Layout (1), Mode Island (3), Stack (4) |
+| Selection controls | 17 | Checkbox (2), Checkbox Group (2), Choice Card (7), Radio (2), Radio Group (2), Toggle (2) |
+| Inputs and validation | 22 | Input (17), Input Group (2), Validation Messages (3) |
+| Text and lists | 14 | Description List (4), Keyboard Shortcut (2), List Item (3), List Item Group (1), Text (2), Text List (2) |
+| Feedback and content | 21 | Chip (2), Collapsible (1), Empty State (2), Illustration (1), Image Viewer (2), Notice (7), Pagination (2), Presence (2), Skeleton (2) |
+
+These captures preserve resolved screenshot args/globals, including the Chip
+Variants seed, and assert source content and component counts. They capture the
+stories' initial states: no new clicks, hover/focus, validation input, expanded
+Image Viewer or other interaction coverage is implied. The existing Collapsible
+initial state includes its expanded content. Text Slide and the interactive
+Validation Messages form remain deferred. Five Emoji/Emoji Text Wrapper stories
+need reviewed SVG/custom-image fixtures; Prose needs a reviewed external
+placeholder-image fixture. Local preflight detected those asset gaps and left
+all six out rather than relaxing request, console or asset guards.
+
+After this option is merged, dispatch only on a reviewed merged source:
+
+```sh
+gh workflow run visual_goblin_pilot.yml --ref staging \
+  -f source_sha=<merged-full-sha> -f capture_batch=forms-and-content
+```
+
+Its first native run should fail on the 94 missing references while saving
+`*-candidate.png` attachments for review. Confirm all 94 files, native renderer,
+source/provenance and clean request/console/asset results before any acceptance.
+Coverage remains 41 pilot / 246 pending / 9 excluded until a separate reviewed
+baseline promotion. The regression workflow rejects this candidate batch.
+
+Pilot, Avatar Group, Badge, Core Components and Forms and Content requests use
+separate concurrency groups for each source SHA, so one batch cannot replace
+another batch's pending run. Existing pilot/subset keys remain unchanged. Active runs are not canceled.
+The new batch adds only the `-forms-and-content` artifact/concurrency suffix;
+omitting the input keeps the default pilot keys and artifact name.
 
 The six Avatar Group initial states are Custom Avatar, Default, Device Icon,
 Expand, Live and Variants. They use unchanged story defaults and resolved

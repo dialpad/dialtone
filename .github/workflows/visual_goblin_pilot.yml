@@ -17,13 +17,14 @@ on:
           - avatar-group
           - badge
           - core-components
+          - forms-and-content
 
 permissions:
   contents: read
 
 concurrency:
   # Preserve existing pilot/subset keys while isolating each named batch.
-  group: test-goblin-pilot-${{ inputs.source_sha }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || inputs.capture_batch == 'badge' && '-badge' || inputs.capture_batch == 'core-components' && '-core-components' || '' }}
+  group: test-goblin-pilot-${{ inputs.source_sha }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || inputs.capture_batch == 'badge' && '-badge' || inputs.capture_batch == 'core-components' && '-core-components' || inputs.capture_batch == 'forms-and-content' && '-forms-and-content' || '' }}
   cancel-in-progress: false
 
 env:
@@ -122,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-goblin-pilot-${{ inputs.source_sha }}-${{ github.run_attempt }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || inputs.capture_batch == 'badge' && '-badge' || inputs.capture_batch == 'core-components' && '-core-components' || '' }}
+          name: test-goblin-pilot-${{ inputs.source_sha }}-${{ github.run_attempt }}${{ inputs.capture_batch == 'avatar-group' && '-avatar-group' || inputs.capture_batch == 'badge' && '-badge' || inputs.capture_batch == 'core-components' && '-core-components' || inputs.capture_batch == 'forms-and-content' && '-forms-and-content' || '' }}
           path: tools/visual-tests/test-output/
           if-no-files-found: warn
           retention-days: 7
