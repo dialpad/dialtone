@@ -1,3 +1,5 @@
+## [5.6.2](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.6.1...dialtone-icons/v5.6.2) (2026-12-24)
+
 ## [5.6.1](https://github.com/dialpad/dialtone/compare/dialtone-icons/v5.6.0...dialtone-icons/v5.6.1) (2026-12-18)
 
 
