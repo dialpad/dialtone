@@ -91,12 +91,19 @@ test('the forms and content batch selects 94 pending initial states without chan
     notice: 7, pagination: 2, presence: 2, radio: 2, 'radio-group': 2, skeleton: 2,
     stack: 4, text: 2, 'text-list': 2, toggle: 2, 'validation-messages': 3,
   };
-  const deferred = ['components-text--slide', 'components-validation-messages--interactive-form'];
+  // Later stories remain pending until this fixed candidate batch is reviewed again.
+  const deferred = [
+    'components-input--textarea-scrollbar',
+    'components-text--slide',
+    'components-validation-messages--interactive-form',
+  ];
   const family = (id) => id.split('--')[0].replace('components-', '');
   const stories = read('coverage.json').stories;
   const expected = stories.filter((s) => Object.hasOwn(families, family(s.id)) && !deferred.includes(s.id));
   const captures = readCaptureBatch('forms-and-content');
   const pilotIds = new Set(readCaptureBatch('pilot').map((c) => c.id));
+  assert.equal(stories.find((s) => s.id === 'components-input--textarea-scrollbar').decision, 'pending');
+  assert.ok(!captures.some((c) => c.id === 'components-input--textarea-scrollbar'));
   assert.equal(captures.length, 94);
   assert.equal(new Set(captures.map((c) => c.id)).size, 94);
   assert.deepEqual(captures.map((c) => c.id).sort(), expected.map((s) => s.id).sort());
