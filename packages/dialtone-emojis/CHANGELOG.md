@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/dialpad/dialtone/compare/dialtone-emojis/v1.3.1...dialtone-emojis/v1.4.0) (2026-12-24)
+
+
+### Features
+
+* **Emoji, Emoji Picker:** DP-81201 make dialtone-emojis the single source of emoji data ([#1984](https://github.com/dialpad/dialtone/issues/1984)) ([d2e2caf](https://github.com/dialpad/dialtone/commit/d2e2caf5e09a47d1189447886d87614e7b0f17af))
+
 ## [1.3.1](https://github.com/dialpad/dialtone/compare/dialtone-emojis/v1.3.0...dialtone-emojis/v1.3.1) (2026-10-13)
 
 # [1.3.0](https://github.com/dialpad/dialtone/compare/dialtone-emojis/v1.2.5...dialtone-emojis/v1.3.0) (2026-09-16)
