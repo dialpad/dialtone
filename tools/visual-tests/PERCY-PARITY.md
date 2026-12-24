@@ -83,8 +83,15 @@ After this workflow is merged and available on the default branch, run
 The workflow verifies staging ancestry and reads the approved SHA from the trusted
 harness checkout before source-local setup or private dependency installation. It
 checks out capture code from the trusted workflow commit separately from Storybook
-source; the complete new test selection can therefore capture the old approved
-source without changing its component/story files.
+source. The checkouts are sibling directories: `.percy-parity-source` holds the
+approved source and `.percy-parity-harness` holds capture code. Source-specific
+pnpm/Node setup reads the approved checkout's package metadata, `.nvmrc` and lockfile;
+dependency installation and Nx execution use that source directory. A nested full
+harness checkout makes Nx discover duplicate copies of the monorepo's projects.
+The separate command rejects equal/nested real paths, including symlink aliases,
+before discovery. The complete new test selection can therefore capture the old
+approved source without changing its component/story files. Nx graph/plugin error
+details are retained in parity build logs.
 
 The build is uncached and requires the exact approved export commit, including the
 checked-out capture source when reusing a build stamp. Later commits are rejected
@@ -105,7 +112,7 @@ package contents and its temporary dependency store are removed after the run.
 There are no automatic PR/fork triggers, changes to required checks or Percy tokens.
 
 For a dedicated local source checkout at the approved commit, with dependencies
-installed and trusted capture code in a separate checkout:
+installed and trusted capture code in a separate, non-nested checkout:
 
 ```sh
 export PERCY_PARITY_SOURCE_ROOT=/absolute/path/to/approved-source-checkout

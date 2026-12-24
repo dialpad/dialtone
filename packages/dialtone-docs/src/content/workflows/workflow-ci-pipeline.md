@@ -9,11 +9,15 @@ related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, di
 
 # CI Pipeline
 
-Dialtone uses GitHub Actions for all CI. Workflows live in `.github/workflows/`. Every workflow uses a shared composite action at `.github/actions/setup-environment/` that installs the correct pnpm and Node.js versions and runs `pnpm install`.
+Dialtone uses GitHub Actions for all CI. Workflows live in `.github/workflows/`.
+The shared composite action at `.github/actions/setup-environment/` installs pnpm
+and Node.js and runs `pnpm install`. The separate `visual_percy_parity.yml` workflow
+uses source-specific setup so its approved source and capture harness can remain
+in sibling checkouts.
 
 ## Environment Versions
 
-The setup action reads these from the repo:
+Shared setup and the parity workflow read these from their selected source checkout:
 
 | Tool    | Version | Source                                |
 | ------- | ------- | ------------------------------------- |
@@ -128,8 +132,12 @@ later source-equivalent SHAs are rejected. There are no automatic PR, fork or pu
 **What it does:** Preserves 287 original approved Percy PNGs in a separate export
 and captures their Storybook states at 1280×1024 with normal motion and the existing
 Percy progress CSS. Source is checked out at the requested merged commit, while
-capture code comes from the trusted workflow commit in a separate checkout. The
-job rejects a source SHA differing from the trusted export before source-local
+capture code comes from the trusted workflow commit. The approved source and harness
+are sibling checkouts (`.percy-parity-source` and `.percy-parity-harness`) so Nx sees
+only the approved source's projects. Source-specific pnpm/Node setup reads that
+checkout's package metadata, version file and lockfile; dependency installation
+runs there. Equal/nested checkout paths are rejected before graph discovery, and
+parity builds retain verbose Nx error details. The job rejects a source SHA differing from the trusted export before source-local
 setup or private installation. It checks the full tracked source tree for staged
 and unstaged edits before/after build and capture, in addition to source/index
 fingerprints and image hashes. It runs the native AMD64 capture with full document height clipped to 1280px

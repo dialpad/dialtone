@@ -20,7 +20,7 @@ env:
   HUSKY: 0
   NX_DAEMON: "false"
   pnpm_config_verify_deps_before_run: "false"
-  PERCY_PARITY_SOURCE_ROOT: ${{ github.workspace }}
+  PERCY_PARITY_SOURCE_ROOT: ${{ github.workspace }}/.percy-parity-source
 
 jobs:
   reference-capture:
@@ -43,10 +43,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
+          path: .percy-parity-source
           fetch-depth: 0
           persist-credentials: false
 
       - name: Verify merged source before running repository code
+        working-directory: .percy-parity-source
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
         shell: bash
@@ -76,8 +78,22 @@ jobs:
             exit 1
           fi
 
-      - name: Setup Environment
-        uses: ./.github/actions/setup-environment
+      # Source and harness must be siblings: Nx scans nested checkouts as duplicate projects.
+      - name: Setup source pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          package_json_file: .percy-parity-source/package.json
+
+      - name: Setup source Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .percy-parity-source/.nvmrc
+          cache: pnpm
+          cache-dependency-path: .percy-parity-source/pnpm-lock.yaml
+
+      - name: Install source dependencies
+        working-directory: .percy-parity-source
+        run: pnpm install --frozen-lockfile
 
       - name: Install isolated capture dependencies
         env:
@@ -113,7 +129,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          git diff --exit-code -- tools/visual-tests packages/dialtone-vue/percy.config.cjs
+          git -C .percy-parity-source diff --exit-code -- tools/visual-tests packages/dialtone-vue/percy.config.cjs
           git -C .percy-parity-harness diff --exit-code -- tools/visual-tests/percy-reference \
             tools/visual-tests/e2e tools/visual-tests/fixtures tools/visual-tests/baseline-review.json
 
