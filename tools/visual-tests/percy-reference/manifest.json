@@ -1,0 +1,4176 @@
+{
+  "schemaVersion": 1,
+  "project": "dialtone",
+  "exportedOn": "2026-12-23",
+  "approvedBuild": {
+    "number": 2270,
+    "id": 56451580,
+    "status": "auto-approved",
+    "branch": "staging",
+    "sourceCommit": "9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3",
+    "browser": "Chrome",
+    "browserVersion": "155.0",
+    "snapshotCount": 287
+  },
+  "capture": {
+    "viewport": {
+      "width": 1280,
+      "height": 1024
+    },
+    "reducedMotion": "no-preference",
+    "deviceScaleFactor": 1,
+    "colorScheme": "light",
+    "clock": "native",
+    "scrollableWidth": "clip-to-viewport",
+    "storyNavigation": "percy-storybook-6-url-args",
+    "percyCSS": ".d-progress-bar, .d-progress-bar * { animation: none; transition: none; }\n.d-progress-circle, .d-progress-circle * { animation: none; transition: none; }"
+  },
+  "stories": [
+    {
+      "id": "components-avatar--default",
+      "name": "Components/Avatar: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507449,
+      "imageAsset": "3e39cba12415cb938c28270c9742cbe21b80377b86ad3f2790e4594f1b73bf9a",
+      "file": "pngs/components-avatar--default.png",
+      "sha256": "3e39cba12415cb938c28270c9742cbe21b80377b86ad3f2790e4594f1b73bf9a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar--variants",
+      "name": "Components/Avatar: Variants",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "seed": "seed"
+        }
+      },
+      "snapshotId": 3097507498,
+      "imageAsset": "998b59e9417142343069bae34d836de13eeef2df0e863ebb0f73f3189ad51ae6",
+      "file": "pngs/components-avatar--variants.png",
+      "sha256": "998b59e9417142343069bae34d836de13eeef2df0e863ebb0f73f3189ad51ae6",
+      "width": 1280,
+      "height": 1858,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar-group--default",
+      "name": "Components/Avatar Group: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507507,
+      "imageAsset": "ef8820434007687319e07e429e293d91b08e601f3fcf12d0d091b37af66397f3",
+      "file": "pngs/components-avatar-group--default.png",
+      "sha256": "ef8820434007687319e07e429e293d91b08e601f3fcf12d0d091b37af66397f3",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar-group--variants",
+      "name": "Components/Avatar Group: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507537,
+      "imageAsset": "04e59aa1da0aa9cca1b40e75bd98d7a8d366b69d1f63106221f9d329fa2ec1a0",
+      "file": "pngs/components-avatar-group--variants.png",
+      "sha256": "04e59aa1da0aa9cca1b40e75bd98d7a8d366b69d1f63106221f9d329fa2ec1a0",
+      "width": 1280,
+      "height": 1886,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar-group--live",
+      "name": "Components/Avatar Group: Live",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507542,
+      "imageAsset": "2b801251db3e721ec0a6d008164ed0b748e15e58d3437f3bef79ac69a2635f53",
+      "file": "pngs/components-avatar-group--live.png",
+      "sha256": "2b801251db3e721ec0a6d008164ed0b748e15e58d3437f3bef79ac69a2635f53",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar-group--expand",
+      "name": "Components/Avatar Group: Expand",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507550,
+      "imageAsset": "bb16fc837b0f84c699f53a52c5fd0962ba629afac0e6d2e466da33c5da7d9dbd",
+      "file": "pngs/components-avatar-group--expand.png",
+      "sha256": "bb16fc837b0f84c699f53a52c5fd0962ba629afac0e6d2e466da33c5da7d9dbd",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar-group--custom-avatar",
+      "name": "Components/Avatar Group: Custom Avatar",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507561,
+      "imageAsset": "5cfe907fc30f6de945f1c1e4dad03234beef26a47c180a6330711faeb2b937fe",
+      "file": "pngs/components-avatar-group--custom-avatar.png",
+      "sha256": "5cfe907fc30f6de945f1c1e4dad03234beef26a47c180a6330711faeb2b937fe",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-avatar-group--device-icon",
+      "name": "Components/Avatar Group: Device Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507578,
+      "imageAsset": "e8402b1e1c124e8eb32078d2af0197bea9ca8e73aa706baca7e5956fb6d692c2",
+      "file": "pngs/components-avatar-group--device-icon.png",
+      "sha256": "e8402b1e1c124e8eb32078d2af0197bea9ca8e73aa706baca7e5956fb6d692c2",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-badge--default",
+      "name": "Components/Badge: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507593,
+      "imageAsset": "870dfc22571d03e65644bc65ad4b244ee0b48141b2ffad71672f0e5c01b8f18e",
+      "file": "pngs/components-badge--default.png",
+      "sha256": "870dfc22571d03e65644bc65ad4b244ee0b48141b2ffad71672f0e5c01b8f18e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-badge--count",
+      "name": "Components/Badge: Count",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507604,
+      "imageAsset": "b0aa9293bf0ae6093e7ee9bb7d632c4b195e265ce33aa818f274db99cfe00281",
+      "file": "pngs/components-badge--count.png",
+      "sha256": "b0aa9293bf0ae6093e7ee9bb7d632c4b195e265ce33aa818f274db99cfe00281",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-badge--variants",
+      "name": "Components/Badge: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507616,
+      "imageAsset": "4a3f1ddfdbacdc905612b2466f69a64d6c2c18315d200df68b777d8b5eb058db",
+      "file": "pngs/components-badge--variants.png",
+      "sha256": "4a3f1ddfdbacdc905612b2466f69a64d6c2c18315d200df68b777d8b5eb058db",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-badge--examples",
+      "name": "Components/Badge: Examples",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507632,
+      "imageAsset": "18386884ead1b6b2d227705147cd9f0069f3a948852a78fa7e70c9cb099dc166",
+      "file": "pngs/components-badge--examples.png",
+      "sha256": "18386884ead1b6b2d227705147cd9f0069f3a948852a78fa7e70c9cb099dc166",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--default",
+      "name": "Components/Banner: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507655,
+      "imageAsset": "4be664a4a30a567bb00403cc2756e8cc12dca8520d53edcae3b86a360100b12a",
+      "file": "pngs/components-banner--default.png",
+      "sha256": "4be664a4a30a567bb00403cc2756e8cc12dca8520d53edcae3b86a360100b12a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--critical",
+      "name": "Components/Banner: Critical",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507670,
+      "imageAsset": "b8a39bdb80c6399f225b9c6e31cb253f8c8a4c1daac9a28b353b56c73b874566",
+      "file": "pngs/components-banner--critical.png",
+      "sha256": "b8a39bdb80c6399f225b9c6e31cb253f8c8a4c1daac9a28b353b56c73b874566",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--info",
+      "name": "Components/Banner: Info",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507686,
+      "imageAsset": "05c224acd98ce5403ef7fb9b0ff8105d34a700d88a5820303768808a5fa64101",
+      "file": "pngs/components-banner--info.png",
+      "sha256": "05c224acd98ce5403ef7fb9b0ff8105d34a700d88a5820303768808a5fa64101",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--positive",
+      "name": "Components/Banner: Positive",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507695,
+      "imageAsset": "348d67071cce434bb84f483120a8aa7719ded3e05020dc2815f7d66e47216fc2",
+      "file": "pngs/components-banner--positive.png",
+      "sha256": "348d67071cce434bb84f483120a8aa7719ded3e05020dc2815f7d66e47216fc2",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--warning",
+      "name": "Components/Banner: Warning",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507708,
+      "imageAsset": "79d3c3d120726e6e3f94219ebf4d7e9c9c930e853173052c460d0c4c839101aa",
+      "file": "pngs/components-banner--warning.png",
+      "sha256": "79d3c3d120726e6e3f94219ebf4d7e9c9c930e853173052c460d0c4c839101aa",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--pinned",
+      "name": "Components/Banner: Pinned",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507720,
+      "imageAsset": "4be664a4a30a567bb00403cc2756e8cc12dca8520d53edcae3b86a360100b12a",
+      "file": "pngs/components-banner--pinned.png",
+      "sha256": "4be664a4a30a567bb00403cc2756e8cc12dca8520d53edcae3b86a360100b12a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-banner--custom-background",
+      "name": "Components/Banner: Custom Background",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "show": true
+        }
+      },
+      "snapshotId": 3097507732,
+      "imageAsset": "98017bdff98339c647c33729506de2e95f19f8d7ae399f39e91bd9e3d585222f",
+      "file": "pngs/components-banner--custom-background.png",
+      "sha256": "98017bdff98339c647c33729506de2e95f19f8d7ae399f39e91bd9e3d585222f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-box--default",
+      "name": "Components/Box: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507754,
+      "imageAsset": "6e7e107d9483b7bc70b51f845c6435cc80c2750d4eb38e32889d925f3b3571f2",
+      "file": "pngs/components-box--default.png",
+      "sha256": "6e7e107d9483b7bc70b51f845c6435cc80c2750d4eb38e32889d925f3b3571f2",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-box--variants",
+      "name": "Components/Box: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507783,
+      "imageAsset": "3d638df526e5c8a2f62bec47271d795227cdb997b4906757d5a4bdc9b74bcc02",
+      "file": "pngs/components-box--variants.png",
+      "sha256": "3d638df526e5c8a2f62bec47271d795227cdb997b4906757d5a4bdc9b74bcc02",
+      "width": 1280,
+      "height": 1083,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-box--padding-cascade",
+      "name": "Components/Box: Padding Cascade",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507797,
+      "imageAsset": "b4ac468cc179ef19befe8f2171d5fcaec45b92bf385ba559f3d732c32cf69cb7",
+      "file": "pngs/components-box--padding-cascade.png",
+      "sha256": "b4ac468cc179ef19befe8f2171d5fcaec45b92bf385ba559f3d732c32cf69cb7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-box--positioning",
+      "name": "Components/Box: Positioning",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507811,
+      "imageAsset": "7484732dc545ddf896a5df403a44938ab973700cc8d1f47ce5f715dc4c5e1ca1",
+      "file": "pngs/components-box--positioning.png",
+      "sha256": "7484732dc545ddf896a5df403a44938ab973700cc8d1f47ce5f715dc4c5e1ca1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-box--card-composition",
+      "name": "Components/Box: Card Composition",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507822,
+      "imageAsset": "2f6b96f461a98d581dc0eec4a4239f8730e4e60078847c11518959e63ab72d90",
+      "file": "pngs/components-box--card-composition.png",
+      "sha256": "2f6b96f461a98d581dc0eec4a4239f8730e4e60078847c11518959e63ab72d90",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-box--nested-inheritance-isolation",
+      "name": "Components/Box: Nested Inheritance Isolation",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507834,
+      "imageAsset": "2f4109d880f79fc20bb02beb7484e711f4f88d9abbdd7cb7f5d94897097c6870",
+      "file": "pngs/components-box--nested-inheritance-isolation.png",
+      "sha256": "2f4109d880f79fc20bb02beb7484e711f4f88d9abbdd7cb7f5d94897097c6870",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-breadcrumbs--breadcrumb-item",
+      "name": "Components/Breadcrumbs: Breadcrumb Item",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507843,
+      "imageAsset": "1354656fdd70fe8cd8d24168d4b0785ca06e1a2b0f4bd4d18e94ed77da1d484c",
+      "file": "pngs/components-breadcrumbs--breadcrumb-item.png",
+      "sha256": "1354656fdd70fe8cd8d24168d4b0785ca06e1a2b0f4bd4d18e94ed77da1d484c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-breadcrumbs--default",
+      "name": "Components/Breadcrumbs: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507859,
+      "imageAsset": "b4acc5cbb7dab574c0563df4ca845a5736b82d1bd0df6649d543540fedfb5622",
+      "file": "pngs/components-breadcrumbs--default.png",
+      "sha256": "b4acc5cbb7dab574c0563df4ca845a5736b82d1bd0df6649d543540fedfb5622",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-breadcrumbs--variants",
+      "name": "Components/Breadcrumbs: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507869,
+      "imageAsset": "4fb24fb470bd087b1182d4ae02f979eecb676740aca2eb04366dcc300691f37c",
+      "file": "pngs/components-breadcrumbs--variants.png",
+      "sha256": "4fb24fb470bd087b1182d4ae02f979eecb676740aca2eb04366dcc300691f37c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-breadcrumbs--router-destinations",
+      "name": "Components/Breadcrumbs: Router Destinations",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507882,
+      "imageAsset": "6a81be3309a0a41182493820ed2e6ed302b9547bfc4145a01c4c4a1c48c5df24",
+      "file": "pngs/components-breadcrumbs--router-destinations.png",
+      "sha256": "6a81be3309a0a41182493820ed2e6ed302b9547bfc4145a01c4c4a1c48c5df24",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--default",
+      "name": "Components/Button: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507891,
+      "imageAsset": "7a4c3a74769b3c016fb329afa248afa1dc87de90b4dcbbf364f48175ed4a8886",
+      "file": "pngs/components-button--default.png",
+      "sha256": "7a4c3a74769b3c016fb329afa248afa1dc87de90b4dcbbf364f48175ed4a8886",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--variants",
+      "name": "Components/Button: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507908,
+      "imageAsset": "52080cf88ea713267d965590a677b7048b5c8c9ac145403be92fc3e60bd4ec08",
+      "file": "pngs/components-button--variants.png",
+      "sha256": "52080cf88ea713267d965590a677b7048b5c8c9ac145403be92fc3e60bd4ec08",
+      "width": 1280,
+      "height": 1399,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--with-start-icon",
+      "name": "Components/Button: With Start Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507936,
+      "imageAsset": "5a38c75208f50b560b03a4eca728a9280f4f6857f57d5b2c15f3ea6275ccf634",
+      "file": "pngs/components-button--with-start-icon.png",
+      "sha256": "5a38c75208f50b560b03a4eca728a9280f4f6857f57d5b2c15f3ea6275ccf634",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--with-end-icon",
+      "name": "Components/Button: With End Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507948,
+      "imageAsset": "98b6b935cbb56a44494a39f40ad01affeb07e4d2d0992c947269b528ea33a50f",
+      "file": "pngs/components-button--with-end-icon.png",
+      "sha256": "98b6b935cbb56a44494a39f40ad01affeb07e4d2d0992c947269b528ea33a50f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--with-both-icons",
+      "name": "Components/Button: With Both Icons",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507958,
+      "imageAsset": "aafa87cb2255643c51f6c7b137909b646befd9c35e44c0de14a38998674fbc7b",
+      "file": "pngs/components-button--with-both-icons.png",
+      "sha256": "aafa87cb2255643c51f6c7b137909b646befd9c35e44c0de14a38998674fbc7b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--with-block-start-icon",
+      "name": "Components/Button: With Block Start Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507968,
+      "imageAsset": "294a4cb4125c7690aa24068a10ddf44ca1f01b4550d4c440484ce5fc94f4f19b",
+      "file": "pngs/components-button--with-block-start-icon.png",
+      "sha256": "294a4cb4125c7690aa24068a10ddf44ca1f01b4550d4c440484ce5fc94f4f19b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button--with-block-end-icon",
+      "name": "Components/Button: With Block End Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507981,
+      "imageAsset": "99e970bfccf45a22ef464c05d352f337fa970ed2a68383c63d365ce8bc251bf5",
+      "file": "pngs/components-button--with-block-end-icon.png",
+      "sha256": "99e970bfccf45a22ef464c05d352f337fa970ed2a68383c63d365ce8bc251bf5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-button-group--default",
+      "name": "Components/Button Group: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097507996,
+      "imageAsset": "ac85ad37601b89d2b7054c37b977ce6e7ae0b536cd0c1ade7804800d744376a5",
+      "file": "pngs/components-button-group--default.png",
+      "sha256": "ac85ad37601b89d2b7054c37b977ce6e7ae0b536cd0c1ade7804800d744376a5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-card--default",
+      "name": "Components/Card: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508008,
+      "imageAsset": "6b0d33bb3270e55727f9b1330da65b1d751549c9a27b300bb1846e04f980aae8",
+      "file": "pngs/components-card--default.png",
+      "sha256": "6b0d33bb3270e55727f9b1330da65b1d751549c9a27b300bb1846e04f980aae8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-card--with-header",
+      "name": "Components/Card: With Header",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508037,
+      "imageAsset": "79396e1061c70c5d286f692dc7c846f9b5244deae33b5ccb019b4ecc4104960c",
+      "file": "pngs/components-card--with-header.png",
+      "sha256": "79396e1061c70c5d286f692dc7c846f9b5244deae33b5ccb019b4ecc4104960c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-card--with-footer",
+      "name": "Components/Card: With Footer",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508070,
+      "imageAsset": "6cf9244cc9e95a768af249e2721f40864f6dd73e2016e6430284f4adc4777c93",
+      "file": "pngs/components-card--with-footer.png",
+      "sha256": "6cf9244cc9e95a768af249e2721f40864f6dd73e2016e6430284f4adc4777c93",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-card--with-header-and-footer",
+      "name": "Components/Card: With Header And Footer",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508089,
+      "imageAsset": "84f648968dd39bded3e028ec1c49de34cff2ed2f609838bbc2b0219328496510",
+      "file": "pngs/components-card--with-header-and-footer.png",
+      "sha256": "84f648968dd39bded3e028ec1c49de34cff2ed2f609838bbc2b0219328496510",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-card--with-scrollable-content",
+      "name": "Components/Card: With Scrollable Content",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508098,
+      "imageAsset": "8c591e25a0db03ce0e58fe22d6f8346e38a1ac02a459b9615d2aaa880ef9c2d0",
+      "file": "pngs/components-card--with-scrollable-content.png",
+      "sha256": "8c591e25a0db03ce0e58fe22d6f8346e38a1ac02a459b9615d2aaa880ef9c2d0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-checkbox--default",
+      "name": "Components/Checkbox: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508110,
+      "imageAsset": "d243cef5846b94b99d5b7ee378ca39274b1f98c628703d04e443079f1c93eb8c",
+      "file": "pngs/components-checkbox--default.png",
+      "sha256": "d243cef5846b94b99d5b7ee378ca39274b1f98c628703d04e443079f1c93eb8c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-checkbox--variants",
+      "name": "Components/Checkbox: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508122,
+      "imageAsset": "0c271a3340e53ad34c78300374ed97d9161e1a5fb9cfc7b6859a69c8ca73a450",
+      "file": "pngs/components-checkbox--variants.png",
+      "sha256": "0c271a3340e53ad34c78300374ed97d9161e1a5fb9cfc7b6859a69c8ca73a450",
+      "width": 1280,
+      "height": 1063,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-checkbox-group--default",
+      "name": "Components/Checkbox Group: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508135,
+      "imageAsset": "f66f984c129beb298df94ea723a8fc7516261802799247d4518d6f2d5bbe4987",
+      "file": "pngs/components-checkbox-group--default.png",
+      "sha256": "f66f984c129beb298df94ea723a8fc7516261802799247d4518d6f2d5bbe4987",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-checkbox-group--variants",
+      "name": "Components/Checkbox Group: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508148,
+      "imageAsset": "e9751244108ba6f67a2d04291b1a8bc7aaa7ad50354ca380fc4f654efeb3e114",
+      "file": "pngs/components-checkbox-group--variants.png",
+      "sha256": "e9751244108ba6f67a2d04291b1a8bc7aaa7ad50354ca380fc4f654efeb3e114",
+      "width": 1280,
+      "height": 1173,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-chip--default",
+      "name": "Components/Chip: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508161,
+      "imageAsset": "00a4fba8feba627cc05ac2088858b13e984de564ec8a971894d45c8089c5a102",
+      "file": "pngs/components-chip--default.png",
+      "sha256": "00a4fba8feba627cc05ac2088858b13e984de564ec8a971894d45c8089c5a102",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-chip--variants",
+      "name": "Components/Chip: Variants",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "avatarSeed": "seed"
+        }
+      },
+      "snapshotId": 3097508169,
+      "imageAsset": "82d1f7dd80c4548e459809131ea573643c2581793f57640f968d4f722f04473b",
+      "file": "pngs/components-chip--variants.png",
+      "sha256": "82d1f7dd80c4548e459809131ea573643c2581793f57640f968d4f722f04473b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--default",
+      "name": "Components/Choice Card: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508185,
+      "imageAsset": "caaa5a1e23055a111538c697ebaa39400b6a40dad57a0bdac40af1d4c94a2702",
+      "file": "pngs/components-choice-card--default.png",
+      "sha256": "caaa5a1e23055a111538c697ebaa39400b6a40dad57a0bdac40af1d4c94a2702",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--variants",
+      "name": "Components/Choice Card: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508196,
+      "imageAsset": "1d12f36e35434cb9e6a22e561a9c2e322e25a622570e3d75a296a3169e21a6c3",
+      "file": "pngs/components-choice-card--variants.png",
+      "sha256": "1d12f36e35434cb9e6a22e561a9c2e322e25a622570e3d75a296a3169e21a6c3",
+      "width": 1280,
+      "height": 2341,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--slots",
+      "name": "Components/Choice Card: Slots",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508207,
+      "imageAsset": "3dfab0258d7c990e993cf539562d8bfcddbb352f9eccbcb2157b8da52c9286aa",
+      "file": "pngs/components-choice-card--slots.png",
+      "sha256": "3dfab0258d7c990e993cf539562d8bfcddbb352f9eccbcb2157b8da52c9286aa",
+      "width": 1280,
+      "height": 1343,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--layouts",
+      "name": "Components/Choice Card: Layouts",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508214,
+      "imageAsset": "32bb664c22525ab4a501fc5e82eb4ca371d72726202a60b00992d985853651d1",
+      "file": "pngs/components-choice-card--layouts.png",
+      "sha256": "32bb664c22525ab4a501fc5e82eb4ca371d72726202a60b00992d985853651d1",
+      "width": 1280,
+      "height": 2828,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--details",
+      "name": "Components/Choice Card: Details",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508225,
+      "imageAsset": "fe24e1369d0cb87a385a595357fbadba84c23bad78b000b1087af4399352197c",
+      "file": "pngs/components-choice-card--details.png",
+      "sha256": "fe24e1369d0cb87a385a595357fbadba84c23bad78b000b1087af4399352197c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--forms",
+      "name": "Components/Choice Card: Forms",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508236,
+      "imageAsset": "86052894bd262ca3d4f1465b90b7403c3d2656beb0071815bfdd69203f3111f0",
+      "file": "pngs/components-choice-card--forms.png",
+      "sha256": "86052894bd262ca3d4f1465b90b7403c3d2656beb0071815bfdd69203f3111f0",
+      "width": 1280,
+      "height": 1307,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-choice-card--examples",
+      "name": "Components/Choice Card: Examples",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508244,
+      "imageAsset": "6895c0e3fbe18d9a750c8ea69f5d778bdc8d352d214f470b12553b8d47ab6f5a",
+      "file": "pngs/components-choice-card--examples.png",
+      "sha256": "6895c0e3fbe18d9a750c8ea69f5d778bdc8d352d214f470b12553b8d47ab6f5a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-codeblock--default",
+      "name": "Components/Codeblock: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508252,
+      "imageAsset": "a49bfa3a36b70a3fc320701fc2e0a51a04b0a076b0683b966ea096432e698401",
+      "file": "pngs/components-codeblock--default.png",
+      "sha256": "a49bfa3a36b70a3fc320701fc2e0a51a04b0a076b0683b966ea096432e698401",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-codeblock--variants",
+      "name": "Components/Codeblock: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508264,
+      "imageAsset": "e5a1a72ff80e7ecf384033fe6aec7e3174c0ac94c6aff59dd37a2f83996696f7",
+      "file": "pngs/components-codeblock--variants.png",
+      "sha256": "e5a1a72ff80e7ecf384033fe6aec7e3174c0ac94c6aff59dd37a2f83996696f7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-collapsible--default",
+      "name": "Components/Collapsible: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508275,
+      "imageAsset": "8bc984adbd9e160164b53b8dddd74354b913fbc10cd3fe4b958c2d906c9c3f6f",
+      "file": "pngs/components-collapsible--default.png",
+      "sha256": "8bc984adbd9e160164b53b8dddd74354b913fbc10cd3fe4b958c2d906c9c3f6f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox--default",
+      "name": "Components/Combobox: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508283,
+      "imageAsset": "23bb7de2d566486c4aaa25104e48621fe4ec98545159cf10638a18b406b480b4",
+      "file": "pngs/components-combobox--default.png",
+      "sha256": "23bb7de2d566486c4aaa25104e48621fe4ec98545159cf10638a18b406b480b4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox--empty",
+      "name": "Components/Combobox: Empty",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508303,
+      "imageAsset": "a713f7b5466434dbee00845a0be913b01fb070a81b76f23a205e53976923e6d4",
+      "file": "pngs/components-combobox--empty.png",
+      "sha256": "a713f7b5466434dbee00845a0be913b01fb070a81b76f23a205e53976923e6d4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-multi-select--default",
+      "name": "Components/Combobox Multi-Select: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508310,
+      "imageAsset": "34645e8a09f9964b2570b0c4a92a62be1c01ab9ef375753f5fdf2e5dd1539c17",
+      "file": "pngs/components-combobox-multi-select--default.png",
+      "sha256": "34645e8a09f9964b2570b0c4a92a62be1c01ab9ef375753f5fdf2e5dd1539c17",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-multi-select--with-max-select-validation",
+      "name": "Components/Combobox Multi-Select: With Max Select Validation",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "showList": true
+        }
+      },
+      "snapshotId": 3097508323,
+      "imageAsset": "47dd11b281dbab4b9195baccd7842cbcf732691b0218b7cd150686422d5a42aa",
+      "file": "pngs/components-combobox-multi-select--with-max-select-validation.png",
+      "sha256": "47dd11b281dbab4b9195baccd7842cbcf732691b0218b7cd150686422d5a42aa",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-multi-select--duplicated-names",
+      "name": "Components/Combobox Multi-Select: Duplicated Names",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508340,
+      "imageAsset": "64531561ebba84dc8677f88a056158804a7aa8d4b02705241b219e3a41955f1c",
+      "file": "pngs/components-combobox-multi-select--duplicated-names.png",
+      "sha256": "64531561ebba84dc8677f88a056158804a7aa8d4b02705241b219e3a41955f1c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-multi-select--with-collapse-on-focus-out",
+      "name": "Components/Combobox Multi-Select: With Collapse On Focus Out",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508348,
+      "imageAsset": "7b740d0c921faca740e9d3b3ee461509177420a27b3d7370ed1859f6969b12a7",
+      "file": "pngs/components-combobox-multi-select--with-collapse-on-focus-out.png",
+      "sha256": "7b740d0c921faca740e9d3b3ee461509177420a27b3d7370ed1859f6969b12a7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-multi-select--with-styled-input",
+      "name": "Components/Combobox Multi-Select: With Styled Input",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508359,
+      "imageAsset": "758df3e48bff7506a582ce195c3661454b5616be14763ea7214749ed6f3e39b7",
+      "file": "pngs/components-combobox-multi-select--with-styled-input.png",
+      "sha256": "758df3e48bff7506a582ce195c3661454b5616be14763ea7214749ed6f3e39b7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-with-popover--default",
+      "name": "Components/Combobox With Popover: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "showList": true
+        }
+      },
+      "snapshotId": 3097508380,
+      "imageAsset": "80021f8b7407a8f12377b9cdd4829c32c65e795efd3c7847e2ab70e87dc3dc55",
+      "file": "pngs/components-combobox-with-popover--default.png",
+      "sha256": "80021f8b7407a8f12377b9cdd4829c32c65e795efd3c7847e2ab70e87dc3dc55",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-combobox-with-popover--empty",
+      "name": "Components/Combobox With Popover: Empty",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508393,
+      "imageAsset": "34645e8a09f9964b2570b0c4a92a62be1c01ab9ef375753f5fdf2e5dd1539c17",
+      "file": "pngs/components-combobox-with-popover--empty.png",
+      "sha256": "34645e8a09f9964b2570b0c4a92a62be1c01ab9ef375753f5fdf2e5dd1539c17",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-datepicker--default",
+      "name": "Components/Datepicker: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "date": "2023-01-01T00:00:00.000Z"
+        }
+      },
+      "snapshotId": 3097508407,
+      "imageAsset": "22c5a2fb1c99aabcf330c10005893eee7267eb554ddee3ece99e0f553c5dfcac",
+      "file": "pngs/components-datepicker--default.png",
+      "sha256": "22c5a2fb1c99aabcf330c10005893eee7267eb554ddee3ece99e0f553c5dfcac",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-datepicker--with-popover",
+      "name": "Components/Datepicker: With Popover",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "opened": true,
+          "date": "2023-01-01T00:00:00.000Z"
+        }
+      },
+      "snapshotId": 3097508422,
+      "imageAsset": "6eaa673920cb961ffee1eda8839d60e4cef7a606e3391c9ac898b459bdcd8591",
+      "file": "pngs/components-datepicker--with-popover.png",
+      "sha256": "6eaa673920cb961ffee1eda8839d60e4cef7a606e3391c9ac898b459bdcd8591",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-description-list--default",
+      "name": "Components/Description List: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508444,
+      "imageAsset": "14a283b76074b903757361f068e722278939ff1f458964ae276c4213e00bc19a",
+      "file": "pngs/components-description-list--default.png",
+      "sha256": "14a283b76074b903757361f068e722278939ff1f458964ae276c4213e00bc19a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-description-list--column-direction",
+      "name": "Components/Description List: Column Direction",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508467,
+      "imageAsset": "dbb484519d992969c2bce6b93712fbcb6d83f583690c000ff350a03013c2a3f3",
+      "file": "pngs/components-description-list--column-direction.png",
+      "sha256": "dbb484519d992969c2bce6b93712fbcb6d83f583690c000ff350a03013c2a3f3",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-description-list--long-text",
+      "name": "Components/Description List: Long Text",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508516,
+      "imageAsset": "8eb3bec4349f8e6c047978947d3df8837a837520798ed458b03e8b99bb2ff040",
+      "file": "pngs/components-description-list--long-text.png",
+      "sha256": "8eb3bec4349f8e6c047978947d3df8837a837520798ed458b03e8b99bb2ff040",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-description-list--with-styles",
+      "name": "Components/Description List: With Styles",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508564,
+      "imageAsset": "46d2cc63599eb8906d000ba2f3b1518c55367751055bcf1765f266c69371d561",
+      "file": "pngs/components-description-list--with-styles.png",
+      "sha256": "46d2cc63599eb8906d000ba2f3b1518c55367751055bcf1765f266c69371d561",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-dropdown--default",
+      "name": "Components/Dropdown: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097508610,
+      "imageAsset": "aa57d9b3e7e20c10157b2fde0a3f26406efd7125ea7345d25cfe346afcd16752",
+      "file": "pngs/components-dropdown--default.png",
+      "sha256": "aa57d9b3e7e20c10157b2fde0a3f26406efd7125ea7345d25cfe346afcd16752",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-dropdown--variants",
+      "name": "Components/Dropdown: Variants",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097508654,
+      "imageAsset": "fe90fac667ded10e22146517133f10c9d14f508f7957551673eb899094de0600",
+      "file": "pngs/components-dropdown--variants.png",
+      "sha256": "fe90fac667ded10e22146517133f10c9d14f508f7957551673eb899094de0600",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-dropdown--menu-roles",
+      "name": "Components/Dropdown: Menu Roles",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508706,
+      "imageAsset": "248c61875153795b9e5e14767360eeed181bd774ecd5364bf0ce750b73a019f7",
+      "file": "pngs/components-dropdown--menu-roles.png",
+      "sha256": "248c61875153795b9e5e14767360eeed181bd774ecd5364bf0ce750b73a019f7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-dropdown--link-rows",
+      "name": "Components/Dropdown: Link Rows",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508737,
+      "imageAsset": "5e4a2a113c9c0bb88646fdae5a8d9f3d40112618c2cf9562a850f6e8652d9e2a",
+      "file": "pngs/components-dropdown--link-rows.png",
+      "sha256": "5e4a2a113c9c0bb88646fdae5a8d9f3d40112618c2cf9562a850f6e8652d9e2a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-dropdown--scrollbar",
+      "name": "Components/Dropdown: Scrollbar",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508767,
+      "imageAsset": "c955226f7908147d36cee82170d27a1a46ecf054747cefcf174643c3eda9cfb0",
+      "file": "pngs/components-dropdown--scrollbar.png",
+      "sha256": "c955226f7908147d36cee82170d27a1a46ecf054747cefcf174643c3eda9cfb0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-dropdown--controlled-arrows",
+      "name": "Components/Dropdown: Controlled Arrows",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508796,
+      "imageAsset": "f448a0bf0f9feae8d80450174dc40f16cb8914d5925260a87ccf8be06e377b75",
+      "file": "pngs/components-dropdown--controlled-arrows.png",
+      "sha256": "f448a0bf0f9feae8d80450174dc40f16cb8914d5925260a87ccf8be06e377b75",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-emoji--default",
+      "name": "Components/Emoji: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508823,
+      "imageAsset": "b315132f423df2ede186ba1f765fdfaafdbc1e1ebc94eea07f8de65b84bed43f",
+      "file": "pngs/components-emoji--default.png",
+      "sha256": "b315132f423df2ede186ba1f765fdfaafdbc1e1ebc94eea07f8de65b84bed43f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-emoji--custom-emoji",
+      "name": "Components/Emoji: Custom Emoji",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508851,
+      "imageAsset": "546bc5acc8452981545b27cfdaa5e5298bb8f305700e60ecc724bbc7917cdfbf",
+      "file": "pngs/components-emoji--custom-emoji.png",
+      "sha256": "546bc5acc8452981545b27cfdaa5e5298bb8f305700e60ecc724bbc7917cdfbf",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-emoji--variants",
+      "name": "Components/Emoji: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508879,
+      "imageAsset": "1e9d08ecb239d4c832479ac8d1f8aaa330a5fbf0a06d681bef7aa5dfedac0857",
+      "file": "pngs/components-emoji--variants.png",
+      "sha256": "1e9d08ecb239d4c832479ac8d1f8aaa330a5fbf0a06d681bef7aa5dfedac0857",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-emoji-picker--default",
+      "name": "Components/Emoji Picker: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508910,
+      "imageAsset": "e733f6d2b5e3aecb040f0fa2411ae3cc7f1682684d4800b39b55e293d0cb6418",
+      "file": "pngs/components-emoji-picker--default.png",
+      "sha256": "e733f6d2b5e3aecb040f0fa2411ae3cc7f1682684d4800b39b55e293d0cb6418",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-emoji-picker--with-popover",
+      "name": "Components/Emoji Picker: With Popover",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "showPopover": true
+        }
+      },
+      "snapshotId": 3097508943,
+      "imageAsset": "715acfef512cb329a53144efcd636790f8fbb4a97c6a51b0a99d6f54b58a744f",
+      "file": "pngs/components-emoji-picker--with-popover.png",
+      "sha256": "715acfef512cb329a53144efcd636790f8fbb4a97c6a51b0a99d6f54b58a744f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "closed-emoji-picker"
+    },
+    {
+      "id": "components-emoji-text-wrapper--default",
+      "name": "Components/Emoji Text Wrapper: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508968,
+      "imageAsset": "1818e2210dd0a2ec06283f4d3ea5164343787c3d14846a9ef182d7610af06584",
+      "file": "pngs/components-emoji-text-wrapper--default.png",
+      "sha256": "1818e2210dd0a2ec06283f4d3ea5164343787c3d14846a9ef182d7610af06584",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-emoji-text-wrapper--variants",
+      "name": "Components/Emoji Text Wrapper: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097508993,
+      "imageAsset": "667ef2959a2fbb9faaae3dbae709b1d37bdab7424222261ab2699bf1c0601a97",
+      "file": "pngs/components-emoji-text-wrapper--variants.png",
+      "sha256": "667ef2959a2fbb9faaae3dbae709b1d37bdab7424222261ab2699bf1c0601a97",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-empty-state--variants",
+      "name": "Components/Empty State: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509026,
+      "imageAsset": "d7362c1f5cd4d17c59f0ad5809cca09ce82d756b287168ba1dba1b1f76aa2287",
+      "file": "pngs/components-empty-state--variants.png",
+      "sha256": "d7362c1f5cd4d17c59f0ad5809cca09ce82d756b287168ba1dba1b1f76aa2287",
+      "width": 1280,
+      "height": 1273,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-empty-state--default",
+      "name": "Components/Empty State: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509052,
+      "imageAsset": "86c36d6290835cb8a24828d962920f4d2df940b241e706aff7af135183680660",
+      "file": "pngs/components-empty-state--default.png",
+      "sha256": "86c36d6290835cb8a24828d962920f4d2df940b241e706aff7af135183680660",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--default",
+      "name": "Components/Filter Pill: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509070,
+      "imageAsset": "74f9992078929546de455ac0599c011444e9da2abdfbe637b9009af2a7efef6c",
+      "file": "pngs/components-filter-pill--default.png",
+      "sha256": "74f9992078929546de455ac0599c011444e9da2abdfbe637b9009af2a7efef6c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--variants",
+      "name": "Components/Filter Pill: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509106,
+      "imageAsset": "10718d9ab5e6b329a6b05ef7f488f5862fe4bcc7c7d1e0df29e2f4e62fe7d9fa",
+      "file": "pngs/components-filter-pill--variants.png",
+      "sha256": "10718d9ab5e6b329a6b05ef7f488f5862fe4bcc7c7d1e0df29e2f4e62fe7d9fa",
+      "width": 1280,
+      "height": 1516,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--custom-content",
+      "name": "Components/Filter Pill: Custom Content",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509160,
+      "imageAsset": "c3b6eedf51f6943dccd64ca750c875f447bbb09fc2634f566b3530d7735df41b",
+      "file": "pngs/components-filter-pill--custom-content.png",
+      "sha256": "c3b6eedf51f6943dccd64ca750c875f447bbb09fc2634f566b3530d7735df41b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--selection-summaries",
+      "name": "Components/Filter Pill: Selection Summaries",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509189,
+      "imageAsset": "28edecd07c22caf02108dd240bf14fc7d47b45da7dd052dc74bf0cad40d9c8d6",
+      "file": "pngs/components-filter-pill--selection-summaries.png",
+      "sha256": "28edecd07c22caf02108dd240bf14fc7d47b45da7dd052dc74bf0cad40d9c8d6",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--controlled-selection",
+      "name": "Components/Filter Pill: Controlled Selection",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509228,
+      "imageAsset": "bb8109b9c8062b5f0982495e63e643fa859aa84c79d1cc00d3d7766f064d1c14",
+      "file": "pngs/components-filter-pill--controlled-selection.png",
+      "sha256": "bb8109b9c8062b5f0982495e63e643fa859aa84c79d1cc00d3d7766f064d1c14",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--controlled-open-menu",
+      "name": "Components/Filter Pill: Controlled Open Menu",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509244,
+      "imageAsset": "d7437242dc14d9de18d4bb7d3be692d1a7df3dc5ef3861b68a8078fb0ef5a3d5",
+      "file": "pngs/components-filter-pill--controlled-open-menu.png",
+      "sha256": "d7437242dc14d9de18d4bb7d3be692d1a7df3dc5ef3861b68a8078fb0ef5a3d5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--controlled-unavailable-choices",
+      "name": "Components/Filter Pill: Controlled Unavailable Choices",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509269,
+      "imageAsset": "bc2773bb69f40ab93f0def83c00e17496ab37c5706bea76f41fc6555eddea3a6",
+      "file": "pngs/components-filter-pill--controlled-unavailable-choices.png",
+      "sha256": "bc2773bb69f40ab93f0def83c00e17496ab37c5706bea76f41fc6555eddea3a6",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--controlled-close-before-removal",
+      "name": "Components/Filter Pill: Controlled Close Before Removal",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509286,
+      "imageAsset": "93c799bc8d7c456e9a89a432641d2256faa89d4183072b5edec4567fde5e021f",
+      "file": "pngs/components-filter-pill--controlled-close-before-removal.png",
+      "sha256": "93c799bc8d7c456e9a89a432641d2256faa89d4183072b5edec4567fde5e021f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-filter-pill--controlled-dropdown-close-before-removal",
+      "name": "Components/Filter Pill: Controlled Dropdown Close Before Removal",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509308,
+      "imageAsset": "2dd5f3fe788182f01667406476af088a42b966bd2eab97f68dfb160e3dcd42e4",
+      "file": "pngs/components-filter-pill--controlled-dropdown-close-before-removal.png",
+      "sha256": "2dd5f3fe788182f01667406476af088a42b966bd2eab97f68dfb160e3dcd42e4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-hovercard--default",
+      "name": "Components/Hovercard: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509318,
+      "imageAsset": "71a1639375f2bd6030333f66381d509759e0f8333e81f2a67d7c371d608104e3",
+      "file": "pngs/components-hovercard--default.png",
+      "sha256": "71a1639375f2bd6030333f66381d509759e0f8333e81f2a67d7c371d608104e3",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-hovercard--many",
+      "name": "Components/Hovercard: Many",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509339,
+      "imageAsset": "394d69d5835f06b9c7260a0c4a2e28efbdb5e91f1c6d1db6f1de4323254fcf3a",
+      "file": "pngs/components-hovercard--many.png",
+      "sha256": "394d69d5835f06b9c7260a0c4a2e28efbdb5e91f1c6d1db6f1de4323254fcf3a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-hovercard--with-input",
+      "name": "Components/Hovercard: With Input",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509347,
+      "imageAsset": "71a1639375f2bd6030333f66381d509759e0f8333e81f2a67d7c371d608104e3",
+      "file": "pngs/components-hovercard--with-input.png",
+      "sha256": "71a1639375f2bd6030333f66381d509759e0f8333e81f2a67d7c371d608104e3",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-hovercard--external-anchor",
+      "name": "Components/Hovercard: External Anchor",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509361,
+      "imageAsset": "06910a212a173c342405530db6eae1f8daac50c9df1967f3e8c427f1db9be8cf",
+      "file": "pngs/components-hovercard--external-anchor.png",
+      "sha256": "06910a212a173c342405530db6eae1f8daac50c9df1967f3e8c427f1db9be8cf",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-icon--default",
+      "name": "Components/Icon: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "showSkeleton": false
+        }
+      },
+      "snapshotId": 3097509379,
+      "imageAsset": "77441ba1afc01d9ea20c3e8bb587869e72ac895ec43ba20d4f111dbf8e8daf77",
+      "file": "pngs/components-icon--default.png",
+      "sha256": "77441ba1afc01d9ea20c3e8bb587869e72ac895ec43ba20d4f111dbf8e8daf77",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-icon--variants",
+      "name": "Components/Icon: Variants",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "limit": 10,
+          "showSkeleton": false
+        }
+      },
+      "snapshotId": 3097509391,
+      "imageAsset": "40ebc4919475219d7ee722f82597f64009aba7ee1123ef9dfd9cfc10e920e985",
+      "file": "pngs/components-icon--variants.png",
+      "sha256": "40ebc4919475219d7ee722f82597f64009aba7ee1123ef9dfd9cfc10e920e985",
+      "width": 1280,
+      "height": 1706,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-illustration--default",
+      "name": "Components/Illustration: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509403,
+      "imageAsset": "387adbf3f2028e24cfee66615251621cd6e749790b18fa5efbfbd4699009625f",
+      "file": "pngs/components-illustration--default.png",
+      "sha256": "387adbf3f2028e24cfee66615251621cd6e749790b18fa5efbfbd4699009625f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-image-viewer--default",
+      "name": "Components/Image Viewer: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509417,
+      "imageAsset": "cd0e7e3db5f927e6ade09bacfc270cf352772a3684868bbe651f98de7ead78c8",
+      "file": "pngs/components-image-viewer--default.png",
+      "sha256": "cd0e7e3db5f927e6ade09bacfc270cf352772a3684868bbe651f98de7ead78c8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-image-viewer--variants",
+      "name": "Components/Image Viewer: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509426,
+      "imageAsset": "659b6f9909da417e3496eed9e9e2fa4baf05864733b3a1d55fc4a7b31ff680b0",
+      "file": "pngs/components-image-viewer--variants.png",
+      "sha256": "659b6f9909da417e3496eed9e9e2fa4baf05864733b3a1d55fc4a7b31ff680b0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--default",
+      "name": "Components/Input: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509437,
+      "imageAsset": "ead88e2b859b440fea4ee330f8d7946e9beebfcbe6e900f6cda2584e6540ec64",
+      "file": "pngs/components-input--default.png",
+      "sha256": "ead88e2b859b440fea4ee330f8d7946e9beebfcbe6e900f6cda2584e6540ec64",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-description",
+      "name": "Components/Input: With Description",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509451,
+      "imageAsset": "348e71042c5f36a72bc68cb34722b3067ef9f6317179c4614f300f86d87b35b0",
+      "file": "pngs/components-input--with-description.png",
+      "sha256": "348e71042c5f36a72bc68cb34722b3067ef9f6317179c4614f300f86d87b35b0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-description-below",
+      "name": "Components/Input: With Description Below",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509463,
+      "imageAsset": "2a041e8a4e7688c565677558a71839ca0e3f873ca1d142d54ae00f80c0c07fd0",
+      "file": "pngs/components-input--with-description-below.png",
+      "sha256": "2a041e8a4e7688c565677558a71839ca0e3f873ca1d142d54ae00f80c0c07fd0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-start-icon",
+      "name": "Components/Input: With Start Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509477,
+      "imageAsset": "9ee13b336e65de99f3f9e01d937dc7c265d8957805e10563071211c34bc5ee27",
+      "file": "pngs/components-input--with-start-icon.png",
+      "sha256": "9ee13b336e65de99f3f9e01d937dc7c265d8957805e10563071211c34bc5ee27",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-end-icon",
+      "name": "Components/Input: With End Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509486,
+      "imageAsset": "b4c00e6b556a0f0a291e98f7d1b29c97d50e19cfd59dbeda6a2b5b81935861f0",
+      "file": "pngs/components-input--with-end-icon.png",
+      "sha256": "b4c00e6b556a0f0a291e98f7d1b29c97d50e19cfd59dbeda6a2b5b81935861f0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-both-icons",
+      "name": "Components/Input: With Both Icons",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509501,
+      "imageAsset": "c334c70733336ecfd7de5310163fbbbcc3b7c70f46c2ecb4371fbfd59b0506c4",
+      "file": "pngs/components-input--with-both-icons.png",
+      "sha256": "c334c70733336ecfd7de5310163fbbbcc3b7c70f46c2ecb4371fbfd59b0506c4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-warning",
+      "name": "Components/Input: With Warning",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509509,
+      "imageAsset": "7b95136b40ba7bc4ec316a01d75052dd5d617f863c4434ce992034fe11e8c1d8",
+      "file": "pngs/components-input--with-warning.png",
+      "sha256": "7b95136b40ba7bc4ec316a01d75052dd5d617f863c4434ce992034fe11e8c1d8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-critical",
+      "name": "Components/Input: With Critical",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509517,
+      "imageAsset": "20b19f15009156ae031648e4adbbd335b4e271cdd5eef533fe1a1617b187b2af",
+      "file": "pngs/components-input--with-critical.png",
+      "sha256": "20b19f15009156ae031648e4adbbd335b4e271cdd5eef533fe1a1617b187b2af",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-positive",
+      "name": "Components/Input: With Positive",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509533,
+      "imageAsset": "d6aaa2809842b5a25d368b1220837c856d1cb76c09af2813f74df171467091c4",
+      "file": "pngs/components-input--with-positive.png",
+      "sha256": "d6aaa2809842b5a25d368b1220837c856d1cb76c09af2813f74df171467091c4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-multiple-messages",
+      "name": "Components/Input: With Multiple Messages",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509540,
+      "imageAsset": "13c5471308126c06bedf7cfd4908018633dfc2ee4e4e37b8a7187f27eddf14fd",
+      "file": "pngs/components-input--with-multiple-messages.png",
+      "sha256": "13c5471308126c06bedf7cfd4908018633dfc2ee4e4e37b8a7187f27eddf14fd",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--extra-small",
+      "name": "Components/Input: Extra Small",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509551,
+      "imageAsset": "d47ee28e051724e5558628a0a864c3c23e5bcc516b3c39e78612e9c7fd28909a",
+      "file": "pngs/components-input--extra-small.png",
+      "sha256": "d47ee28e051724e5558628a0a864c3c23e5bcc516b3c39e78612e9c7fd28909a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--small",
+      "name": "Components/Input: Small",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509560,
+      "imageAsset": "2229f3ba53f0ad2a69cd7709765553e58282e6749c86cd721446e2afc253ead9",
+      "file": "pngs/components-input--small.png",
+      "sha256": "2229f3ba53f0ad2a69cd7709765553e58282e6749c86cd721446e2afc253ead9",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--large",
+      "name": "Components/Input: Large",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509568,
+      "imageAsset": "6494730ea8b0471a2494ed8c27c630879a87a6d21c095d36749ea2072fad3aca",
+      "file": "pngs/components-input--large.png",
+      "sha256": "6494730ea8b0471a2494ed8c27c630879a87a6d21c095d36749ea2072fad3aca",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--extra-large",
+      "name": "Components/Input: Extra Large",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509583,
+      "imageAsset": "600925d4589ac27dbda1a5ef776ace4e238169960fa2c610aea107b0f4bf4ad6",
+      "file": "pngs/components-input--extra-large.png",
+      "sha256": "600925d4589ac27dbda1a5ef776ace4e238169960fa2c610aea107b0f4bf4ad6",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--with-length-validation",
+      "name": "Components/Input: With Length Validation",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509605,
+      "imageAsset": "2b92ea72e4bcfccdb5c0a9a8f036bf2ec8d581d8cc5852bee239fab5eedaefc0",
+      "file": "pngs/components-input--with-length-validation.png",
+      "sha256": "2b92ea72e4bcfccdb5c0a9a8f036bf2ec8d581d8cc5852bee239fab5eedaefc0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--auto-grow",
+      "name": "Components/Input: Auto Grow",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509612,
+      "imageAsset": "ead88e2b859b440fea4ee330f8d7946e9beebfcbe6e900f6cda2584e6540ec64",
+      "file": "pngs/components-input--auto-grow.png",
+      "sha256": "ead88e2b859b440fea4ee330f8d7946e9beebfcbe6e900f6cda2584e6540ec64",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input--search-variant",
+      "name": "Components/Input: Search Variant",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509620,
+      "imageAsset": "f9c22d29968c1239af946a7979c0370dab55349fa4db41eaf73870f07dd99cc4",
+      "file": "pngs/components-input--search-variant.png",
+      "sha256": "f9c22d29968c1239af946a7979c0370dab55349fa4db41eaf73870f07dd99cc4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input-group--default",
+      "name": "Components/Input Group: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509630,
+      "imageAsset": "99be6adbe61d9335eb1798cf4236a2ef4143085f1d9f3df7c2342ba5648a2e1e",
+      "file": "pngs/components-input-group--default.png",
+      "sha256": "99be6adbe61d9335eb1798cf4236a2ef4143085f1d9f3df7c2342ba5648a2e1e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-input-group--variants",
+      "name": "Components/Input Group: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509643,
+      "imageAsset": "e19c5f0396fc7ef9f2793e0ba7197927f2c6c0fd3c3229455e7ddb6b54c758d5",
+      "file": "pngs/components-input-group--variants.png",
+      "sha256": "e19c5f0396fc7ef9f2793e0ba7197927f2c6c0fd3c3229455e7ddb6b54c758d5",
+      "width": 1280,
+      "height": 1306,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-item-layout--default",
+      "name": "Components/Item Layout: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509651,
+      "imageAsset": "acdafea552c8043bf38a91b71995a2a4dc5f0d07271840dae6bb62571c3ea1d6",
+      "file": "pngs/components-item-layout--default.png",
+      "sha256": "acdafea552c8043bf38a91b71995a2a4dc5f0d07271840dae6bb62571c3ea1d6",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-keyboard-shortcut--default",
+      "name": "Components/Keyboard Shortcut: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509664,
+      "imageAsset": "b52a58d683da841b33f63ef6c5ff2268ebe598d5807eb0ac5860daf38113243e",
+      "file": "pngs/components-keyboard-shortcut--default.png",
+      "sha256": "b52a58d683da841b33f63ef6c5ff2268ebe598d5807eb0ac5860daf38113243e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-keyboard-shortcut--variants",
+      "name": "Components/Keyboard Shortcut: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509672,
+      "imageAsset": "666ea6e36d3844102be7509828dd0f3053304d119e4a74297b1f62d4e688eb9b",
+      "file": "pngs/components-keyboard-shortcut--variants.png",
+      "sha256": "666ea6e36d3844102be7509828dd0f3053304d119e4a74297b1f62d4e688eb9b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-link--default",
+      "name": "Components/Link: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509687,
+      "imageAsset": "4265bacda25c9e857e27fddd2e42bafa3836f7cbf97b70775a18cf627f86290c",
+      "file": "pngs/components-link--default.png",
+      "sha256": "4265bacda25c9e857e27fddd2e42bafa3836f7cbf97b70775a18cf627f86290c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-link--variants",
+      "name": "Components/Link: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509700,
+      "imageAsset": "9083764cf7dfeda425e68ec5ffd87d4e71196e44d1d65b5cc4aa0ea988b49193",
+      "file": "pngs/components-link--variants.png",
+      "sha256": "9083764cf7dfeda425e68ec5ffd87d4e71196e44d1d65b5cc4aa0ea988b49193",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-list-item--default",
+      "name": "Components/List Item: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509713,
+      "imageAsset": "991fbf23baccb6d63c29630ce5c81677581272aad9956b1a8f38be590fd5a951",
+      "file": "pngs/components-list-item--default.png",
+      "sha256": "991fbf23baccb6d63c29630ce5c81677581272aad9956b1a8f38be590fd5a951",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-list-item--custom",
+      "name": "Components/List Item: Custom",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509721,
+      "imageAsset": "a77b46ce06c22d39e0bf88c7c17a9534190c9df832956793682ce93ff98fcc44",
+      "file": "pngs/components-list-item--custom.png",
+      "sha256": "a77b46ce06c22d39e0bf88c7c17a9534190c9df832956793682ce93ff98fcc44",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-list-item--links",
+      "name": "Components/List Item: Links",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509729,
+      "imageAsset": "fc4ecd1d60b2930be91520de7f39909e71692539dbdc1a61fe373cbc47d29339",
+      "file": "pngs/components-list-item--links.png",
+      "sha256": "fc4ecd1d60b2930be91520de7f39909e71692539dbdc1a61fe373cbc47d29339",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-list-item-group--default",
+      "name": "Components/List Item Group: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509733,
+      "imageAsset": "803727551fa8425745024a860f855ce33f5d14841a5f30c356c417e52a02967c",
+      "file": "pngs/components-list-item-group--default.png",
+      "sha256": "803727551fa8425745024a860f855ce33f5d14841a5f30c356c417e52a02967c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-loader--default",
+      "name": "Components/Loader: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509744,
+      "imageAsset": "a6553ab88d2d9eb6e25feb11f367894715052db371e70b75bcaa1fff3eab5d46",
+      "file": "pngs/components-loader--default.png",
+      "sha256": "a6553ab88d2d9eb6e25feb11f367894715052db371e70b75bcaa1fff3eab5d46",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-loader--variants",
+      "name": "Components/Loader: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509761,
+      "imageAsset": "4eae7c969bee9ce6c5daf8c39b124ff05c25ab1c097a1ec29be3232ff1d3a5a6",
+      "file": "pngs/components-loader--variants.png",
+      "sha256": "4eae7c969bee9ce6c5daf8c39b124ff05c25ab1c097a1ec29be3232ff1d3a5a6",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--default",
+      "name": "Components/Modal: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509773,
+      "imageAsset": "79e7e25b9ddf7a7ce44dbab332ad9ba3cd4d7b8eb94be1d68a25d4d78dd689d7",
+      "file": "pngs/components-modal--default.png",
+      "sha256": "79e7e25b9ddf7a7ce44dbab332ad9ba3cd4d7b8eb94be1d68a25d4d78dd689d7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-footer",
+      "name": "Components/Modal: With Footer",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509784,
+      "imageAsset": "a8e3dbe3de43a68f6dcdd762162c96565fc287126a29c915ebed34d424fa35ea",
+      "file": "pngs/components-modal--with-footer.png",
+      "sha256": "a8e3dbe3de43a68f6dcdd762162c96565fc287126a29c915ebed34d424fa35ea",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-fixed-header-footer",
+      "name": "Components/Modal: With Fixed Header Footer",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509794,
+      "imageAsset": "69d17491e2c13a4eacbcea204f351170a42f03b31c71d2bbc2f514cca8cae265",
+      "file": "pngs/components-modal--with-fixed-header-footer.png",
+      "sha256": "69d17491e2c13a4eacbcea204f351170a42f03b31c71d2bbc2f514cca8cae265",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-banner",
+      "name": "Components/Modal: With Banner",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509802,
+      "imageAsset": "b453c942cea3bdb7246ba0e374f0ebb810306e13316aea7cf57f4537d4f514a0",
+      "file": "pngs/components-modal--with-banner.png",
+      "sha256": "b453c942cea3bdb7246ba0e374f0ebb810306e13316aea7cf57f4537d4f514a0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-critical-style",
+      "name": "Components/Modal: With Critical Style",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509811,
+      "imageAsset": "3c75311d1bd422c178f94f03eae2ff24c45426387b051f29f26a8a60b1a69b6d",
+      "file": "pngs/components-modal--with-critical-style.png",
+      "sha256": "3c75311d1bd422c178f94f03eae2ff24c45426387b051f29f26a8a60b1a69b6d",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-fullscreen",
+      "name": "Components/Modal: With Fullscreen",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509823,
+      "imageAsset": "f61097d25b4809434463bf2482b22ae8dc9ab5e070c5128b40eba7a68832bff9",
+      "file": "pngs/components-modal--with-fullscreen.png",
+      "sha256": "f61097d25b4809434463bf2482b22ae8dc9ab5e070c5128b40eba7a68832bff9",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-transparent-backdrop",
+      "name": "Components/Modal: With Transparent Backdrop",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509839,
+      "imageAsset": "7e35723f3923de6dd62915305a0e86738c066331190a02779e75da4bec32cb60",
+      "file": "pngs/components-modal--with-transparent-backdrop.png",
+      "sha256": "7e35723f3923de6dd62915305a0e86738c066331190a02779e75da4bec32cb60",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-overlays",
+      "name": "Components/Modal: With Overlays",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509847,
+      "imageAsset": "a8fe5512637c0b748bd16d6491801fbc96b9f9bcb1aff34859afc5151fb02adc",
+      "file": "pngs/components-modal--with-overlays.png",
+      "sha256": "a8fe5512637c0b748bd16d6491801fbc96b9f9bcb1aff34859afc5151fb02adc",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-modal--with-custom-header-and-content",
+      "name": "Components/Modal: With Custom Header And Content",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097509857,
+      "imageAsset": "22b83d23c9c49f1c5e669fd07cb4783f1cd4f5d98c4412ee84a01c01506eeb6c",
+      "file": "pngs/components-modal--with-custom-header-and-content.png",
+      "sha256": "22b83d23c9c49f1c5e669fd07cb4783f1cd4f5d98c4412ee84a01c01506eeb6c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-mode-island--default",
+      "name": "Components/Mode Island: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509867,
+      "imageAsset": "2aac01a427b3dcc41151bd11efad0ca135cabb951e38d24dadbc91d00adcb215",
+      "file": "pngs/components-mode-island--default.png",
+      "sha256": "2aac01a427b3dcc41151bd11efad0ca135cabb951e38d24dadbc91d00adcb215",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-mode-island--nested-islands",
+      "name": "Components/Mode Island: Nested Islands",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509882,
+      "imageAsset": "0761e2177d22cc668d99eed64321c5c36dfaf180c6c0a2c6960468e4c1fc4ee1",
+      "file": "pngs/components-mode-island--nested-islands.png",
+      "sha256": "0761e2177d22cc668d99eed64321c5c36dfaf180c6c0a2c6960468e4c1fc4ee1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-mode-island--with-custom-element",
+      "name": "Components/Mode Island: With Custom Element",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509894,
+      "imageAsset": "af0a950b01695e39003620d48d0e66a99a69dac32580b3699d3f64db9b6942e1",
+      "file": "pngs/components-mode-island--with-custom-element.png",
+      "sha256": "af0a950b01695e39003620d48d0e66a99a69dac32580b3699d3f64db9b6942e1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-motion-text--default",
+      "name": "Components/Motion Text: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509902,
+      "imageAsset": "ed272f6637ebdd9216b28baeb870073d93c2f14bc5fa4f066c30ecfa80887516",
+      "file": "pngs/components-motion-text--default.png",
+      "sha256": "ed272f6637ebdd9216b28baeb870073d93c2f14bc5fa4f066c30ecfa80887516",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-motion-text--modes",
+      "name": "Components/Motion Text: Modes",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509909,
+      "imageAsset": "0980d32873ca0baa3d59d9857e3ae08f1ce1640d606b4cf901d2e0baaa8c241e",
+      "file": "pngs/components-motion-text--modes.png",
+      "sha256": "0980d32873ca0baa3d59d9857e3ae08f1ce1640d606b4cf901d2e0baaa8c241e",
+      "width": 1280,
+      "height": 1334,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-motion-text--variants",
+      "name": "Components/Motion Text: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509917,
+      "imageAsset": "34a232161ea41734ccf1132a66a88bf1c75344f6dae496237ec8a9c2ff787672",
+      "file": "pngs/components-motion-text--variants.png",
+      "sha256": "34a232161ea41734ccf1132a66a88bf1c75344f6dae496237ec8a9c2ff787672",
+      "width": 1280,
+      "height": 2428,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--default",
+      "name": "Components/Notice: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509925,
+      "imageAsset": "b2702ea8e799fb5d8b4d974038d717d8cf2e9f6a6ae48e79bde923f0c2ba0329",
+      "file": "pngs/components-notice--default.png",
+      "sha256": "b2702ea8e799fb5d8b4d974038d717d8cf2e9f6a6ae48e79bde923f0c2ba0329",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--critical",
+      "name": "Components/Notice: Critical",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509933,
+      "imageAsset": "ea5e2a5c86c1321cb30ce387e29646d1ec4549411a975cf245055ead2c87caf7",
+      "file": "pngs/components-notice--critical.png",
+      "sha256": "ea5e2a5c86c1321cb30ce387e29646d1ec4549411a975cf245055ead2c87caf7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--info",
+      "name": "Components/Notice: Info",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509939,
+      "imageAsset": "16d91848d4bdb0f489d3c4fc95f665ef9b4ec17d0064d831114d44941e0f9caf",
+      "file": "pngs/components-notice--info.png",
+      "sha256": "16d91848d4bdb0f489d3c4fc95f665ef9b4ec17d0064d831114d44941e0f9caf",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--positive",
+      "name": "Components/Notice: Positive",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509947,
+      "imageAsset": "e86f8e612f4f5bfa8ad63a5c3073dcea99e813a9b2bc4e2f57a392c2370aea28",
+      "file": "pngs/components-notice--positive.png",
+      "sha256": "e86f8e612f4f5bfa8ad63a5c3073dcea99e813a9b2bc4e2f57a392c2370aea28",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--warning",
+      "name": "Components/Notice: Warning",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509958,
+      "imageAsset": "9b035e458a406551c891fd900662a53e9762775c642fda02592450fc34dcc473",
+      "file": "pngs/components-notice--warning.png",
+      "sha256": "9b035e458a406551c891fd900662a53e9762775c642fda02592450fc34dcc473",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--important",
+      "name": "Components/Notice: Important",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509970,
+      "imageAsset": "447ff6c920d343034ee81e2682b5e745fbeb6b121435f619a4fc991710fdc362",
+      "file": "pngs/components-notice--important.png",
+      "sha256": "447ff6c920d343034ee81e2682b5e745fbeb6b121435f619a4fc991710fdc362",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-notice--truncate-content",
+      "name": "Components/Notice: Truncate Content",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509983,
+      "imageAsset": "503ca4ccb02f4d07f91ab038a56c7e80758379b9b829120761692cac1eb664d7",
+      "file": "pngs/components-notice--truncate-content.png",
+      "sha256": "503ca4ccb02f4d07f91ab038a56c7e80758379b9b829120761692cac1eb664d7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-pagination--default",
+      "name": "Components/Pagination: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097509993,
+      "imageAsset": "5bc8c5b6058d63dfd4d681d6a69b7354ac9225e7edcaa42dfed13531ebf84919",
+      "file": "pngs/components-pagination--default.png",
+      "sha256": "5bc8c5b6058d63dfd4d681d6a69b7354ac9225e7edcaa42dfed13531ebf84919",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-pagination--variants",
+      "name": "Components/Pagination: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510003,
+      "imageAsset": "4d49e5fed9f2d103676d31b4e2020748c20f1e21b036cde74feeea75acf04a78",
+      "file": "pngs/components-pagination--variants.png",
+      "sha256": "4d49e5fed9f2d103676d31b4e2020748c20f1e21b036cde74feeea75acf04a78",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-popover--default",
+      "name": "Components/Popover: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510009,
+      "imageAsset": "9c2c2f3e41187b32ec5a3f0a8d7d28f47a190e62c754f2c268d803412d56d8da",
+      "file": "pngs/components-popover--default.png",
+      "sha256": "9c2c2f3e41187b32ec5a3f0a8d7d28f47a190e62c754f2c268d803412d56d8da",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-popover--variants",
+      "name": "Components/Popover: Variants",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097510018,
+      "imageAsset": "eb1adbfeb769620ba050fa5bb6f87391e90eaeedf679eaea7deb73a5915a151e",
+      "file": "pngs/components-popover--variants.png",
+      "sha256": "eb1adbfeb769620ba050fa5bb6f87391e90eaeedf679eaea7deb73a5915a151e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "closed-popover"
+    },
+    {
+      "id": "components-popover--iframe-test",
+      "name": "Components/Popover: Iframe Test",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097510025,
+      "imageAsset": "a4ef8957f1382db8854ed62f28a6bf28448086833af1721db9b71c708dfb8a64",
+      "file": "pngs/components-popover--iframe-test.png",
+      "sha256": "a4ef8957f1382db8854ed62f28a6bf28448086833af1721db9b71c708dfb8a64",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-popover--inside-dialog",
+      "name": "Components/Popover: Inside Dialog",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true,
+          "popoverOpen": true,
+          "tooltipOpen": true
+        }
+      },
+      "snapshotId": 3097510033,
+      "imageAsset": "5edfa4f96f363bdae2d8065f5140a0fb0ea906a776ad47fc49ed220c0adcec6c",
+      "file": "pngs/components-popover--inside-dialog.png",
+      "sha256": "5edfa4f96f363bdae2d8065f5140a0fb0ea906a776ad47fc49ed220c0adcec6c",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-presence--default",
+      "name": "Components/Presence: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510039,
+      "imageAsset": "f5062fcf1c4e8d2344232199c0623a3b04265feaaa86572ed1877b08ae180617",
+      "file": "pngs/components-presence--default.png",
+      "sha256": "f5062fcf1c4e8d2344232199c0623a3b04265feaaa86572ed1877b08ae180617",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-presence--variants",
+      "name": "Components/Presence: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510047,
+      "imageAsset": "07cc2d98387dc5d8a16c5ac9bcef1d4803c1dcc4065cc9d41c656bc7ce01c998",
+      "file": "pngs/components-presence--variants.png",
+      "sha256": "07cc2d98387dc5d8a16c5ac9bcef1d4803c1dcc4065cc9d41c656bc7ce01c998",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--default",
+      "name": "Components/Progress Bar: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510059,
+      "imageAsset": "146550b8581df90454a76807c49b499edc8a49bc4ad13824eda2c5576560e95b",
+      "file": "pngs/components-progress-bar--default.png",
+      "sha256": "146550b8581df90454a76807c49b499edc8a49bc4ad13824eda2c5576560e95b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--variants",
+      "name": "Components/Progress Bar: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510068,
+      "imageAsset": "398ee7b37e424880111bbde8ada9743842ab35a41e6d7bec611232043ee36293",
+      "file": "pngs/components-progress-bar--variants.png",
+      "sha256": "398ee7b37e424880111bbde8ada9743842ab35a41e6d7bec611232043ee36293",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--sizes",
+      "name": "Components/Progress Bar: Sizes",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510073,
+      "imageAsset": "fc460ea0e7875348c6fa56d5a5224dfbb7b02b02957f60b66c7d22dec907ab30",
+      "file": "pngs/components-progress-bar--sizes.png",
+      "sha256": "fc460ea0e7875348c6fa56d5a5224dfbb7b02b02957f60b66c7d22dec907ab30",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--indeterminate-to-determinate",
+      "name": "Components/Progress Bar: Indeterminate To Determinate",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510083,
+      "imageAsset": "443333ffa852a436e96832cecffb9d2e53308cd9f56f7b2f4022233310cf53a8",
+      "file": "pngs/components-progress-bar--indeterminate-to-determinate.png",
+      "sha256": "443333ffa852a436e96832cecffb9d2e53308cd9f56f7b2f4022233310cf53a8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--low-and-high-progress",
+      "name": "Components/Progress Bar: Low And High Progress",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510097,
+      "imageAsset": "4d9554a2cd9003801192c8691b2938bbd940d34ab866503a86ee94c77159f26f",
+      "file": "pngs/components-progress-bar--low-and-high-progress.png",
+      "sha256": "4d9554a2cd9003801192c8691b2938bbd940d34ab866503a86ee94c77159f26f",
+      "width": 1280,
+      "height": 1234,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--in-context",
+      "name": "Components/Progress Bar: In Context",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510115,
+      "imageAsset": "c0e63de114a81f1bd79069c957b5ab5a33509ff1d9a46bc86ca6c8722368e4a1",
+      "file": "pngs/components-progress-bar--in-context.png",
+      "sha256": "c0e63de114a81f1bd79069c957b5ab5a33509ff1d9a46bc86ca6c8722368e4a1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--value-readout",
+      "name": "Components/Progress Bar: Value Readout",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510123,
+      "imageAsset": "b179a24f53a04e8347a712d5733dfb7d69b950e3abdca00c117eb963d2207fd9",
+      "file": "pngs/components-progress-bar--value-readout.png",
+      "sha256": "b179a24f53a04e8347a712d5733dfb7d69b950e3abdca00c117eb963d2207fd9",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--surfaces",
+      "name": "Components/Progress Bar: Surfaces",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510133,
+      "imageAsset": "20b5c67eadd6d7f1904c1c460062211431864e9755de6efdd1544e15e00a2411",
+      "file": "pngs/components-progress-bar--surfaces.png",
+      "sha256": "20b5c67eadd6d7f1904c1c460062211431864e9755de6efdd1544e15e00a2411",
+      "width": 1280,
+      "height": 1196,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--right-to-left",
+      "name": "Components/Progress Bar: Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510142,
+      "imageAsset": "03618cffdf03d382449314040d6e192e812aa4306e989f03dc01fc42021d3343",
+      "file": "pngs/components-progress-bar--right-to-left.png",
+      "sha256": "03618cffdf03d382449314040d6e192e812aa4306e989f03dc01fc42021d3343",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--motion",
+      "name": "Components/Progress Bar: Motion",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510154,
+      "imageAsset": "b93281ef45e3f36bb94e2dccf7f342b989462b3c9124839d0a4ea0cbfd8e23f5",
+      "file": "pngs/components-progress-bar--motion.png",
+      "sha256": "b93281ef45e3f36bb94e2dccf7f342b989462b3c9124839d0a4ea0cbfd8e23f5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--jumpy-upload",
+      "name": "Components/Progress Bar: Jumpy Upload",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510169,
+      "imageAsset": "3fe031a6031c13af5a4538e2e277d172bc35917ef6e4b359970e9e7820e1ee25",
+      "file": "pngs/components-progress-bar--jumpy-upload.png",
+      "sha256": "3fe031a6031c13af5a4538e2e277d172bc35917ef6e4b359970e9e7820e1ee25",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-bar--not-rounded",
+      "name": "Components/Progress Bar: Not Rounded",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510186,
+      "imageAsset": "604351e95e5838d1a10b4e65f4347e887cba9fa8c07d928e304c64c4ea53bcf8",
+      "file": "pngs/components-progress-bar--not-rounded.png",
+      "sha256": "604351e95e5838d1a10b4e65f4347e887cba9fa8c07d928e304c64c4ea53bcf8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-circle--default",
+      "name": "Components/Progress Circle: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510198,
+      "imageAsset": "58d207a62552b2b057b699af87d25f60734c8db959ee12ccd35b8c139eb51430",
+      "file": "pngs/components-progress-circle--default.png",
+      "sha256": "58d207a62552b2b057b699af87d25f60734c8db959ee12ccd35b8c139eb51430",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-circle--variants",
+      "name": "Components/Progress Circle: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510205,
+      "imageAsset": "3b7a4414fd0da72a9d1b552c2993454acf9974ca904ce522ae58df66e95acf6e",
+      "file": "pngs/components-progress-circle--variants.png",
+      "sha256": "3b7a4414fd0da72a9d1b552c2993454acf9974ca904ce522ae58df66e95acf6e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-progress-circle--indeterminate",
+      "name": "Components/Progress Circle: Indeterminate",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510219,
+      "imageAsset": "4fd2ee20013cbba3a24464fc864480a92ea7c9b2bc03ee35724ba3d2cec7d4c4",
+      "file": "pngs/components-progress-circle--indeterminate.png",
+      "sha256": "4fd2ee20013cbba3a24464fc864480a92ea7c9b2bc03ee35724ba3d2cec7d4c4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-prose--default",
+      "name": "Components/Prose: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510226,
+      "imageAsset": "35f94b17759421d2ce1aa75448574f67512a3a73b892f3068bf0f7db3d95391c",
+      "file": "pngs/components-prose--default.png",
+      "sha256": "35f94b17759421d2ce1aa75448574f67512a3a73b892f3068bf0f7db3d95391c",
+      "width": 1280,
+      "height": 3989,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-radio--default",
+      "name": "Components/Radio: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510237,
+      "imageAsset": "fce120ae771f86e5d72ac342ba345ec512a77987e47630570ce6306d4dfc03f5",
+      "file": "pngs/components-radio--default.png",
+      "sha256": "fce120ae771f86e5d72ac342ba345ec512a77987e47630570ce6306d4dfc03f5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-radio--variants",
+      "name": "Components/Radio: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510245,
+      "imageAsset": "f24e9227f00af7d3c8fe071fa384c5f49e95f2b7ad5944f80f5983bdec8065ce",
+      "file": "pngs/components-radio--variants.png",
+      "sha256": "f24e9227f00af7d3c8fe071fa384c5f49e95f2b7ad5944f80f5983bdec8065ce",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-radio-group--default",
+      "name": "Components/Radio Group: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510260,
+      "imageAsset": "355a2eba011f9657a2d6699cc248f87bc30099d4b9e97782883f34e6b1b37397",
+      "file": "pngs/components-radio-group--default.png",
+      "sha256": "355a2eba011f9657a2d6699cc248f87bc30099d4b9e97782883f34e6b1b37397",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-radio-group--variants",
+      "name": "Components/Radio Group: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510272,
+      "imageAsset": "d0c0a48a6064d082209a5f5ef164c1d669576f5c35026cfdba90afc71f75f4a7",
+      "file": "pngs/components-radio-group--variants.png",
+      "sha256": "d0c0a48a6064d082209a5f5ef164c1d669576f5c35026cfdba90afc71f75f4a7",
+      "width": 1280,
+      "height": 1173,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--default",
+      "name": "Components/Resizable: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510279,
+      "imageAsset": "75e67a351fd642854ee4b62fd53a0eabf1b264daa4033f85583b79ffd26758f5",
+      "file": "pngs/components-resizable--default.png",
+      "sha256": "75e67a351fd642854ee4b62fd53a0eabf1b264daa4033f85583b79ffd26758f5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--vertical",
+      "name": "Components/Resizable: Vertical",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510291,
+      "imageAsset": "c3de5cc06bca4b5c826b30391a125d5fd12d186220f6494e5cfdbf414f0d8689",
+      "file": "pngs/components-resizable--vertical.png",
+      "sha256": "c3de5cc06bca4b5c826b30391a125d5fd12d186220f6494e5cfdbf414f0d8689",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--three-panel",
+      "name": "Components/Resizable: Three Panel",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510306,
+      "imageAsset": "bd3b23a9946cf054d788a7ad9def1cb219c91cbea581967a77b4ff0bccd88ef5",
+      "file": "pngs/components-resizable--three-panel.png",
+      "sha256": "bd3b23a9946cf054d788a7ad9def1cb219c91cbea581967a77b4ff0bccd88ef5",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--constraints",
+      "name": "Components/Resizable: Constraints",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510312,
+      "imageAsset": "077096086658a9311cd5eed5818a8653e403f965387f63a87333ccf3e62b9303",
+      "file": "pngs/components-resizable--constraints.png",
+      "sha256": "077096086658a9311cd5eed5818a8653e403f965387f63a87333ccf3e62b9303",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--collapsible",
+      "name": "Components/Resizable: Collapsible",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510321,
+      "imageAsset": "754f25b94a9134a992b7f69cf96599b8174be840638ed7d8fd3ce31716c4a59d",
+      "file": "pngs/components-resizable--collapsible.png",
+      "sha256": "754f25b94a9134a992b7f69cf96599b8174be840638ed7d8fd3ce31716c4a59d",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--persistence",
+      "name": "Components/Resizable: Persistence",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510327,
+      "imageAsset": "8007cd1436b299270b35152bcc1f9ce065717b81347f9a1f5385a81356f65b4a",
+      "file": "pngs/components-resizable--persistence.png",
+      "sha256": "8007cd1436b299270b35152bcc1f9ce065717b81347f9a1f5385a81356f65b4a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--keyboard",
+      "name": "Components/Resizable: Keyboard",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510336,
+      "imageAsset": "baed695e77815109d8e71037c34ee8a7c7ce3335d5b224745d8e55d54ba3a893",
+      "file": "pngs/components-resizable--keyboard.png",
+      "sha256": "baed695e77815109d8e71037c34ee8a7c7ce3335d5b224745d8e55d54ba3a893",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--offset",
+      "name": "Components/Resizable: Offset",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510349,
+      "imageAsset": "b98e1ca3fe101e7c5de87ffa020e69ea0cb8b8386c99a4f2c09457cdabb875cd",
+      "file": "pngs/components-resizable--offset.png",
+      "sha256": "b98e1ca3fe101e7c5de87ffa020e69ea0cb8b8386c99a4f2c09457cdabb875cd",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-resizable--right-to-left",
+      "name": "Components/Resizable: Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510359,
+      "imageAsset": "5842f5c18f748efa5201ee0a5dbf1a515588d96056332e60ad032fcfba6121bc",
+      "file": "pngs/components-resizable--right-to-left.png",
+      "sha256": "5842f5c18f748efa5201ee0a5dbf1a515588d96056332e60ad032fcfba6121bc",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-rich-text-editor--default",
+      "name": "Components/Rich Text Editor: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510375,
+      "imageAsset": "ac6cb4944a657a55052998819fd902ba89535de183902047ceb35b9dd22ef523",
+      "file": "pngs/components-rich-text-editor--default.png",
+      "sha256": "ac6cb4944a657a55052998819fd902ba89535de183902047ceb35b9dd22ef523",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-rich-text-editor--with-links",
+      "name": "Components/Rich Text Editor: With Links",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510383,
+      "imageAsset": "5f467095ae0c482b199e0575927c8be6c3c34ec8fa753477e6c083ebeb0382ac",
+      "file": "pngs/components-rich-text-editor--with-links.png",
+      "sha256": "5f467095ae0c482b199e0575927c8be6c3c34ec8fa753477e6c083ebeb0382ac",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-rich-text-editor--with-mention-suggestions",
+      "name": "Components/Rich Text Editor: With Mention Suggestions",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510396,
+      "imageAsset": "b70f8f5cebb50cd2cf6122cd8f923d539945e0c8c6464feb92128fc0ffcf11ba",
+      "file": "pngs/components-rich-text-editor--with-mention-suggestions.png",
+      "sha256": "b70f8f5cebb50cd2cf6122cd8f923d539945e0c8c6464feb92128fc0ffcf11ba",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-rich-text-editor--with-custom-extensions",
+      "name": "Components/Rich Text Editor: With Custom Extensions",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510409,
+      "imageAsset": "ac6cb4944a657a55052998819fd902ba89535de183902047ceb35b9dd22ef523",
+      "file": "pngs/components-rich-text-editor--with-custom-extensions.png",
+      "sha256": "ac6cb4944a657a55052998819fd902ba89535de183902047ceb35b9dd22ef523",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-rich-text-editor--with-linked-phone-numbers",
+      "name": "Components/Rich Text Editor: With Linked Phone Numbers",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510419,
+      "imageAsset": "a47be527d8882686d32025d5a9c52457511107962621e33ec45a24d6419f5268",
+      "file": "pngs/components-rich-text-editor--with-linked-phone-numbers.png",
+      "sha256": "a47be527d8882686d32025d5a9c52457511107962621e33ec45a24d6419f5268",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-rich-text-editor--with-signature-features",
+      "name": "Components/Rich Text Editor: With Signature Features",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510438,
+      "imageAsset": "2d1fee71c5b238ac469dad72f9684e40d603cc8615477b766eb3a8608b0c91d7",
+      "file": "pngs/components-rich-text-editor--with-signature-features.png",
+      "sha256": "2d1fee71c5b238ac469dad72f9684e40d603cc8615477b766eb3a8608b0c91d7",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-root-layout--default",
+      "name": "Components/Root Layout: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510452,
+      "imageAsset": "853ab2a68b2eb489a90f4d56bd11353ca8ed80e6a4b82ed664094afac91769b1",
+      "file": "pngs/components-root-layout--default.png",
+      "sha256": "853ab2a68b2eb489a90f4d56bd11353ca8ed80e6a4b82ed664094afac91769b1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-root-layout--sticky-header",
+      "name": "Components/Root Layout: Sticky Header",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510472,
+      "imageAsset": "9e562ac062f7a92d659b1f001ad53cff78823d05338ee690bf3ebd9d47b64b37",
+      "file": "pngs/components-root-layout--sticky-header.png",
+      "sha256": "9e562ac062f7a92d659b1f001ad53cff78823d05338ee690bf3ebd9d47b64b37",
+      "width": 1280,
+      "height": 6424,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-scroller--default",
+      "name": "Components/Scroller: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510487,
+      "imageAsset": "b8ffca5884d4c91c156dd1ebaa5d4049899348e51c7c64a279aea081d7575df8",
+      "file": "pngs/components-scroller--default.png",
+      "sha256": "b8ffca5884d4c91c156dd1ebaa5d4049899348e51c7c64a279aea081d7575df8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-scroller--dynamic",
+      "name": "Components/Scroller: Dynamic",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510507,
+      "imageAsset": "58a8fe39ebd92d1ca7cf552faeac400cda2e90073f7da4055930d129a559899e",
+      "file": "pngs/components-scroller--dynamic.png",
+      "sha256": "58a8fe39ebd92d1ca7cf552faeac400cda2e90073f7da4055930d129a559899e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--default",
+      "name": "Components/Segmented Control: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510551,
+      "imageAsset": "1896d17370f93a9e9d4ca70ffe43550b472e3f3d7633a1ce7e30fec96c08dd81",
+      "file": "pngs/components-segmented-control--default.png",
+      "sha256": "1896d17370f93a9e9d4ca70ffe43550b472e3f3d7633a1ce7e30fec96c08dd81",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--variants",
+      "name": "Components/Segmented Control: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510586,
+      "imageAsset": "71292ffae66d3016ff1809bec53fe4cacfcf65ae57a5da423c782e74b9633fb5",
+      "file": "pngs/components-segmented-control--variants.png",
+      "sha256": "71292ffae66d3016ff1809bec53fe4cacfcf65ae57a5da423c782e74b9633fb5",
+      "width": 1280,
+      "height": 2009,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--overflow",
+      "name": "Components/Segmented Control: Overflow",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510637,
+      "imageAsset": "e78a414ddf64c95bc51512ef7cba7282a3a8950b181f15b5e5e9b208a92999f8",
+      "file": "pngs/components-segmented-control--overflow.png",
+      "sha256": "e78a414ddf64c95bc51512ef7cba7282a3a8950b181f15b5e5e9b208a92999f8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--overflow-right-to-left",
+      "name": "Components/Segmented Control: Overflow Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510682,
+      "imageAsset": "6018630163f654dbfa7d3d6f37284b753fbc48ee0284825f071f27b64fb52ce2",
+      "file": "pngs/components-segmented-control--overflow-right-to-left.png",
+      "sha256": "6018630163f654dbfa7d3d6f37284b753fbc48ee0284825f071f27b64fb52ce2",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--overflow-max-visible",
+      "name": "Components/Segmented Control: Overflow Max Visible",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510742,
+      "imageAsset": "9d6350d924d691f9e24f1203729a58bf5c672efafc61ccd65129e4777c14cfcd",
+      "file": "pngs/components-segmented-control--overflow-max-visible.png",
+      "sha256": "9d6350d924d691f9e24f1203729a58bf5c672efafc61ccd65129e4777c14cfcd",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--overflow-max-visible-right-to-left",
+      "name": "Components/Segmented Control: Overflow Max Visible Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510794,
+      "imageAsset": "73dcae07d4e25346c00d65f55c659ce6eeb01da221514496ec2d711db56d82ee",
+      "file": "pngs/components-segmented-control--overflow-max-visible-right-to-left.png",
+      "sha256": "73dcae07d4e25346c00d65f55c659ce6eeb01da221514496ec2d711db56d82ee",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-segmented-control--segmented-control-item",
+      "name": "Components/Segmented Control: Segmented Control Item",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510841,
+      "imageAsset": "3ee1bfd6e9a1dfb1bec96709a3f5cc04f28e02013c44e36628d6b177bc8b50c8",
+      "file": "pngs/components-segmented-control--segmented-control-item.png",
+      "sha256": "3ee1bfd6e9a1dfb1bec96709a3f5cc04f28e02013c44e36628d6b177bc8b50c8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-select-menu--default",
+      "name": "Components/Select Menu: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510897,
+      "imageAsset": "78e6361edf9c3cf5b0b78aa7dc6e9b5000a787044a82c6035b719c636c431324",
+      "file": "pngs/components-select-menu--default.png",
+      "sha256": "78e6361edf9c3cf5b0b78aa7dc6e9b5000a787044a82c6035b719c636c431324",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-select-menu--variants",
+      "name": "Components/Select Menu: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510928,
+      "imageAsset": "6a688bf5c56a1a6cd2d3552db1daf92b4edc5cb4774ff3a81fcebc41fa64bc51",
+      "file": "pngs/components-select-menu--variants.png",
+      "sha256": "6a688bf5c56a1a6cd2d3552db1daf92b4edc5cb4774ff3a81fcebc41fa64bc51",
+      "width": 1280,
+      "height": 1230,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-skeleton--default",
+      "name": "Components/Skeleton: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510962,
+      "imageAsset": "a6fbeb9faddb7ca79ec48b9bf7fede9fcccf03b0afc43b85c1831c6e8ae72bef",
+      "file": "pngs/components-skeleton--default.png",
+      "sha256": "a6fbeb9faddb7ca79ec48b9bf7fede9fcccf03b0afc43b85c1831c6e8ae72bef",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-skeleton--variants",
+      "name": "Components/Skeleton: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097510994,
+      "imageAsset": "67be1eb0c32be235a423482413ecb0c58fcf09e78b5030f0ea6825101d4c5bfb",
+      "file": "pngs/components-skeleton--variants.png",
+      "sha256": "67be1eb0c32be235a423482413ecb0c58fcf09e78b5030f0ea6825101d4c5bfb",
+      "width": 1280,
+      "height": 1110,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-slider--default",
+      "name": "Components/Slider: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511038,
+      "imageAsset": "21d11edc6a025a0a4428fc83d117c7daded7251ef8d9cd1573a2b2663c7b3197",
+      "file": "pngs/components-slider--default.png",
+      "sha256": "21d11edc6a025a0a4428fc83d117c7daded7251ef8d9cd1573a2b2663c7b3197",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-slider--variants",
+      "name": "Components/Slider: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511074,
+      "imageAsset": "edf15ff111d5b6d5d9909610246b33cf8eb12542f9e282e20e8d9aeca28e2f4f",
+      "file": "pngs/components-slider--variants.png",
+      "sha256": "edf15ff111d5b6d5d9909610246b33cf8eb12542f9e282e20e8d9aeca28e2f4f",
+      "width": 1280,
+      "height": 3062,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-slider--tooltip-clipping",
+      "name": "Components/Slider: Tooltip Clipping",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511113,
+      "imageAsset": "486d3b3f2a613f89b02e05254b0ec2af5a489255852118c434d7db379e8a406f",
+      "file": "pngs/components-slider--tooltip-clipping.png",
+      "sha256": "486d3b3f2a613f89b02e05254b0ec2af5a489255852118c434d7db379e8a406f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-split-button--default",
+      "name": "Components/Split Button: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511149,
+      "imageAsset": "aabf9b981ec51b5d52f1851914c8f2c21c1d307e5e4e19e715c82ca58c6dad03",
+      "file": "pngs/components-split-button--default.png",
+      "sha256": "aabf9b981ec51b5d52f1851914c8f2c21c1d307e5e4e19e715c82ca58c6dad03",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-split-button--with-link",
+      "name": "Components/Split Button: With Link",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511200,
+      "imageAsset": "79926e2d0a5349b883f9e65b4cc1122bb5baf866e0ce5530271a9e3c4d4dfb51",
+      "file": "pngs/components-split-button--with-link.png",
+      "sha256": "79926e2d0a5349b883f9e65b4cc1122bb5baf866e0ce5530271a9e3c4d4dfb51",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-split-button--with-router-link",
+      "name": "Components/Split Button: With Router Link",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511245,
+      "imageAsset": "f5913279ad851b19e8403a4d5fbe9ab3382933c41109cd599f59f581d2d98d4e",
+      "file": "pngs/components-split-button--with-router-link.png",
+      "sha256": "f5913279ad851b19e8403a4d5fbe9ab3382933c41109cd599f59f581d2d98d4e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-split-button--variants",
+      "name": "Components/Split Button: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511267,
+      "imageAsset": "34452666c3c21cdd1623ad2d34887c33053695284486f74637560a5da088ba06",
+      "file": "pngs/components-split-button--variants.png",
+      "sha256": "34452666c3c21cdd1623ad2d34887c33053695284486f74637560a5da088ba06",
+      "width": 1280,
+      "height": 1629,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-stack--default",
+      "name": "Components/Stack: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511302,
+      "imageAsset": "d0b16747cf6dc9a73431eb089902b34dac2e2f0e6d03932e929d18e8124d7874",
+      "file": "pngs/components-stack--default.png",
+      "sha256": "d0b16747cf6dc9a73431eb089902b34dac2e2f0e6d03932e929d18e8124d7874",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-stack--wrapping",
+      "name": "Components/Stack: Wrapping",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511322,
+      "imageAsset": "e8360f8f6762a53de2261833590c10b1e2011d9ae26e3cb5406ce56b54bdafc4",
+      "file": "pngs/components-stack--wrapping.png",
+      "sha256": "e8360f8f6762a53de2261833590c10b1e2011d9ae26e3cb5406ce56b54bdafc4",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-stack--align-self",
+      "name": "Components/Stack: Align Self",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511330,
+      "imageAsset": "f15c94e159f60c65360eba7ec3a5a6cd1e7b9c482f434f0c228eee119d0a0eaf",
+      "file": "pngs/components-stack--align-self.png",
+      "sha256": "f15c94e159f60c65360eba7ec3a5a6cd1e7b9c482f434f0c228eee119d0a0eaf",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-stack--variants",
+      "name": "Components/Stack: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511370,
+      "imageAsset": "b52808c2e5de72c9c21375f081038f88c5e7fdac710e0e56a792d3c59aa05364",
+      "file": "pngs/components-stack--variants.png",
+      "sha256": "b52808c2e5de72c9c21375f081038f88c5e7fdac710e0e56a792d3c59aa05364",
+      "width": 1280,
+      "height": 5034,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--default",
+      "name": "Components/Tabs: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511430,
+      "imageAsset": "7f3f8fcf9265bdeadd9919aa3a3ca080c78ff669e59127e2188327e506287f74",
+      "file": "pngs/components-tabs--default.png",
+      "sha256": "7f3f8fcf9265bdeadd9919aa3a3ca080c78ff669e59127e2188327e506287f74",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--variants",
+      "name": "Components/Tabs: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511484,
+      "imageAsset": "ca3c9ff39f5adcc550e6e7c0f0d0a8c41f9ab8a5908275d342425880c76df08e",
+      "file": "pngs/components-tabs--variants.png",
+      "sha256": "ca3c9ff39f5adcc550e6e7c0f0d0a8c41f9ab8a5908275d342425880c76df08e",
+      "width": 1280,
+      "height": 1442,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-scroll",
+      "name": "Components/Tabs: Overflow Scroll",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511513,
+      "imageAsset": "c476760081fd55589703b72e7e7215040a52a36732e4ac9c827fae1bcf159c77",
+      "file": "pngs/components-tabs--overflow-scroll.png",
+      "sha256": "c476760081fd55589703b72e7e7215040a52a36732e4ac9c827fae1bcf159c77",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-scroll-arrows",
+      "name": "Components/Tabs: Overflow Scroll Arrows",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511525,
+      "imageAsset": "559846b8b4712c031858893a40a3699847fe411a9eadd7747534ca415866d1f2",
+      "file": "pngs/components-tabs--overflow-scroll-arrows.png",
+      "sha256": "559846b8b4712c031858893a40a3699847fe411a9eadd7747534ca415866d1f2",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-scroll-right-to-left",
+      "name": "Components/Tabs: Overflow Scroll Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511539,
+      "imageAsset": "a3ba1f59bf83792c1674676bbf60cea477a95291ad9e4719dffb174f027b1d14",
+      "file": "pngs/components-tabs--overflow-scroll-right-to-left.png",
+      "sha256": "a3ba1f59bf83792c1674676bbf60cea477a95291ad9e4719dffb174f027b1d14",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-menu",
+      "name": "Components/Tabs: Overflow Menu",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511555,
+      "imageAsset": "f3c2574ff8f195de22794adb0c69e68297aee338181f259118e382785e1d41eb",
+      "file": "pngs/components-tabs--overflow-menu.png",
+      "sha256": "f3c2574ff8f195de22794adb0c69e68297aee338181f259118e382785e1d41eb",
+      "width": 1280,
+      "height": 1285,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-menu-clipped",
+      "name": "Components/Tabs: Overflow Menu Clipped",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511568,
+      "imageAsset": "7affa92bda8d4d1feedddf8ae45b1dd2e555a962528c013a3089fd623723e94e",
+      "file": "pngs/components-tabs--overflow-menu-clipped.png",
+      "sha256": "7affa92bda8d4d1feedddf8ae45b1dd2e555a962528c013a3089fd623723e94e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-menu-long",
+      "name": "Components/Tabs: Overflow Menu Long",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511578,
+      "imageAsset": "1b818875e4fe8e8dcfcf33bd0bffa27fb972c75b30f4e1a7347a3a63cbbc6f0d",
+      "file": "pngs/components-tabs--overflow-menu-long.png",
+      "sha256": "1b818875e4fe8e8dcfcf33bd0bffa27fb972c75b30f4e1a7347a3a63cbbc6f0d",
+      "width": 1280,
+      "height": 1139,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-menu-vertical",
+      "name": "Components/Tabs: Overflow Menu Vertical",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511587,
+      "imageAsset": "8027a4a7d240eebbc8ff609075c32d197bb3926ecd8b45e8931074e209a8e8a1",
+      "file": "pngs/components-tabs--overflow-menu-vertical.png",
+      "sha256": "8027a4a7d240eebbc8ff609075c32d197bb3926ecd8b45e8931074e209a8e8a1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-menu-vertical-right-to-left",
+      "name": "Components/Tabs: Overflow Menu Vertical Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511602,
+      "imageAsset": "18172e36648d0d41982e63b7ec76e9e4f6363ab9afba43e9df7fb54e670c1438",
+      "file": "pngs/components-tabs--overflow-menu-vertical-right-to-left.png",
+      "sha256": "18172e36648d0d41982e63b7ec76e9e4f6363ab9afba43e9df7fb54e670c1438",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-max-visible",
+      "name": "Components/Tabs: Overflow Max Visible",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511620,
+      "imageAsset": "afe4949e1d1455912012f316d188192cdc02c1b1188ef5f376cf71ca5d42ea49",
+      "file": "pngs/components-tabs--overflow-max-visible.png",
+      "sha256": "afe4949e1d1455912012f316d188192cdc02c1b1188ef5f376cf71ca5d42ea49",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-max-visible-right-to-left",
+      "name": "Components/Tabs: Overflow Max Visible Right To Left",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511630,
+      "imageAsset": "d6870c971eac722020fe76a1aa75a18fe8a7056d51b6dc12814445ffe30b8452",
+      "file": "pngs/components-tabs--overflow-max-visible-right-to-left.png",
+      "sha256": "d6870c971eac722020fe76a1aa75a18fe8a7056d51b6dc12814445ffe30b8452",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--navigation",
+      "name": "Components/Tabs: Navigation",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511642,
+      "imageAsset": "a5b6ae5a86f19fa63ecdf7a2def0e4ad6d83261d0ac4105398302c5f438dd179",
+      "file": "pngs/components-tabs--navigation.png",
+      "sha256": "a5b6ae5a86f19fa63ecdf7a2def0e4ad6d83261d0ac4105398302c5f438dd179",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--overflow-playground",
+      "name": "Components/Tabs: Overflow Playground",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511650,
+      "imageAsset": "b8edc561b6f51d256fd43f91c9499d9f571fff87502655db15a5b31caf51714b",
+      "file": "pngs/components-tabs--overflow-playground.png",
+      "sha256": "b8edc561b6f51d256fd43f91c9499d9f571fff87502655db15a5b31caf51714b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--tab",
+      "name": "Components/Tabs: Tab",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511657,
+      "imageAsset": "27a93682f7e5031ebe1761aa358f4fc8a45cd4f82b2245ead542600f646f6f26",
+      "file": "pngs/components-tabs--tab.png",
+      "sha256": "27a93682f7e5031ebe1761aa358f4fc8a45cd4f82b2245ead542600f646f6f26",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--tab-overflow",
+      "name": "Components/Tabs: Tab Overflow",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511672,
+      "imageAsset": "7485ed4f56b2a956c307438176155bdda9b6c859fec9ff7294bc024383fc6256",
+      "file": "pngs/components-tabs--tab-overflow.png",
+      "sha256": "7485ed4f56b2a956c307438176155bdda9b6c859fec9ff7294bc024383fc6256",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tabs--tab-panel",
+      "name": "Components/Tabs: Tab Panel",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511682,
+      "imageAsset": "a65aa0ba96f7f3bed1c418391c96a8ea26bd67bd797d697ad3788db39e188f23",
+      "file": "pngs/components-tabs--tab-panel.png",
+      "sha256": "a65aa0ba96f7f3bed1c418391c96a8ea26bd67bd797d697ad3788db39e188f23",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-text--default",
+      "name": "Components/Text: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511692,
+      "imageAsset": "1f5509d7d414d692ffeea8e9ee57cdddab5eca852e790100d25d220715c52135",
+      "file": "pngs/components-text--default.png",
+      "sha256": "1f5509d7d414d692ffeea8e9ee57cdddab5eca852e790100d25d220715c52135",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-text--variants",
+      "name": "Components/Text: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511705,
+      "imageAsset": "55edf40ac17b7ec6e9e2ab6ca11f4f45c00bea2c9215d07535c2c64ce7e672c7",
+      "file": "pngs/components-text--variants.png",
+      "sha256": "55edf40ac17b7ec6e9e2ab6ca11f4f45c00bea2c9215d07535c2c64ce7e672c7",
+      "width": 1280,
+      "height": 3134,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-text--slide",
+      "name": "Components/Text: Slide",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511719,
+      "imageAsset": "bc0029dced401ebc658ada2cf146a8a0b3c28db50a795130d68db65f22c06dcd",
+      "file": "pngs/components-text--slide.png",
+      "sha256": "bc0029dced401ebc658ada2cf146a8a0b3c28db50a795130d68db65f22c06dcd",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-text-list--default",
+      "name": "Components/Text List: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511728,
+      "imageAsset": "9b7ad4176a83c21390fb702aeef4314b4ae504754740577ab23a0f04af3da58e",
+      "file": "pngs/components-text-list--default.png",
+      "sha256": "9b7ad4176a83c21390fb702aeef4314b4ae504754740577ab23a0f04af3da58e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-text-list--variants",
+      "name": "Components/Text List: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511738,
+      "imageAsset": "94b47e006279d835fffaebefdd087e39dda21abf4351cd016c521502e577f84f",
+      "file": "pngs/components-text-list--variants.png",
+      "sha256": "94b47e006279d835fffaebefdd087e39dda21abf4351cd016c521502e577f84f",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toast--default",
+      "name": "Components/Toast: Default",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097511750,
+      "imageAsset": "36e25d4268b8d501d5a9555708a133bc6b30624fee15382a54ccdacddd313102",
+      "file": "pngs/components-toast--default.png",
+      "sha256": "36e25d4268b8d501d5a9555708a133bc6b30624fee15382a54ccdacddd313102",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toast--critical",
+      "name": "Components/Toast: Critical",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097511762,
+      "imageAsset": "c7104bba4f2268be8c9d66176f4c20703de2113753895ab44cc52e9ffe70b5fc",
+      "file": "pngs/components-toast--critical.png",
+      "sha256": "c7104bba4f2268be8c9d66176f4c20703de2113753895ab44cc52e9ffe70b5fc",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toast--info",
+      "name": "Components/Toast: Info",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097511776,
+      "imageAsset": "f33853c7d6929fa4c38d526c1996a86320678cfdff5e5cac38621e13156d4645",
+      "file": "pngs/components-toast--info.png",
+      "sha256": "f33853c7d6929fa4c38d526c1996a86320678cfdff5e5cac38621e13156d4645",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toast--positive",
+      "name": "Components/Toast: Positive",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097511787,
+      "imageAsset": "25a8ac02071d620d434f7e0a551991c185d1114dba0243509717a4fa39e9fdac",
+      "file": "pngs/components-toast--positive.png",
+      "sha256": "25a8ac02071d620d434f7e0a551991c185d1114dba0243509717a4fa39e9fdac",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toast--warning",
+      "name": "Components/Toast: Warning",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097511800,
+      "imageAsset": "d705bc9e907905d684baf9f34d54495f46d0cb07812da9ae790e178ae6d5a0cb",
+      "file": "pngs/components-toast--warning.png",
+      "sha256": "d705bc9e907905d684baf9f34d54495f46d0cb07812da9ae790e178ae6d5a0cb",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toast--important",
+      "name": "Components/Toast: Important",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "open": true
+        }
+      },
+      "snapshotId": 3097511811,
+      "imageAsset": "d2b387fdfc7f13353cee4e70db2c09b39e37c0a90bf378626ec9c980fe1a0a6e",
+      "file": "pngs/components-toast--important.png",
+      "sha256": "d2b387fdfc7f13353cee4e70db2c09b39e37c0a90bf378626ec9c980fe1a0a6e",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toggle--default",
+      "name": "Components/Toggle: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511824,
+      "imageAsset": "12ac88e8ee0b46cecffd4c7cfc5d95f523c2bdfeae1b3ad35fcfd2a8debae2d8",
+      "file": "pngs/components-toggle--default.png",
+      "sha256": "12ac88e8ee0b46cecffd4c7cfc5d95f523c2bdfeae1b3ad35fcfd2a8debae2d8",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-toggle--variants",
+      "name": "Components/Toggle: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511835,
+      "imageAsset": "67a095f7c7719c3de4881b77d5430c8cdaa7fdc3f174a79c4d5d8d2c42dbf566",
+      "file": "pngs/components-toggle--variants.png",
+      "sha256": "67a095f7c7719c3de4881b77d5430c8cdaa7fdc3f174a79c4d5d8d2c42dbf566",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tooltip--default",
+      "name": "Components/Tooltip: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511845,
+      "imageAsset": "592089bb4094f9af36f6c6c20b907bb9bc0bea8ade2f7de73f98aee108cb5f20",
+      "file": "pngs/components-tooltip--default.png",
+      "sha256": "592089bb4094f9af36f6c6c20b907bb9bc0bea8ade2f7de73f98aee108cb5f20",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tooltip--variants",
+      "name": "Components/Tooltip: Variants",
+      "percy": {
+        "globalShow": true,
+        "args": {
+          "showTooltip": true
+        }
+      },
+      "snapshotId": 3097511853,
+      "imageAsset": "b556ebf52dd513da9f13c566974bd57a5a9a884b6fd3e46a15f26e54b6ee2d41",
+      "file": "pngs/components-tooltip--variants.png",
+      "sha256": "b556ebf52dd513da9f13c566974bd57a5a9a884b6fd3e46a15f26e54b6ee2d41",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "composite-tooltips"
+    },
+    {
+      "id": "components-tooltip--flip",
+      "name": "Components/Tooltip: Flip",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511863,
+      "imageAsset": "74e3a7037c6087ca376cbb062ce6d2418c7a4a004cbd067be1654964fc582af9",
+      "file": "pngs/components-tooltip--flip.png",
+      "sha256": "74e3a7037c6087ca376cbb062ce6d2418c7a4a004cbd067be1654964fc582af9",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-tooltip--change-on-click",
+      "name": "Components/Tooltip: Change On Click",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511873,
+      "imageAsset": "7007eefb93e5bc3a2dbb10c8c8199c59821a45eff35a58a94d0bdfa8e6a12f3b",
+      "file": "pngs/components-tooltip--change-on-click.png",
+      "sha256": "7007eefb93e5bc3a2dbb10c8c8199c59821a45eff35a58a94d0bdfa8e6a12f3b",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-validation-messages--default",
+      "name": "Components/Validation Messages: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511881,
+      "imageAsset": "c1b17193f88016958e6e023a19daa4810d69d89bc71a313057b87273c93e56ad",
+      "file": "pngs/components-validation-messages--default.png",
+      "sha256": "c1b17193f88016958e6e023a19daa4810d69d89bc71a313057b87273c93e56ad",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-validation-messages--variants",
+      "name": "Components/Validation Messages: Variants",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511893,
+      "imageAsset": "25095c74ef28842ae017c73086688001a7218e62eae69e870719aca00b18ad77",
+      "file": "pngs/components-validation-messages--variants.png",
+      "sha256": "25095c74ef28842ae017c73086688001a7218e62eae69e870719aca00b18ad77",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-validation-messages--with-custom-icon",
+      "name": "Components/Validation Messages: With Custom Icon",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511900,
+      "imageAsset": "dec04de21ae6b1de986d9a292eecedb7ea1e18ee0e21fdbaacba29f488732eed",
+      "file": "pngs/components-validation-messages--with-custom-icon.png",
+      "sha256": "dec04de21ae6b1de986d9a292eecedb7ea1e18ee0e21fdbaacba29f488732eed",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "components-validation-messages--interactive-form",
+      "name": "Components/Validation Messages: Interactive Form",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511908,
+      "imageAsset": "d4e5f5beb56e652fc3ffd045f6c204b7d9ec422970d3cfc79055d5a07a4aa8ba",
+      "file": "pngs/components-validation-messages--interactive-form.png",
+      "sha256": "d4e5f5beb56e652fc3ffd045f6c204b7d9ec422970d3cfc79055d5a07a4aa8ba",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--default",
+      "name": "Directives/Focusgroup: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511930,
+      "imageAsset": "65a605a39164797f4a1ee6c07e1737a9124af43556e1e75015acd09ef1f2a28a",
+      "file": "pngs/directives-focusgroup--default.png",
+      "sha256": "65a605a39164797f4a1ee6c07e1737a9124af43556e1e75015acd09ef1f2a28a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--object-syntax",
+      "name": "Directives/Focusgroup: Object Syntax",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511938,
+      "imageAsset": "255a5389e1db905277023bef1132ac4acb2dbc4a44420bc20bd973adfca8c371",
+      "file": "pngs/directives-focusgroup--object-syntax.png",
+      "sha256": "255a5389e1db905277023bef1132ac4acb2dbc4a44420bc20bd973adfca8c371",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--vertical",
+      "name": "Directives/Focusgroup: Vertical",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511953,
+      "imageAsset": "e5942ac8730cc11f1042dbe37ec4d2945f538460bbf44c2ad3eb3ae9f36f9e59",
+      "file": "pngs/directives-focusgroup--vertical.png",
+      "sha256": "e5942ac8730cc11f1042dbe37ec4d2945f538460bbf44c2ad3eb3ae9f36f9e59",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--defaults",
+      "name": "Directives/Focusgroup: Defaults",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511965,
+      "imageAsset": "a61b6b05ec7989090ddd732970d6b3384a44f818484ed444a1232b34b94165c0",
+      "file": "pngs/directives-focusgroup--defaults.png",
+      "sha256": "a61b6b05ec7989090ddd732970d6b3384a44f818484ed444a1232b34b94165c0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--noloop",
+      "name": "Directives/Focusgroup: Noloop",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511976,
+      "imageAsset": "fda333b9148d3d83a2359ba030907b8765fd67b01d012471f68c084bc55e333a",
+      "file": "pngs/directives-focusgroup--noloop.png",
+      "sha256": "fda333b9148d3d83a2359ba030907b8765fd67b01d012471f68c084bc55e333a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--nomemory",
+      "name": "Directives/Focusgroup: Nomemory",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097511991,
+      "imageAsset": "a61b6b05ec7989090ddd732970d6b3384a44f818484ed444a1232b34b94165c0",
+      "file": "pngs/directives-focusgroup--nomemory.png",
+      "sha256": "a61b6b05ec7989090ddd732970d6b3384a44f818484ed444a1232b34b94165c0",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--disabled-skipped",
+      "name": "Directives/Focusgroup: Disabled Skipped",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512004,
+      "imageAsset": "bde5a662bba8d70e281cc9f786c3c4aac0f56a98f128b835fd6ea485fc7246ba",
+      "file": "pngs/directives-focusgroup--disabled-skipped.png",
+      "sha256": "bde5a662bba8d70e281cc9f786c3c4aac0f56a98f128b835fd6ea485fc7246ba",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--disabled-focusable",
+      "name": "Directives/Focusgroup: Disabled Focusable",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512019,
+      "imageAsset": "e3300307c82d3aee3480def9dc350545e5a0d61d15c86eb95be5d69d02d494b1",
+      "file": "pngs/directives-focusgroup--disabled-focusable.png",
+      "sha256": "e3300307c82d3aee3480def9dc350545e5a0d61d15c86eb95be5d69d02d494b1",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--opt-out",
+      "name": "Directives/Focusgroup: Opt Out",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512039,
+      "imageAsset": "f91d4698be54ae1588b7e954d422e5c55113ec181f4f3b71f6326e03fd56b915",
+      "file": "pngs/directives-focusgroup--opt-out.png",
+      "sha256": "f91d4698be54ae1588b7e954d422e5c55113ec181f4f3b71f6326e03fd56b915",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--mixed",
+      "name": "Directives/Focusgroup: Mixed",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512046,
+      "imageAsset": "548d249184657a43363f40eb2785cb3080f48f9e0a6469b91a855b11177613bd",
+      "file": "pngs/directives-focusgroup--mixed.png",
+      "sha256": "548d249184657a43363f40eb2785cb3080f48f9e0a6469b91a855b11177613bd",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--nesting",
+      "name": "Directives/Focusgroup: Nesting",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512063,
+      "imageAsset": "000c71a16df785fb68238cf53f1e9c68900998d6fb4fe8b687f80a6fca8e0431",
+      "file": "pngs/directives-focusgroup--nesting.png",
+      "sha256": "000c71a16df785fb68238cf53f1e9c68900998d6fb4fe8b687f80a6fca8e0431",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--events",
+      "name": "Directives/Focusgroup: Events",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512076,
+      "imageAsset": "20615a520702578d6258c9827dc4b2304c53f39010552b375fd8f9efc7ab5548",
+      "file": "pngs/directives-focusgroup--events.png",
+      "sha256": "20615a520702578d6258c9827dc4b2304c53f39010552b375fd8f9efc7ab5548",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focusgroup--recipes",
+      "name": "Directives/Focusgroup: Recipes",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512083,
+      "imageAsset": "661f9eddcef77762e28b7f9bf484a65db63de230e7e8dca055a33fe925d260e2",
+      "file": "pngs/directives-focusgroup--recipes.png",
+      "sha256": "661f9eddcef77762e28b7f9bf484a65db63de230e7e8dca055a33fe925d260e2",
+      "width": 1280,
+      "height": 1246,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focustrap--default",
+      "name": "Directives/Focustrap: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512097,
+      "imageAsset": "862b7bb3fddb808f4f89b0f233e08042fecbbd756f7c8728e0738a936fc17831",
+      "file": "pngs/directives-focustrap--default.png",
+      "sha256": "862b7bb3fddb808f4f89b0f233e08042fecbbd756f7c8728e0738a936fc17831",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focustrap--initial-focus-selector",
+      "name": "Directives/Focustrap: Initial Focus Selector",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512109,
+      "imageAsset": "320ea4537cede632827545ebb8e8d1e02a941992185649c43c6a06ad0d6a3d98",
+      "file": "pngs/directives-focustrap--initial-focus-selector.png",
+      "sha256": "320ea4537cede632827545ebb8e8d1e02a941992185649c43c6a06ad0d6a3d98",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focustrap--toggle-activation",
+      "name": "Directives/Focustrap: Toggle Activation",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512127,
+      "imageAsset": "7ca9f4ec0e4d71344ea9ec58d72aa4511aa42748dbebc6a8877192f82f939ccf",
+      "file": "pngs/directives-focustrap--toggle-activation.png",
+      "sha256": "7ca9f4ec0e4d71344ea9ec58d72aa4511aa42748dbebc6a8877192f82f939ccf",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-focustrap--no-initial-focus",
+      "name": "Directives/Focustrap: No Initial Focus",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512139,
+      "imageAsset": "6f529cc0a0ea949e5fa3da61ffd8cff2c0e9fe48ed3186fee0193430ea797276",
+      "file": "pngs/directives-focustrap--no-initial-focus.png",
+      "sha256": "6f529cc0a0ea949e5fa3da61ffd8cff2c0e9fe48ed3186fee0193430ea797276",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-mode--default",
+      "name": "Directives/Mode: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512152,
+      "imageAsset": "ec50dcf5acd4515605de3394a092ffb2f387a53efc9287d1ac8074b51e78c649",
+      "file": "pngs/directives-mode--default.png",
+      "sha256": "ec50dcf5acd4515605de3394a092ffb2f387a53efc9287d1ac8074b51e78c649",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-scrollbar--default",
+      "name": "Directives/Scrollbar: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512162,
+      "imageAsset": "5dff85d9de6f052f1af609f38507c3e6853421ea02976391af9801a832fc6904",
+      "file": "pngs/directives-scrollbar--default.png",
+      "sha256": "5dff85d9de6f052f1af609f38507c3e6853421ea02976391af9801a832fc6904",
+      "width": 1280,
+      "height": 1052,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "directives-tooltip--default",
+      "name": "Directives/Tooltip: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512172,
+      "imageAsset": "a188f75814c588ddcd9a4ae72137ef276f012f6d7f9cf383ab93e908fafa3ec6",
+      "file": "pngs/directives-tooltip--default.png",
+      "sha256": "a188f75814c588ddcd9a4ae72137ef276f012f6d7f9cf383ab93e908fafa3ec6",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "utilities-lazy-show--default",
+      "name": "Utilities/Lazy Show: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512183,
+      "imageAsset": "34ac57ab90a3d29297ed4315614f1e4ab9c8c05e6717e0ac3777872c83bc146a",
+      "file": "pngs/utilities-lazy-show--default.png",
+      "sha256": "34ac57ab90a3d29297ed4315614f1e4ab9c8c05e6717e0ac3777872c83bc146a",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    },
+    {
+      "id": "utilities-localization--default",
+      "name": "Utilities/Localization: Default",
+      "percy": {
+        "globalShow": true
+      },
+      "snapshotId": 3097512190,
+      "imageAsset": "ff30670f408ef8231d3c3eb8b0560f6235265053b3ec58c744f252046acfe2ce",
+      "file": "pngs/utilities-localization--default.png",
+      "sha256": "ff30670f408ef8231d3c3eb8b0560f6235265053b3ec58c744f252046acfe2ce",
+      "width": 1280,
+      "height": 1024,
+      "stateCheck": "url-initial-state"
+    }
+  ],
+  "sourceFingerprint": "51306705c2d13de389ef19ce8224f27a627df426b1028afe5c884c67a89079c0",
+  "indexHash": "ac45eb79aa9926db83b965e357fbea76fb6845e18d8c31320bba75bcba4bb4ee",
+  "percyConfigSha256": "0223ac10cdf2342c527aad277095386e4749397d6db689c6679669cf095a29e8",
+  "knownReferenceGaps": [
+    {
+      "id": "components-datepicker--default",
+      "observation": "The approved PNG is blank; URL Date parsing leaves an empty runtime object and the story does not render in the local functional diagnostic."
+    },
+    {
+      "id": "components-datepicker--with-popover",
+      "observation": "The approved PNG shows an incomplete calendar; preserving its original bytes is not a quality acceptance."
+    }
+  ]
+}

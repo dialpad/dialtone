@@ -5,6 +5,14 @@ The existing `dialtone-vue:test:visual` target and workflow remain authoritative
 This pilot does not change required checks or integration credentials.
 See [initial evidence and remaining gates](EVIDENCE.md) for measured local and native results.
 
+## Percy reference capture
+
+The separate [Percy parity capture](PERCY-PARITY.md) archives all 287 original
+approved screenshots from build #2270 and prepares a URL-driven Playwright
+capture at 1280×1024 with normal motion. It writes comparison artifacts and
+disposable expected copies only; it does not update the existing pilot, coverage,
+references or Percy. Native full-set comparison is a post-merge validation gate.
+
 ## Maintainer setup
 
 Use the repository's Node version and pnpm 11.9.0. Docker must be running.
@@ -118,9 +126,10 @@ stories' initial states: no new clicks, hover/focus, validation input, expanded
 Image Viewer or other interaction coverage is implied. The existing Collapsible
 initial state includes its expanded content. Text Slide and the interactive
 Validation Messages form remain deferred. Five Emoji/Emoji Text Wrapper stories
-need reviewed SVG/custom-image fixtures; Prose needs a reviewed external
-placeholder-image fixture. Local preflight detected those asset gaps and left
-all six out rather than relaxing request, console or asset guards.
+need reviewed SVG/custom-image fixtures. The separate Percy capture preparation
+now pins a parity-only Prose placeholder fixture; Prose remains outside this
+candidate batch pending native capture/review. Local preflight originally detected all six
+asset gaps; their pilot selection remains unchanged.
 
 After this option is merged, dispatch only on a reviewed merged source:
 
@@ -375,6 +384,9 @@ Fonts and avatars are served from the Storybook build. External image fixtures
 use the actual referenced content and a committed SHA-256 integrity manifest.
 Run `assets:fetch` to prepare the ignored binary cache; image binaries are not
 redistributed in this repository.
+The separate Percy capture uses `percy:assets` to add its placeholder from
+`fixtures/percy-external-assets.json`. Default pilot/regression preparation never
+selects that provider. Both profiles retain SHA-256 and redirect checks.
 Capture rejects unknown external requests, broken images and failed fonts.
 No screenshot masks or blank image replacements are used. Only bundled Season
 Sans and Season Mix fonts are required; the unused Windows-only fallback is optional.

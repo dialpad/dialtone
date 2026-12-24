@@ -9,6 +9,104 @@ Coverage is 21 pilot stories, 263 pending and nine excluded. Historical
 39/45-case proof and candidate acceptance records remain scoped to their recorded
 sources. This remains an opt-in pilot; broader states, parity and cutover are open.
 
+## Approved Percy export and separate capture preparation
+
+On December 23, 2026, the complete Auto Approved build #2270 (build ID 56451580)
+was exported as 287 original PNGs under `percy-reference/`. The manifest binds
+story names/IDs, source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`, snapshot
+IDs, dimensions, image asset IDs and SHA-256 hashes. This records an approved
+build's complete image set; it is not a claim that every image had human approval.
+The export also preserves the blank Datepicker Default and incomplete Datepicker
+With Popover images, recording them as reference-quality gaps without approving
+them as healthy captures. The previous build selected as #2270's comparison
+baseline is #2269; the archive
+intentionally preserves #2270's approved head images as the migration reference.
+
+A separate `percy:capture` command and `visual_percy_parity.yml` manual workflow
+prepare all 287 URL-driven story captures. They use a 1280×1024 viewport, normal
+motion, native time, the existing Percy progress CSS and viewport-width clipping.
+They preserve composite Tooltip content and the observed closed Popover/EmojiPicker
+states without pilot-specific interactions. Typed Date URL arguments are retained.
+The workflow checks out trusted capture code separately from merged Storybook
+source, so the complete new harness can run against the original approved commit.
+Rendering-source and story-index drift fail before capture. Expected references
+are copied only into ignored output; update/config override flags are rejected.
+
+Preparation checks passed: all 287 PNGs decoded successfully (12,763,352 bytes),
+64 harness helper tests, TypeScript checking, 236 documentation tests, and discovery
+of all 287 capture cases. Workflow YAML and all ten embedded shell blocks parsed.
+Eight local macOS ARM64 smoke cases verified seven working viewport/motion/story
+states and the known blank Datepicker negative case. These are functional diagnostics,
+not Linux AMD64 pixel comparisons. Export hashes and all 69 existing pilot PNGs
+remain unchanged. Changed Markdown/JavaScript checks passed; the public workflow
+guide introduced no additional Markdown findings.
+
+This change prepares the parity run; it does not report a passing native 287-case
+comparison. The pinned Playwright browser is Chromium 156, while the export used
+Chrome 155; font/rasterization, native time, GIFs, fixture gaps and other remaining
+state differences need native evidence. The [capture guide](PERCY-PARITY.md)
+records commands and the remaining gates. The existing 69 pilot references,
+accepted coverage, Percy workflow/config and historical proof are unchanged.
+
+### Review fixes and focused validation
+
+Code review reproduced viewport-height truncation in the separate capture path.
+The capture now combines `fullPage: true` with the existing 1280px-wide document
+clip and asserts the resulting PNG height. Four macOS ARM64 browser diagnostics
+reproduced 1024px-high images before the fix and retained the full clip afterward:
+Avatar Variants 1280×1858, Box Variants 1280×1083, Text Variants 1280×3134 and
+Prose Default 1280×4011. The viewport stayed 1280×1024. These checks validate
+framing and assets, not native AMD64 pixel parity with the approved references.
+The earlier eight smoke cases checked states but did not catch tall-image framing.
+
+Prose's exact `https://placehold.co/600x300` request returned a direct HTTP 200 SVG
+(3,608 bytes), initially pinned in the shared fixture manifest as SHA-256
+`ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51`.
+The binary remains in the ignored cache. All 1,924 fixtures verified; the Prose
+browser capture had no broken-image, font or external-request failures. Existing
+fixture entries, story source, pilot selection and reference images are unchanged.
+
+The separate build/capture now requires the exact approved source revision
+`9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. A later source-equivalent commit
+is rejected because the existing source fingerprint does not cover every shared
+build input. Reusing an older build stamp from a different checked-out revision
+also fails. This restriction applies only to Percy reference capture.
+
+Focused validation passed: 66/66 helper tests, TypeScript checking, fixture/archive
+integrity, 287-case discovery and a pre-build rejection probe on a non-approved
+revision. Native 287-case comparison and the known Datepicker reference gaps remain
+open; neither the 287 archived originals nor the 69 existing pilot PNGs changed.
+
+### Follow-up isolation and source validation
+
+On December 24, the Prose placeholder moved to the parity-only
+`fixtures/percy-external-assets.json`. `percy:assets` prepares 1,924 verified assets;
+default `assets:fetch` retains the original 1,923 entries byte-for-byte. Both replay
+and preparation select the extra manifest explicitly for Percy. It cannot replace
+an existing pilot asset, and parity capture does not record unknown requests.
+A cold-cache failure-injection test confirms that a placeholder-provider outage
+fails the parity preparation while the unchanged default preparation succeeds.
+The provider remains outside the default pilot recording allowlist.
+
+The manual workflow now reads the approved SHA from the trusted harness manifest
+before any source-local setup or private installation. A gate test executes both
+accepted/rejected cases and verifies its position before those steps. Parity build
+and capture also reject any staged, unstaged or deleted tracked source input,
+including shared token helpers and Nx configuration outside the pilot fingerprint.
+Ignored build/dependency files are permitted. A rebuild rejected after producing
+output loses its stamp, preventing reuse after a modified input is restored.
+These stricter checks apply only to the separate parity path.
+
+Validation passed: 76/76 helper tests, TypeScript checking, both asset profiles,
+287-case discovery, archive integrity and 236/236 documentation tests. Four host
+ARM64 browser diagnostics retained full-height Avatar, Box, Text and Prose captures
+with the parity-only fixture profile. These are functional diagnostics, not native
+AMD64 pixel-parity evidence.
+
+The public workflow guide now identifies native capture/review as Prose's remaining
+pilot deferral gate. The approved Datepicker gaps and native 287-case comparison
+remain open; no new baseline acceptance or native parity pass is claimed.
+
 ## Source and coverage
 
 The Storybook source revision is

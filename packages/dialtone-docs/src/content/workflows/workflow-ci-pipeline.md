@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -112,11 +112,39 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 **What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and, by default, compares 69 reviewed pilot captures across 41 selected stories. The optional `capture_batch=avatar-group` input compares the six accepted Avatar Group initial-state references as a focused subset; the complete pilot includes those same references. The optional `capture_batch=badge` input compares the four accepted Badge references as a focused subset of the complete pilot. The optional `capture_batch=core-components` input compares 20 accepted Banner (seven), Button (six), Breadcrumbs (four), Link (two) and Icon (one) references as a focused subset of the complete pilot. These native initial-state images were reviewed and copied byte-for-byte from run 51141599850; all seven Banners captured without additional HTTP 404 or console/request/asset errors. All original 49 baselines and Percy remain unchanged. All 69 comparisons passed three times on tested source `9711160e8` (207/207), and the native regression/update/restore cycle passed with all 69 restored comparisons. These results validate only that source; later revisions require their own validation. It retains the existing screenshot args/globals, adds content/count readiness checks and requires the Breadcrumbs router initial state. Six standard Banner candidates explicitly normalize the ordinary `backgroundImage: null` source value to the component's empty-string no-image value before opening; this prevents `/null` requests without changing story files or `parameters.percy`. Changed source values or screenshot-controlled backgrounds fail rather than being overwritten; the real Custom Background image is preserved. Banner candidates whose copied initial visibility stays hidden use the existing story show button before the normal guards; already visible Banners are left in place. Missing references fail while retaining candidates for native review, without promoting coverage or accepting images. Unsupported batches fail preflight before isolated private installation. The normal readiness and asset checks apply; missing references fail while retaining candidate PNGs and are never accepted automatically. Focused Avatar Group, Badge and Core Components artifact names use `-avatar-group`, `-badge` and `-core-components` respectively; their per-source concurrency groups are isolated. Omitting the input selects the complete pilot and retains its default artifact name and concurrency key. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
 
-The optional `capture_batch=forms-and-content` input captures 94 pending initial-state stories across 30 component families as a separate candidate batch. It preserves resolved screenshot args/globals and the existing request, console, asset and comparison guards, with explicit content/count checks. The first native run is expected to fail on missing references while retaining all 94 candidate PNGs for review. It does not add accepted coverage or modify the default 69-case pilot. Five Emoji/Emoji Text Wrapper stories with SVG/custom-image fixture gaps and Prose with an external placeholder-image fixture gap are deferred. Text Slide, interactive validation and broader interaction states remain outside this batch. Its artifact/concurrency suffix is `-forms-and-content`; existing pilot/subset keys, triggers, permissions, required checks and Percy are unchanged. The regression workflow rejects this candidate batch. Native image review and baseline acceptance remain separate follow-up steps.
+The optional `capture_batch=forms-and-content` input captures 94 pending initial-state stories across 30 component families as a separate candidate batch. It preserves resolved screenshot args/globals and the existing request, console, asset and comparison guards, with explicit content/count checks. The first native run is expected to fail on missing references while retaining all 94 candidate PNGs for review. It does not add accepted coverage or modify the default 69-case pilot. Five Emoji/Emoji Text Wrapper stories with SVG/custom-image fixture gaps remain deferred. Prose has a parity-only placeholder fixture and remains outside this pilot batch pending native capture and review. Text Slide, interactive validation and broader interaction states remain outside this batch. Its artifact/concurrency suffix is `-forms-and-content`; existing pilot/subset keys, triggers, permissions, required checks and Percy are unchanged. The regression workflow rejects this candidate batch. Native image review and baseline acceptance remain separate follow-up steps.
 
 The workflow compares existing baselines and never updates them. Until reviewed native AMD64 PNGs are committed, the comparison fails and retains actual images as review candidates. Reports and renderer metadata are uploaded even on failure and retained for seven days. Private dependencies use an uncached temporary pnpm store; an always-run cleanup removes that store and the harness `node_modules` after upload. The default root pnpm cache is unchanged. Workflow logs follow the repository retention policy.
 
 This is an optional pilot. Percy and the existing required checks remain in place. Private pilot validation of public/fork changes waits until those changes are trusted and merged into `staging`.
+
+### `visual_percy_parity.yml`
+
+**Trigger:** Separate maintainer-run `workflow_dispatch` from trusted `staging`,
+with a full `source_sha` already merged into `staging`. The default source is the
+approved Percy build #2270 commit, and the capture requires that exact revision;
+later source-equivalent SHAs are rejected. There are no automatic PR, fork or push triggers.
+
+**What it does:** Preserves 287 original approved Percy PNGs in a separate export
+and captures their Storybook states at 1280×1024 with normal motion and the existing
+Percy progress CSS. Source is checked out at the requested merged commit, while
+capture code comes from the trusted workflow commit in a separate checkout. The
+job rejects a source SHA differing from the trusted export before source-local
+setup or private installation. It checks the full tracked source tree for staged
+and unstaged edits before/after build and capture, in addition to source/index
+fingerprints and image hashes. It runs the native AMD64 capture with full document height clipped to 1280px
+width. A rejected rebuild loses its provenance stamp. The Prose placeholder is
+pinned in a parity-only manifest selected by `percy:assets`; default pilot and
+regression asset preparation keep their original provider set. Both profiles use
+the integrity-checked ignored image cache. It retains actual/expected/diff reports and
+state/renderer metadata for seven days, including failures. Snapshot updates are
+unavailable; expected images are disposable copies of the immutable export.
+
+This is optional parity preparation, not a required check or a claim of matching
+all Percy pixels. Browser/font, clock, GIF and fixture differences remain validation
+gates. The existing pilot references, coverage, Percy configuration and workflow
+are unchanged. Private dependencies remain restricted to trusted maintainer runs;
+public/fork revisions retain the existing checks and maintainer visual review.
 
 ### `visual_goblin_regression.yml`
 
