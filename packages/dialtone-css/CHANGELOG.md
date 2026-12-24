@@ -1,3 +1,16 @@
+# [9.16.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.15.0...dialtone-css/v9.16.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **Tab, Segmented Control:** DLT-4074 close an inert More menu, hold its rows, show focus ([#1971](https://github.com/dialpad/dialtone/issues/1971)) ([f4b180b](https://github.com/dialpad/dialtone/commit/f4b180ba193de5e2692be3864d8a8d7f80975a36))
+
+
+### Features
+
+* **Input:** DLT-1988 show the Dialtone scrollbar in textareas ([#1981](https://github.com/dialpad/dialtone/issues/1981)) ([6489f38](https://github.com/dialpad/dialtone/commit/6489f38f2a42f976d11249f8d4eaf56777e11003))
+* **Tab:** DLT-4209 add showOverflowArrows to DtTabGroup ([#1975](https://github.com/dialpad/dialtone/issues/1975)) ([874c3ac](https://github.com/dialpad/dialtone/commit/874c3acbc871f2c64d54f95ec4a6a8d2d46f1fb2))
+
 # [9.15.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.14.0...dialtone-css/v9.15.0) (2026-12-22)
 
 
