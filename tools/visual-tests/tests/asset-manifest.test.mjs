@@ -12,6 +12,7 @@ import {
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { readAssetManifest } from '../lib/asset-manifest.mjs';
 
@@ -118,4 +119,17 @@ test('a cold-cache parity provider outage does not fail default asset preparatio
   const missing = run();
   assert.notEqual(missing.status, 0);
   assert.match(missing.stderr, /Missing asset fixture manifest/);
+});
+
+test('the four large emoji SVGs are pinned only in the Percy profile', () => {
+  const directory = fileURLToPath(new URL('../fixtures/', import.meta.url));
+  const pilot = readAssetManifest(directory);
+  const parity = readAssetManifest(directory, 'percy');
+  for (const code of ['002a-20e3', '1f603', '1f604', '1f622']) {
+    const url = `https://static.dialpadcdn.com/joypixels/svg/unicode/${code}.svg`;
+    assert.equal(pilot[url], undefined);
+    assert.equal(parity[url].contentType, 'image/svg+xml');
+    assert.match(parity[url].sha256, /^[a-f0-9]{64}$/);
+    assert.equal(parity[url].file, `external/${parity[url].sha256}.svg`);
+  }
 });

@@ -142,6 +142,64 @@ checks sibling checkout/setup paths, exact-source gate ordering and equal/nested
 or symlink-alias rejection. The native workflow and 287 comparisons still need
 a post-merge run of this corrected layout.
 
+### First complete native capture and readiness corrections
+
+After PR #1988 merged as `46adaeefa081e288d61d71510d59056b97eb640f`,
+[native run 51637389866](https://github.com/dialpad/dialtone/actions/runs/51637389866)
+on approved source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3` passed the
+78 helper tests, typechecking, native AMD64 renderer, full Storybook build and
+source/index provenance. All 287 actual PNGs and capture-state attachments were
+saved. The artifact ZIP's SHA-256 was verified before inspection.
+
+All 287 tests failed with no skips or retries. Primary failures were 266 font
+checks, 16 empty-root checks, three broken-image checks and two pixel mismatches.
+Only Codeblock Default (12 differing pixels) and Tabs Tab Panel (one pixel)
+reached pixel comparison. Thirteen cases additionally reported console/runtime
+errors, overlapping the primary categories. This is capture evidence, not a
+passing parity result. Protected-input verification, artifact upload and private
+dependency cleanup all passed; the 69 pilot PNGs and 287 archived PNGs retained
+their original hashes.
+
+The font check incorrectly rejected the Windows-local `Segoe UI Adjusted`
+fallback, and the text-oriented empty-root assertion rejected rendered media.
+The Percy-only path now distinguishes that verified local fallback from failed
+webfonts and checks rendered geometry/text instead. It retains optional-font,
+root and HTTP/request diagnostics; required-font, broken-image and runtime guards
+stay active. Missing/unreadable font declarations cannot silently qualify for
+the exemption. Candidate images remain attached before readiness assertions.
+
+Four exact large JoyPixels SVG requests were missing from the Percy profile.
+Each returned HTTP 200 `image/svg+xml`; their unmodified response bytes are pinned
+by SHA-256 in that profile and stored only in the ignored cache. Percy preparation
+now verifies 1,928 entries; the default 1,923-entry manifest is byte-for-byte
+unchanged. No PNG, approved export metadata, component/story source, shared pilot
+capture/update helper or workflow was changed.
+
+A 21-story macOS ARM64 browser diagnostic on the same approved source exercised
+all 16 previous empty-root cases, the three emoji cases previously stopped at
+broken-image checks, Datepicker With Popover and Banner Default. Seventeen stories
+had rendered content without broken assets, failed fonts, unknown external requests
+or runtime errors, including all four SVG-dependent stories. The remaining four
+were Banner Default, Custom Emoji and the two Datepicker stories. The known blank
+Datepicker Default still failed the root check. Fifteen independent browser probes
+passed for media/text-only roots, empty/hidden/zero-sized negative cases, the local
+fallback and failed-webfont negative cases. These are host ARM64 functional
+checks, not native AMD64 screenshot parity.
+
+The source investigation reproduced Banner's `url(null)` request, Custom Emoji's
+unregistered `:shipit:` resolving to `/invalid`, and Datepicker's typed-Date URL
+producing an empty-object effective date under UTC. The latter reproduces the
+invalid-date/recursion errors and blank/incomplete reference states. These remain
+explicit source/state gaps, with strict failures and unchanged archived images;
+no silent error allowances or source-state substitutions were introduced.
+
+Validation passed: 93/93 helper tests, typechecking, both fixture profiles,
+287-image archive integrity, 287-case discovery and changed-file lint/format checks.
+Native pixel
+comparison must be rerun after merge; the two observed small diffs and remaining
+source/runtime gaps still need review. Contributor policy and public component
+APIs are unchanged; the owning capture guide and README describe the new checks.
+
 ## Source and coverage
 
 The Storybook source revision is

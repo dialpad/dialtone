@@ -100,6 +100,70 @@ export async function percyClip(page: Page) {
   }));
 }
 
+export function observePercyRequests(page: Page) {
+  const httpErrors: { url: string; status: number; resourceType: string }[] =
+    [];
+  const requestFailures: { url: string; error: string | null }[] = [];
+  page.on('response', (response) => {
+    if (response.status() >= 400)
+      httpErrors.push({
+        url: response.url(),
+        status: response.status(),
+        resourceType: response.request().resourceType(),
+      });
+  });
+  page.on('requestfailed', (request) =>
+    requestFailures.push({
+      url: request.url(),
+      error: request.failure()?.errorText ?? null,
+    }),
+  );
+  return { httpErrors, requestFailures };
+}
+
+// Element/text geometry accepts media-only stories while rejecting empty/hidden roots.
+export async function inspectPercyRoot(page: Page) {
+  return page.evaluate(() => {
+    const root = document.querySelector('#storybook-root');
+    if (!root)
+      return { attached: false, visibleElements: 0, visibleText: false };
+    const visible = (element: Element) =>
+      element.checkVisibility({
+        checkOpacity: true,
+        checkVisibilityCSS: true,
+      }) &&
+      [...element.getClientRects()].some(
+        (rect) => rect.width > 0 && rect.height > 0,
+      );
+    const visibleElements = [...root.querySelectorAll('*')].filter(
+      (element) =>
+        !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(element.tagName) &&
+        visible(element),
+    ).length;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let visibleText = false;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (
+        !node.textContent?.trim() ||
+        !node.parentElement ||
+        !visible(node.parentElement)
+      )
+        continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if (
+        [...range.getClientRects()].some(
+          (rect) => rect.width > 0 && rect.height > 0,
+        )
+      ) {
+        visibleText = true;
+        break;
+      }
+    }
+    return { attached: true, visibleElements, visibleText };
+  });
+}
+
 export async function inspectPercyAssets(page: Page) {
   return page.evaluate(async () => {
     await document.fonts.ready;
@@ -113,6 +177,55 @@ export async function inspectPercyAssets(page: Page) {
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
       );
+    // Only exempt the known Windows-local fallback when CSS confirms it has no URL source.
+    // A downloaded font failure (including one with this family name) must still fail.
+    const sources: string[] = [];
+    let readable = true;
+    const inspectRules = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (
+          rule instanceof CSSFontFaceRule &&
+          rule.style.getPropertyValue('font-family').replace(/["']/g, '') ===
+            'Segoe UI Adjusted'
+        ) {
+          sources.push(
+            rule.style
+              .getPropertyValue('src')
+              .replace(/["']/g, '')
+              .trim()
+              .toLowerCase(),
+          );
+        }
+        if (rule instanceof CSSImportRule && rule.styleSheet)
+          inspectSheet(rule.styleSheet);
+        else if ('cssRules' in rule)
+          inspectRules((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    const inspectSheet = (sheet: CSSStyleSheet) => {
+      try {
+        inspectRules(sheet.cssRules);
+      } catch {
+        readable = false;
+      }
+    };
+    for (const sheet of document.styleSheets) inspectSheet(sheet);
+    const optionalLocalFonts: string[] = [];
+    const fonts = [...document.fonts]
+      .filter((font) => font.status === 'error')
+      .filter((font) => {
+        if (
+          font.family.replace(/["']/g, '') === 'Segoe UI Adjusted' &&
+          readable &&
+          sources.length > 0 &&
+          sources.every((source) => source === 'local(segoe ui)')
+        ) {
+          optionalLocalFonts.push(font.family);
+          return false;
+        }
+        return true;
+      })
+      .map((font) => font.family);
     return {
       broken: [...document.images]
         .filter(
@@ -120,9 +233,8 @@ export async function inspectPercyAssets(page: Page) {
             image.currentSrc && image.complete && image.naturalWidth === 0,
         )
         .map((image) => image.currentSrc),
-      fonts: [...document.fonts]
-        .filter((font) => font.status === 'error')
-        .map((font) => font.family),
+      fonts,
+      optionalLocalFonts,
       deferredLazy: [...document.images]
         .filter((image) => image.loading === 'lazy' && !image.complete)
         .map((image) => image.src),

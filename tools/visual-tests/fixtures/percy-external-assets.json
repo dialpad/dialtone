@@ -3,5 +3,25 @@
     "file": "external/ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51.svg",
     "contentType": "image/svg+xml; charset=utf-8",
     "sha256": "ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51"
+  },
+  "https://static.dialpadcdn.com/joypixels/svg/unicode/002a-20e3.svg": {
+    "file": "external/eca5a26c055f7a4ea1834014a7349bd58335410f389023b9f800d4ee0cca354a.svg",
+    "contentType": "image/svg+xml",
+    "sha256": "eca5a26c055f7a4ea1834014a7349bd58335410f389023b9f800d4ee0cca354a"
+  },
+  "https://static.dialpadcdn.com/joypixels/svg/unicode/1f603.svg": {
+    "file": "external/3de6536cd435bf18fcef1cf5e90f4839c969c8077e91309c4be506b7abc87572.svg",
+    "contentType": "image/svg+xml",
+    "sha256": "3de6536cd435bf18fcef1cf5e90f4839c969c8077e91309c4be506b7abc87572"
+  },
+  "https://static.dialpadcdn.com/joypixels/svg/unicode/1f604.svg": {
+    "file": "external/7c392ac545188a87a728e048bed605591eb28e99aa3cb9053bff611749e8ac1c.svg",
+    "contentType": "image/svg+xml",
+    "sha256": "7c392ac545188a87a728e048bed605591eb28e99aa3cb9053bff611749e8ac1c"
+  },
+  "https://static.dialpadcdn.com/joypixels/svg/unicode/1f622.svg": {
+    "file": "external/248044b2174fa27424daad998d3b81087c0d9745dcff5eb04ba51857054db57e.svg",
+    "contentType": "image/svg+xml",
+    "sha256": "248044b2174fa27424daad998d3b81087c0d9745dcff5eb04ba51857054db57e"
   }
 }

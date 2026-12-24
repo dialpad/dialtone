@@ -62,15 +62,28 @@ Tall pages use `fullPage: true` together with the 1280px-wide document clip. Act
 PNG width and full clip height are asserted without changing the viewport.
 
 The image fixture manifest and asset/console/request guards remain active. The
-Prose Default placeholder at `https://placehold.co/600x300` is pinned as a direct
-2xx SVG response in `fixtures/percy-external-assets.json`. Only `percy:assets` and
-the Percy capture select this extra manifest. Default `assets:fetch`, pilot and
+Prose Default placeholder at `https://placehold.co/600x300` and the four large
+JoyPixels SVGs used by Emoji/Emoji Text Wrapper (`002a-20e3`, `1f603`, `1f604`,
+`1f622`) are pinned as direct HTTP 200 SVG responses in
+`fixtures/percy-external-assets.json`. Only `percy:assets` and the Percy capture
+select this extra manifest (1,928 assets total). Default `assets:fetch`, pilot and
 regression runs retain their original 1,923-asset set and recording hosts; a
 placeholder-provider outage cannot block them. The extra profile cannot override
 an existing pilot asset and never records live requests. Its bytes use the ignored
 fixture cache; unknown requests and changed SHA-256 digests still fail.
 Lazy image loading is preserved; non-lazy images and existing font loads are awaited
 without forcing offscreen images eager. Deferred lazy images are recorded in metadata.
+The root check requires visible descendant geometry or visible direct text, so
+image/SVG/control-only stories can render without text. Missing, comment-only,
+zero-sized and hidden content fails. Root diagnostics are retained in capture metadata.
+Failed fonts remain blocking except `Segoe UI Adjusted` when readable stylesheet
+rules confirm every declaration for that family uses only `local(Segoe UI)`.
+This Windows-only fallback is recorded in `optionalLocalFonts`; a URL source,
+unknown declaration or unreadable stylesheet keeps its failure blocking.
+Required webfonts are not loaded or replaced artificially to satisfy this check.
+HTTP error URLs/statuses and failed requests are also recorded without bypassing
+the existing console, asset or request guards.
+
 Missing fixtures or unexpected errors fail the test. Candidate PNGs are attached
 before asset/state assertion failures where the page is still capturable; failures
 are not accepted or converted into skips. Timer-driven content and animated GIFs
@@ -138,7 +151,24 @@ replace ignored output, so retain artifacts before switching renderer modes.
 ## Remaining gates
 
 The export is complete and the capture route is prepared. A successful native
-287-case comparison has not yet been demonstrated. The export used Chrome 155,
+287-case comparison has not yet been demonstrated. Native run
+[51637389866](https://github.com/dialpad/dialtone/actions/runs/51637389866) saved
+all 287 candidates but failed all tests: 266 at the font check, 16 at the root
+check, three at broken-image checks and two at pixel comparison. Only those last
+two reached the pixel matcher; this is not evidence of 287 visual regressions.
+The font/root corrections and missing SVG fixtures need a post-merge native rerun.
+
+Investigation against the unchanged approved source also reproduced six Banner
+`/null` HTTP 404s (a null `backgroundImage` becomes `url(null)`), Custom Emoji's
+`/invalid` request (`:shipit:` has no registered custom emoji), and Datepicker
+runtime errors. With UTC and the existing typed Date URL, Datepicker's effective
+`date` becomes a plain empty object; Default renders only a comment and With
+Popover reports recursion/invalid-date errors. Their archived quality gaps remain
+visible. These source/state errors stay blocking: the harness does not rewrite
+args, install custom emoji, intercept local failures, remount or suppress errors
+to reproduce a blank approved image.
+
+The export used Chrome 155,
 while the pinned Playwright browser is Chromium 156. Font rasterization, generic
 font metrics, wall-clock content, animation frames and missing fixtures may still
 produce differences even with matching viewport, motion and URL arguments.

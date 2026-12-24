@@ -7,6 +7,8 @@ import {
   checkPercyState,
   percyClip,
   inspectPercyAssets,
+  inspectPercyRoot,
+  observePercyRequests,
 } from '../lib/percy-story.js';
 import {
   readReferenceExport,
@@ -17,6 +19,7 @@ import {
 const manifest = readReferenceExport();
 for (const reference of manifest.stories) {
   test(reference.id, async ({ page, browser }, testInfo) => {
+    const requests = observePercyRequests(page);
     const externalFailures = await fixtureAssets(page, undefined, 'percy');
     const story = await openPercyStory(page, reference);
     let stateError: unknown;
@@ -26,6 +29,7 @@ for (const reference of manifest.stories) {
       stateError = error;
     }
     const assets = await inspectPercyAssets(page);
+    const root = await inspectPercyRoot(page);
     const clip = await percyClip(page);
     // Capture a candidate even when readiness/assets or comparison subsequently fail.
     const actual = await page.screenshot({
@@ -45,6 +49,8 @@ for (const reference of manifest.stories) {
             clip,
             stateCheck: reference.stateCheck,
             assets,
+            root,
+            requests,
             externalFailures,
             browserVersion: browser.version(),
             effectiveState: await page.evaluate(async (id) => {
@@ -84,7 +90,11 @@ for (const reference of manifest.stories) {
       ),
     });
     if (stateError) throw stateError;
-    await expect(page.locator('#storybook-root')).not.toBeEmpty();
+    expect(root.attached, 'Story root must be attached').toBe(true);
+    expect(
+      root.visibleElements > 0 || root.visibleText,
+      'Story root must contain rendered content',
+    ).toBe(true);
     expect(assets.broken).toEqual([]);
     expect(assets.fonts).toEqual([]);
     expect(externalFailures).toEqual([]);
