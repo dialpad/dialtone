@@ -1,15 +1,34 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { buildStorybook } from './build-storybook.mjs';
-import { sourceState, stampName } from './provenance.mjs';
+import { repoRoot, sourceState, stampName } from './provenance.mjs';
 import {
   assertApprovedCommit,
   assertParitySource,
 } from './percy-reference.mjs';
 
+export function assertSeparateCheckouts(sourceRoot, harnessRoot = repoRoot) {
+  const source = realpathSync(sourceRoot);
+  const harness = realpathSync(harnessRoot);
+  const contains = (parent, child) => {
+    const relative = path.relative(parent, child);
+    return (
+      relative === '' ||
+      (relative !== '..' &&
+        !relative.startsWith('..' + path.sep) &&
+        !path.isAbsolute(relative))
+    );
+  };
+  assert.ok(
+    !contains(source, harness) && !contains(harness, source),
+    'Percy source and harness checkouts must be separate, non-nested directories',
+  );
+}
+
 export function assertApprovedCheckout(root, manifest) {
+  assertSeparateCheckouts(root);
   const state = sourceState(root);
   assertApprovedCommit(manifest, state);
   // Check every tracked input, including shared/Nx files outside the pilot fingerprint.

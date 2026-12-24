@@ -107,6 +107,41 @@ The public workflow guide now identifies native capture/review as Prose's remain
 pilot deferral gate. The approved Datepicker gaps and native 287-case comparison
 remain open; no new baseline acceptance or native parity pass is claimed.
 
+### Nx project-graph build isolation
+
+After the candidate expectation fix merged, native run 51629875461 on approved
+source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3` passed all 76 helper tests,
+typechecking and the native AMD64 renderer probe. Storybook then failed at Nx
+project-graph construction; zero of the 287 story comparisons ran. The saved
+artifact contained renderer diagnostics only. Unchanged-input and private
+dependency cleanup checks passed.
+
+A disposable checkout of that exact source reproduced the failure on macOS ARM64:
+the source alone yielded 24 projects; placing the complete trusted harness inside
+it produced `MultipleProjectsWithSameNameError` (including two `dialtone-vue`
+projects). Moving only the disposable harness outside the source restored the
+same 24-project set. No approved source or project configuration was edited.
+
+The manual workflow now checks out source and harness as siblings. Approved-source
+metadata explicitly controls pnpm, Node and lockfile-cache setup, installation and
+merged-source checks run inside the source checkout, and capture/provenance still
+use the approved source root. The parity helper rejects equal or nested real paths
+before Nx runs, including symlink aliases. Verbose Nx diagnostics are enabled only
+for the separate parity build. Existing Percy and pilot workflows are unchanged.
+
+Author validation then installed the approved source's frozen public dependencies
+in the disposable, non-nested checkout and completed the full uncached Storybook
+build with all five prerequisites. The approved source fingerprint and Storybook
+index hash matched the export manifest, and the tracked source remained clean.
+This build ran on macOS ARM64; it is build/provenance evidence, not native AMD64
+screenshot parity. No existing baseline or archived original changed.
+
+Validation passed: 78/78 helper tests, TypeScript checking, changed JavaScript and
+Markdown lint, actionlint and 236/236 documentation tests. Regression coverage
+checks sibling checkout/setup paths, exact-source gate ordering and equal/nested
+or symlink-alias rejection. The native workflow and 287 comparisons still need
+a post-merge run of this corrected layout.
+
 ## Source and coverage
 
 The Storybook source revision is

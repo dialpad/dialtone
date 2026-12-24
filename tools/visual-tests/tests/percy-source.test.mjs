@@ -7,11 +7,13 @@ import {
   mkdirSync,
   writeFileSync,
   existsSync,
+  symlinkSync,
   rmSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  assertSeparateCheckouts,
   assertApprovedCheckout,
   buildApprovedStorybook,
 } from '../lib/percy-source.mjs';
@@ -139,4 +141,20 @@ test('capture source validation rejects dirty omitted inputs even with a valid e
     () => assertApprovedCheckout(f.root, f.manifest),
     /clean tracked source/,
   );
+});
+
+test('nested or symlinked source/harness checkouts are rejected before Nx discovery', (t) => {
+  const f = fixture(t);
+  const sibling = f.root + '-harness';
+  mkdirSync(sibling);
+  t.after(() => rmSync(sibling, { recursive: true, force: true }));
+  const nested = path.join(f.root, '.percy-parity-harness');
+  mkdirSync(nested);
+  assert.doesNotThrow(() => assertSeparateCheckouts(f.root, sibling));
+  assert.throws(() => assertSeparateCheckouts(f.root, nested), /non-nested/);
+  assert.throws(() => assertSeparateCheckouts(nested, f.root), /non-nested/);
+  assert.throws(() => assertSeparateCheckouts(f.root, f.root), /non-nested/);
+  const alias = path.join(sibling, 'nested-alias');
+  symlinkSync(nested, alias, 'dir');
+  assert.throws(() => assertSeparateCheckouts(f.root, alias), /non-nested/);
 });

@@ -54,8 +54,9 @@ test('Percy rejects a non-approved SHA before source setup and private installat
   const name = '- name: Verify exact approved source before setup';
   const position = workflow.indexOf(name);
   assert.ok(position > workflow.indexOf('- name: Check out the trusted capture harness separately'));
-  assert.ok(position < workflow.indexOf('- name: Setup Environment'));
-  assert.ok(position < workflow.indexOf('- name: Install isolated capture dependencies'));
+  for (const name of ['Setup source pnpm', 'Setup source Node.js', 'Install source dependencies', 'Install isolated capture dependencies']) {
+    assert.ok(position < workflow.indexOf('- name: ' + name), name + ' must follow the approved-source gate');
+  }
   const step = workflow.slice(position).split('\n      - name:')[0];
   assert.match(step, /APPROVED_MANIFEST:.*\.percy-parity-harness\/tools\/visual-tests\/percy-reference\/manifest.json/);
   const script = step.split('run: |\n')[1].split('\n').map(line => line.replace(/^ {10}/, '')).join('\n');
@@ -69,4 +70,23 @@ test('Percy rejects a non-approved SHA before source setup and private installat
   const rejected = run('b'.repeat(40));
   assert.notEqual(rejected.status, 0);
   assert.match(rejected.stderr, /must match the trusted approved Percy export/);
+});
+
+
+test('Percy source setup and Nx discovery stay inside a sibling source checkout', () => {
+  const workflow = readFileSync(new URL('../../../.github/workflows/visual_percy_parity.yml', import.meta.url), 'utf8');
+  const step = name => workflow.slice(workflow.indexOf('- name: ' + name)).split('\n      - name:')[0];
+  const sourcePath = step('Check out the Storybook source').match(/path: (\S+)/)?.[1];
+  const harnessPath = step('Check out the trusted capture harness separately').match(/path: (\S+)/)?.[1];
+  assert.ok(sourcePath && harnessPath);
+  assert.equal(path.dirname(sourcePath), '.');
+  assert.equal(path.dirname(harnessPath), '.');
+  assert.notEqual(sourcePath, harnessPath);
+  assert.ok(workflow.includes('PERCY_PARITY_SOURCE_ROOT: ${{ github.workspace }}/' + sourcePath));
+  assert.ok(step('Verify merged source before running repository code').includes('working-directory: ' + sourcePath));
+  assert.ok(step('Setup source pnpm').includes('package_json_file: ' + sourcePath + '/package.json'));
+  assert.ok(step('Setup source Node.js').includes('node-version-file: ' + sourcePath + '/.nvmrc'));
+  assert.ok(step('Setup source Node.js').includes('cache-dependency-path: ' + sourcePath + '/pnpm-lock.yaml'));
+  assert.ok(step('Install source dependencies').includes('working-directory: ' + sourcePath));
+  assert.ok(step('Verify references and existing pilot inputs remain unchanged').includes('git -C ' + sourcePath + ' diff --exit-code'));
 });
