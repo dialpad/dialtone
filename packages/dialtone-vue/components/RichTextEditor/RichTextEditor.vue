@@ -92,7 +92,7 @@ import {
   RICH_TEXT_EDITOR_AUTOFOCUS_TYPES,
   RICH_TEXT_EDITOR_SUPPORTED_LINK_PROTOCOLS,
 } from './RichTextEditorConstants';
-import { emojiPattern } from 'regex-combined-emojis';
+import { emojiPattern } from '@dialpad/dialtone-emojis';
 
 import mentionSuggestion from './Extensions/Mentions/Suggestion';
 import channelSuggestion from './Extensions/Channels/Suggestion';

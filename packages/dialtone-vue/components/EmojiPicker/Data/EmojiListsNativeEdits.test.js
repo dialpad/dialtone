@@ -128,6 +128,18 @@ describe('Emoji picker lists with edits to native emoji', () => {
     expect(fresh.getEmojiData()).not.toHaveProperty('blinkingguy');
   });
 
+  it('leaves the package\'s emoji as they are, so the picker never reads an edit', async () => {
+    const modules = await freshModules();
+    const { emojis } = await import('@dialpad/dialtone-emojis');
+    const before = structuredClone(emojis);
+
+    modules.setCustomEmojiJson(NATIVE_EDITS);
+
+    expect(modules.getEmojiData()['1f913'].shortname).toBe(':nerdface:');
+    expect(emojis).toEqual(before);
+    expect(emojis).not.toHaveProperty('blinkingguy');
+  });
+
   it('ignores edits made before any list is built', async () => {
     const modules = await freshModules();
 
@@ -240,52 +252,5 @@ describe('Emoji picker lists with custom emoji', () => {
     expect(all.map(emoji => emoji.unicode_character)).not.toContain('1f600-1f3ff');
     expect(all.map(emoji => emoji.shortname)).not.toContain(':blinkingguy:');
     expectPackageLists(modules);
-  });
-});
-
-describe('Emoji picker lists with an emoji missing from the toolkit', () => {
-  it('leaves out an emoji the installed toolkit doesn\'t have, instead of failing', async () => {
-    const modules = await freshModules();
-    const data = modules.getEmojiData();
-    const removed = data['1f600'];
-
-    delete data['1f600'];
-
-    try {
-      const expected = packageList('People', 'Default').filter(emoji => emoji.unicode_character !== '1f600');
-
-      expect(modules.getEmojiList('People', 'Default')).toStrictEqual(expected);
-      expect(modules.getAllEmojis('Dark')).toHaveLength(packageSearchList('Dark').length - 1);
-    } finally {
-      data['1f600'] = removed;
-    }
-  });
-
-  it('leaves out a custom emoji registered under the key of an emoji the toolkit doesn\'t have', async () => {
-    // An older toolkit: the key is gone before the emoji module loads, so it isn't recorded as a native key.
-    vi.resetModules();
-
-    const { default: toolkit } = await import('emoji-toolkit/emoji_strategy.json');
-    const olderToolkit = Object.fromEntries(Object.entries(toolkit).filter(([key]) => key !== '1f600'));
-
-    vi.doMock('emoji-toolkit/emoji_strategy.json', () => ({ default: olderToolkit }));
-
-    try {
-      const modules = await freshModules();
-
-      modules.setCustomEmojiJson({ '1f600': NATIVE_EDITS.blinkingguy });
-      expect(modules.getEmojiData()).toHaveProperty(['1f600']);
-
-      const expected = packageList('People', 'Default').filter(emoji => emoji.unicode_character !== '1f600');
-      const people = modules.getEmojiList('People', 'Default');
-      const all = modules.getAllEmojis('Default');
-
-      expect(people).toStrictEqual(expected);
-      expect(all.map(emoji => emoji.unicode_character)).not.toContain('1f600');
-      expect(all.map(emoji => emoji.shortname)).not.toContain(':blinkingguy:');
-    } finally {
-      vi.doUnmock('emoji-toolkit/emoji_strategy.json');
-      vi.resetModules();
-    }
   });
 });

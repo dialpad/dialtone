@@ -1,57 +1,53 @@
 import { markRaw } from 'vue';
-import { emojiJson } from '@/common/emoji';
-import { getNativeEmojiFields, getNativeEmojiKeys, isNativeEmojiKey } from '@/common/emoji/native-emoji-fields';
-import { EMOJI_ORDER, SKIN_TONE_KEEPS_BASE, SKIN_TONE_HIDES } from './EmojiOrder';
-import { SKIN_TONE_CODEPOINTS, skinToneKeys } from './EmojiSkinTones';
+import { emojis, emojiOrder, skinToneVariants } from '@dialpad/dialtone-emojis';
+import { EMOJI_PICKER_SKIN_TONE_MODIFIERS as TONES } from '@/components/EmojiPicker/EmojiPickerConstants';
 
-// The keys the toolkit has, for choosing skin tone variants: only its keys are read, so a custom emoji,
-// which setCustomEmojiJson adds to the shared emoji data, is never taken for a variant.
-const NATIVE_EMOJI_KEYS = Object.fromEntries(getNativeEmojiKeys().map(key => [key, true]));
+/**
+ * The position of each skin tone in the variants of `skinToneVariants`: light to dark.
+ * The default skin tone has none.
+ */
+const SKIN_TONE_INDEXES = {
+  [TONES.LIGHT]: 0,
+  [TONES.MEDIUM_LIGHT]: 1,
+  [TONES.MEDIUM]: 2,
+  [TONES.MEDIUM_DARK]: 3,
+  [TONES.DARK]: 4,
+};
 
 /**
  * The picker's emoji categories, in display order.
  */
-export const EMOJI_CATEGORIES = Object.keys(EMOJI_ORDER);
-
-const SKIN_TONE_EXCEPTIONS = {
-  keepsBase: new Set(SKIN_TONE_KEEPS_BASE),
-  hides: new Set(SKIN_TONE_HIDES),
-};
+export const EMOJI_CATEGORIES = Object.keys(emojiOrder);
 
 /**
  * Built once per module, on first use, and shared by every picker.
  */
-const emojis = new Map();
+const pickerEmojis = new Map();
 const lists = new Map();
 
 /**
- * The picker's object for an emoji, in the shape @dialpad/dialtone-emojis had, or undefined if the installed
- * emoji-toolkit doesn't have it.
- * The fields come from the toolkit: where setCustomEmojiJson edited a native emoji, from its fields before the edit,
- * so the picker never shows those edits, whenever they happen, as with @dialpad/dialtone-emojis.
- * Only these fields are copied, with their arrays, so that the picker's objects don't carry other fields
- * of the shared emoji data, and writing to either doesn't change the other.
- * Direct writes to the shared emoji data, rather than through setCustomEmojiJson, aren't undone.
+ * The picker's object for an emoji.
+ * The fields come from @dialpad/dialtone-emojis, not from the emoji data of common/emoji: custom emoji json can edit
+ * native emoji there, and the picker never shows those edits.
+ * Only these fields are copied, with their arrays, so that the picker's objects don't carry other fields of the
+ * shared data, and writing to either doesn't change the other.
  */
-function getEmoji (key) {
-  if (!emojis.has(key)) {
-    // A custom emoji is never in a native list, so only the toolkit's keys are looked up.
-    const emoji = isNativeEmojiKey(key) ? (getNativeEmojiFields(key) ?? emojiJson[key]) : undefined;
+function getEmoji (code) {
+  if (!pickerEmojis.has(code)) {
+    const emoji = emojis[code];
 
-    if (!emoji) return undefined;
-
-    emojis.set(key, {
+    pickerEmojis.set(code, {
       name: emoji.name,
       category: emoji.category,
       shortname: emoji.shortname,
       shortname_alternates: [...emoji.shortname_alternates],
       keywords: [...emoji.keywords],
       unicode_output: emoji.unicode_output,
-      unicode_character: key,
+      unicode_character: code,
     });
   }
 
-  return emojis.get(key);
+  return pickerEmojis.get(code);
 }
 
 function memoise (cacheKey, build) {
@@ -64,18 +60,18 @@ function memoise (cacheKey, build) {
 
 /**
  * The emojis of a category, in display order, in a skin tone.
+ * With a skin tone, each emoji that has a variant in it is replaced by that variant.
  * @param {String} category - One of EMOJI_CATEGORIES
  * @param {String} skinTone - One of EMOJI_PICKER_SKIN_TONE_MODIFIERS; any other value shows the default skin tone
  * @returns {Object[]} A list shared by every picker: don't change it
  */
 export function getEmojiList (category, skinTone) {
-  const codepoint = SKIN_TONE_CODEPOINTS[skinTone];
+  const toneIndex = SKIN_TONE_INDEXES[skinTone];
 
-  return memoise(`${category}:${codepoint ?? ''}`, () => {
-    // An emoji the installed emoji-toolkit lacks is left out, so an older toolkit doesn't break the picker.
-    return skinToneKeys(EMOJI_ORDER[category], NATIVE_EMOJI_KEYS, codepoint, SKIN_TONE_EXCEPTIONS)
-      .map(getEmoji)
-      .filter(Boolean);
+  return memoise(`${category}:${toneIndex ?? ''}`, () => {
+    return emojiOrder[category]
+      .map(code => (toneIndex === undefined ? code : skinToneVariants[code]?.[toneIndex] ?? code))
+      .map(getEmoji);
   });
 }
 
@@ -85,9 +81,9 @@ export function getEmojiList (category, skinTone) {
  * @returns {Object[]} A list shared by every picker: don't change it
  */
 export function getAllEmojis (skinTone) {
-  const codepoint = SKIN_TONE_CODEPOINTS[skinTone];
+  const toneIndex = SKIN_TONE_INDEXES[skinTone];
 
-  return memoise(`all:${codepoint ?? ''}`, () => {
+  return memoise(`all:${toneIndex ?? ''}`, () => {
     return EMOJI_CATEGORIES.flatMap(category => getEmojiList(category, skinTone));
   });
 }
