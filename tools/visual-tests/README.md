@@ -124,8 +124,8 @@ These captures preserve resolved screenshot args/globals, including the Chip
 Variants seed, and assert source content and component counts. They capture the
 stories' initial states: no new clicks, hover/focus, validation input, expanded
 Image Viewer or other interaction coverage is implied. The existing Collapsible
-initial state includes its expanded content. Text Slide and the interactive
-Validation Messages form remain deferred. Five Emoji/Emoji Text Wrapper stories
+initial state includes its expanded content. Textarea Scrollbar, Text Slide and
+the interactive Validation Messages form remain deferred. Five Emoji/Emoji Text Wrapper stories
 need reviewed SVG/custom-image fixtures. The separate Percy capture preparation
 now pins a parity-only Prose placeholder fixture; Prose remains outside this
 candidate batch pending native capture/review. Local preflight originally detected all six
