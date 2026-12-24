@@ -1,3 +1,22 @@
+# [1.17.0](https://github.com/dialpad/dialtone/compare/combinator/v1.16.0...combinator/v1.17.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-4071 open prop menus on the current value ([#1973](https://github.com/dialpad/dialtone/issues/1973)) ([ba64d9f](https://github.com/dialpad/dialtone/commit/ba64d9fefae9aa2de96e4b35e5671082e18e44b6))
+* **Combinator:** DLT-4071 open the preset menu on the current preset ([#1969](https://github.com/dialpad/dialtone/issues/1969)) ([971bdc7](https://github.com/dialpad/dialtone/commit/971bdc75cb09110ab1f62d9a293722d44e03fc71))
+
+
+### Code Refactoring
+
+* DLT-4034 move DtButton icon uses to the logical icon slots ([#1976](https://github.com/dialpad/dialtone/issues/1976)) ([6ed6b38](https://github.com/dialpad/dialtone/commit/6ed6b380563b4990aed07305a1a4de7d36ab8195))
+
+
+### Features
+
+* **Input:** DLT-1988 show the Dialtone scrollbar in textareas ([#1981](https://github.com/dialpad/dialtone/issues/1981)) ([6489f38](https://github.com/dialpad/dialtone/commit/6489f38f2a42f976d11249f8d4eaf56777e11003))
+* **Tab:** DLT-4209 add showOverflowArrows to DtTabGroup ([#1975](https://github.com/dialpad/dialtone/issues/1975)) ([874c3ac](https://github.com/dialpad/dialtone/commit/874c3acbc871f2c64d54f95ec4a6a8d2d46f1fb2))
+
 # [1.16.0](https://github.com/dialpad/dialtone/compare/combinator/v1.15.0...combinator/v1.16.0) (2026-12-22)
 
 
