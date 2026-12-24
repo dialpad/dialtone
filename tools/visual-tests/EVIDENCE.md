@@ -60,7 +60,7 @@ framing and assets, not native AMD64 pixel parity with the approved references.
 The earlier eight smoke cases checked states but did not catch tall-image framing.
 
 Prose's exact `https://placehold.co/600x300` request returned a direct HTTP 200 SVG
-(3,608 bytes), now pinned in the existing fixture manifest as SHA-256
+(3,608 bytes), initially pinned in the shared fixture manifest as SHA-256
 `ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51`.
 The binary remains in the ignored cache. All 1,924 fixtures verified; the Prose
 browser capture had no broken-image, font or external-request failures. Existing
@@ -76,6 +76,36 @@ Focused validation passed: 66/66 helper tests, TypeScript checking, fixture/arch
 integrity, 287-case discovery and a pre-build rejection probe on a non-approved
 revision. Native 287-case comparison and the known Datepicker reference gaps remain
 open; neither the 287 archived originals nor the 69 existing pilot PNGs changed.
+
+### Follow-up isolation and source validation
+
+On December 24, the Prose placeholder moved to the parity-only
+`fixtures/percy-external-assets.json`. `percy:assets` prepares 1,924 verified assets;
+default `assets:fetch` retains the original 1,923 entries byte-for-byte. Both replay
+and preparation select the extra manifest explicitly for Percy. It cannot replace
+an existing pilot asset, and parity capture does not record unknown requests.
+A cold-cache failure-injection test confirms that a placeholder-provider outage
+fails the parity preparation while the unchanged default preparation succeeds.
+The provider remains outside the default pilot recording allowlist.
+
+The manual workflow now reads the approved SHA from the trusted harness manifest
+before any source-local setup or private installation. A gate test executes both
+accepted/rejected cases and verifies its position before those steps. Parity build
+and capture also reject any staged, unstaged or deleted tracked source input,
+including shared token helpers and Nx configuration outside the pilot fingerprint.
+Ignored build/dependency files are permitted. A rebuild rejected after producing
+output loses its stamp, preventing reuse after a modified input is restored.
+These stricter checks apply only to the separate parity path.
+
+Validation passed: 76/76 helper tests, TypeScript checking, both asset profiles,
+287-case discovery, archive integrity and 236/236 documentation tests. Four host
+ARM64 browser diagnostics retained full-height Avatar, Box, Text and Prose captures
+with the parity-only fixture profile. These are functional diagnostics, not native
+AMD64 pixel-parity evidence.
+
+The public workflow guide now identifies native capture/review as Prose's remaining
+pilot deferral gate. The approved Datepicker gaps and native 287-case comparison
+remain open; no new baseline acceptance or native parity pass is claimed.
 
 ## Source and coverage
 

@@ -2,10 +2,15 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readAssetManifest } from '../lib/asset-manifest.mjs';
 
 const directory = fileURLToPath(new URL('../fixtures/', import.meta.url));
-const manifest = JSON.parse(readFileSync(path.join(directory, 'external-assets.json'), 'utf8'));
-const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com', 'placehold.co']);
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 1 || args[0] !== '--percy')) throw new Error('Unsupported asset fetch argument');
+const profile = args.length ? 'percy' : 'pilot';
+if (!existsSync(path.join(directory, 'external-assets.json'))) throw new Error('Missing asset fixture manifest');
+const manifest = readAssetManifest(directory, profile);
+const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com', ...(profile === 'percy' ? ['placehold.co'] : [])]);
 let fetched = 0;
 for (const [url, asset] of Object.entries(manifest)) {
   const parsed = new URL(url);

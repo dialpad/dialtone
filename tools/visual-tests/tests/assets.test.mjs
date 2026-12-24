@@ -156,8 +156,9 @@ test('the extensionless Prose URL replays a pinned SVG and rejects corrupted byt
   mkdirSync(path.join(f.directory, 'external'));
   const file = path.join(f.directory, asset.file);
   writeFileSync(file, body);
-  writeFileSync(path.join(f.directory, 'external-assets.json'), JSON.stringify({ [url]: asset }));
-  const failures = await fixtureAssets(f.page, f.directory);
+  writeFileSync(path.join(f.directory, 'external-assets.json'), '{}');
+  writeFileSync(path.join(f.directory, 'percy-external-assets.json'), JSON.stringify({ [url]: asset }));
+  const failures = await fixtureAssets(f.page, f.directory, 'percy');
   let response;
   const route = {
     request: () => ({ url: () => url, resourceType: () => 'image' }),
@@ -170,4 +171,21 @@ test('the extensionless Prose URL replays a pinned SVG and rejects corrupted byt
   assert.deepEqual(failures, []);
   writeFileSync(file, 'changed image');
   await assert.rejects(f.handle(route), /Fixture content changed/);
+  rmSync(file);
+  await assert.rejects(f.handle(route), /Run pnpm percy:assets/);
+});
+
+
+test('the default pilot does not record or request parity-only placeholders', async (t) => {
+  const f = recording(t);
+  const failures = await fixtureAssets(f.page, f.directory);
+  let blocked = false;
+  await f.handle({
+    request: () => ({ url: () => 'https://placehold.co/600x300', resourceType: () => 'image' }),
+    fetch: () => assert.fail('the pilot must not fetch the parity provider'),
+    abort: () => { blocked = true; },
+  });
+  assert.equal(blocked, true);
+  assert.equal(failures.length, 1);
+  assert.equal(existsSync(path.join(f.directory, 'external-assets.json')), false);
 });

@@ -1,9 +1,4 @@
 {
-  "https://placehold.co/600x300": {
-    "file": "external/ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51.svg",
-    "contentType": "image/svg+xml; charset=utf-8",
-    "sha256": "ef3fd2798b522091f360d97fbf8c6c8db57056de815579273f6065107f9b5a51"
-  },
   "https://static.dialpadcdn.com/joypixels/png/unicode/32/0023-20e3.png": {
     "file": "external/19469f594e32b9c240a9f8b30294e42fa68f49c5ba5526e5a291038a43f266f0.png",
     "contentType": "image/png",

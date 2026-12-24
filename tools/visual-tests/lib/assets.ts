@@ -2,15 +2,14 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
+import { readAssetManifest } from './asset-manifest.mjs';
 
-const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com', 'placehold.co']);
+const allowedHosts = new Set(['static.dialpadcdn.com', 'github.githubassets.com']);
 type Asset = { file: string; contentType: string; sha256: string };
 
-export async function fixtureAssets(page: Page, directory = path.resolve('fixtures')) {
+export async function fixtureAssets(page: Page, directory = path.resolve('fixtures'), profile: 'pilot' | 'percy' = 'pilot') {
   const manifestPath = path.join(directory, 'external-assets.json');
-  const manifest: Record<string, Asset> = existsSync(manifestPath)
-    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
-    : {};
+  const manifest: Record<string, Asset> = readAssetManifest(directory, profile);
   const failures: string[] = [];
   let active = 0;
   const waiting: (() => void)[] = [];
@@ -32,6 +31,7 @@ export async function fixtureAssets(page: Page, directory = path.resolve('fixtur
     }
     let asset = manifest[url.href];
     if (
+      profile === 'pilot' &&
       !asset &&
       process.env.VISUAL_RECORD_ASSETS === '1' &&
       url.protocol === 'https:' &&
@@ -61,7 +61,8 @@ export async function fixtureAssets(page: Page, directory = path.resolve('fixtur
       return route.abort('blockedbyclient');
     }
     if (!existsSync(path.join(directory, asset.file))) {
-      throw new Error(`Missing image cache: ${asset.file}. Run pnpm assets:fetch from the harness.`);
+      const command = profile === 'percy' ? 'percy:assets' : 'assets:fetch';
+      throw new Error(`Missing image cache: ${asset.file}. Run pnpm ${command} from the harness.`);
     }
     const body = readFileSync(path.join(directory, asset.file));
     if (createHash('sha256').update(body).digest('hex') !== asset.sha256) {

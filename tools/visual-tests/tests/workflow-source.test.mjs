@@ -47,3 +47,26 @@ for (const workflowName of ['visual_goblin_pilot.yml', 'visual_goblin_regression
     assert.notEqual(run('f'.repeat(40)).status, 0);
   });
 }
+
+
+test('Percy rejects a non-approved SHA before source setup and private installation', (t) => {
+  const workflow = readFileSync(new URL('../../../.github/workflows/visual_percy_parity.yml', import.meta.url), 'utf8');
+  const name = '- name: Verify exact approved source before setup';
+  const position = workflow.indexOf(name);
+  assert.ok(position > workflow.indexOf('- name: Check out the trusted capture harness separately'));
+  assert.ok(position < workflow.indexOf('- name: Setup Environment'));
+  assert.ok(position < workflow.indexOf('- name: Install isolated capture dependencies'));
+  const step = workflow.slice(position).split('\n      - name:')[0];
+  assert.match(step, /APPROVED_MANIFEST:.*\.percy-parity-harness\/tools\/visual-tests\/percy-reference\/manifest.json/);
+  const script = step.split('run: |\n')[1].split('\n').map(line => line.replace(/^ {10}/, '')).join('\n');
+  const root = mkdtempSync(path.join(tmpdir(), 'approved-workflow-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const manifest = path.join(root, 'trusted.json');
+  const approved = 'a'.repeat(40);
+  writeFileSync(manifest, JSON.stringify({ approvedBuild: { sourceCommit: approved } }));
+  const run = source => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], { cwd: root, encoding: 'utf8', env: { ...process.env, SOURCE_SHA: source, APPROVED_MANIFEST: manifest } });
+  assert.equal(run(approved).status, 0);
+  const rejected = run('b'.repeat(40));
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /must match the trusted approved Percy export/);
+});

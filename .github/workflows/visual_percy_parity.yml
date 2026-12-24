@@ -64,6 +64,18 @@ jobs:
           path: .percy-parity-harness
           persist-credentials: false
 
+      - name: Verify exact approved source before setup
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          APPROVED_MANIFEST: ${{ github.workspace }}/.percy-parity-harness/tools/visual-tests/percy-reference/manifest.json
+        shell: bash
+        run: |
+          approved_source_sha="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.env.APPROVED_MANIFEST, "utf8")).approvedBuild.sourceCommit)')"
+          if [[ "$SOURCE_SHA" != "$approved_source_sha" ]]; then
+            echo "source_sha must match the trusted approved Percy export" >&2
+            exit 1
+          fi
+
       - name: Setup Environment
         uses: ./.github/actions/setup-environment
 
@@ -92,7 +104,7 @@ jobs:
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:build
 
       - name: Fetch verified image fixtures
-        run: pnpm --dir .percy-parity-harness/tools/visual-tests assets:fetch
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:assets
 
       - name: Capture and compare the approved story set
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:capture

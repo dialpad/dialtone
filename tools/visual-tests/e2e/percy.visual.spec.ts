@@ -17,7 +17,7 @@ import {
 const manifest = readReferenceExport();
 for (const reference of manifest.stories) {
   test(reference.id, async ({ page, browser }, testInfo) => {
-    const externalFailures = await fixtureAssets(page);
+    const externalFailures = await fixtureAssets(page, undefined, 'percy');
     const story = await openPercyStory(page, reference);
     let stateError: unknown;
     try {

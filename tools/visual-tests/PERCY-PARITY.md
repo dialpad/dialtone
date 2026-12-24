@@ -62,9 +62,13 @@ Tall pages use `fullPage: true` together with the 1280px-wide document clip. Act
 PNG width and full clip height are asserted without changing the viewport.
 
 The image fixture manifest and asset/console/request guards remain active. The
-Prose Default placeholder at `https://placehold.co/600x300` is pinned as the direct
-2xx SVG response with a SHA-256 digest. Its bytes use the ignored fixture cache,
-not the reference archive; unknown requests and changed bytes still fail.
+Prose Default placeholder at `https://placehold.co/600x300` is pinned as a direct
+2xx SVG response in `fixtures/percy-external-assets.json`. Only `percy:assets` and
+the Percy capture select this extra manifest. Default `assets:fetch`, pilot and
+regression runs retain their original 1,923-asset set and recording hosts; a
+placeholder-provider outage cannot block them. The extra profile cannot override
+an existing pilot asset and never records live requests. Its bytes use the ignored
+fixture cache; unknown requests and changed SHA-256 digests still fail.
 Lazy image loading is preserved; non-lazy images and existing font loads are awaited
 without forcing offscreen images eager. Deferred lazy images are recorded in metadata.
 Missing fixtures or unexpected errors fail the test. Candidate PNGs are attached
@@ -76,15 +80,21 @@ may differ and remain review findings.
 
 After this workflow is merged and available on the default branch, run
 `visual_percy_parity.yml` from trusted `staging` with the default full source SHA.
-The workflow first verifies that the source is merged, then installs the private
-capture dependency. It checks out capture code from the trusted workflow commit
-separately from Storybook source; the complete new test selection can therefore
-capture the old approved source without changing its component/story files.
+The workflow verifies staging ancestry and reads the approved SHA from the trusted
+harness checkout before source-local setup or private dependency installation. It
+checks out capture code from the trusted workflow commit separately from Storybook
+source; the complete new test selection can therefore capture the old approved
+source without changing its component/story files.
 
 The build is uncached and requires the exact approved export commit, including the
 checked-out capture source when reusing a build stamp. Later commits are rejected
 even when the source/index fingerprints match, because those fingerprints do not
 cover every Nx/shared build input. Both fingerprints must also match the export.
+Before and after building and before/after capture, all tracked source files must
+be clean, including staged changes and shared/Nx inputs outside the fingerprint.
+Ignored dependencies and build output are allowed. A rebuild that fails its final
+source or provenance checks loses its stamp, so restoring a changed input cannot
+make a rejected build reusable.
 The full built-output hash is also recorded, but different build-output hashes
 are not treated as proof of source changes or image equivalence.
 
@@ -100,13 +110,14 @@ installed and trusted capture code in a separate checkout:
 ```sh
 export PERCY_PARITY_SOURCE_ROOT=/absolute/path/to/approved-source-checkout
 pnpm --dir tools/visual-tests percy:build
-pnpm --dir tools/visual-tests assets:fetch
+pnpm --dir tools/visual-tests percy:assets
 pnpm --dir tools/visual-tests percy:capture
 pnpm --dir tools/visual-tests percy:capture --grep components-modal--with-footer
 ```
 
-Keep the checkout exclusive for the whole build/capture interval. As with the
-pilot, the uncached Storybook dependency build can regenerate icon/theme outputs;
+Start with a clean source checkout and keep it exclusive for the whole
+build/capture interval. As with the pilot, the uncached Storybook dependency build
+can regenerate icon/theme outputs;
 preserve unrelated work or use a disposable checkout. `PERCY_PARITY_SOURCE_ROOT`
 selects a separately checked-out, dependency-installed source directory; it does
 not change the trusted capture code or archived PNGs. That source is also where

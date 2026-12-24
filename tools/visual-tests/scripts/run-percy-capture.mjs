@@ -9,6 +9,7 @@ import {
   visualCliPath,
 } from '../lib/renderer.mjs';
 import { buildProvenance, repoRoot } from '../lib/provenance.mjs';
+import { assertApprovedCheckout } from '../lib/percy-source.mjs';
 import {
   assertCaptureOnly,
   assertParitySource,
@@ -22,6 +23,7 @@ const listing = args.includes('--list');
 const diagnostic = args.includes('--diagnostic-arm64');
 const root = path.resolve(process.env.PERCY_PARITY_SOURCE_ROOT || repoRoot);
 const manifest = readReferenceExport();
+if (!listing) assertApprovedCheckout(root, manifest);
 const provenance = listing ? undefined : buildProvenance({ root });
 if (provenance) assertParitySource(manifest, provenance);
 const architecture = diagnostic ? 'arm64' : 'amd64';
@@ -69,5 +71,6 @@ const result = spawnSync(
   },
 );
 readReferenceExport();
+if (!listing) assertApprovedCheckout(root, manifest);
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;

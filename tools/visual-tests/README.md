@@ -127,8 +127,8 @@ Image Viewer or other interaction coverage is implied. The existing Collapsible
 initial state includes its expanded content. Text Slide and the interactive
 Validation Messages form remain deferred. Five Emoji/Emoji Text Wrapper stories
 need reviewed SVG/custom-image fixtures. The separate Percy capture preparation
-now pins the Prose placeholder fixture, but Prose remains outside this candidate
-batch pending native capture/review. Local preflight originally detected all six
+now pins a parity-only Prose placeholder fixture; Prose remains outside this
+candidate batch pending native capture/review. Local preflight originally detected all six
 asset gaps; their pilot selection remains unchanged.
 
 After this option is merged, dispatch only on a reviewed merged source:
@@ -384,6 +384,9 @@ Fonts and avatars are served from the Storybook build. External image fixtures
 use the actual referenced content and a committed SHA-256 integrity manifest.
 Run `assets:fetch` to prepare the ignored binary cache; image binaries are not
 redistributed in this repository.
+The separate Percy capture uses `percy:assets` to add its placeholder from
+`fixtures/percy-external-assets.json`. Default pilot/regression preparation never
+selects that provider. Both profiles retain SHA-256 and redirect checks.
 Capture rejects unknown external requests, broken images and failed fonts.
 No screenshot masks or blank image replacements are used. Only bundled Season
 Sans and Season Mix fonts are required; the unused Windows-only fallback is optional.
