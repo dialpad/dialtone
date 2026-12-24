@@ -384,12 +384,17 @@ Fonts and avatars are served from the Storybook build. External image fixtures
 use the actual referenced content and a committed SHA-256 integrity manifest.
 Run `assets:fetch` to prepare the ignored binary cache; image binaries are not
 redistributed in this repository.
-The separate Percy capture uses `percy:assets` to add its placeholder from
-`fixtures/percy-external-assets.json`. Default pilot/regression preparation never
-selects that provider. Both profiles retain SHA-256 and redirect checks.
+The separate Percy capture uses `percy:assets` to add its Prose placeholder and
+four large emoji SVGs from `fixtures/percy-external-assets.json`. Default
+pilot/regression preparation never selects these extra entries. Both profiles
+retain SHA-256 and redirect checks.
 Capture rejects unknown external requests, broken images and failed fonts.
 No screenshot masks or blank image replacements are used. Only bundled Season
-Sans and Season Mix fonts are required; the unused Windows-only fallback is optional.
+Sans and Season Mix fonts are required by the default pilot; the unused Windows-only
+fallback is optional. The separate Percy path checks all failed font faces and only
+exempts `Segoe UI Adjusted` after verifying its CSS uses exclusively `local(Segoe UI)`.
+It records that exemption and rendered-root/request diagnostics; see [the parity
+guide](PERCY-PARITY.md) for its stricter checks and known source errors.
 
 Before decoding images, the pilot changes native lazy images to eager loading
 in the test page, including offscreen and hidden images. This starts the requests
