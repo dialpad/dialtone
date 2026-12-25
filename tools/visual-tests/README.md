@@ -603,3 +603,15 @@ their tested source; they do not validate later revisions. Reconcile pending sto
 broader visual states and existing-service image/content parity before cutover.
 Keep runtime, storage and review-effort measurements with the evidence. CI integration, required-check coordination, removal of the old service
 and credential retirement are separate later work.
+
+## Reference renderer diagnostics
+
+The separate manual `visual_percy_diagnostic.yml` workflow runs ten approved-source
+stories across four Docker font profiles and a native host Chrome 155/156 control
+pair. It does not change this pilot's 69 references, renderer or update path.
+See [the reference capture diagnostic](PERCY-PARITY.md#manual-renderer-and-font-diagnostic)
+for profile boundaries, temporary browser downloads, metadata and failure semantics.
+Reference captures now freeze loaded GIFs at frame 0 and await finite story/portal
+transitions and stable geometry. The owning browser contract checks also retain
+lazy-loading and error cases. Focus/timer normalization and legacy reference-quality
+repairs remain separate work; no cutover or successful full parity is implied.

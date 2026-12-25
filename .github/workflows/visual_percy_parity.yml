@@ -18,8 +18,8 @@ concurrency:
 
 env:
   HUSKY: 0
-  NX_DAEMON: "false"
-  pnpm_config_verify_deps_before_run: "false"
+  NX_DAEMON: 'false'
+  pnpm_config_verify_deps_before_run: 'false'
   PERCY_PARITY_SOURCE_ROOT: ${{ github.workspace }}/.percy-parity-source
 
 jobs:
@@ -116,6 +116,9 @@ jobs:
       - name: Verify native renderer
         run: pnpm --dir .percy-parity-harness/tools/visual-tests renderer:check
 
+      - name: Verify GIF and transition helpers in the native browser
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:check-browser
+
       - name: Build the source and verify reference provenance
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:build
 
@@ -139,6 +142,7 @@ jobs:
         with:
           name: percy-reference-${{ inputs.source_sha }}-${{ github.run_attempt }}
           path: |
+            .percy-parity-harness/tools/visual-tests/test-output/percy-helper-check/
             .percy-parity-harness/tools/visual-tests/test-output/percy-parity/
             .percy-parity-harness/tools/visual-tests/test-output/renderer-check/amd64/
           if-no-files-found: warn

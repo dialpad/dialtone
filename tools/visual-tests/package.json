@@ -16,7 +16,10 @@
     "percy:verify": "node scripts/verify-percy-reference.mjs",
     "percy:build": "node scripts/build-percy-storybook.mjs",
     "percy:capture": "node scripts/run-percy-capture.mjs",
-    "percy:assets": "node --use-system-ca --use-env-proxy scripts/fetch-assets.mjs --percy"
+    "percy:assets": "node --use-system-ca --use-env-proxy scripts/fetch-assets.mjs --percy",
+    "percy:diagnose": "node scripts/run-percy-diagnostic.mjs",
+    "percy:prepare-browsers": "node --use-system-ca --use-env-proxy scripts/prepare-percy-browsers.mjs",
+    "percy:check-browser": "node scripts/check-percy-browser.mjs"
   },
   "devDependencies": {
     "@dialpad/test-goblin": "6.1.2",

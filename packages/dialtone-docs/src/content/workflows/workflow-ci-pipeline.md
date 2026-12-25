@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -11,13 +11,13 @@ related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, di
 
 Dialtone uses GitHub Actions for all CI. Workflows live in `.github/workflows/`.
 The shared composite action at `.github/actions/setup-environment/` installs pnpm
-and Node.js and runs `pnpm install`. The separate `visual_percy_parity.yml` workflow
-uses source-specific setup so its approved source and capture harness can remain
+and Node.js and runs `pnpm install`. The separate `visual_percy_parity.yml` and `visual_percy_diagnostic.yml` workflows
+use source-specific setup so their approved source and capture harness can remain
 in sibling checkouts.
 
 ## Environment Versions
 
-Shared setup and the parity workflow read these from their selected source checkout:
+Shared setup and the reference workflows read these from their selected source checkout:
 
 | Tool    | Version | Source                                |
 | ------- | ------- | ------------------------------------- |
@@ -153,6 +153,29 @@ all Percy pixels. Browser/font, clock, GIF and fixture differences remain valida
 gates. The existing pilot references, coverage, Percy configuration and workflow
 are unchanged. Private dependencies remain restricted to trusted maintainer runs;
 public/fork revisions retain the existing checks and maintainer visual review.
+
+### `visual_percy_diagnostic.yml`
+
+**Trigger:** Separate maintainer-only `workflow_dispatch` from trusted `staging`
+with the exact approved Percy source SHA. It has its own concurrency group and
+no PR, fork or push trigger.
+
+**What it does:** Builds the approved source once and runs ten representative
+stories in six sequential native AMD64 profiles. Four use the unchanged pinned
+Docker renderer with default/LCD/hinting flag controls. Two use hash-pinned Chrome
+for Testing 155.0.8059.84 and 156.0.8078.80 on the same Linux runner host, so browser
+version is controlled independently of the Docker font environment. All profiles
+record actual glyph-font names, computed styles, focus and observed browser flags.
+Reports, candidate/expected/diff PNGs and a combined summary are kept separately
+for seven days; browser archives/binaries are excluded and temporary installs are
+cleaned. Comparison/readiness failures remain failures while every profile is
+attempted. This is diagnostic evidence, not baseline approval or a required check.
+
+Both reference workflows run native browser contracts for first-frame GIF capture
+and finite-transition/geometry readiness. The capture retains source/fixture
+hashes and guards; it does not pause arbitrary timers or clear focus. Existing
+Percy, 69 pilot baselines and 287 exported originals remain unchanged. See
+`tools/visual-tests/PERCY-PARITY.md` for commands, limitations and remaining gates.
 
 ### `visual_goblin_regression.yml`
 

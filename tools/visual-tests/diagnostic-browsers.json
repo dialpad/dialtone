@@ -1,0 +1,14 @@
+[
+  {
+    "version": "155.0.8059.84",
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/linux64/chrome-linux64.zip",
+    "sha256": "cf0f049892dea22e6a6db26d47ed0d7776b7158edcbec4634086633df8bafcbc",
+    "bytes": 199014491
+  },
+  {
+    "version": "156.0.8078.80",
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/156.0.8078.80/linux64/chrome-linux64.zip",
+    "sha256": "b711c720f774be355197f32edf37e0651418ba036d92446ee2da19ac017540a7",
+    "bytes": 201329937
+  }
+]
