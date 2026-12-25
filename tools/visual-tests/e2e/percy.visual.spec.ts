@@ -3,6 +3,15 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fixtureAssets } from '../lib/assets.js';
 import {
+  freezePercyGifs,
+  settlePercyCapture,
+  inspectPercyTypography,
+} from '../lib/percy-capture.js';
+import {
+  captureOutput,
+  assertDiagnosticCapture,
+} from '../lib/percy-diagnostic.mjs';
+import {
   openPercyStory,
   checkPercyState,
   percyClip,
@@ -10,11 +19,7 @@ import {
   inspectPercyRoot,
   observePercyRequests,
 } from '../lib/percy-story.js';
-import {
-  readReferenceExport,
-  referenceRoot,
-  parityOutput,
-} from '../lib/percy-reference.mjs';
+import { readReferenceExport, referenceRoot } from '../lib/percy-reference.mjs';
 
 const manifest = readReferenceExport();
 for (const reference of manifest.stories) {
@@ -28,6 +33,14 @@ for (const reference of manifest.stories) {
     } catch (error) {
       stateError = error;
     }
+    await inspectPercyAssets(page);
+    let gifs, settling;
+    try {
+      gifs = await freezePercyGifs(page);
+      settling = await settlePercyCapture(page);
+    } catch (error) {
+      stateError ??= error;
+    }
     const assets = await inspectPercyAssets(page);
     const root = await inspectPercyRoot(page);
     const clip = await percyClip(page);
@@ -39,6 +52,27 @@ for (const reference of manifest.stories) {
       caret: 'hide',
       style: manifest.capture.percyCSS,
     });
+    const profile = testInfo.config.metadata.percyDiagnosticProfile as
+      | string
+      | undefined;
+    const output = captureOutput(profile);
+    let typography;
+    try {
+      typography = await inspectPercyTypography(page, {
+        platformFonts: profile !== undefined,
+        auditLaunch: profile !== undefined,
+      });
+      if (profile)
+        assertDiagnosticCapture(
+          browser.version(),
+          'observedFontArguments' in typography
+            ? typography.observedFontArguments
+            : [],
+          profile,
+        );
+    } catch (error) {
+      stateError ??= error;
+    }
     await testInfo.attach('actual', { body: actual, contentType: 'image/png' });
     await testInfo.attach('capture-state', {
       contentType: 'application/json',
@@ -49,6 +83,10 @@ for (const reference of manifest.stories) {
             clip,
             stateCheck: reference.stateCheck,
             assets,
+            gifs,
+            settling,
+            typography,
+            diagnosticProfile: profile ?? null,
             root,
             requests,
             externalFailures,
@@ -71,8 +109,18 @@ for (const reference of manifest.stories) {
                   ),
                 ),
                 bodyFont: getComputedStyle(document.body).fontFamily,
-                codeFont: document.querySelector('code')
-                  ? getComputedStyle(document.querySelector('code')!).fontFamily
+                codeFont: [
+                  ...document.querySelectorAll(
+                    '#storybook-root code, dialog code',
+                  ),
+                ].find((node) => node.checkVisibility())
+                  ? getComputedStyle(
+                      [
+                        ...document.querySelectorAll(
+                          '#storybook-root code, dialog code',
+                        ),
+                      ].find((node) => node.checkVisibility())!,
+                    ).fontFamily
                   : null,
                 visiblePopovers: [
                   ...document.querySelectorAll('[data-qa="dt-popover"]'),
@@ -102,9 +150,9 @@ for (const reference of manifest.stories) {
     expect(actual.readUInt32BE(20)).toBe(clip.height);
     // Snapshot updates, even via a bypassed CLI, can only reach this disposable copy.
     const expected = readFileSync(path.join(referenceRoot, reference.file));
-    mkdirSync(path.join(parityOutput, 'expected'), { recursive: true });
+    mkdirSync(path.join(output, 'expected'), { recursive: true });
     writeFileSync(
-      path.join(parityOutput, 'expected', `${reference.id}.png`),
+      path.join(output, 'expected', `${reference.id}.png`),
       expected,
     );
     expect(actual).toMatchSnapshot(`${reference.id}.png`, {

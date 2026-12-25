@@ -200,6 +200,68 @@ comparison must be rerun after merge; the two observed small diffs and remaining
 source/runtime gaps still need review. Contributor policy and public component
 APIs are unchanged; the owning capture guide and README describe the new checks.
 
+### Native mismatch triage and diagnostic preparation
+
+Native run [51661753040](https://github.com/dialpad/dialtone/actions/runs/51661753040)
+used harness merge `e66776bf48f94b51297bd9cc608fe994a57ddd3a` and the unchanged
+approved source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. The 93 helper tests,
+typecheck, renderer, build and provenance passed. All 287 actual PNGs/states were
+saved: 14 tests passed, 273 failed, with no skips/retries. Of 285 pixel comparisons,
+271 differed; Datepicker Default and Custom Emoji stopped earlier. Font failures
+and unknown external requests were zero. Nine cases retained overlapping known
+Banner, Datepicker or Custom Emoji console/runtime failures. Protected-input,
+upload and private-dependency cleanup checks passed.
+
+Offline analysis verified all 271 saved diff masks against the installed
+Playwright comparator's reported counts, using unchanged thresholds. A symptom
+classifier found 209 cases with at least 99% of their changed pixels adjacent to
+existing edges in both images; 233 included gray-reference to colored-actual
+changes. These indicate renderer/font investigation, not a proven single cause.
+Comparing stored candidates with the previous native run yielded 282 matches;
+four differences followed the SVG fixture fix and one had changing page height.
+Those runs used different harness revisions, so this is diagnostic evidence,
+not a same-harness repeatability certification.
+
+The Image Viewer GIF reference crop matches decoded frame 0; the native crop
+has a later eye-blink frame and differs by 161 pixels. Three host ARM64 probes
+observed a 300 ms collapsible height transition in Focus Group Recipes; waiting
+for finite animation completion converged to the same host height. The new
+reference-only preparation addresses these two findings and retains in-memory
+GIF provenance and settling diagnostics. It does not change original media or PNGs.
+
+A new manual native diagnostic prepares six profiles, ten stories per profile,
+and separately records Docker font-flag controls and a host Chrome 155/156 pair.
+The two official browser archives were downloaded for integrity hashing; their
+exact URLs/versions/SHA-256s are committed in `diagnostic-browsers.json`. Their
+binaries are never committed or included in evidence uploads. A browser preflight
+runs the GIF/transition/font-node contracts in each manual workflow.
+
+Author validation passed: 105/105 Node helper tests, typechecking, nine host
+browser contracts, all 287 normal reference cases discovered and exactly ten
+cases discovered in each of the six diagnostic profiles. Both fixture profiles
+verified without downloads (1,923 default / 1,928 reference assets), and all 287
+archive PNGs verified unchanged. JavaScript/JSON lint, formatting, both manual
+workflow actionlint checks, 236/236 documentation tests and contributor-instruction
+contract checks passed. Documentation artifact generation also passed after
+refreshing stale ignored Vue/Combinator intermediates. The three pilot/capture
+Markdown files have no lint findings; the public workflow guide adds none to its
+46 existing findings.
+
+A full host capture of Image Viewer Variants passed against the exported PNG
+after first-frame preparation, with the normal asset/request guards active. Four
+host loopback protocol probes confirmed the requested Docker-profile font flags
+and actual platform-font telemetry. Each deliberately remained failed because
+the Mac browser patch (156.0.8078.4) differs from the required Linux patch
+(156.0.8078.80); the version guard was not relaxed. These checks do not establish
+native AMD64 pixel parity. The local Docker daemon is unavailable.
+
+Native execution of these changes requires a post-merge dispatch. Host browser
+contract tests and protocol probes are author functional evidence only. The
+remaining focus/timer differences, source errors and legacy reference-quality
+gaps are not fixed or waived here. The 69 pilot PNGs and 287 archived originals,
+Percy service workflow/config, default fixtures and existing pilot/regression
+capture/update logic remain unchanged.
+
 ## Source and coverage
 
 The Storybook source revision is

@@ -1,0 +1,163 @@
+name: Percy Renderer Diagnostic (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full merged source SHA matching the approved Percy export
+        required: true
+        default: 9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: percy-renderer-diagnostic-${{ inputs.source_sha }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+  NX_DAEMON: 'false'
+  pnpm_config_verify_deps_before_run: 'false'
+  PERCY_PARITY_SOURCE_ROOT: ${{ github.workspace }}/.percy-parity-source
+
+jobs:
+  reference-capture:
+    if: github.ref == 'refs/heads/staging'
+    name: Native AMD64 renderer and font diagnostic
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Require a full reviewed commit SHA
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+
+      - name: Check out the Storybook source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: .percy-parity-source
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify merged source before running repository code
+        working-directory: .percy-parity-source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if ! git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/staging; then
+            echo "source_sha must already be merged into staging" >&2
+            exit 1
+          fi
+
+      - name: Check out the trusted capture harness separately
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .percy-parity-harness
+          persist-credentials: false
+
+      - name: Verify exact approved source before setup
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          APPROVED_MANIFEST: ${{ github.workspace }}/.percy-parity-harness/tools/visual-tests/percy-reference/manifest.json
+        shell: bash
+        run: |
+          approved_source_sha="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.env.APPROVED_MANIFEST, "utf8")).approvedBuild.sourceCommit)')"
+          if [[ "$SOURCE_SHA" != "$approved_source_sha" ]]; then
+            echo "source_sha must match the trusted approved Percy export" >&2
+            exit 1
+          fi
+
+      # Source and harness must be siblings: Nx scans nested checkouts as duplicate projects.
+      - name: Setup source pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          package_json_file: .percy-parity-source/package.json
+
+      - name: Setup source Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .percy-parity-source/.nvmrc
+          cache: pnpm
+          cache-dependency-path: .percy-parity-source/pnpm-lock.yaml
+
+      - name: Install source dependencies
+        working-directory: .percy-parity-source
+        run: pnpm install --frozen-lockfile
+
+      - name: Install isolated capture dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/percy-parity.npmrc
+        shell: bash
+        run: |
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          # shellcheck disable=SC2016
+          printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm --dir .percy-parity-harness/tools/visual-tests install --frozen-lockfile --ignore-scripts \
+            --store-dir "${RUNNER_TEMP:?}/percy-parity-store"
+
+      - name: Verify approved references and test capture helpers
+        run: |
+          pnpm --dir .percy-parity-harness/tools/visual-tests percy:verify
+          pnpm --dir .percy-parity-harness/tools/visual-tests test
+          pnpm --dir .percy-parity-harness/tools/visual-tests typecheck
+
+      - name: Verify native renderer
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests renderer:check
+
+      - name: Verify GIF and transition helpers in the native browser
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:check-browser
+
+      - name: Build the source and verify reference provenance
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:build
+
+      - name: Fetch verified image fixtures
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:assets
+
+      - name: Prepare pinned native browser controls
+        env:
+          PERCY_DIAGNOSTIC_BROWSER_ROOT: ${{ runner.temp }}/percy-diagnostic-browsers
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:prepare-browsers
+
+      - name: Capture all six diagnostic profiles
+        run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:diagnose
+
+      - name: Verify references and existing pilot inputs remain unchanged
+        if: always()
+        shell: bash
+        run: |
+          git -C .percy-parity-source diff --exit-code -- tools/visual-tests packages/dialtone-vue/percy.config.cjs
+          git -C .percy-parity-harness diff --exit-code -- tools/visual-tests/percy-reference \
+            tools/visual-tests/e2e tools/visual-tests/fixtures tools/visual-tests/baseline-review.json
+
+      - name: Preserve comparison evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: percy-renderer-diagnostic-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: |
+            .percy-parity-harness/tools/visual-tests/test-output/percy-diagnostic/profiles/
+            .percy-parity-harness/tools/visual-tests/test-output/percy-diagnostic/summary.json
+            .percy-parity-harness/tools/visual-tests/test-output/percy-diagnostic/browsers.json
+            .percy-parity-harness/tools/visual-tests/test-output/percy-helper-check/
+            .percy-parity-harness/tools/visual-tests/test-output/renderer-check/amd64/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: true
+
+      - name: Remove private capture dependencies
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- .percy-parity-harness/tools/visual-tests/node_modules "${RUNNER_TEMP:?}/percy-parity-store" "${RUNNER_TEMP:?}/percy-diagnostic-browsers"

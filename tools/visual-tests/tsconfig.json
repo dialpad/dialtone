@@ -8,14 +8,13 @@
     "allowJs": true,
     "checkJs": false,
     "skipLibCheck": true,
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
   "include": [
     "*.ts",
     "e2e/**/*.ts",
     "lib/**/*.ts",
-    "renderer/**/*.ts"
+    "renderer/**/*.ts",
+    "browser-tests/**/*.ts"
   ]
 }

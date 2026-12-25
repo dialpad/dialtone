@@ -8,7 +8,12 @@ const config = createTestGoblinVisualConfig({
   testMatch: '**/percy.visual.spec.ts',
   viewport: parityViewport,
   outputRoot: 'test-output/percy-parity',
-  guards: { allowedRequests: ['/index.json'] },
+  guards: {
+    allowedRequests: [
+      '/index.json',
+      /^http:\/\/(?:localhost|127\.0\.0\.1):[0-9]+\/assets\/[a-z0-9_-]+\.gif$/i,
+    ],
+  },
   timeout: 60_000,
   threshold: 0.2,
   maxDiffPixels: 0,

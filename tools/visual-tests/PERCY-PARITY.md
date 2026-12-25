@@ -81,8 +81,24 @@ rules confirm every declaration for that family uses only `local(Segoe UI)`.
 This Windows-only fallback is recorded in `optionalLocalFonts`; a URL source,
 unknown declaration or unreadable stylesheet keeps its failure blocking.
 Required webfonts are not loaded or replaced artificially to satisfy this check.
-HTTP error URLs/statuses and failed requests are also recorded without bypassing
+Same-origin `/assets/*.gif` GET fetches used for first-frame decoding have a narrow
+request allowance in this reference configuration; unknown API/external requests
+retain their guards. HTTP error URLs/statuses and failed requests are also recorded without bypassing
 the existing console, asset or request guards.
+
+Before capture, loaded same-origin `<img>` GIFs are decoded explicitly at frame 0
+and replaced in the test page with an in-memory PNG of the same intrinsic size.
+The original URL and SHA-256 are retained in capture metadata. Source/fixture bytes
+and archived images are never rewritten. Visible lazy GIFs may finish their native
+load; offscreen deferred images keep native lazy loading. Cross-origin/picture
+GIFs, unavailable decoders, changed dimensions and fetch/decode failures remain
+explicit failures pending a reviewed policy.
+
+The capture waits for finite story/portal transitions and three consecutive stable
+geometry frames. It does not cancel infinite animations, pause timers or change
+focus. A timeout is a capture failure. Candidate images are still attached after
+preparation errors when the page is capturable. Typography metadata now selects
+visible story/portal nodes rather than hidden Storybook addon `<code>` elements.
 
 Missing fixtures or unexpected errors fail the test. Candidate PNGs are attached
 before asset/state assertion failures where the page is still capturable; failures
@@ -152,11 +168,14 @@ replace ignored output, so retain artifacts before switching renderer modes.
 
 The export is complete and the capture route is prepared. A successful native
 287-case comparison has not yet been demonstrated. Native run
-[51637389866](https://github.com/dialpad/dialtone/actions/runs/51637389866) saved
-all 287 candidates but failed all tests: 266 at the font check, 16 at the root
-check, three at broken-image checks and two at pixel comparison. Only those last
-two reached the pixel matcher; this is not evidence of 287 visual regressions.
-The font/root corrections and missing SVG fixtures need a post-merge native rerun.
+[51661753040](https://github.com/dialpad/dialtone/actions/runs/51661753040) saved
+all 287 candidates: 14 tests passed and 273 failed. Of 285 pixel comparisons,
+271 differed; Datepicker Default and Custom Emoji stopped at earlier checks.
+Required-font failures and unknown external requests were zero. Nine cases also
+retained known Banner, Datepicker or Custom Emoji console/runtime failures.
+The reference-only GIF/transition fixes and renderer/font diagnostic now need
+post-merge native validation. Detailed historical results and mismatch triage
+remain in [the evidence](EVIDENCE.md#native-mismatch-triage-and-diagnostic-preparation).
 
 Investigation against the unchanged approved source also reproduced six Banner
 `/null` HTTP 404s (a null `backgroundImage` becomes `url(null)`), Custom Emoji's
@@ -179,3 +198,60 @@ state differences explicitly; the extra pilot open/isolated states remain useful
 additional coverage. Full parity, repeatability, the eventual contributor review
 and selective baseline-update workflow, required-check changes and credential
 retirement remain separate delivery gates.
+
+## Manual renderer and font diagnostic
+
+`visual_percy_diagnostic.yml` is a separate maintainer-only `workflow_dispatch`
+from trusted `staging`, pinned to the same exact approved source. It retains the
+sibling checkout, ancestry, source cleanliness and private-install gates. It adds
+no automatic trigger, required check or Percy service call. One job builds the
+source once and runs six sequential profiles over ten fixed representative stories:
+
+| Profiles | Execution | Controlled difference |
+| --- | --- | --- |
+| `control`, `no-lcd`, `no-hinting`, `combined` | Existing pinned native AMD64 Docker image | Default; `--disable-lcd-text`; `--font-render-hinting=none`; both flags |
+| `host-155`, `host-156` | Same native Linux AMD64 runner host | Pinned Chrome for Testing 155.0.8059.84 versus 156.0.8078.80 |
+
+The host pair controls its OS/font environment independently of the Docker pair.
+A host/container difference cannot be attributed solely to browser version.
+The archive records only Chrome 155.0; this 155 patch is a diagnostic control,
+not proof of the identical Percy binary. No diagnostic profile becomes canonical.
+All profiles use `--enable-automation` only to audit the browser command line.
+The Docker controls use a dedicated unprivileged server published on loopback
+with an ephemeral endpoint path. It accepts launch options required by these
+fixed profiles; the shared launcher, which filters such options, is unchanged.
+The diagnostic removes its container on completion, errors and handled signals.
+Requested font flags and full browser versions must match observed values.
+
+`diagnostic-browsers.json` pins the official Google download URLs and SHA-256s.
+Preparation refuses redirects/corruption and installs only into a temporary or
+ignored directory. Browser archives/binaries are excluded from uploaded evidence
+and removed by workflow cleanup. The host controls do not change package versions
+or the pilot's Docker/browser pin.
+
+Each profile records visible node styles, actual CDP platform-font names/glyph
+counts, focus, browser version and observed font arguments. Capture settings,
+viewport and comparison thresholds match the reference path. Normal comparison
+still discovers all 287 cases; this diagnostic uses exactly ten per profile.
+The existing state, asset and console/runtime checks remain blocking.
+
+```sh
+pnpm --dir tools/visual-tests percy:diagnose --list
+# Native Linux AMD64, with the exclusive approved source build prepared:
+pnpm --dir tools/visual-tests percy:prepare-browsers
+pnpm --dir tools/visual-tests percy:diagnose
+```
+
+Updates, config overrides and arbitrary selection flags are refused. Artifacts
+live separately under `test-output/percy-diagnostic/profiles/<profile>/`, with a
+combined `summary.json`. Every profile is attempted; any failed comparison,
+missing/incomplete report, wrong binary or missing flag makes the diagnostic fail.
+A red run can still contain a complete useful comparison matrix. Never interpret
+a completed diagnostic as full-set parity or baseline approval.
+
+Both manual reference workflows run `percy:check-browser` before source build.
+It checks first-frame conversion, lazy loading, failure cases, finite portal/story
+settling and actual visible font-node selection in the pinned native browser.
+For author functional checks, `pnpm --dir tools/visual-tests exec playwright test
+--config playwright.percy-helpers.config.ts` can run on the host; those results are
+not native AMD64 parity evidence.
