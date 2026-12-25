@@ -262,6 +262,26 @@ gaps are not fixed or waived here. The 69 pilot PNGs and 287 archived originals,
 Percy service workflow/config, default fixtures and existing pilot/regression
 capture/update logic remain unchanged.
 
+### Review follow-up: capture and diagnostic guards
+
+Review identified four valid issues in the preparation change. Finite animation
+readiness now includes body-level Tippy wrappers, and a browser regression waits
+for an actual opacity fade. The arbitrary-browser-URL test separately verifies
+that its fetch mock was never called, so a rejected unexpected fetch cannot
+satisfy URL validation. Every diagnostic profile rejects extra, duplicate or
+conflicting controlled LCD/hinting flags as well as missing requested flags.
+
+Diagnostic cleanup now asks Docker to confirm that the uniquely named container
+is absent. Already auto-removed containers are accepted only after that query;
+a surviving container, daemon failure or timeout remains an explicit, retryable
+failure. The final summary records cleanup status, and an unconfirmed cleanup
+makes the diagnostic exit nonzero. Startup errors preserve cleanup errors, and
+the exit handler retains a final retry after an unsuccessful cleanup.
+
+Follow-up validation passed: 111/111 helper tests, 10/10 host browser contracts
+and typechecking. The native AMD64 execution gate remains post-merge. Percy,
+all 69 pilot PNGs and all 287 archived exports remain unchanged.
+
 ## Source and coverage
 
 The Storybook source revision is

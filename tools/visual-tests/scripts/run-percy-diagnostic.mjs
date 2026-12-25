@@ -49,12 +49,18 @@ const summary = [];
 const startup = new AbortController();
 let server,
   current,
+  cleanupError,
   interrupted = false;
 const stop = () => {
   interrupted = true;
   current?.kill('SIGTERM');
   startup.abort();
-  server?.close();
+  try {
+    server?.close();
+  } catch (error) {
+    cleanupError = error;
+    console.error(error);
+  }
 };
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);
@@ -138,27 +144,44 @@ try {
       readReferenceExport();
     }
     summary.push(row);
-    if (!listing)
-      writeFileSync(
-        path.join(diagnosticRoot, 'summary.json'),
-        JSON.stringify(
-          {
-            diagnosticOnly: true,
-            renderer,
-            source,
-            approvedBuild: manifest.approvedBuild,
-            stories: diagnosticStories,
-            profiles: summary,
-          },
-          null,
-          2,
-        ) + '\n',
-      );
+    if (!listing) writeSummary({ status: 'pending' });
   }
 } finally {
-  server?.close();
-  process.removeListener('SIGTERM', stop);
-  process.removeListener('SIGINT', stop);
+  try {
+    server?.close();
+  } catch (error) {
+    cleanupError = error;
+    console.error(error);
+  } finally {
+    process.removeListener('SIGTERM', stop);
+    process.removeListener('SIGINT', stop);
+    if (!listing && server)
+      writeSummary({
+        status: cleanupError ? 'failed' : 'passed',
+        error: cleanupError?.message,
+      });
+  }
 }
 process.exitCode =
-  interrupted || summary.some((row) => row.exitCode !== 0) ? 1 : 0;
+  interrupted || cleanupError || summary.some((row) => row.exitCode !== 0)
+    ? 1
+    : 0;
+
+function writeSummary(cleanup) {
+  writeFileSync(
+    path.join(diagnosticRoot, 'summary.json'),
+    JSON.stringify(
+      {
+        diagnosticOnly: true,
+        renderer,
+        source,
+        approvedBuild: manifest.approvedBuild,
+        stories: diagnosticStories,
+        profiles: summary,
+        cleanup,
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+}

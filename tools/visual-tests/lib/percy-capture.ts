@@ -111,7 +111,7 @@ export async function settlePercyCapture(page: Page, timeoutMs = 10_000) {
     while (performance.now() - started < timeout) {
       const roots = [
         ...document.querySelectorAll(
-          '#storybook-root, dialog, [role="dialog"], [data-qa="dt-tooltip"], [data-qa="dt-popover"]',
+          '#storybook-root, dialog, [role="dialog"], [data-qa="dt-tooltip"], [data-qa="dt-popover"], .tippy-box',
         ),
       ];
       const finite = document.getAnimations().filter((animation) => {
@@ -164,7 +164,7 @@ export async function inspectPercyTypography(
   const nodes = await page.evaluate(() => {
     const roots = [
       ...document.querySelectorAll(
-        '#storybook-root, dialog, [role="dialog"], [data-qa="dt-tooltip"], [data-qa="dt-popover"]',
+        '#storybook-root, dialog, [role="dialog"], [data-qa="dt-tooltip"], [data-qa="dt-popover"], .tippy-box',
       ),
     ];
     const visible = (element: Element) =>

@@ -94,8 +94,8 @@ load; offscreen deferred images keep native lazy loading. Cross-origin/picture
 GIFs, unavailable decoders, changed dimensions and fetch/decode failures remain
 explicit failures pending a reviewed policy.
 
-The capture waits for finite story/portal transitions and three consecutive stable
-geometry frames. It does not cancel infinite animations, pause timers or change
+The capture waits for finite story/portal transitions, including body-level Tippy
+wrapper fades, and three consecutive stable geometry frames. It does not cancel infinite animations, pause timers or change
 focus. A timeout is a capture failure. Candidate images are still attached after
 preparation errors when the page is capturable. Typography metadata now selects
 visible story/portal nodes rather than hidden Storybook addon `<code>` elements.
@@ -220,8 +220,12 @@ All profiles use `--enable-automation` only to audit the browser command line.
 The Docker controls use a dedicated unprivileged server published on loopback
 with an ephemeral endpoint path. It accepts launch options required by these
 fixed profiles; the shared launcher, which filters such options, is unchanged.
-The diagnostic removes its container on completion, errors and handled signals.
-Requested font flags and full browser versions must match observed values.
+The diagnostic removes its container on completion, errors and handled signals,
+then asks Docker to confirm absence. Unconfirmed removal stays retryable, names
+the container in the error, fails the diagnostic and is recorded in the final
+summary; a failed Docker query is never treated as proof of removal.
+Full browser versions and both the presence and absence of the two controlled
+font options must match the named profile. Extra/conflicting controlled flags fail.
 
 `diagnostic-browsers.json` pins the official Google download URLs and SHA-256s.
 Preparation refuses redirects/corruption and installs only into a temporary or

@@ -31,6 +31,51 @@ export function diagnosticDockerArgs({
   ];
 }
 
+// Confirm absence through Docker, including an already auto-removed container.
+// A failed attempt stays retryable and must never be treated as successful cleanup.
+export function createDiagnosticCleanup(name, stop, run = spawnSync) {
+  assert.match(name, /^percy-diagnostic-[a-f0-9-]+$/);
+  let closed = false,
+    stopped = false;
+  return () => {
+    if (closed) return;
+    if (!stopped) {
+      stop();
+      stopped = true;
+    }
+    const options = { encoding: 'utf8', timeout: 20_000 };
+    const removal = run('docker', ['rm', '--force', name], options);
+    const remaining = run(
+      'docker',
+      [
+        'container',
+        'ls',
+        '--all',
+        '--filter',
+        `name=^/${name}$`,
+        '--format',
+        '{{.ID}}',
+      ],
+      options,
+    );
+    if (remaining.error || remaining.status !== 0 || remaining.stdout.trim()) {
+      const detail = [
+        removal.error,
+        removal.stderr,
+        remaining.error,
+        remaining.stderr,
+        remaining.stdout,
+      ]
+        .filter(Boolean)
+        .join('; ');
+      throw new Error(
+        `Could not confirm removal of diagnostic container ${name}. Check Docker and retry: docker rm --force ${name}. ${detail}`,
+      );
+    }
+    closed = true;
+  };
+}
+
 // Launch-option support is confined to a short-lived, loopback-published server.
 // The shared test-goblin launcher intentionally filters custom args and is untouched.
 export async function startDiagnosticServer(renderer, signal) {
@@ -55,17 +100,16 @@ export async function startDiagnosticServer(renderer, signal) {
     }),
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
-  let closed = false;
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    child.kill('SIGTERM');
-    spawnSync('docker', ['rm', '--force', name], {
-      stdio: 'ignore',
-      timeout: 20_000,
-    });
+  const close = createDiagnosticCleanup(name, () => child.kill('SIGTERM'));
+  const onExit = () => {
+    try {
+      close();
+    } catch (error) {
+      console.error(error);
+      process.exitCode = 1;
+    }
   };
-  process.once('exit', close);
+  process.once('exit', onExit);
   let abort;
   try {
     await new Promise((resolve, reject) => {
@@ -112,12 +156,19 @@ export async function startDiagnosticServer(renderer, signal) {
       endpoint: `ws://127.0.0.1:${port}${endpointPath}`,
       close: () => {
         close();
-        process.removeListener('exit', close);
+        process.removeListener('exit', onExit);
       },
     };
   } catch (error) {
-    close();
-    process.removeListener('exit', close);
+    try {
+      close();
+      process.removeListener('exit', onExit);
+    } catch (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        'Diagnostic startup and container cleanup failed',
+      );
+    }
     throw error;
   } finally {
     if (abort) signal?.removeEventListener('abort', abort);

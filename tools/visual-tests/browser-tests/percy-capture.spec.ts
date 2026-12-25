@@ -150,6 +150,31 @@ for (const portal of [false, true]) {
   });
 }
 
+test('a body-level Tippy wrapper finishes its fade before capture readiness', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<div id="storybook-root">Story</div><div class="tippy-box">Tooltip</div>',
+  );
+  await page.evaluate(async () => {
+    const box = document.querySelector<HTMLElement>('.tippy-box')!;
+    box.style.cssText = 'opacity:0;transition:opacity 500ms linear';
+    // Paint the initial opacity so this exercises an actual compositor fade.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    box.style.opacity = '1';
+  });
+  const result = await settlePercyCapture(page);
+  expect(result.finiteAnimationsObserved).toBeGreaterThan(0);
+  expect(result.stableFrames).toBe(3);
+  expect(
+    await page
+      .locator('.tippy-box')
+      .evaluate((box) => getComputedStyle(box).opacity),
+  ).toBe('1');
+});
+
 test('infinite motion and unrelated animation are preserved without blocking readiness', async ({
   page,
 }) => {

@@ -83,4 +83,12 @@ export function assertDiagnosticCapture(browserVersion, observed, profile) {
       observed.includes(arg),
       'Browser did not receive diagnostic flag: ' + arg,
     );
+  const controlled = observed.filter((arg) =>
+    /^--(?:disable-lcd-text|font-render-hinting)(?:=|$)/.test(arg),
+  );
+  assert.deepEqual(
+    controlled.sort(),
+    [...selected.args].sort(),
+    'Unexpected controlled diagnostic font flags',
+  );
 }
