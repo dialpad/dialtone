@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
+import {
+  diagnosticFontconfigPath,
+  prepareDiagnosticFontconfig,
+} from './percy-fontconfig.mjs';
 
 export function diagnosticDockerArgs({
   version,
@@ -9,7 +13,13 @@ export function diagnosticDockerArgs({
   name,
   port,
   endpointPath,
+  fontconfig,
 }) {
+  assert.ok(
+    fontconfig === undefined ||
+      ['default', 'monospace-liberation'].includes(fontconfig),
+    'Unknown fontconfig control',
+  );
   assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+$/);
   assert.equal(image, `mcr.microsoft.com/playwright:v${version}-noble`);
   assert.match(name, /^percy-diagnostic-[a-f0-9-]+$/);
@@ -24,6 +34,9 @@ export function diagnosticDockerArgs({
     '--user=pwuser',
     `--name=${name}`,
     `--publish=127.0.0.1:${port}:${port}`,
+    ...(fontconfig === 'monospace-liberation'
+      ? ['--env', `FONTCONFIG_FILE=${diagnosticFontconfigPath}`]
+      : []),
     image,
     '/bin/sh',
     '-c',
@@ -78,7 +91,7 @@ export function createDiagnosticCleanup(name, stop, run = spawnSync) {
 
 // Launch-option support is confined to a short-lived, loopback-published server.
 // The shared test-goblin launcher intentionally filters custom args and is untouched.
-export async function startDiagnosticServer(renderer, signal) {
+export async function startDiagnosticServer(renderer, signal, fontconfig) {
   signal?.throwIfAborted();
   const reserve = createServer();
   await new Promise((resolve, reject) => {
@@ -97,6 +110,7 @@ export async function startDiagnosticServer(renderer, signal) {
       name,
       port,
       endpointPath,
+      fontconfig,
     }),
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
@@ -152,7 +166,13 @@ export async function startDiagnosticServer(renderer, signal) {
         );
       });
     });
+    const fonts =
+      fontconfig === undefined
+        ? undefined
+        : prepareDiagnosticFontconfig(name, fontconfig);
+    signal?.throwIfAborted();
     return {
+      fonts,
       endpoint: `ws://127.0.0.1:${port}${endpointPath}`,
       close: () => {
         close();

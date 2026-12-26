@@ -8,15 +8,24 @@ on:
         required: true
         default: 9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3
         type: string
+      diagnostic_batch:
+        description: Fixed renderer controls or the font A/B and modal focus probes
+        required: true
+        default: renderer
+        type: choice
+        options:
+          - renderer
+          - font-ab
 
 permissions:
   contents: read
 
 concurrency:
-  group: percy-renderer-diagnostic-${{ inputs.source_sha }}
+  group: percy-renderer-diagnostic-${{ inputs.source_sha }}${{ inputs.diagnostic_batch == 'font-ab' && '-font-ab' || '' }}
   cancel-in-progress: false
 
 env:
+  PERCY_DIAGNOSTIC_BATCH: ${{ inputs.diagnostic_batch || 'renderer' }}
   HUSKY: 0
   NX_DAEMON: 'false'
   pnpm_config_verify_deps_before_run: 'false'
@@ -38,6 +47,10 @@ jobs:
         shell: bash
         run: |
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          case "$PERCY_DIAGNOSTIC_BATCH" in
+            renderer|font-ab) ;;
+            *) echo "Unsupported diagnostic batch" >&2; exit 1 ;;
+          esac
 
       - name: Check out the Storybook source
         uses: actions/checkout@v4
@@ -126,11 +139,12 @@ jobs:
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:assets
 
       - name: Prepare pinned native browser controls
+        if: inputs.diagnostic_batch != 'font-ab'
         env:
           PERCY_DIAGNOSTIC_BROWSER_ROOT: ${{ runner.temp }}/percy-diagnostic-browsers
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:prepare-browsers
 
-      - name: Capture all six diagnostic profiles
+      - name: Capture the selected fixed diagnostic batch
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:diagnose
 
       - name: Verify references and existing pilot inputs remain unchanged
@@ -145,8 +159,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: percy-renderer-diagnostic-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          name: percy-renderer-diagnostic-${{ inputs.source_sha }}${{ inputs.diagnostic_batch == 'font-ab' && '-font-ab' || '' }}-${{ github.run_attempt }}
           path: |
+            .percy-parity-harness/tools/visual-tests/test-output/percy-font-ab/profiles/
+            .percy-parity-harness/tools/visual-tests/test-output/percy-font-ab/summary.json
+            .percy-parity-harness/tools/visual-tests/test-output/percy-font-ab/fontconfig.json
             .percy-parity-harness/tools/visual-tests/test-output/percy-diagnostic/profiles/
             .percy-parity-harness/tools/visual-tests/test-output/percy-diagnostic/summary.json
             .percy-parity-harness/tools/visual-tests/test-output/percy-diagnostic/browsers.json
