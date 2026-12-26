@@ -204,8 +204,9 @@ retirement remain separate delivery gates.
 `visual_percy_diagnostic.yml` is a separate maintainer-only `workflow_dispatch`
 from trusted `staging`, pinned to the same exact approved source. It retains the
 sibling checkout, ancestry, source cleanliness and private-install gates. It adds
-no automatic trigger, required check or Percy service call. One job builds the
-source once and runs six sequential profiles over ten fixed representative stories:
+no automatic trigger, required check or Percy service call. The default
+`diagnostic_batch=renderer` builds the source once and runs six sequential profiles
+over ten fixed representative stories:
 
 | Profiles | Execution | Controlled difference |
 | --- | --- | --- |
@@ -224,8 +225,8 @@ The diagnostic removes its container on completion, errors and handled signals,
 then asks Docker to confirm absence. Unconfirmed removal stays retryable, names
 the container in the error, fails the diagnostic and is recorded in the final
 summary; a failed Docker query is never treated as proof of removal.
-Full browser versions and both the presence and absence of the two controlled
-font options must match the named profile. Extra/conflicting controlled flags fail.
+Full browser versions and both the presence and absence of the controlled LCD,
+hinting and subpixel-positioning options must match the named profile. Extra/conflicting controlled flags fail.
 
 `diagnostic-browsers.json` pins the official Google download URLs and SHA-256s.
 Preparation refuses redirects/corruption and installs only into a temporary or
@@ -234,9 +235,11 @@ and removed by workflow cleanup. The host controls do not change package version
 or the pilot's Docker/browser pin.
 
 Each profile records visible node styles, actual CDP platform-font names/glyph
-counts, focus, browser version and observed font arguments. Capture settings,
+counts, focus, browser version and observed font arguments. Fractional document,
+body and root geometry, bounded text range rectangles, kerning and ligatures
+are retained without changing clipping or padding the page. Capture settings,
 viewport and comparison thresholds match the reference path. Normal comparison
-still discovers all 287 cases; this diagnostic uses exactly ten per profile.
+still discovers all 287 cases; the default diagnostic uses ten per profile.
 The existing state, asset and console/runtime checks remain blocking.
 
 ```sh
@@ -253,9 +256,56 @@ missing/incomplete report, wrong binary or missing flag makes the diagnostic fai
 A red run can still contain a complete useful comparison matrix. Never interpret
 a completed diagnostic as full-set parity or baseline approval.
 
+### Optional font A/B and modal focus batch
+
+Select `diagnostic_batch=font-ab` in the same manual workflow to prepare 42
+comparisons against the unchanged approved exports. All profiles use the pinned
+Docker browser with `--disable-lcd-text`; no host browser archives are downloaded.
+The ten stories are the same fixed selection as the default renderer diagnostic.
+
+| Profile | Stories | Additional control |
+| --- | --- | --- |
+| `ab-control` | 10 | Default font positioning and font configuration |
+| `ab-positioning` | 10 | `--disable-font-subpixel-positioning` |
+| `ab-monospace` | 10 | Generic monospace resolves to installed Liberation Mono |
+| `ab-both` | 10 | Positioning flag and monospace alias together |
+| `modal-focused` | Modal Default only | Assert and preserve the initial close-button focus |
+| `modal-blurred` | Modal Default only | Assert initial focus, then blur only the close button |
+
+The font controls use two separate temporary containers of the same pinned image.
+Only the monospace container receives a fixed `FONTCONFIG_FILE` and the committed
+alias preset, written through stdin. No host font configuration, mounts or tokens
+are forwarded. Both containers audit `fc-match` family/style/path and SHA-256 for
+sans-serif, regular/bold monospace and Liberation Mono. Missing fonts or ignored
+aliases fail, as do changed sans-serif or explicit Liberation Mono controls
+between containers. Actual CDP glyph families must confirm the alias for sampled
+generic code, kbd and samp text. `fontconfig.json` records this evidence, not font
+binaries. Liberation Mono is a hypothesis to test; Percy's generic font is still
+unproven. Existing explicit font stacks remain in place.
+
+Both modal controls require the open initial dialog and a focus-visible close
+button. They record focus and shadow before/after, and require unchanged dialog
+and close-button geometry, text and open state. They do not change the component,
+normal capture focus policy or exported images. A missing/unexpected initial
+state remains a failure while the candidate is retained.
+
+```sh
+PERCY_DIAGNOSTIC_BATCH=font-ab pnpm --dir tools/visual-tests percy:diagnose --list
+# Native Linux AMD64, with the exclusive approved source build prepared:
+PERCY_DIAGNOSTIC_BATCH=font-ab pnpm --dir tools/visual-tests percy:diagnose
+```
+
+This batch writes only under `test-output/percy-font-ab/`, with separate profile
+reports, a combined summary and font metadata. Its workflow artifact/concurrency
+key adds `-font-ab`; default renderer names and output paths are preserved. Each
+container must pass the same verified-removal cleanup. The A/B results are a
+post-merge native validation gate; no control is accepted as a production capture
+fix until its pixels, typography and geometry have been reviewed.
+
 Both manual reference workflows run `percy:check-browser` before source build.
 It checks first-frame conversion, lazy loading, failure cases, finite portal/story
-settling and actual visible font-node selection in the pinned native browser.
+settling, actual visible font-node selection and the modal focus/geometry probes
+in the pinned native browser.
 For author functional checks, `pnpm --dir tools/visual-tests exec playwright test
 --config playwright.percy-helpers.config.ts` can run on the host; those results are
 not native AMD64 parity evidence.

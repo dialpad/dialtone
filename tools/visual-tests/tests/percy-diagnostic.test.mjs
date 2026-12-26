@@ -13,6 +13,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   diagnosticProfiles,
+  diagnosticBatch,
   diagnosticStories,
   diagnosticProfile,
   captureOutput,
@@ -35,13 +36,13 @@ test('diagnostic profiles use separate output, fixed stories and controlled font
   assert.equal(new Set(diagnosticStories).size, 10);
   const ids = new Set(readReferenceExport().stories.map((s) => s.id));
   assert.ok(diagnosticStories.every((id) => ids.has(id)));
-  assert.equal(Object.keys(diagnosticProfiles).length, 6);
+  assert.equal(Object.keys(diagnosticBatch().profiles).length, 6);
   assert.deepEqual(diagnosticProfiles.control.args, []);
   assert.deepEqual(diagnosticProfiles.combined.args, [
     ...diagnosticProfiles['no-lcd'].args,
     ...diagnosticProfiles['no-hinting'].args,
   ]);
-  for (const name of Object.keys(diagnosticProfiles))
+  for (const name of Object.keys(diagnosticBatch().profiles))
     assert.ok(
       captureOutput(name).startsWith(
         path.join(diagnosticRoot, 'profiles') + path.sep,
@@ -72,23 +73,22 @@ test('diagnostics reject an unexpected binary or silently ignored font flag', ()
 test('every named profile rejects extra or conflicting controlled font flags', () => {
   for (const [name, profile] of Object.entries(diagnosticProfiles)) {
     const common = ['--force-color-profile=srgb'];
+    const { browserVersion: version } = profile;
     assert.doesNotThrow(() =>
-      assertDiagnosticCapture(
-        profile.browserVersion,
-        [...common, ...profile.args],
-        name,
-      ),
+      assertDiagnosticCapture(version, [...common, ...profile.args], name),
     );
     for (const extra of [
       '--disable-lcd-text',
       '--font-render-hinting=none',
       '--font-render-hinting=full',
       '--disable-lcd-text=false',
+      '--disable-font-subpixel-positioning',
+      '--disable-font-subpixel-positioning=false',
     ]) {
       assert.throws(
         () =>
           assertDiagnosticCapture(
-            profile.browserVersion,
+            version,
             [...common, ...profile.args, extra],
             name,
           ),

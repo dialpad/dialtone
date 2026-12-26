@@ -12,6 +12,10 @@ approved screenshots from build #2270 and prepares a URL-driven Playwright
 capture at 1280×1024 with normal motion. It writes comparison artifacts and
 disposable expected copies only; it does not update the existing pilot, coverage,
 references or Percy. Native full-set comparison is a post-merge validation gate.
+The separate manual renderer diagnostic keeps its default 60 captures. Its optional
+[`font-ab` batch](PERCY-PARITY.md#optional-font-ab-and-modal-focus-batch) adds 42
+isolated font-positioning/monospace and modal-focus comparisons with font/geometry
+audits. It writes disposable evidence only; native execution follows merge.
 
 ## Maintainer setup
 
