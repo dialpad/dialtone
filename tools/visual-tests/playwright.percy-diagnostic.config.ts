@@ -4,7 +4,7 @@ import base from './playwright.percy.config.js';
 import {
   captureOutput,
   diagnosticProfile,
-  diagnosticStories,
+  diagnosticSelection,
   hostBrowserExecutable,
 } from './lib/percy-diagnostic.mjs';
 
@@ -20,7 +20,7 @@ export default {
   outputDir: reports.outputDir,
   reporter: reports.reporter,
   snapshotPathTemplate: path.join(output, 'expected/{arg}{ext}'),
-  grep: new RegExp(`(?:${diagnosticStories.join('|')})$`),
+  grep: new RegExp(`(?:${diagnosticSelection(profileName).join('|')})$`),
   metadata: { percyDiagnosticProfile: profileName, diagnosticOnly: true },
   use: {
     ...base.use,

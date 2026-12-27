@@ -12,10 +12,10 @@ import {
   assertParitySource,
 } from '../lib/percy-reference.mjs';
 import { startDiagnosticServer } from '../lib/percy-diagnostic-server.mjs';
+import { assertDiagnosticFontPair } from '../lib/percy-fontconfig.mjs';
 import {
-  diagnosticRoot,
-  diagnosticProfiles,
-  diagnosticStories,
+  diagnosticBatch,
+  diagnosticSelection,
   captureOutput,
   hostBrowserExecutable,
 } from '../lib/percy-diagnostic.mjs';
@@ -26,6 +26,8 @@ assert.ok(
   'Only --list is supported; updates/config overrides are forbidden',
 );
 const listing = args.length === 1;
+const batch = diagnosticBatch(process.env.PERCY_DIAGNOSTIC_BATCH);
+const diagnosticRoot = batch.root;
 const root = path.resolve(process.env.PERCY_PARITY_SOURCE_ROOT || repoRoot);
 const manifest = readReferenceExport();
 let renderer, source;
@@ -41,14 +43,14 @@ if (!listing) {
   assertApprovedCheckout(root, manifest);
   source = buildProvenance({ root });
   assertParitySource(manifest, source);
-  for (const [name, profile] of Object.entries(diagnosticProfiles))
+  for (const [name, profile] of Object.entries(batch.profiles))
     if (profile.execution === 'host') hostBrowserExecutable(name);
 }
 const require = createRequire(import.meta.url);
 const summary = [];
 const startup = new AbortController();
-let server,
-  current,
+const servers = {};
+let current,
   cleanupError,
   interrupted = false;
 const stop = () => {
@@ -56,7 +58,7 @@ const stop = () => {
   current?.kill('SIGTERM');
   startup.abort();
   try {
-    server?.close();
+    closeServers();
   } catch (error) {
     cleanupError = error;
     console.error(error);
@@ -72,9 +74,40 @@ try {
       force: true,
     });
     rmSync(path.join(diagnosticRoot, 'summary.json'), { force: true });
-    server = await startDiagnosticServer(renderer, startup.signal);
+    if (batch.name === 'font-ab')
+      rmSync(path.join(diagnosticRoot, 'fontconfig.json'), { force: true });
+    const modes =
+      batch.name === 'font-ab'
+        ? ['default', 'monospace-liberation']
+        : ['default'];
+    for (const mode of modes) {
+      servers[mode] = await startDiagnosticServer(
+        renderer,
+        startup.signal,
+        batch.name === 'font-ab' ? mode : undefined,
+      );
+      if (batch.name === 'font-ab')
+        writeFileSync(
+          path.join(diagnosticRoot, 'fontconfig.json'),
+          JSON.stringify(
+            Object.fromEntries(
+              Object.entries(servers).map(([key, server]) => [
+                key,
+                server.fonts,
+              ]),
+            ),
+            null,
+            2,
+          ) + '\n',
+        );
+    }
+    if (batch.name === 'font-ab')
+      assertDiagnosticFontPair(
+        servers.default.fonts,
+        servers['monospace-liberation'].fonts,
+      );
   }
-  for (const [name, profile] of Object.entries(diagnosticProfiles)) {
+  for (const [name, profile] of Object.entries(batch.profiles)) {
     if (interrupted) break;
     if (!listing) {
       assertApprovedCheckout(root, manifest);
@@ -82,6 +115,7 @@ try {
     const env = {
       ...process.env,
       PERCY_DIAGNOSTIC_PROFILE: name,
+      PERCY_DIAGNOSTIC_BATCH: batch.name,
       PERCY_PARITY_SOURCE_ROOT: root,
       DOCKER_DEFAULT_PLATFORM: 'linux/amd64',
     };
@@ -89,7 +123,11 @@ try {
     delete env.PW_TEST_CONNECT_WS_ENDPOINT;
     if (listing || profile.execution === 'host')
       env.DP_E2E_VISUAL_WS_ENDPOINT = 'ws://127.0.0.1:1/diagnostic-config-only';
-    else env.DP_E2E_VISUAL_WS_ENDPOINT = server.endpoint;
+    else
+      env.DP_E2E_VISUAL_WS_ENDPOINT =
+        servers[
+          profile.monospace ? 'monospace-liberation' : 'default'
+        ].endpoint;
     if (listing) env.PERCY_DIAGNOSTIC_LIST = '1';
     else delete env.PERCY_DIAGNOSTIC_LIST;
     const result = await new Promise((resolve) => {
@@ -114,6 +152,7 @@ try {
     const row = {
       profile: name,
       ...profile,
+      stories: diagnosticSelection(name),
       exitCode: result.status ?? 1,
       error: result.error?.message,
     };
@@ -132,8 +171,15 @@ try {
         const ids = specs(report.suites).map((spec) => spec.title);
         assert.deepEqual(
           [...ids].sort(),
-          [...diagnosticStories].sort(),
+          [...diagnosticSelection(name)].sort(),
           'Incomplete diagnostic selection',
+        );
+        assert.equal(report.stats.skipped, 0, 'Skipped diagnostic cases');
+        assert.equal(report.stats.flaky, 0, 'Flaky diagnostic cases');
+        assert.equal(
+          report.stats.expected + report.stats.unexpected,
+          diagnosticSelection(name).length,
+          'Incomplete diagnostic results',
         );
         row.stats = report.stats;
       } catch (error) {
@@ -148,14 +194,14 @@ try {
   }
 } finally {
   try {
-    server?.close();
+    closeServers();
   } catch (error) {
     cleanupError = error;
     console.error(error);
   } finally {
     process.removeListener('SIGTERM', stop);
     process.removeListener('SIGINT', stop);
-    if (!listing && server)
+    if (!listing && Object.keys(servers).length)
       writeSummary({
         status: cleanupError ? 'failed' : 'passed',
         error: cleanupError?.message,
@@ -176,7 +222,10 @@ function writeSummary(cleanup) {
         renderer,
         source,
         approvedBuild: manifest.approvedBuild,
-        stories: diagnosticStories,
+        batch: batch.name,
+        stories: [
+          ...new Set(Object.keys(batch.profiles).flatMap(diagnosticSelection)),
+        ],
         profiles: summary,
         cleanup,
       },
@@ -184,4 +233,20 @@ function writeSummary(cleanup) {
       2,
     ) + '\n',
   );
+}
+
+function closeServers() {
+  const errors = [];
+  for (const server of Object.values(servers)) {
+    try {
+      server.close();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length)
+    throw new AggregateError(
+      errors,
+      errors.map((error) => error.message).join('; '),
+    );
 }

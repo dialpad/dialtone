@@ -181,6 +181,8 @@ export async function inspectPercyTypography(
       'button',
       'input',
       'label',
+      'kbd',
+      'samp',
     ]) {
       const element = [...document.querySelectorAll(selector)].find(
         (el) => visible(el) && roots.some((root) => root.contains(el)),
@@ -216,7 +218,24 @@ export async function inspectPercyTypography(
         );
       }
       const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = [...range.getClientRects()];
       return {
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        rangeRectCount: lines.length,
+        rangeRects: [
+          ...lines.slice(0, 12),
+          ...(lines.length > 12 ? [lines.at(-1)!] : []),
+        ].map((line) => ({
+          x: line.x,
+          y: line.y,
+          width: line.width,
+          height: line.height,
+        })),
+        fontKerning: style.fontKerning,
+        fontVariantLigatures: style.fontVariantLigatures,
         role,
         selector: parts.join(' > '),
         text: element.textContent?.trim().slice(0, 80),
@@ -229,12 +248,28 @@ export async function inspectPercyTypography(
       };
     });
   });
-  const focus = await page.evaluate(() => ({
-    tag: document.activeElement?.tagName,
-    qa: document.activeElement?.getAttribute('data-qa'),
-    focusVisible: document.activeElement?.matches(':focus-visible') ?? false,
+  const { focus, geometry } = await page.evaluate(() => ({
+    focus: {
+      tag: document.activeElement?.tagName,
+      qa: document.activeElement?.getAttribute('data-qa'),
+      focusVisible: document.activeElement?.matches(':focus-visible') ?? false,
+    },
+    geometry: ['html', 'body', '#storybook-root'].map((selector) => {
+      const element = document.querySelector(selector)!;
+      const rect = element.getBoundingClientRect();
+      return {
+        selector,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        bottom: rect.bottom,
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+      };
+    }),
   }));
-  if (!platformFonts) return { nodes, focus };
+  if (!platformFonts) return { nodes, focus, geometry };
   const client = await page.context().newCDPSession(page);
   try {
     await client.send('DOM.enable');
@@ -260,6 +295,7 @@ export async function inspectPercyTypography(
     return {
       nodes: resolved,
       focus,
+      geometry,
       version,
       observedFontArguments: args.filter((arg: string) =>
         /^--(?:font-|disable-lcd-text|disable-font-|force-color-profile)/.test(
@@ -270,4 +306,73 @@ export async function inspectPercyTypography(
   } finally {
     await client.detach();
   }
+}
+
+/** Diagnostic-only initial-modal A/B; preserve all component state and layout. */
+export async function probePercyModalFocus(
+  page: Page,
+  mode: 'preserve' | 'blur',
+) {
+  if (!['preserve', 'blur'].includes(mode))
+    throw new Error('Unknown modal focus probe');
+  return page.evaluate(async (policy) => {
+    const close = document.querySelector<HTMLButtonElement>(
+      '[data-qa="dt-modal-close-button"]',
+    );
+    const modal = close?.closest<HTMLDialogElement>(
+      'dialog[data-qa="dt-modal"]',
+    );
+    if (
+      !close ||
+      !modal?.open ||
+      !close.checkVisibility() ||
+      document.activeElement !== close ||
+      !close.matches(':focus-visible')
+    )
+      throw new Error(
+        'Modal focus probe requires the open initial modal and focused close button',
+      );
+    const inspect = () => {
+      const rect = (element: Element) => {
+        const r = element.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      };
+      return {
+        open: modal.open,
+        modal: rect(modal),
+        close: rect(close),
+        text: modal.textContent,
+        focused: document.activeElement === close,
+        focusVisible: close.matches(':focus-visible'),
+        activeTag: document.activeElement?.tagName,
+        activeQa: document.activeElement?.getAttribute('data-qa'),
+        boxShadow: getComputedStyle(close).boxShadow,
+      };
+    };
+    const before = inspect();
+    if (policy === 'blur') close.blur();
+    for (let frame = 0; frame < 2; frame++)
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    const after = inspect();
+    if (
+      !after.open ||
+      JSON.stringify(before.modal) !== JSON.stringify(after.modal) ||
+      JSON.stringify(before.close) !== JSON.stringify(after.close) ||
+      before.text !== after.text
+    )
+      throw new Error('Modal focus probe changed layout or component state');
+    if (
+      policy === 'preserve'
+        ? !after.focused || !after.focusVisible
+        : after.focused ||
+          after.focusVisible ||
+          !['BODY', 'HTML'].includes(after.activeTag ?? '')
+    )
+      throw new Error(
+        'Modal focus probe did not retain its requested focus state',
+      );
+    return { policy, before, after };
+  }, mode);
 }

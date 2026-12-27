@@ -282,6 +282,58 @@ Follow-up validation passed: 111/111 helper tests, 10/10 host browser contracts
 and typechecking. The native AMD64 execution gate remains post-merge. Percy,
 all 69 pilot PNGs and all 287 archived exports remain unchanged.
 
+### Native renderer results and font A/B preparation
+
+Native run [51866528949](https://github.com/dialpad/dialtone/actions/runs/51866528949)
+used merged harness `69bfb2b635a143c39fcda0697d2f5fb4042131ed` and approved source
+`9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. Helpers (111), typechecking, ten native
+browser contracts, renderer, source build/provenance and fixture checks passed.
+All 60 actual PNGs and capture states were saved. All 60 comparisons failed on
+pixels; Text Variants also retained a one-pixel height difference. No font, asset,
+external-request or runtime failures were recorded in these ten-story controls.
+All expected copies matched the archived exports. Protected-input checks, upload,
+container removal and private-dependency cleanup passed.
+
+The control had 206,491 differing pixels; disabling LCD text reduced this to
+81,312 (60.62%). Disabling hinting made no PNG difference to its corresponding
+control: default/hinting matched in all ten cases, as did no-LCD/combined.
+Host Chrome 155/156 PNGs also matched pairwise in all ten cases, with 200,690
+differing pixels per profile. None of these controls established exact parity.
+
+Offline inspection grouped the remaining no-LCD differences into text
+positioning/metrics, generic monospace selection and modal focus symptoms.
+Root Layout alone had 44,928 edge-adjacent differences; Text Variants had 7,569
+and a one-pixel height gap. Four small glyph cases added 74. Three generic-code
+cases added 22,460; Docker resolved generic monospace to WenQuanYi Zen Hei Mono,
+while the host used DejaVu Sans Mono. Explicit Codeblock used Liberation Mono in
+both. Modal retained 6,281 differences, including a blue focus-visible ring absent
+from the exported reference. These observations do not prove Percy's font choice
+or establish that every remaining pixel has the same cause.
+
+The opt-in `font-ab` batch prepares a four-way no-LCD factorial for default versus
+non-subpixel font positioning and default versus Liberation Mono generic
+monospace. It adds focused/blurred Modal Default probes, for 42 captures total.
+The alias is limited to its own temporary container with fixed font configuration,
+font-file hashes and actual glyph-font audits. Modal focus changes must preserve
+open state, text and geometry. Fractional document and text geometry is recorded
+without forcing the expected screenshot height. Default renderer controls and
+normal capture behavior remain unchanged.
+
+Author checks passed: 119/119 helper tests, typechecking and 14/14 host browser
+contracts, including both modal focus policies and missing/unexpected-state
+failures. The font tests execute the actual container scripts with OS commands
+stubbed and verify ignored-alias, environment, font-query and unexpected-path
+failures. Both policies also passed against the approved source's actual
+Modal Default story on macOS ARM64, preserving open state, text and geometry
+without asset or runtime errors. Discovery retained 287 normal cases and 60 default diagnostic
+cases, and selected exactly 42 font A/B cases. Workflow actionlint, JavaScript
+lint, 236 documentation tests, documentation artifact generation and contributor
+contract checks passed. The three harness guides add no Markdown lint findings;
+the public workflow guide adds no new findings. These are functional checks;
+native font A/B execution is still required after push/merge. Percy, all 69
+canonical pilot PNGs and all 287 exports remain unchanged. No workflow was
+dispatched or branch pushed for this preparation.
+
 ## Source and coverage
 
 The Storybook source revision is

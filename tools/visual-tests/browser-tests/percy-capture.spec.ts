@@ -4,6 +4,7 @@ import {
   freezePercyGifs,
   settlePercyCapture,
   inspectPercyTypography,
+  probePercyModalFocus,
 } from '../lib/percy-capture.js';
 
 // Authored 2x1 GIF: red first frame, blue second frame; no repeat extension.
@@ -231,4 +232,50 @@ test('typography diagnostics inspect visible story glyphs and platform fonts', a
       code.fonts.some((font) => font.glyphCount > 0),
   ).toBe(true);
   expect(result.version?.product).toContain('Chrome');
+});
+
+for (const mode of ['preserve', 'blur'] as const) {
+  test(`modal focus ${mode} probe keeps the dialog and its geometry intact`, async ({
+    page,
+  }) => {
+    await page.setContent(
+      '<div id="storybook-root"><dialog open data-qa="dt-modal"><p>Unchanged modal text</p><button data-qa="dt-modal-close-button">Close</button></dialog></div>',
+    );
+    await page.locator('button').focus();
+    const probe = await probePercyModalFocus(page, mode);
+    expect(probe.before.focused).toBe(true);
+    expect(probe.after.focused).toBe(mode === 'preserve');
+    expect(probe.after.focusVisible).toBe(mode === 'preserve');
+    expect(probe.after.open).toBe(true);
+    expect(probe.after.modal).toEqual(probe.before.modal);
+    expect(probe.after.close).toEqual(probe.before.close);
+  });
+}
+
+test('modal focus probe refuses a missing dialog or an unexpected initial focus state', async ({
+  page,
+}) => {
+  await page.setContent('<div id="storybook-root">No modal</div>');
+  await expect(probePercyModalFocus(page, 'blur')).rejects.toThrow('requires');
+  await page.setContent(
+    '<div id="storybook-root"><dialog open data-qa="dt-modal"><button data-qa="dt-modal-close-button">Close</button><button id="other">Other</button></dialog></div>',
+  );
+  await page.locator('#other').focus();
+  await expect(probePercyModalFocus(page, 'blur')).rejects.toThrow('requires');
+});
+
+test('font telemetry includes generic kbd glyphs and bounded fractional geometry', async ({
+  page,
+}) => {
+  await page.setContent(
+    '<div id="storybook-root" style="height:20.25px"><kbd style="font-family:monospace">Arrow keys</kbd></div>',
+  );
+  const state = await inspectPercyTypography(page, { platformFonts: true });
+  const kbd = state.nodes.find((node) => node.role === 'kbd');
+  expect(kbd?.fontFamily).toBe('monospace');
+  expect(kbd?.rect.width).toBeGreaterThan(0);
+  expect(kbd?.rangeRects.length).toBeLessThanOrEqual(13);
+  expect(
+    state.geometry.find((node) => node.selector === '#storybook-root')?.height,
+  ).toBe(20.25);
 });

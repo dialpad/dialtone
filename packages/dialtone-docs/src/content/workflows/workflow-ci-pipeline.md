@@ -160,8 +160,8 @@ public/fork revisions retain the existing checks and maintainer visual review.
 with the exact approved Percy source SHA. It has its own concurrency group and
 no PR, fork or push trigger.
 
-**What it does:** Builds the approved source once and runs ten representative
-stories in six sequential native AMD64 profiles. Four use the unchanged pinned
+**What it does:** With the default `diagnostic_batch=renderer`, builds the approved
+source once and runs ten representative stories in six sequential native AMD64 profiles. Four use the unchanged pinned
 Docker renderer with default/LCD/hinting flag controls. Two use hash-pinned Chrome
 for Testing 155.0.8059.84 and 156.0.8078.80 on the same Linux runner host, so browser
 version is controlled independently of the Docker font environment. All profiles
@@ -171,9 +171,21 @@ for seven days; browser archives/binaries are excluded and temporary installs ar
 cleaned. Comparison/readiness failures remain failures while every profile is
 attempted. This is diagnostic evidence, not baseline approval or a required check.
 
-Both reference workflows run native browser contracts for first-frame GIF capture
-and finite-transition/geometry readiness. The capture retains source/fixture
-hashes and guards; it does not pause arbitrary timers or clear focus. Existing
+The optional `diagnostic_batch=font-ab` uses the same pinned Docker browser and
+no-LCD setting for 42 captures: four ten-story controls for subpixel positioning
+and a generic-monospace Liberation Mono alias, plus two Modal Default controls
+that preserve or blur the initially focused close button. The alias is confined
+to a separate temporary container; installed font hashes and actual glyph fonts
+are audited. Both containers require verified removal. Modal probes assert that
+focus changes preserve dialog geometry, text and open state. Font/geometry/focus
+metadata and reports use separate `percy-font-ab` output and a `-font-ab` artifact
+and concurrency suffix. Host browser downloads are skipped for this batch.
+These are hypotheses under investigation; they do not accept a new capture policy.
+
+Both reference workflows run native browser contracts for first-frame GIF capture,
+finite-transition/geometry readiness, font telemetry and modal focus. The capture
+retains source/fixture hashes and guards. Only the explicit `modal-blurred`
+diagnostic control changes initial focus; normal captures preserve it. Existing
 Percy, 69 pilot baselines and 287 exported originals remain unchanged. See
 `tools/visual-tests/PERCY-PARITY.md` for commands, limitations and remaining gates.
 

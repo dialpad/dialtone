@@ -6,10 +6,13 @@ import {
   freezePercyGifs,
   settlePercyCapture,
   inspectPercyTypography,
+  probePercyModalFocus,
 } from '../lib/percy-capture.js';
 import {
   captureOutput,
   assertDiagnosticCapture,
+  assertDiagnosticMonospace,
+  diagnosticProfile,
 } from '../lib/percy-diagnostic.mjs';
 import {
   openPercyStory,
@@ -34,10 +37,20 @@ for (const reference of manifest.stories) {
       stateError = error;
     }
     await inspectPercyAssets(page);
-    let gifs, settling;
+    const profile = testInfo.config.metadata.percyDiagnosticProfile as
+      | string
+      | undefined;
+    const control =
+      profile === undefined ? undefined : diagnosticProfile(profile);
+    let gifs, settling, focusProbe;
     try {
       gifs = await freezePercyGifs(page);
       settling = await settlePercyCapture(page);
+      if (control?.focus) {
+        if (reference.id !== 'components-modal--default')
+          throw new Error('Modal focus probe selected an unexpected story');
+        focusProbe = await probePercyModalFocus(page, control.focus);
+      }
     } catch (error) {
       stateError ??= error;
     }
@@ -52,9 +65,6 @@ for (const reference of manifest.stories) {
       caret: 'hide',
       style: manifest.capture.percyCSS,
     });
-    const profile = testInfo.config.metadata.percyDiagnosticProfile as
-      | string
-      | undefined;
     const output = captureOutput(profile);
     let typography;
     try {
@@ -62,7 +72,8 @@ for (const reference of manifest.stories) {
         platformFonts: profile !== undefined,
         auditLaunch: profile !== undefined,
       });
-      if (profile)
+      if (profile) {
+        assertDiagnosticMonospace(typography, profile);
         assertDiagnosticCapture(
           browser.version(),
           'observedFontArguments' in typography
@@ -70,6 +81,7 @@ for (const reference of manifest.stories) {
             : [],
           profile,
         );
+      }
     } catch (error) {
       stateError ??= error;
     }
@@ -85,6 +97,7 @@ for (const reference of manifest.stories) {
             assets,
             gifs,
             settling,
+            focusProbe,
             typography,
             diagnosticProfile: profile ?? null,
             root,
