@@ -19,7 +19,8 @@ import {
 } from '../lib/percy-fontconfig.mjs';
 import { diagnosticDockerArgs } from '../lib/percy-diagnostic-server.mjs';
 
-function queryFamily(query, mode) {
+function queryFamily(query, mode, sansFamily) {
+  if (query.startsWith('Liberation Sans')) return sansFamily;
   if (query === 'sans-serif') return 'DejaVu Sans';
   if (query.startsWith('monospace') && mode === 'default')
     return 'WenQuanYi Zen Hei Mono';
@@ -27,7 +28,16 @@ function queryFamily(query, mode) {
 }
 
 // Execute the actual scripts sent to Docker, with only the OS/font commands stubbed.
-function nativeCommands(mode, { family, file, status = 0, environment } = {}) {
+function nativeCommands(
+  mode,
+  {
+    family,
+    file,
+    status = 0,
+    environment,
+    sansFamily = 'Liberation Sans',
+  } = {},
+) {
   const calls = [],
     writes = new Map();
   const run = (command, args, options) => {
@@ -55,7 +65,7 @@ function nativeCommands(mode, { family, file, status = 0, environment } = {}) {
         assert.equal(args[0], '-f');
         assert.equal(args[1], '%{family}\n%{style}\n%{file}');
         const generic = args[2].startsWith('monospace');
-        const resolved = queryFamily(args[2], mode);
+        const resolved = queryFamily(args[2], mode, sansFamily);
         return {
           status,
           stderr: status ? 'font query failed' : '',
@@ -106,7 +116,9 @@ test('font A/B audits installed fonts and writes only the fixed alias preset to 
       fixture.run,
     );
     assert.equal(result.mode, mode);
-    assert.equal(result.fonts.length, 4);
+    assert.equal(result.fonts.length, 6);
+    assert.equal(result.fonts[4].family, 'Liberation Sans');
+    assert.equal(result.fonts[5].style, 'Bold');
     assert.equal(result.fonts[2].style, 'Bold');
     assert.equal(fixture.calls.length, mode === 'default' ? 1 : 2);
     if (mode === 'default') assert.equal(fixture.writes.size, 0);
@@ -128,6 +140,7 @@ test('font A/B audits installed fonts and writes only the fixed alias preset to 
 test('font audit fails closed on ignored aliases, wrong environment, unavailable commands and unexpected paths', () => {
   for (const [options, pattern] of [
     [{ family: 'WenQuanYi Zen Hei Mono' }, /alias was not applied/],
+    [{ sansFamily: 'Fallback Font' }, /proportional font is unavailable/],
     [{ environment: {} }, /Unexpected fontconfig environment/],
     [{ status: 1 }, /fc-match failed/],
     [{ file: '/tmp/unreviewed-font.ttf' }, /Unexpected font file/],
@@ -201,10 +214,7 @@ test('font A/B is an opt-in 42-case factorial and separate modal focus pair', ()
   assert.notEqual(batch.root, diagnosticRoot);
   assert.equal(Object.keys(batch.profiles).length, 6);
   assert.equal(
-    Object.keys(batch.profiles).reduce(
-      (sum, name) => sum + diagnosticSelection(name).length,
-      0,
-    ),
+    Object.keys(batch.profiles).flatMap(diagnosticSelection).length,
     42,
   );
   assert.deepEqual(
@@ -283,7 +293,12 @@ test('the alias container must retain identical unrelated font controls', () => 
     nativeCommands('monospace-liberation').run,
   );
   assert.doesNotThrow(() => assertDiagnosticFontPair(control, alias));
-  for (const query of ['sans-serif', 'Liberation Mono']) {
+  for (const query of [
+    'sans-serif',
+    'Liberation Mono',
+    'Liberation Sans',
+    'Liberation Sans:style=Bold',
+  ]) {
     const changed = structuredClone(alias);
     changed.fonts.find((font) => font.query === query).sha256 = 'f'.repeat(64);
     assert.throws(

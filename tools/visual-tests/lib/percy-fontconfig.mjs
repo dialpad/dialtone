@@ -10,9 +10,17 @@ const preset = readFileSync(
   'utf8',
 );
 const writePreset = `const fs = require('node:fs'); fs.mkdirSync('/home/pwuser/.percy-font-ab', {recursive:true}); fs.writeFileSync('${diagnosticFontconfigPath}', fs.readFileSync(0));`;
+const fontQueries = Object.freeze([
+  'sans-serif',
+  'monospace',
+  'monospace:style=Bold',
+  'Liberation Mono',
+  'Liberation Sans',
+  'Liberation Sans:style=Bold',
+]);
 const inspectFonts = `
 const fs=require('node:fs'), crypto=require('node:crypto'), cp=require('node:child_process');
-const queries=['sans-serif','monospace','monospace:style=Bold','Liberation Mono'];
+const queries=${JSON.stringify(fontQueries)};
 const fonts=queries.map(query=>{
  const result=cp.spawnSync('fc-match',['-f','%{family}\\n%{style}\\n%{file}',query],{encoding:'utf8',timeout:10000});
  if(result.error||result.status!==0)throw new Error('fc-match failed: '+query+' '+(result.stderr||result.error));
@@ -55,14 +63,10 @@ export function prepareDiagnosticFontconfig(name, mode, run = spawnSync) {
   );
   assert.deepEqual(
     result.fonts.map((font) => font.query),
-    ['sans-serif', 'monospace', 'monospace:style=Bold', 'Liberation Mono'],
+    fontQueries,
   );
   for (const font of result.fonts) assert.match(font.sha256, /^[a-f0-9]{64}$/);
-  assert.equal(
-    result.fonts.find((font) => font.query === 'Liberation Mono').family,
-    'Liberation Mono',
-    'Pinned monospace font is unavailable',
-  );
+  assertInstalledFontFamilies(result.fonts);
   if (mode === 'monospace-liberation')
     for (const font of result.fonts.filter((font) =>
       font.query.startsWith('monospace'),
@@ -81,10 +85,31 @@ export function prepareDiagnosticFontconfig(name, mode, run = spawnSync) {
   };
 }
 
+function assertInstalledFontFamilies(fonts) {
+  assert.equal(
+    fonts.find((font) => font.query === 'Liberation Mono').family,
+    'Liberation Mono',
+    'Pinned monospace font is unavailable',
+  );
+  for (const font of fonts.filter((font) =>
+    font.query.startsWith('Liberation Sans'),
+  ))
+    assert.equal(
+      font.family,
+      'Liberation Sans',
+      'Diagnostic proportional font is unavailable',
+    );
+}
+
 export function assertDiagnosticFontPair(control, alias) {
   assert.equal(control.mode, 'default');
   assert.equal(alias.mode, 'monospace-liberation');
-  for (const query of ['sans-serif', 'Liberation Mono']) {
+  for (const query of [
+    'sans-serif',
+    'Liberation Mono',
+    'Liberation Sans',
+    'Liberation Sans:style=Bold',
+  ]) {
     const before = control.fonts.find((font) => font.query === query);
     const after = alias.fonts.find((font) => font.query === query);
     assert.ok(before && after, 'Missing unchanged font control: ' + query);
