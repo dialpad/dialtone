@@ -1,13 +1,15 @@
 # Initial pilot evidence
 
-Initially recorded on December 17, 2026; native results updated on December 22.
-The current 21-story, 49-capture slice passed
-[three same-source native comparisons](#expanded-49-capture-native-repeatability)
-(147/147) and the [49-case native regression/update/restore cycle](#49-case-native-regression-update-and-restore)
-on merged source `5a5edb45ea0dbca87446428acfacd636b9f23b84` (PR #1959).
-Coverage is 21 pilot stories, 263 pending and nine excluded. Historical
-39/45-case proof and candidate acceptance records remain scoped to their recorded
-sources. This remains an opt-in pilot; broader states, parity and cutover are open.
+Initially recorded on December 17, 2026; this summary was reconciled on December 28.
+The 69-capture pilot passed [three native comparisons](#expanded-69-capture-native-repeatability)
+(207/207) and the [69-case native regression/update/restore cycle](#69-case-native-regression-update-and-restore)
+on merged source `9711160e8ffb3ba40b954d76c153dbe2da73515b` (PR #1965).
+Current `coverage.json` records 41 pilot stories, 247 pending and nine excluded.
+Those later inventory entries are not validated by the historical 69-case runs.
+All earlier results below remain scoped to their recorded sources and suite sizes.
+This remains an opt-in pilot; full replacement coverage, review/update delivery
+and cutover are open. The [delivery and cleanup plan](README.md#replacement-delivery-and-cleanup)
+distinguishes permanent capture requirements from temporary Percy diagnostics.
 
 ## Approved Percy export and separate capture preparation
 
@@ -505,8 +507,10 @@ ineffective at the browser layer. No change is adopted as a capture fix here.
 
 The existing 60-case renderer and 42-case font A/B defaults, 287-case reference
 capture, normal pilot, thresholds, source/fixture manifests and image inputs stay
-in place. Native raster execution is pending after merge. Percy, all 69 pilot
-PNGs and all 287 exported originals remain unchanged.
+in place. Native raster execution was pending at preparation; the subsequent
+[result and investigation closeout](#native-font-raster-results-and-investigation-closeout)
+are recorded below. Percy, all 69 pilot PNGs and all 287 exported originals remain
+unchanged.
 
 Author validation passed 128 helper tests, typechecking, 18 host browser
 contracts, workflow actionlint, JavaScript lint, formatting and contributor
@@ -519,6 +523,54 @@ The updated public workflow guide passed 236 documentation tests and content
 artifact generation using prepared ignored intermediates. New native raster
 controls are not validated by these author checks; no workflow was dispatched.
 
+## Native font raster results and investigation closeout
+
+On December 28, 2026, [run 52330915581](https://github.com/dialpad/dialtone/actions/runs/52330915581)
+used merged harness `3d5cccf6f4e151f581c72a83a7c0784ab49449bd` and approved source
+`9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. All 20 PNGs and capture-state
+records were saved. All 20 comparisons failed only on differing pixels against
+the historical Percy exports; there were no nonpixel failures, retries, skips or
+flakes. Native AMD64 Chromium was `156.0.8078.80`. Helpers (128), typecheck,
+18 native browser contracts, source/build provenance, verified fixtures and
+renderer preflight passed. Font, asset, external, HTTP and request failures were
+zero. Disposable expected copies matched the exports. Input guards, evidence
+upload, verified removal of all five containers and private-dependency cleanup
+passed. All 365 protected input hashes remained unchanged.
+
+| Profile | Differing pixels across four stories | PNGs byte-identical to control |
+| --- | --- | --- |
+| Control | 52,544 | 4/4 |
+| No hinting | 100,751 | 1/4 |
+| Slight hinting | 52,544 | 4/4 |
+| Full hinting | 940,052 | 1/4 |
+| Slight autohinting | 52,544 | 4/4 |
+
+The control's four PNGs also byte-match the previous font A/B control. Codeblock's
+explicit Mono negative control is byte-identical across all five policies and
+retains seven differing pixels against Percy. No hinting improves Badge from 40
+to 23 differing pixels but worsens Root Layout from 44,928 to 89,558 and Text
+Variants from 7,569 to 11,163. Full hinting worsens all three Sans cases. Text
+Variants remains 1280×3133 under the control versus the 1280×3134 historical
+reference; do not pad or crop it to manufacture agreement.
+
+All three audited font faces report `Version 2.1.5`; file identities and complete
+recorded table fingerprints match across containers. The package audit succeeded:
+`fonts-liberation 1:2.1.5-3`, `fontconfig 2.15.0-1.1ubuntu2`,
+`libfreetype6 2.13.2+dfsg-1ubuntu0.2` and `libharfbuzz0b 8.3.0-2build2`.
+Six regular/bold size queries in every variant reported the requested settings.
+This establishes the Fontconfig policy, not that Blink/Skia honors every property;
+unchanged slight/autohint images do not identify the historical rasterizer.
+
+The bounded hinting/autohint investigation is closed: none of the variants improves
+the representative set overall, and no new font policy is promoted. These results
+do not claim complete calibration, complete coverage or equivalent change
+detection. Continue with reviewed Playwright baselines in a pinned environment,
+full-suite repeatability/regression validation and a [side-by-side validation period](README.md#side-by-side-validation-evidence)
+that retains Percy and Playwright expected/actual/diff outputs on matched source
+pairs and story states. Resolve missed changes and unexplained additional failures
+before cutover. Percy remains authoritative, and neither its workflow nor any
+canonical/reference PNG was changed by this run or evidence update.
+
 ## Source and coverage
 
 The Storybook source revision is
@@ -529,8 +581,13 @@ Runtime preview extraction and the built index agree on 285 stories.
 The initial inventory incorrectly applied 62 configured exclusions that were
 inactive in the running integration. An existing successful run confirms 278
 captures and seven effective story-level skips. The corrected inventory contains
-11 pilot captures, 267 pending migrations, and seven skips. See
-[GATE-INVESTIGATION.md](GATE-INVESTIGATION.md) and `selection-policy.json`.
+11 pilot captures, 267 pending migrations, and seven skips. The observation came
+from [run 50117275507](https://github.com/dialpad/dialtone/actions/runs/50117275507)
+on `9576da3cf210e866fdbaa0e6b46f67ac99f21834`; the service reported the configured
+`storybook` exclusions and legacy `globalShow` as unknown. The three intervening
+staging commits did not change that story-name set. `selection-policy.json`
+retains the observed names, run and configuration hash. These are historical
+counts, not the current inventory.
 
 Configured patterns remain visible for review but do not silently drop captures.
 Image/content parity and full-suite migration remain open.
@@ -547,8 +604,16 @@ Local runtime: Node 24.21.0, pnpm 11.9.0, test-goblin 6.1.2,
 Playwright 1.64.1, Storybook 10.3.0. Docker is required.
 
 The canonical target is Linux AMD64 Chromium, 1280 by 720, device scale factor 1.
-AMD64 Chromium crashed under QEMU on the ARM64 host before loading a page.
-No canonical PNGs have been accepted or committed.
+At this initial December 17 checkpoint, AMD64 Chromium crashed under QEMU on
+the ARM64 host before loading a page; no canonical PNGs had been accepted.
+A browser-only control without repository mounts, Storybook, test-goblin or
+fixtures failed with exit 134 even on `about:blank`. Maximum-emulated-CPU and
+single-process/no-zygote/GPU-disabled probes also failed with SIGSEGV and a QEMU
+RCU assertion; the native ARM64 control rendered successfully. This localized
+the failure below the application. Later native AMD64 results elsewhere in this
+file supersede the original unrun-workflow gate. The redundant historical
+`GATE-INVESTIGATION.md` was consolidated here on December 28; it is not an active
+runner blocker. Architecture preflight still rejects ARM64 for canonical captures.
 
 The following results use the explicitly separate Linux ARM64 diagnostic mode:
 

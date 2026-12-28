@@ -11,14 +11,111 @@ The separate [Percy parity capture](PERCY-PARITY.md) archives all 287 original
 approved screenshots from build #2270 and prepares a URL-driven Playwright
 capture at 1280×1024 with normal motion. It writes comparison artifacts and
 disposable expected copies only; it does not update the existing pilot, coverage,
-references or Percy. Native full-set comparison is a post-merge validation gate.
+references or Percy. Full-set native capture and difference review remain pending;
+exact equality with the historical export is a diagnostic result, not the
+replacement's acceptance criterion.
 The separate manual renderer diagnostic keeps its default 60 captures. Its optional
 [`font-ab` batch](PERCY-PARITY.md#optional-font-ab-and-modal-focus-batch) adds 42
 isolated font-positioning/monospace and modal-focus comparisons with font/geometry
-audits. It writes disposable evidence only; native execution follows merge.
+audits. It writes disposable evidence only; [native results](EVIDENCE.md#native-font-ab-results-and-post-blur-settling)
+remain scoped to the tested source and profiles.
 The optional [`font-raster` batch](PERCY-PARITY.md#targeted-font-raster-batch) prepares
 20 comparisons using fixed native font bytes and scoped Liberation Sans
-hinting/autohint controls. Existing batch defaults and image inputs stay in place.
+hinting/autohint controls. [Native review](EVIDENCE.md#native-font-raster-results-and-investigation-closeout)
+found no overall improvement from the variant policies; no new font policy is
+adopted. Existing batch defaults and image inputs stay in place.
+
+## Replacement delivery and cleanup
+
+The delivery goal is to run Percy and Playwright alongside each other first,
+compare their screenshots and change detections, then replace Percy only after
+reviewed evidence shows equivalent useful coverage. Playwright needs its own
+reviewed baseline set and selective updates for intentional changes.
+Historical Percy images remain migration references. Renderer-only differences
+need review, but reproducing every historical Percy pixel is not required.
+Missing content, wrong states, failed fonts/assets and runtime errors remain
+capture failures; do not hide them with masks or looser thresholds.
+
+The harness already delegates browser startup, screenshot assertions, visual
+configuration and reports to test-goblin. Its pinned Docker renderer is useful
+across repositories. The Percy font/browser experiments are temporary migration
+work, not a setup requirement for future functional E2E or visual suites.
+
+The final bounded font experiment is recorded in the [native raster results](EVIDENCE.md#native-font-raster-results-and-investigation-closeout).
+Stop font experiments unless a concrete capture defect remains; four representative
+stories cannot prove full-suite correctness or regression-detection alignment.
+No experimental font policy is promoted into the normal capture path.
+
+The remaining delivery sequence is:
+
+1. Pin the selected native renderer and capture settings, generate candidates on
+   a fixed reviewed source, and reconcile historical coverage plus later stories
+   and intentional state differences. Review candidates against the Percy archive
+   before accepting Playwright baselines. No current image is promoted by this plan.
+2. Prove full-suite repeatability and deliberate regression/update/restore, then
+   implement the contributor review/update route and measure runtime/storage.
+3. Run a side-by-side validation period against the existing Percy outputs. Use
+   matched base/head sources and story states to compare which changes each
+   system flags. Investigate missed changes and unexplained additional failures
+   before signing off the replacement. Keep Percy authoritative throughout.
+4. Consolidate the harness and remove temporary tooling before replacement sign-off.
+   Required-check changes, Percy removal and credential retirement remain separate
+   explicitly authorized actions. Public/fork PRs retain maintainer visual review;
+   private-package execution remains restricted to trusted code.
+
+| Area | Disposition and removal gate |
+| --- | --- |
+| Source/build provenance, coverage, assets, state/readiness guards, reports and update protections | Keep in the final workflow; reuse test-goblin rather than duplicating its capabilities. |
+| `visual_percy_diagnostic.yml`, diagnostic profiles/config, host browser downloads and font experiments | Remove together after recording the final diagnostic outcome and preserving any selected setting in the production capture path. Remove owning scripts, tests, package commands and documentation in the same change. |
+| `visual_percy_parity.yml` and exact-source historical capture | Retire after full migration review and an equivalent current-source capture path exist. Keep shared readiness checks and their browser contracts. |
+| Pilot batches, configs and regression entry points | Consolidate after the full replacement includes their useful states and passes equivalent regression/update/restore checks. |
+| Percy archive, original 69 pilot PNGs and provenance | Preserve under the current scope. Any later relocation or removal needs its own reviewed decision. |
+
+PR [#1982](https://github.com/dialpad/dialtone/pull/1982) proposes 93 more baselines
+under the earlier pilot policy. Hold it while selecting the final capture policy;
+reuse its image-review evidence and reassess whether to supersede it. It is not
+required for the diagnostic or automatically part of the replacement baseline set.
+
+### Side-by-side validation evidence
+
+Both outputs must remain available during the validation period. The current
+historical `percy:capture` comparison is useful migration evidence; it does not
+compare how Percy and Playwright detect the same new change.
+
+For each evaluated change, retain:
+
+- The actual base and head source commits used by each renderer, Percy build and
+  snapshot links, Playwright run/report links, and the selected capture policy.
+  Read Percy's actual comparison baseline; do not assume it equals the PR target.
+  A different source pair is a comparison gap until reconciled.
+- A mapping of story, viewport, args/globals and interaction state. Keep additional
+  pilot interaction states visible as extra coverage, not falsely matched cases.
+- Each system's expected, actual and diff output, with per-state outcomes: both
+  unchanged, both changed, Percy-only detection, Playwright-only detection, or
+  capture/coverage error. Missing results, skipped states and runtime errors are
+  gaps, never agreement. Approval of a change is separate from detecting it.
+- Reviewer decisions for disagreements, distinguishing renderer noise, real
+  missed changes and intentional extra coverage. Preserve the images and reasons;
+  an aggregate passing count alone does not prove alignment.
+
+Start with unchanged-source controls, then compare real UI changes and deliberate
+regressions such as spacing, typography, color and overlay visibility. Both
+systems must detect the relevant changes in matched states; repeated unchanged
+runs must be stable. Any unresolved miss blocks cutover. Agreement is evidence
+for the exercised cases, not a guarantee about every possible future defect.
+
+Use the current Percy workflow's existing outputs without changing its triggers,
+labels, credentials or approval behavior. Prepare Playwright in a separate
+maintainer-run workflow with isolated build/output and concurrency; its failure
+must not block or cancel Percy. Public/fork work retains maintainer visual review
+under the existing trust policy. Neither the final current-source capture route
+nor this matched-pair reporting is implemented by this documentation change.
+
+Pinning means controlled upgrades, not permanent dependency versions or proof of
+complete calibration. Browser/container/font changes need reviewed captures and
+repeatability checks; ordinary component changes need visual review, and new
+states may need readiness assertions. Future comparisons use the approved
+Playwright renderer on both sides.
 
 ## Maintainer setup
 
@@ -368,7 +465,7 @@ The preflight needs no Storybook build: `renderer:check` starts the pinned brows
 renders a small control, and writes environment/browser metadata and a PNG to
 `test-output/renderer-check/amd64/`. It creates no screenshot baselines.
 The isolated container investigation reproduced an AMD64 QEMU crash even on an
-empty page, while native ARM64 succeeded; see [gate investigation](GATE-INVESTIGATION.md).
+empty page, while native ARM64 succeeded; see [historical renderer evidence](EVIDENCE.md#environment-and-results).
 
 Some ARM laptops cannot run the AMD64 browser under emulation. Use
 `--diagnostic-arm64` explicitly for investigation. Diagnostic baselines and
@@ -382,8 +479,9 @@ pnpm --dir tools/visual-tests inventory --diagnostic-arm64
 pnpm --dir tools/visual-tests exec playwright show-report test-output/arm64/visual/reports
 ```
 
-ARM64 success does not establish parity with AMD64 CI. Until that gate passes,
-the pilot is experimental and cannot replace the existing visual check.
+ARM64 success does not establish parity with AMD64 CI. The historical native
+runs validate their recorded sources only. The pilot remains experimental and
+cannot replace the existing visual check before the full delivery gates pass.
 
 ## Fonts and images
 

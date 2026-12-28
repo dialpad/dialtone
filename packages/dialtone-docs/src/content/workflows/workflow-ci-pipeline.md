@@ -193,7 +193,26 @@ package versions, and require unchanged font identities across controls. These
 are Fontconfig results, not a guarantee of final browser rendering settings.
 Reports and metadata use `percy-font-raster` output and a `-font-raster` artifact
 and concurrency suffix, with no host browser downloads and verified container
-cleanup. Existing batch defaults and ordinary CI behavior remain unchanged.
+cleanup. Native run 52330915581 saved all 20 images; comparisons failed only on
+historical pixel differences. Slight/autohint matched the control, while none/full
+hinting worsened the overall result. No variant is adopted; the bounded font
+experiment is closed. Existing batch defaults and ordinary CI behavior remain
+unchanged.
+
+These workflows are temporary migration diagnostics. Exact historical Percy pixel
+equality is not a replacement acceptance requirement: the planned replacement
+needs complete reviewed story/state coverage, healthy captures, Playwright
+baselines generated with the selected pinned renderer, repeatability and a
+review/selective-update route. Before cutover, retain Percy and Playwright outputs
+for matched base/head sources and story states, compare which changes each flags,
+and resolve missed changes or unexplained extra failures. Percy remains
+authoritative during that side-by-side validation period. The exact-source
+reference workflow is not the current-source PR route. Retire the diagnostic workflow and its profile/browser/
+font tooling after recording the final policy decision; retire historical capture
+after migration review and replacement coverage. Consolidate useful pilot states
+and regression checks before removing their entry points. The executable paths
+remain unchanged here. See `tools/visual-tests/README.md` for the cleanup gates;
+Percy removal, required checks and credentials remain separately authorized work.
 
 Both reference workflows run native browser contracts for first-frame GIF capture,
 finite-transition/geometry readiness, font telemetry and modal focus. The capture
