@@ -437,6 +437,88 @@ These are functional checks, not a new native parity result. A new native run is
 required after merge. Percy, all 69 pilot PNGs, all 287 exported originals, normal
 pilot/regression logic, fixture manifests and dependencies remain unchanged.
 
+### Native settled-focus validation and targeted raster preparation
+
+Native run [52306669199](https://github.com/dialpad/dialtone/actions/runs/52306669199)
+used merged harness `5cedc62d520616d136f086a0a61f160c31792232` and approved source
+`9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. All 42 PNGs/states were saved and
+all 42 actual images byte-match the previous font A/B run. Comparisons remain
+0/42 exact passes, with no nonpixel failures, retries, skips or flakes. Helpers
+(119), typecheck, 18 native browser contracts, native renderer, source provenance
+and fixtures passed. Font/asset/external/HTTP/request failures were zero. Expected
+copies matched the immutable exports; input guards, upload, verified container
+removal and private-dependency cleanup passed.
+
+The blurred native modal now records `boxShadow: none`, one observed finite
+animation, nine settling frames and three stable frames. Preserved focus records
+the full focus shadow and three stable frames. Both retain open state, visibility,
+text and geometry. This validates the settling fix natively without introducing
+a new pixel difference. Font A/B totals remain 81,312 (control), 491,284 (positioning
+disabled), 62,729 (monospace alias) and 478,731 (both); modal totals remain 6,281
+focused and 6,101 blurred.
+
+The new native audits identify these exact installed files:
+
+| Face | SHA-256 |
+| --- | --- |
+| Liberation Sans regular | `4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144` |
+| Liberation Sans bold | `3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582` |
+| Liberation Mono regular | `395fa5ab8d40c8eba390ced528744ea75a7f69aabf3e68b6f925ca0e39a27370` |
+
+Regular/bold Sans families, styles, paths and hashes match between both native
+containers. The remaining proportional-text problem is therefore stable within
+these controls; changing generic monospace does not alter those font bytes.
+
+A read-only author investigation compared these hashes with the regular/bold Sans
+files in the official Debian archive's `fonts-liberation_1.07.4-11_all.deb` and
+`fonts-liberation_2.1.5-3_all.deb`. Neither pair is byte-identical to the audited
+native pair. Their name tables identify versions 1.07.4 and 2.1.5 respectively.
+This does not identify the native release or prove different glyph outlines:
+whole-file hashes also include build and naming metadata. The package path alone
+is not evidence for a font version. These research downloads were not installed
+or committed and are not inputs to the new native diagnostic. Source:
+[official Debian font archive](https://deb.debian.org/debian/pool/main/f/fonts-liberation/).
+
+The next fixed batch is `font-raster`: five profiles over four stories, for 20
+captures. It holds the audited font bytes and browser flags fixed while comparing
+system defaults, no hinting, slight hinting, full hinting and slight autohinting
+on Liberation Sans only. Badge, Text Variants and Root Layout target glyph edges
+and the remaining height/metric discrepancy; explicit Liberation Mono Codeblock
+is the unchanged-font negative control. It does not add the monospace alias or
+the rejected subpixel-positioning flag.
+
+The new audits pin the native file hashes above, collect version strings and
+per-table hashes from bounded TrueType inspection, and require font/table identity
+across all five temporary containers. Fontconfig queries at 12/16/26 pixels for
+both weights must confirm each requested variant policy without selecting new
+files. Package version inventory is retained with explicit failure status if
+unavailable. No font binaries, host font configuration or credentials are copied
+into these containers or evidence uploads.
+
+[Chromium's Linux font parameter implementation](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/ui/gfx/font_render_params_linux.cc)
+uses Fontconfig results and can constrain hinting relative to antialiasing and
+positioning. That upstream source is background, not proof of the historical
+Percy environment or the exact pinned browser's final settings. The new audit
+reports Fontconfig-level properties; only the controlled native images establish
+the observed rendering effect. An unchanged image can mean that a policy is
+ineffective at the browser layer. No change is adopted as a capture fix here.
+
+The existing 60-case renderer and 42-case font A/B defaults, 287-case reference
+capture, normal pilot, thresholds, source/fixture manifests and image inputs stay
+in place. Native raster execution is pending after merge. Percy, all 69 pilot
+PNGs and all 287 exported originals remain unchanged.
+
+Author validation passed 128 helper tests, typechecking, 18 host browser
+contracts, workflow actionlint, JavaScript lint, formatting and contributor
+contract checks. Discovery selected five groups of four raster cases while
+retaining 60 default renderer, 42 font A/B and 287 normal reference cases.
+All 287 immutable exports verified unchanged. The portable font-table inspector
+also read the regular/bold fonts from both official research packages, returning
+their expected version strings and 19 tables per face without installing fonts.
+The updated public workflow guide passed 236 documentation tests and content
+artifact generation using prepared ignored intermediates. New native raster
+controls are not validated by these author checks; no workflow was dispatched.
+
 ## Source and coverage
 
 The Storybook source revision is

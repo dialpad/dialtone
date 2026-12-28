@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { rasterProfiles } from './percy-raster.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,9 @@ export const diagnosticRoot = fileURLToPath(
 );
 export const fontAbRoot = fileURLToPath(
   new URL('../test-output/percy-font-ab/', import.meta.url),
+);
+export const rasterRoot = fileURLToPath(
+  new URL('../test-output/percy-font-raster/', import.meta.url),
 );
 export const diagnosticStories = Object.freeze([
   'components-badge--default',
@@ -24,6 +28,7 @@ export const diagnosticStories = Object.freeze([
   'components-modal--default',
 ]);
 export const diagnosticProfiles = Object.freeze({
+  ...rasterProfiles,
   control: { execution: 'docker', browserVersion: '156.0.8078.80', args: [] },
   'no-lcd': {
     execution: 'docker',
@@ -86,10 +91,17 @@ export const diagnosticProfiles = Object.freeze({
   },
 });
 export function diagnosticBatch(name = 'renderer') {
-  assert.ok(['renderer', 'font-ab'].includes(name), 'Unknown diagnostic batch');
+  assert.ok(
+    ['renderer', 'font-ab', 'font-raster'].includes(name),
+    'Unknown diagnostic batch',
+  );
   return {
     name,
-    root: name === 'font-ab' ? fontAbRoot : diagnosticRoot,
+    root: {
+      renderer: diagnosticRoot,
+      'font-ab': fontAbRoot,
+      'font-raster': rasterRoot,
+    }[name],
     profiles: Object.fromEntries(
       Object.entries(diagnosticProfiles).filter(
         ([, profile]) => (profile.batch ?? 'renderer') === name,

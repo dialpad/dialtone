@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-25
+last_updated: 2026-12-28
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -181,6 +181,19 @@ focus changes preserve dialog geometry, text and open state. Font/geometry/focus
 metadata and reports use separate `percy-font-ab` output and a `-font-ab` artifact
 and concurrency suffix. Host browser downloads are skipped for this batch.
 These are hypotheses under investigation; they do not accept a new capture policy.
+
+The optional `diagnostic_batch=font-raster` isolates Liberation Sans raster settings
+in 20 captures: system-default, none, slight, full and slight-autohint policies,
+each over Badge Default, Codeblock Default, Text Variants and Root Layout Sticky
+Header. All use the same no-LCD Docker browser and exact audited native font bytes.
+Codeblock's explicit Mono font is the negative control. Four fixed presets affect
+only Sans font patterns in separate temporary containers; no fonts are installed
+or replaced. Audits record requested Fontconfig settings, version/table hashes and
+package versions, and require unchanged font identities across controls. These
+are Fontconfig results, not a guarantee of final browser rendering settings.
+Reports and metadata use `percy-font-raster` output and a `-font-raster` artifact
+and concurrency suffix, with no host browser downloads and verified container
+cleanup. Existing batch defaults and ordinary CI behavior remain unchanged.
 
 Both reference workflows run native browser contracts for first-frame GIF capture,
 finite-transition/geometry readiness, font telemetry and modal focus. The capture

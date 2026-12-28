@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import {
+  isRasterMode,
+  rasterPreset,
+  rasterInspectionScript,
+  assertRasterAudit,
+} from './percy-raster.mjs';
 
 export const diagnosticFontconfigPath =
   '/home/pwuser/.percy-font-ab/fonts.conf';
@@ -33,7 +39,7 @@ console.log(JSON.stringify({fontconfig:process.env.FONTCONFIG_FILE??null,fonts})
 export function prepareDiagnosticFontconfig(name, mode, run = spawnSync) {
   assert.match(name, /^percy-diagnostic-[a-f0-9-]+$/);
   assert.ok(
-    ['default', 'monospace-liberation'].includes(mode),
+    ['default', 'monospace-liberation'].includes(mode) || isRasterMode(mode),
     'Unknown fontconfig control',
   );
   const execute = (script, input) => {
@@ -54,11 +60,39 @@ export function prepareDiagnosticFontconfig(name, mode, run = spawnSync) {
     );
     return result.stdout;
   };
-  if (mode === 'monospace-liberation') execute(writePreset, preset);
+  const selectedPreset = selectPreset(mode);
+  if (selectedPreset !== undefined) execute(writePreset, selectedPreset);
   const result = JSON.parse(execute(inspectFonts));
+  assertFontSelection(result, mode, selectedPreset);
+  const raster = inspectRasterControl(mode, execute, result.fonts);
+  return {
+    mode,
+    ...(raster ? { raster } : {}),
+    ...result,
+    ...(selectedPreset !== undefined
+      ? {
+          presetSha256: createHash('sha256')
+            .update(selectedPreset)
+            .digest('hex'),
+        }
+      : {}),
+  };
+}
+
+function selectPreset(mode) {
+  if (mode === 'monospace-liberation') return preset;
+  return isRasterMode(mode) ? rasterPreset(mode) : undefined;
+}
+function inspectRasterControl(mode, execute, fonts) {
+  if (!isRasterMode(mode)) return undefined;
+  const raster = JSON.parse(execute(rasterInspectionScript(fonts)));
+  assertRasterAudit(raster, mode);
+  return raster;
+}
+function assertFontSelection(result, mode, selectedPreset) {
   assert.equal(
     result.fontconfig,
-    mode === 'monospace-liberation' ? diagnosticFontconfigPath : null,
+    selectedPreset !== undefined ? diagnosticFontconfigPath : null,
     'Unexpected fontconfig environment',
   );
   assert.deepEqual(
@@ -76,13 +110,6 @@ export function prepareDiagnosticFontconfig(name, mode, run = spawnSync) {
         'Liberation Mono',
         'Fontconfig alias was not applied',
       );
-  return {
-    mode,
-    ...result,
-    ...(mode === 'monospace-liberation'
-      ? { presetSha256: createHash('sha256').update(preset).digest('hex') }
-      : {}),
-  };
 }
 
 function assertInstalledFontFamilies(fonts) {

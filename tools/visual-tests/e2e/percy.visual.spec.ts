@@ -1,3 +1,4 @@
+import { assertRasterTypography } from '../lib/percy-raster.mjs';
 import { test, expect } from '@dialpad/test-goblin/e2e';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -74,6 +75,7 @@ for (const reference of manifest.stories) {
       });
       if (profile) {
         assertDiagnosticMonospace(typography, profile);
+        assertRasterTypography(typography, control, reference.id);
         assertDiagnosticCapture(
           browser.version(),
           'observedFontArguments' in typography

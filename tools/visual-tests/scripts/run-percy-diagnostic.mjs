@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { rasterProfiles, assertRasterPair } from '../lib/percy-raster.mjs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
@@ -74,19 +75,21 @@ try {
       force: true,
     });
     rmSync(path.join(diagnosticRoot, 'summary.json'), { force: true });
-    if (batch.name === 'font-ab')
+    if (batch.name !== 'renderer')
       rmSync(path.join(diagnosticRoot, 'fontconfig.json'), { force: true });
     const modes =
       batch.name === 'font-ab'
         ? ['default', 'monospace-liberation']
-        : ['default'];
+        : batch.name === 'font-raster'
+          ? Object.keys(rasterProfiles)
+          : ['default'];
     for (const mode of modes) {
       servers[mode] = await startDiagnosticServer(
         renderer,
         startup.signal,
-        batch.name === 'font-ab' ? mode : undefined,
+        batch.name !== 'renderer' ? mode : undefined,
       );
-      if (batch.name === 'font-ab')
+      if (batch.name !== 'renderer')
         writeFileSync(
           path.join(diagnosticRoot, 'fontconfig.json'),
           JSON.stringify(
@@ -106,6 +109,9 @@ try {
         servers.default.fonts,
         servers['monospace-liberation'].fonts,
       );
+    if (batch.name === 'font-raster')
+      for (const server of Object.values(servers))
+        assertRasterPair(servers['raster-control'].fonts, server.fonts);
   }
   for (const [name, profile] of Object.entries(batch.profiles)) {
     if (interrupted) break;
@@ -126,7 +132,8 @@ try {
     else
       env.DP_E2E_VISUAL_WS_ENDPOINT =
         servers[
-          profile.monospace ? 'monospace-liberation' : 'default'
+          profile.rasterMode ??
+            (profile.monospace ? 'monospace-liberation' : 'default')
         ].endpoint;
     if (listing) env.PERCY_DIAGNOSTIC_LIST = '1';
     else delete env.PERCY_DIAGNOSTIC_LIST;

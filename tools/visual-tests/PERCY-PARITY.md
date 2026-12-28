@@ -310,6 +310,61 @@ and additional font-file telemetry require a new post-merge native run; no contr
 is accepted as a production capture fix until pixels, typography and geometry
 have been reviewed.
 
+### Targeted font raster batch
+
+Select `diagnostic_batch=font-raster` for a fixed 20-comparison experiment: five
+native Docker profiles over Badge Default, Codeblock Default, Text Variants and
+Root Layout Sticky Header. All use the same pinned browser and
+`--disable-lcd-text`, with the normal subpixel-positioning behavior. The three
+proportional-text cases target remaining Liberation Sans differences. Codeblock
+uses explicit Liberation Mono and is the negative control: review its actual PNG
+for byte equality across profiles before attributing changes to the Sans policy.
+
+| Profile | Liberation Sans hinting | Hint style | Autohint |
+| --- | --- | --- | --- |
+| `raster-control` | System default, recorded | System default, recorded | System default, recorded |
+| `raster-none` | Off | None | Off |
+| `raster-slight` | On | Slight | Off |
+| `raster-full` | On | Full | Off |
+| `raster-autohint` | On | Slight | On |
+
+Each profile has its own temporary unprivileged container. Only the four variant
+containers receive a fixed Fontconfig preset. The presets include the installed
+system configuration and match only Liberation Sans font patterns. Every profile
+must retain antialiasing enabled, so it cannot become an extra experimental axis. No font is installed, downloaded or replaced by
+this batch. It keeps the original generic monospace choice; the font A/B alias is
+not part of this experiment.
+
+Preflight requires the exact Liberation Sans regular/bold and Liberation Mono
+hashes audited in native run 52306669199, and requires all font identities and
+font-table fingerprints to match the control. Missing/changed font bytes fail
+instead of silently testing another font release. A bounded TrueType reader
+records version strings and per-table hashes, including `glyf`, `hmtx`, `cmap`,
+hint programs and metadata when present. Only metadata is uploaded, not fonts.
+
+Fontconfig settings are queried for regular/bold Sans at 12, 16 and 26 pixels.
+The variants must report the requested hinting/hint style/autohint and unchanged
+font selection. The audit also records available Fontconfig/FreeType/HarfBuzz/font
+package versions; inventory command failures remain explicit metadata. Actual
+sampled glyphs must stay in Liberation Sans/Mono. These checks establish the
+Fontconfig match result, not every effective Blink/Skia rendering parameter.
+Browsers can clamp settings; identical pixels remain an inconclusive result,
+not permission to claim a rendering fix.
+
+```sh
+PERCY_DIAGNOSTIC_BATCH=font-raster pnpm --dir tools/visual-tests percy:diagnose --list
+# Native Linux AMD64 after preparing the exclusive approved source build:
+PERCY_DIAGNOSTIC_BATCH=font-raster pnpm --dir tools/visual-tests percy:diagnose
+```
+
+Outputs live under `test-output/percy-font-raster/`, with a `fontconfig.json`,
+per-profile reports and combined summary. Artifacts/concurrency add `-font-raster`;
+host browser downloads are skipped. Every container uses verified-removal cleanup.
+The default renderer still selects 60 cases and font A/B selects 42; normal
+reference comparison still selects 287. This batch neither updates references
+nor changes normal pilot/capture settings. Native execution and review remain
+post-merge gates.
+
 Both manual reference workflows run `percy:check-browser` before source build.
 It checks first-frame conversion, lazy loading, failure cases, finite portal/story
 settling, actual visible font-node selection and the modal focus/geometry probes

@@ -225,7 +225,7 @@ test('renderer diagnostics are manual, trusted, isolated and retain cleanup/evid
   assert.match(workflow, /rm -rf.*percy-diagnostic-browsers/);
 });
 
-test('font A/B is manual, preflight validated and isolated from default renderer evidence', () => {
+test('named diagnostic batches are manual, validated and isolated from default renderer evidence', () => {
   const workflow = readFileSync(
     new URL(
       '../../../.github/workflows/visual_percy_diagnostic.yml',
@@ -241,7 +241,7 @@ test('font A/B is manual, preflight validated and isolated from default renderer
     .split('\n')
     .map((line) => line.replace(/^ {10}/, ''))
     .join('\n');
-  for (const batch of ['renderer', 'font-ab', 'arbitrary', '']) {
+  for (const batch of ['renderer', 'font-ab', 'font-raster', 'arbitrary', '']) {
     const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
       encoding: 'utf8',
       env: {
@@ -250,22 +250,27 @@ test('font A/B is manual, preflight validated and isolated from default renderer
         PERCY_DIAGNOSTIC_BATCH: batch,
       },
     });
-    assert.equal(result.status === 0, ['renderer', 'font-ab'].includes(batch));
+    assert.equal(
+      result.status === 0,
+      ['renderer', 'font-ab', 'font-raster'].includes(batch),
+    );
   }
   assert.match(workflow, /default: renderer/);
   assert.equal(
-    (
-      workflow.match(
-        /inputs\.diagnostic_batch == 'font-ab' && '-font-ab' \|\| ''/g,
-      ) ?? []
-    ).length,
+    (workflow.match(/format\('-\{0\}', inputs\.diagnostic_batch\)/g) ?? [])
+      .length,
     2,
   );
+  const prepare = workflow
+    .slice(workflow.indexOf('- name: Prepare pinned native browser controls'))
+    .split('\n      - name:')[0];
   assert.match(
-    workflow,
-    /Prepare pinned native browser controls\n\s+if: inputs\.diagnostic_batch != 'font-ab'/,
+    prepare,
+    /if: inputs\.diagnostic_batch == 'renderer' \|\| !inputs\.diagnostic_batch/,
   );
   assert.match(workflow, /percy-font-ab\/fontconfig.json/);
+  assert.match(workflow, /percy-font-raster\/fontconfig.json/);
+  assert.match(workflow, /percy-font-raster\/profiles\//);
   assert.match(workflow, /percy-font-ab\/profiles\//);
   assert.match(workflow, /percy-diagnostic\/profiles\//);
 });

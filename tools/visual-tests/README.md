@@ -16,6 +16,9 @@ The separate manual renderer diagnostic keeps its default 60 captures. Its optio
 [`font-ab` batch](PERCY-PARITY.md#optional-font-ab-and-modal-focus-batch) adds 42
 isolated font-positioning/monospace and modal-focus comparisons with font/geometry
 audits. It writes disposable evidence only; native execution follows merge.
+The optional [`font-raster` batch](PERCY-PARITY.md#targeted-font-raster-batch) prepares
+20 comparisons using fixed native font bytes and scoped Liberation Sans
+hinting/autohint controls. Existing batch defaults and image inputs stay in place.
 
 ## Maintainer setup
 
