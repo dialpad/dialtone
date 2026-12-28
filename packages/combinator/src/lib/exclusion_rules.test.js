@@ -6,9 +6,11 @@ import variantsAvatarGroup from '@/src/variants/variants_avatar_group';
 import variantsBadge from '@/src/variants/variants_badge';
 import variantsBox, { INSET_PROPS } from '@/src/variants/variants_box';
 import variantsButton from '@/src/variants/variants_button';
+import variantsInput from '@/src/variants/variants_input';
 import variantsItemLayout from '@/src/variants/variants_item_layout';
 import variantsLink from '@/src/variants/variants_link';
 import variantsPopover from '@/src/variants/variants_popover';
+import variantsSelectMenu from '@/src/variants/variants_select_menu';
 import variantsSlider from '@/src/variants/variants_slider';
 import variantsSplitButton from '@/src/variants/variants_split_button';
 import variantsTabGroup from '@/src/variants/variants_tab_group';
@@ -202,6 +204,30 @@ describe('exclusion_rules', function () {
       expect(shouldDisable('bodyClass', 'props', variantsSlider.exclusions, { readout })).toBe(false);
     });
 
+    const lengthHint = { length: { description: 'Max 20 characters', max: 20 } };
+
+    it.each([
+      ['DtInput', 'nothing to move', variantsInput, {}, {}, false],
+      ['DtInput', 'an empty description', variantsInput, { description: '' }, {}, false],
+      ['DtInput', 'a hint without a max', variantsInput, { validate: { length: { description: 'Hint' } } }, {}, false],
+      ['DtInput', 'a description', variantsInput, { description: 'Help' }, {}, true],
+      ['DtInput', 'a description slot', variantsInput, {}, { description: 'Help' }, true],
+      ['DtInput', 'a length hint', variantsInput, { validate: lengthHint }, {}, true],
+      ['DtSelectMenu', 'nothing to move', variantsSelectMenu, {}, {}, false],
+      ['DtSelectMenu', 'an empty description', variantsSelectMenu, { description: '' }, {}, false],
+      ['DtSelectMenu', 'only a length hint', variantsSelectMenu, { validate: lengthHint }, {}, false],
+      ['DtSelectMenu', 'a description', variantsSelectMenu, { description: 'Help' }, {}, true],
+      ['DtSelectMenu', 'a description slot', variantsSelectMenu, {}, { description: 'Help' }, true],
+    ])('should gate %s descriptionPosition with %s', function (_, __, variants, props, slots, enabled) {
+      const state = descriptionPosition => ['descriptionPosition', 'props', variants.exclusions,
+        { ...props, descriptionPosition }, slots];
+
+      expect(shouldDisable(...state('blockEnd'))).toBe(!enabled);
+      expect(shouldClear(...state('blockEnd'))).toBe(!enabled);
+      // Clearing an untouched default counts as an edit and drops the selected preset
+      expect(shouldClear(...state('blockStart'))).toBe(false);
+    });
+
     it('should keep DtBox inset props inactive unless position is set and non-static', function () {
       expect.hasAssertions();
       INSET_PROPS.forEach(prop => {
@@ -270,6 +296,14 @@ describe('exclusion_rules', function () {
         shouldDisable('overflowItem', 'slots', variantsTabGroup.exclusions, { overflow: 'scroll' }, {}),
         shouldDisable('overflowItem', 'slots', variantsTabGroup.exclusions, { overflow: 'menu' }, {}),
       ]).toEqual([true, false]);
+    });
+
+    it('should keep DtTabGroup showOverflowArrows inactive unless overflow is scroll', function () {
+      expect.hasAssertions();
+      for (const overflow of [undefined, 'wrap', 'menu']) {
+        expectDisabledAndCleared('showOverflowArrows', variantsTabGroup.exclusions, { overflow });
+      }
+      expectEnabled('showOverflowArrows', variantsTabGroup.exclusions, { overflow: 'scroll' });
     });
 
     it('should keep the DtTabGroup overflow prop enabled when its menu slots are off', function () {

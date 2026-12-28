@@ -23,6 +23,10 @@
       </dt-text>
     </template>
     <dt-dropdown
+      ref="dropdown"
+      v-bind="focusSearchAttrs"
+      :initial-highlight-id="currentRowId"
+      :visibility-change-callback="onVisibilityChange"
       class="d-fl1"
       navigation-type="arrow-keys"
       placement="bottom-start"
@@ -88,6 +92,7 @@
           padding="25"
         >
           <dt-input
+            :id="searchId"
             ref="searchInput"
             v-model="query"
             size="200"
@@ -102,6 +107,7 @@
               d-bs-none
             "
             @keydown="onSearchKeydown($event, close)"
+            @update:model-value="onQueryInput"
           >
             <template #startIcon="{ iconSize }">
               <dt-icon-search :size="iconSize" />
@@ -124,16 +130,22 @@
             </template>
           </dt-input>
         </dt-box>
-        <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+        <!-- Leaving the rows is pointer-only; onListArrowUp does the same for the keyboard. -->
+        <!-- eslint-disable-next-line max-len -->
+        <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions, vuejs-accessibility/mouse-events-have-key-events -->
         <dt-box
+          ref="rows"
           max-block-size="400"
           padding="50"
           class="d-of-y-auto"
           @keydown.up="onListArrowUp"
+          @mousemove="onRowsMouseMove"
+          @mouseleave="highlightCurrentRow"
         >
           <dt-stack gap="50">
             <dt-list-item
               v-for="option in filteredOptions"
+              :id="option.id"
               :key="option.value"
               element-type="div"
               role="menuitem"
@@ -194,6 +206,7 @@ import DtcControlClearableShell from './control_clearable_shell.vue';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
 import { CLEARED_VALUE, isSelectionOptionDisabled, selectionEmitValue } from '@/src/lib/control_emit';
 import { resolveTokenValue } from '@/src/lib/tokens';
+import { getUniqueString } from '@/src/lib/utils';
 import { useClearableState } from '@/src/lib/utils_vue';
 import { computed, nextTick, ref, watch } from 'vue';
 
@@ -272,8 +285,12 @@ function onInput (e) {
   emit(VALUE_UPDATE_EVENT, value);
 }
 
+// Ids by position in the full list, so filtering doesn't move them.
+const idPrefix = getUniqueString('dtc-selection');
+const searchId = `${idPrefix}-search`;
+
 const options = computed(() => {
-  return props.validValues?.map(selection => {
+  return props.validValues?.map((selection, index) => {
     const optionDisabled = isSelectionOptionDisabled(selection, props.disabledValues);
     const rawResolved = props.tokenCategory
       ? resolveTokenValue(props.tokenCategory, selection, props.propValues)
@@ -282,6 +299,7 @@ const options = computed(() => {
     const resolved = optionDisabled && rawResolved && !isColor(rawResolved) ? null : rawResolved;
     const label = props.generateLabel(selection);
     return {
+      id: `${idPrefix}-${index}`,
       value: selection,
       label,
       resolved,
@@ -302,9 +320,26 @@ const { isEmpty, clearDisabled } = useClearableState(props);
 const selectedLabel = computed(() => isEmpty.value ? '\u00A0' : selectedOption.value?.label ?? '');
 
 const query = ref('');
+// Whether anything was typed since the menu opened.
+let queried = false;
 const searchInput = ref(null);
 
 const showSearch = computed(() => options.value.length > SEARCH_THRESHOLD);
+
+const dropdown = ref(null);
+const currentRowId = computed(() => isEmpty.value ? undefined : selectedOption.value?.id);
+
+// With a current row, DtDropdown highlights it and leaves focus where this says: the search field.
+const focusSearchAttrs = computed(() => {
+  return showSearch.value && currentRowId.value ? { initialFocusElement: `#${searchId}` } : {};
+});
+
+// Reset as the menu starts to open, so the current row is rendered when DtDropdown looks for it.
+function onVisibilityChange (isOpen) {
+  if (!isOpen) return;
+  query.value = '';
+  queried = false;
+}
 
 const filteredOptions = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -313,7 +348,7 @@ const filteredOptions = computed(() => {
 });
 
 /**
- * Resets and focuses the search field each time the dropdown opens. Runs on
+ * Focuses the search field each time the dropdown opens. Runs on
  * `opened` (after the popover has shown and applied its own initial focus to the
  * dialog), and defers a frame so the search field reliably wins focus.
  *
@@ -325,10 +360,9 @@ function onOpened (open) {
     collapseIfEmpty();
     return;
   }
-  query.value = '';
-  requestAnimationFrame(() => {
-    searchInput.value?.$el?.querySelector('input')?.focus();
-  });
+  // The popover already focused it; a second, later focus would undo a quick arrow key.
+  if (focusSearchAttrs.value.initialFocusElement) return;
+  requestAnimationFrame(focusSearch);
 }
 
 async function addValue () {
@@ -348,11 +382,16 @@ function onOpenUpdate (open) {
 }
 
 /**
- * Selects the first enabled match — lets the user filter and press Enter.
+ * Selects the first enabled match — lets the user filter and press Enter. With
+ * nothing typed, a current value is kept and the menu just closes.
  *
  * @param {Function} close - Closes the dropdown.
  */
 function selectFirst (close) {
+  if (!query.value.trim() && !isEmpty.value) {
+    close();
+    return;
+  }
   const first = filteredOptions.value.find(o => !o.disabled);
   if (!first) return;
   onInput(first.value);
@@ -410,7 +449,46 @@ function onListArrowUp (e) {
   if (!items.length || !items[0].contains(e.target)) return;
   e.preventDefault();
   e.stopPropagation();
+  focusSearch();
+  highlightCurrentRow();
+}
+
+function focusSearch () {
   searchInput.value?.$el?.querySelector('input')?.focus();
+}
+
+// The row that has focus, else the current one: the row Enter would keep.
+function highlightCurrentRow () {
+  if (!queried) dropdown.value.setHighlightId(focusedRow()?.id ?? currentRowId.value);
+}
+
+const rows = ref(null);
+
+function focusedRow () {
+  return rows.value.$el.contains(document.activeElement)
+    ? document.activeElement.closest('[role="menuitem"]')
+    : null;
+}
+
+// A typed query starts over until the menu reopens: no highlight, and the first match in view.
+function onQueryInput () {
+  queried = true;
+  dropdown.value.clearHighlightIndex();
+  rows.value.$el.scrollTop = 0;
+}
+
+/**
+ * A highlighted row turns off the other rows' own hover style, so while the menu
+ * shows its current row the highlight follows the pointer, and so does row focus:
+ * Enter picks the focused row. Focus in the search field stays there.
+ *
+ * @param {MouseEvent} e
+ */
+function onRowsMouseMove (e) {
+  if (!currentRowId.value || queried) return;
+  const row = e.target.closest('[role="menuitem"]');
+  dropdown.value.setHighlightId(row?.id);
+  if (focusedRow()) row?.focus({ preventScroll: true });
 }
 </script>
 

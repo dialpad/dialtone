@@ -13,6 +13,7 @@
         aria-label="Workspace views"
         :size="$attrs.size"
         :spread="$attrs.spread"
+        :show-overflow-arrows="$attrs.showOverflowArrows"
         :selected="horizontalSelected"
         @change="event => { horizontalSelected = event.selected; $attrs.onChange?.(event); }"
       >
@@ -46,6 +47,7 @@
         orientation="vertical"
         aria-label="Settings sections"
         :size="$attrs.size"
+        :show-overflow-arrows="$attrs.showOverflowArrows"
         :selected="verticalSelected"
         @change="event => { verticalSelected = event.selected; $attrs.onChange?.(event); }"
       >

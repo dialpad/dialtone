@@ -14,25 +14,29 @@ describe('base-to-semantic config', () => {
 
   const mapTests = [
     ['FOREGROUND_MAP', 'fc', [
-      ['black-600', 'tertiary'], ['black-700', 'secondary'], ['black-900', 'primary'],
-      ['red-600', 'critical'], ['red-700', 'critical-strong'],
-      ['green-800', 'positive'], ['green-900', 'positive-strong'], ['gold-800', 'warning'],
+      ['black-600', 'tertiary'], ['black-650', 'tertiary'], ['black-700', 'secondary'], ['black-750', 'secondary'],
+      ['black-900', 'primary'], ['red-600', 'critical'], ['red-700', 'critical-strong'],
+      ['green-700', 'positive'], ['green-800', 'positive-strong'], ['green-900', 'positive-strong'],
+      ['gold-700', 'warning'], ['gold-800', 'warning-strong'],
     ]],
     ['SURFACE_MAP', 'bgc', [
       ['black-50', 'primary'], ['black-100', 'secondary'], ['black-200', 'moderate'],
       ['black-300', 'bold'], ['black-600', 'strong'], ['black-800', 'contrast'],
       ['red-50', 'critical-subtle'], ['red-100', 'critical'], ['red-600', 'critical-strong'],
       ['gold-50', 'warning-subtle'], ['gold-100', 'warning'], ['gold-400', 'warning-strong'],
-      ['green-50', 'positive-subtle'], ['green-100', 'positive'], ['green-800', 'positive-strong'],
-      ['blue-50', 'info-subtle'], ['blue-100', 'info'], ['blue-800', 'info-strong'],
-      ['purple-50', 'brand-subtle'], ['purple-100', 'brand'], ['purple-600', 'brand-strong'],
+      ['gold-500', 'warning-strong'],
+      ['green-50', 'positive-subtle'], ['green-100', 'positive'], ['green-600', 'positive-strong'],
+      ['green-800', 'positive-strong'],
+      ['blue-50', 'info-subtle'], ['blue-100', 'info'], ['blue-600', 'info-strong'], ['blue-800', 'info-strong'],
+      ['purple-50', 'brand-subtle'], ['purple-100', 'brand'], ['purple-500', 'brand-strong'],
+      ['purple-600', 'brand-strong'],
     ]],
     ['BORDER_MAP', 'bc', [
       ['red-300', 'critical-subtle'], ['red-600', 'critical'], ['red-800', 'critical-strong'],
       ['green-300', 'positive-subtle'], ['green-700', 'positive'], ['green-900', 'positive-strong'],
       ['gold-300', 'warning-subtle'], ['gold-500', 'warning'], ['gold-700', 'warning-strong'],
-      ['purple-300', 'brand-subtle'], ['purple-600', 'brand'], ['purple-800', 'brand-strong'],
-      ['blue-500', 'focus'],
+      ['purple-300', 'brand-subtle'], ['purple-500', 'brand'], ['purple-600', 'brand'],
+      ['purple-800', 'brand-strong'], ['blue-500', 'focus'],
     ]],
   ];
 
@@ -71,6 +75,14 @@ describe('base-to-semantic config', () => {
     ['md:d-bc-red-600', 'md:d-bc-critical', 'md responsive prefix'],
     // Already-semantic (no digit suffix → regex doesn't match)
     ['d-fc-critical', 'd-fc-critical', 'already semantic foreground'],
+    ['d-fc-green-700-custom', 'd-fc-green-700-custom', 'custom class that extends a mapped name'],
+    ['legacy-d-fc-green-700', 'legacy-d-fc-green-700', 'custom class that ends in a mapped name'],
+    ['d-fc-green-700é', 'd-fc-green-700é', 'custom class that extends a mapped name with a non-ASCII letter'],
+    ['éd-fc-green-700', 'éd-fc-green-700', 'custom class that ends in a mapped name after a non-ASCII letter'],
+    ['d-fc-green-700😀', 'd-fc-green-700😀', 'custom class that extends a mapped name with an emoji'],
+    ['😀d-fc-green-700', '😀d-fc-green-700', 'custom class that ends in a mapped name after an emoji'],
+    ['d-fc-green-700́', 'd-fc-green-700́', 'custom class that extends a mapped name with a combining mark'],
+    ['a d-fc-green-700 b', 'a d-fc-positive b', 'mapped class between other classes'],
     ['d-bgc-primary', 'd-bgc-primary', 'already semantic surface'],
     ['d-bc-success', 'd-bc-success', 'already semantic border'],
   ];

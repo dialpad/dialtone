@@ -71,6 +71,9 @@ export const argTypesData = {
       },
     },
   },
+  required: {
+    control: { type: 'boolean' },
+  },
   legendClass: {
     control: 'text',
   },

@@ -35,7 +35,67 @@
     },
     "clock": "native",
     "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation.",
-    "visibleCount": 10
+    "visibleCount": 10,
+    "overlays": [
+      {
+        "name": "bottom-end",
+        "anchor": "bottom-end placement",
+        "kind": "popover"
+      },
+      {
+        "name": "bottom-start",
+        "anchor": "bottom-start placement",
+        "kind": "popover"
+      },
+      {
+        "name": "no-padding",
+        "anchor": "No padding",
+        "kind": "popover"
+      },
+      {
+        "name": "non-modal",
+        "anchor": "Non-Modal",
+        "kind": "popover"
+      },
+      {
+        "name": "header",
+        "anchor": "Popover with header and anchor tooltip",
+        "kind": "popover"
+      },
+      {
+        "name": "close-button",
+        "anchor": "Popover with close",
+        "kind": "popover"
+      },
+      {
+        "name": "footer",
+        "anchor": "Popover with footer",
+        "kind": "popover"
+      },
+      {
+        "name": "dropdown-parent",
+        "anchor": "Popover with dropdown",
+        "kind": "popover"
+      },
+      {
+        "name": "tooltip-parent",
+        "anchor": "Popover with tooltip",
+        "kind": "popover"
+      },
+      {
+        "name": "nested-dropdown",
+        "anchor": "Open dropdown",
+        "kind": "popover",
+        "parentAnchor": "Popover with dropdown"
+      },
+      {
+        "name": "nested-tooltip",
+        "anchor": "Hover me",
+        "kind": "tooltip",
+        "parentAnchor": "Popover with tooltip"
+      }
+    ],
+    "difference": "Capture each overlay separately in the original viewport, dismissing sibling overlays through Tippy hide()/unmount(). The nested captures retain their parent. Source args and stories remain unchanged."
   },
   {
     "id": "components-tooltip--variants",
@@ -44,7 +104,106 @@
       "showTooltip": true
     },
     "clock": "native",
-    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation."
+    "clockReason": "No wall-clock content; native timers avoid stalled interactive Storybook lifecycle under clock instrumentation.",
+    "overlays": [
+      {
+        "name": "bottom",
+        "anchor": "bottom",
+        "kind": "tooltip"
+      },
+      {
+        "name": "bottom-start",
+        "anchor": "bottom-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "bottom-end",
+        "anchor": "bottom-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "right",
+        "anchor": "right",
+        "kind": "tooltip"
+      },
+      {
+        "name": "right-start",
+        "anchor": "right-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "right-end",
+        "anchor": "right-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "left",
+        "anchor": "left",
+        "kind": "tooltip"
+      },
+      {
+        "name": "left-start",
+        "anchor": "left-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "left-end",
+        "anchor": "left-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "top",
+        "anchor": "top",
+        "kind": "tooltip"
+      },
+      {
+        "name": "top-start",
+        "anchor": "top-start",
+        "kind": "tooltip"
+      },
+      {
+        "name": "top-end",
+        "anchor": "top-end",
+        "kind": "tooltip"
+      },
+      {
+        "name": "circle-button",
+        "anchor": "Circle button tooltip",
+        "kind": "tooltip"
+      },
+      {
+        "name": "link",
+        "anchor": "Link Tooltip",
+        "kind": "tooltip"
+      },
+      {
+        "name": "without-arrow",
+        "anchor": "Without Arrow + Open",
+        "kind": "tooltip"
+      },
+      {
+        "name": "click-open",
+        "anchor": "Open on click",
+        "kind": "tooltip",
+        "clickToOpen": true
+      },
+      {
+        "name": "custom-theme",
+        "anchor": "Custom Theme",
+        "kind": "tooltip"
+      },
+      {
+        "name": "inverted",
+        "anchor": "Inverted",
+        "kind": "tooltip"
+      },
+      {
+        "name": "external-anchor",
+        "anchor": "External anchor",
+        "kind": "tooltip"
+      }
+    ],
+    "difference": "Capture each configured open tooltip separately. Scroll its anchor into view, dismiss sibling overlays and assert the selected tooltip is fully visible; explicitly open the click example if needed."
   },
   {
     "id": "components-combobox-multi-select--with-max-select-validation",
@@ -82,5 +241,484 @@
   {
     "id": "components-progress-circle--indeterminate",
     "visible": ".d-progress-circle"
+  },
+  {
+    "id": "components-avatar-group--custom-avatar",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--default",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--device-icon",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--expand",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 2,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--live",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-avatar-group--variants",
+    "visible": "[data-qa=\"dt-avatar-group\"]",
+    "visibleCount": 23,
+    "clock": "native",
+    "clockReason": "Seeded bundled people and event-driven controls have no wall-clock content; preserve native component lifecycle timers."
+  },
+  {
+    "id": "components-badge--count",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 1
+  },
+  {
+    "id": "components-badge--default",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 1
+  },
+  {
+    "id": "components-badge--examples",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 24
+  },
+  {
+    "id": "components-badge--variants",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 35
+  },
+  {
+    "id": "components-banner--critical",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--custom-background",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "The power of Dialpad. On your desktop"
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 0
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 0
+      }
+    ],
+    "revealButton": "Click to show!"
+  },
+  {
+    "id": "components-banner--default",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--info",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--pinned",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--positive",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-banner--warning",
+    "visible": "[data-qa=\"dt-banner\"]",
+    "visibleCount": 1,
+    "args": {
+      "show": true
+    },
+    "checks": [
+      {
+        "selector": "[data-qa=\"notice-content-message\"]",
+        "count": 1,
+        "text": "Message body with a link."
+      },
+      {
+        "selector": "[data-qa=\"notice-content-title\"]",
+        "count": 1,
+        "text": "Optional title"
+      },
+      {
+        "selector": "[data-qa=\"dt-banner\"] .d-notice__icon svg",
+        "count": 1
+      }
+    ],
+    "revealButton": "Click to show!",
+    "normalizeBackgroundImage": true
+  },
+  {
+    "id": "components-button--default",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Button"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 0
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-block-end-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Block End Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-block-start-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Block Start Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-both-icons",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Both Icons"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-end-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "End Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-button--with-start-icon",
+    "visible": "[data-qa=\"dt-button\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-button\"]",
+        "count": 1,
+        "text": "Start Icon"
+      },
+      {
+        "selector": "[data-qa=\"dt-button\"] svg",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--breadcrumb-item",
+    "visible": "[data-qa=\"dt-breadcrumb-item\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 1,
+        "text": [
+          "Breadcrumb Item"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--default",
+    "visible": "[data-qa=\"dt-breadcrumbs\"]",
+    "visibleCount": 1,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 5,
+        "text": [
+          "Root",
+          "Section",
+          "Section",
+          "Section",
+          "Current Page"
+        ]
+      },
+      {
+        "selector": "[aria-current=\"location\"]",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--router-destinations",
+    "visible": "[data-qa=\"dt-breadcrumbs\"]",
+    "visibleCount": 2,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 3,
+        "text": [
+          "Team (navigates)",
+          "Team (cancelled)",
+          "Team (replaces)"
+        ]
+      },
+      {
+        "selector": "[data-qa=\"router-destinations-route\"]",
+        "count": 1,
+        "text": "Current route: /settings"
+      },
+      {
+        "selector": "[data-qa=\"router-destinations-cancelled\"]",
+        "count": 1,
+        "text": "Cancelled clicks: 0"
+      }
+    ]
+  },
+  {
+    "id": "components-breadcrumbs--variants",
+    "visible": "[data-qa=\"dt-breadcrumbs\"]",
+    "visibleCount": 2,
+    "clock": "native",
+    "clockReason": "Initial route and static link content have no wall-clock content; preserve the Storybook memory-router lifecycle.",
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-breadcrumb-item\"]",
+        "count": 10,
+        "text": [
+          "Root",
+          "Section",
+          "Section",
+          "Section",
+          "Current Page",
+          "Root",
+          "Section",
+          "Section",
+          "Section",
+          "Current Page"
+        ]
+      },
+      {
+        "selector": "[aria-current=\"location\"]",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "components-link--default",
+    "visible": "[data-qa=\"dt-link\"]",
+    "visibleCount": 1,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-link\"][href=\"#\"]",
+        "count": 1,
+        "text": [
+          "Default link"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-link--variants",
+    "visible": "[data-qa=\"dt-link\"]",
+    "visibleCount": 9,
+    "checks": [
+      {
+        "selector": "[data-qa=\"dt-link\"][href=\"#\"]",
+        "count": 9,
+        "text": [
+          "default link",
+          "critical link",
+          "warning link",
+          "positive link",
+          "info link",
+          "muted link",
+          "mention link",
+          "unstyled link",
+          "No underline link"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "components-icon--default",
+    "visible": "svg[data-qa=\"dt-icon\"]",
+    "visibleCount": 1,
+    "args": {
+      "showSkeleton": false
+    }
   }
 ]

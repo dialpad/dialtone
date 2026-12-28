@@ -227,4 +227,4 @@ For full directive documentation see the [v-dt-mode Storybook page](https://dial
 
 ## Need help?
 
-If you have any troubles, please let us know in the **#dialtone** Dialpad channel.
+If you have any troubles, please let us know in the **#dialtone** Slack channel.

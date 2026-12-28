@@ -10,15 +10,6 @@ on:
         description: 'Optional: Send to this email address instead of the production list (for testing)'
         required: false
         type: string
-      channels:
-        description: 'Which channels to send to'
-        required: false
-        type: choice
-        default: 'all'
-        options:
-          - all
-          - email
-          - sms
   workflow_run:
     workflows: ["Deploy"]
     types:
@@ -88,7 +79,7 @@ jobs:
   send-email:
     name: Send email
     runs-on: ubuntu-latest
-    if: ${{ needs.added-posts.outputs.added_posts != '[]' && needs.added-posts.outputs.added_posts != '' && (github.event_name != 'workflow_dispatch' || github.event.inputs.channels != 'sms') }}
+    if: ${{ needs.added-posts.outputs.added_posts != '[]' && needs.added-posts.outputs.added_posts != '' }}
     permissions:
       contents: read
       id-token: write
@@ -173,60 +164,6 @@ jobs:
             --arg subject "[dialtone] New blog post: $BLOG_POST_HEADING" \
             --rawfile message "$FILE_PATH" \
             '{to: $to, subject: $subject, message: $message}' | \
-          curl -m 70 -X POST "$API_URL" \
-            -H "Authorization: bearer $ID_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d @-
-
-  send-sms:
-    name: Send SMS
-    runs-on: ubuntu-latest
-    if: ${{ (needs.added-posts.outputs.added_posts != '[]' && needs.added-posts.outputs.added_posts != '') && (github.event.inputs.test_email == '' || github.event_name != 'workflow_dispatch') && (github.event_name != 'workflow_dispatch' || github.event.inputs.channels != 'email') }}
-    permissions:
-      contents: read
-      id-token: write
-    needs: [ added-posts ]
-    strategy:
-      matrix:
-        files: ${{ fromJSON(needs.added-posts.outputs.added_posts) }}
-    env:
-      FILE_PATH: ${{ matrix.files }}
-      API_URL: https://us-central1-dp-dialtone-design-system.cloudfunctions.net/send-sms-to-dialtone-channel
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || github.event.workflow_run.head_sha }}
-
-      - name: Get link from file name
-        id: get-post-url
-        run: |
-          PREFIX="https:\/\/dialtone.dialpad.com"
-          echo "POST_URL=$(echo $FILE_PATH | sed -e "s/apps\/dialtone-documentation\/docs/$PREFIX/" -e 's/md/html/')" >> $GITHUB_ENV
-
-      - name: Get heading from blog post
-        id: get-heading
-        run: |
-          echo "BLOG_POST_HEADING=$(sed -n 's/^heading: *//p' $FILE_PATH)" >> $GITHUB_ENV
-
-      - id: auth
-        name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.DIALTONE_GCP_WIP }}
-          service_account: ${{ secrets.DIALTONE_GCP_SA }}
-          token_format: "id_token"
-          id_token_audience: ${{ env.API_URL }}
-
-      # Read values from the environment, not ${{ }}: a heading pasted into
-      # the script would run as shell code.
-      - name: Send sms
-        env:
-          ID_TOKEN: ${{ steps.auth.outputs.id_token }}
-        run: |
-          jq -n \
-            --arg message "New blog post: $BLOG_POST_HEADING. Read full article: $POST_URL" \
-            '{message: $message}' | \
           curl -m 70 -X POST "$API_URL" \
             -H "Authorization: bearer $ID_TOKEN" \
             -H "Content-Type: application/json" \

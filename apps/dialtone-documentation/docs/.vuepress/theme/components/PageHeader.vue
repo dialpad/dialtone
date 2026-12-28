@@ -184,21 +184,14 @@ import { computed, onUnmounted, ref } from 'vue';
 import { usePageData, withBase } from 'vuepress/client';
 import { isExternalUrl } from '../utils/isExternalUrl';
 import { findNavCollectionForRoute } from '../utils/navRoutes.js';
-import { getStatusBadge } from '../constants/statusBadges.js';
+import { getPageStatusBadge } from '../constants/statusBadges.js';
 import { useViewportBreakpoints } from '../composables/useViewportBreakpoints.js';
 
 const viewport = useViewportBreakpoints();
 
 const page = usePageData();
 
-// The page header announces work-in-progress states only. A `planned` page is one
-// you can't be reading yet, so that badge belongs in the sidebar that links to it.
-const PAGE_HEADER_STATUSES = ['beta', 'new'];
-const statusBadge = computed(() => {
-  const status = page.value.frontmatter?.status;
-
-  return PAGE_HEADER_STATUSES.includes(status) ? getStatusBadge(status) : undefined;
-});
+const statusBadge = computed(() => getPageStatusBadge(page.value.frontmatter?.status));
 
 const backLink = computed(() => {
   const collection = findNavCollectionForRoute(page.value.path);

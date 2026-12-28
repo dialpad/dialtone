@@ -16,6 +16,7 @@
           :aria-invalid="ariaInvalid"
           :aria-describedby="ariaDescribedBy()"
           v-bind="removeClassStyleAttrs($attrs)"
+          :required="groupRequired || $attrs.required"
           v-on="inputListeners"
         >
       </div>

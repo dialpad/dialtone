@@ -39,4 +39,4 @@ If you are interested in the changes between Vue 2 and Vue 3 see the below links
 
 ### Need help?
 
-If you have any troubles, please let us know in the #dialtone Dialpad channel.
+If you have any troubles, please let us know in the #dialtone Slack channel.

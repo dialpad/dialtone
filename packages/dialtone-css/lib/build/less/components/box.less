@@ -79,7 +79,7 @@
   });
 }
 
-._box-layout(@prop) {
+._box-size(@prop) {
   &-0 { @{prop}: 0; }
 
   &-1px { @{prop}: var(--dt-layout-1px); }
@@ -98,6 +98,10 @@
   each(range(250, 1600, 50), {
     &-@{value} { @{prop}: ~"var(--dt-layout-@{value})"; }
   });
+}
+
+._box-layout(@prop) {
+  ._box-size(@prop);
 
   // Percentage tokens
   each(@box-layout-percent-values, {
@@ -271,6 +275,10 @@ each(@box-position-values, {
 .d-box--max-is  { ._box-layout(max-inline-size); }
 .d-box--min-bls { ._box-layout(min-block-size); }
 .d-box--max-bls { ._box-layout(max-block-size); }
+
+//  Flex basis takes the size stops only, not the percentages.
+.d-box--flex-basis { ._box-size(flex-basis); }
+.d-box--flex-basis-auto { flex-basis: auto; }
 
 //  ----------------------------------------------------------------------------
 //  $$  OVERFLOW

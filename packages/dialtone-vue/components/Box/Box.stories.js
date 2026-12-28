@@ -16,6 +16,7 @@ import {
   DT_BOX_POSITION_VALUES,
   DT_BOX_Z_INDEX_VALUES,
   DT_BOX_LAYOUT_VALUES,
+  DT_BOX_FLEX_BASIS_VALUES,
   DT_BOX_OVERFLOW_VALUES,
   DT_BOX_SCROLLBAR_VALUES,
 } from './BoxConstants.js';
@@ -136,6 +137,11 @@ export const argTypesData = {
   },
   scrollbarContentClass: {
     description: 'Additional CSS classes applied to the scrollbar content wrapper element.',
+  },
+  flexBasis: {
+    description: 'The size a box starts from before it grows or shrinks. Takes effect inside a flex container.',
+    control: 'select',
+    options: [undefined, ...DT_BOX_FLEX_BASIS_VALUES],
   },
   inlineSize: {
     control: 'select',

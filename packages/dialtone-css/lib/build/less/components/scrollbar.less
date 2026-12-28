@@ -63,10 +63,10 @@
 }
 
 // The bars of an element that is its own viewport (v-dt-scrollbar's `viewport: 'self'`, DtPopover's and DtDropdown's
-// `scrollbar` prop), which mark them with `data-dt-scrollbar-self`. Every other v-dt-scrollbar is left as it was,
-// including one nested in another one's viewport, whose bars also sit directly in a viewport.
+// `scrollbar` prop, DtInput's textarea), which mark them with `data-dt-scrollbar-self`. Every other v-dt-scrollbar is
+// left as it was, including one nested in another one's viewport, whose bars also sit directly in a viewport.
 .os-scrollbar[data-dt-scrollbar-self] {
-  // Forced colors (Windows High Contrast) would draw the handle in the menu's own Canvas color.
+  // Forced colors (Windows High Contrast) would draw the handle in Canvas, the color it sits on.
   @media (forced-colors: active) {
     .os-scrollbar-handle {
       &,
@@ -81,6 +81,63 @@
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+  }
+}
+
+// The library stops a textarea scrolling (`overflow: hidden !important`) while the text it last measured fits. It
+// can't notice text set from code or a font that changes, so the textarea goes on deciding for itself, as it does
+// without the scrollbar. The browser's own bars stay hidden.
+.d-input__textarea > .d-textarea[data-overlayscrollbars-viewport] {
+  overflow: auto !important;
+}
+
+// Right to left, the library measures with the text collapsed (font-size and line-height 0). An auto-growing field
+// would lose its height for that moment, and a page scrolled near its end would jump. The library raises its rule with an
+// id that matches nothing, so beating it takes one too.
+.d-input__textarea > .d-textarea[data-overlayscrollbars-viewport~='noContent']:not(#d-no-such-id) {
+  font: var(--input-typography) !important;
+}
+
+// The library's smallest handle (33px) can be as long as the whole track in DtInput's shorter textareas, with no
+// room to move: there it's half the track instead.
+.d-input__textarea > .os-scrollbar {
+  --os-handle-min-size: min(var(--dt-spacing-400), 50%);
+  // The library lets presses land 4px outside the handle too, which here is the end of the text. A token, because the
+  // library's calc() needs the unit that a plain zero loses.
+  --os-handle-interactive-area-offset: var(--dt-spacing-0);
+
+  // Text that doesn't wrap: the horizontal bar runs along the field's edge, and both bars stop short of the corner
+  // where they'd meet or the resize handle sits.
+  &.os-scrollbar-horizontal,
+  &.os-scrollbar-horizontal.os-scrollbar-cornerless,
+  &.os-scrollbar-horizontal.os-scrollbar-cornerless.os-scrollbar-rtl {
+    inset-block-end: 0;
+    inset-inline: var(--input-scrollbar-corner) max(var(--os-size), var(--dt-scrollbar-offset-block-end));
+  }
+
+  &.os-scrollbar-vertical:not(.os-scrollbar-cornerless) {
+    inset-block-end: max(var(--os-size), var(--dt-scrollbar-offset-block-end));
+  }
+
+  // Right to left, the library's own rule ties with the offset rule above and wins when its stylesheet loads later,
+  // which would put the bar over the resize handle.
+  &.os-scrollbar-vertical.os-scrollbar-cornerless.os-scrollbar-rtl {
+    inset-block-end: var(--dt-scrollbar-offset-block-end, 0);
+  }
+
+  // Shown while the pointer is over the field. The library's own hover mode also shows the bar for each scroll,
+  // typing included, and misses a pointer that was already there when the text overflowed. It still decides for a
+  // bar in use (`os-scrollbar-interaction`), so a drag can leave the field, and on touch, where scrolling shows it.
+  @media (hover: hover) {
+    &:not(.os-scrollbar-interaction) {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    :where(.d-input__wrapper:hover) &.os-scrollbar-visible {
+      visibility: visible;
+      opacity: 1;
+    }
   }
 }
 

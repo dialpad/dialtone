@@ -1,7 +1,7 @@
 ---
 title: Vue utilities
 description: Consumer-facing directives and utilities exported by Dialtone Vue.
-status: new
+status: ready
 thumb: true
 keywords: ["directive", "function", "utility", "utilities", "plugin", "v-dt-focusgroup", "v-dt-mode", "v-dt-tooltip", "v-dt-scrollbar", "keyboard navigation", "roving tabindex", "dark mode", "date", "time", "phone", "phone number", "localization", "i18n", "lazy show", "DtLazyShow", "accessibility", "a11y", "internationalization", "theme"]
 ---
@@ -24,7 +24,7 @@ Stateless helpers for formatting and transforming data.
 
 | Function | Description |
 | --- | --- |
-| [Date and Time](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) | Format dates, relative timestamps, and durations with i18n locale support |
+| [Date and Time](https://dialtone.dialpad.com/vue/?path=/docs/functions-date-and-time--docs) | Format dates, relative timestamps, and durations with i18n locale support. Import from `@dialpad/dialtone/vue` |
 | [Phone Number](https://dialtone.dialpad.com/vue/?path=/docs/functions-phone-number--docs) | Format phone numbers for display, following the content guide. Import from `@dialpad/dialtone/vue3/phone` |
 
 ## Utilities

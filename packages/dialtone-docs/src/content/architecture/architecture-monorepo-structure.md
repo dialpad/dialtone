@@ -45,7 +45,7 @@ These four packages form the foundation. They have a strict dependency order:
 
 ### Supporting Packages
 
-**`@dialpad/dialtone-emojis`** — JSON emoji data consumed by `dialtone-vue`. No build step.
+**`@dialpad/dialtone-emojis`** — emoji data consumed by `dialtone-vue`. Its build generates the data from emoji-toolkit's `emoji_strategy.json` and bundles ESM and CJS formats to `dist/` with Vite.
 
 **`@dialpad/dialtone-mcp-server`** (v1) — Model Context Protocol server for AI assistants. Provides structured search across utilities (3,315 classes), tokens (5,691), components (87), and icons (594). Built with TypeScript and Rollup. Configured via `.mcp.json` at the repo root.
 

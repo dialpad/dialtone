@@ -22,6 +22,17 @@
     />
     <!-- With Description -->
 
+    <!-- With Description Below -->
+    <dt-select-menu
+      id="with-description-below"
+      name="with-description-below"
+      label="With"
+      description="Description"
+      description-position="blockEnd"
+      :options="$attrs.options"
+    />
+    <!-- With Description Below -->
+
     <!-- With Slotted Label -->
     <dt-select-menu
       id="with-slotted-label"

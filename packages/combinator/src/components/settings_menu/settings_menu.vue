@@ -12,7 +12,7 @@
         class="dtc-theme__button"
         v-bind="attrs"
       >
-        <template #icon>
+        <template #startIcon>
           <dt-icon-settings />
         </template>
       </dt-button>

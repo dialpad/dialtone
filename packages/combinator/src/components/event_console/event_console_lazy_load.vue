@@ -8,7 +8,7 @@
         importance="clear"
         @click="toggle"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon-chevron-right
             :size="iconSize"
           />
@@ -23,7 +23,7 @@
         importance="clear"
         @click="toggle"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon-chevron-down
             :size="iconSize"
           />

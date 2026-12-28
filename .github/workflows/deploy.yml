@@ -12,10 +12,16 @@ on:
       - version9
     paths:
       - 'apps/dialtone-documentation/docs/**'
+      # The generator is the sole producer of llms.txt and llms-full.txt.
+      - 'apps/dialtone-documentation/scripts/generate-raw-markdown.mjs'
+      - 'apps/dialtone-documentation/scripts/lib/**'
       - 'packages/dialtone-css/**/*.less'
       - 'packages/dialtone-css/postcss/*.cjs'
       - 'packages/dialtone-css/gulpfile.cjs'
-      - 'packages/dialtone-emojis/src/**'
+      - 'packages/dialtone-emojis/scripts/**'
+      - 'packages/dialtone-emojis/*.js'
+      - 'packages/dialtone-emojis/index.d.ts'
+      - 'packages/dialtone-emojis/package.json'
       - 'packages/dialtone-icons/src/**'
       - 'packages/dialtone-icons/gulpfile.cjs'
       - 'packages/dialtone-icons/icon-checks.cjs'
@@ -32,10 +38,16 @@ on:
   pull_request:
     paths:
       - 'apps/dialtone-documentation/docs/**'
+      # The generator is the sole producer of llms.txt and llms-full.txt.
+      - 'apps/dialtone-documentation/scripts/generate-raw-markdown.mjs'
+      - 'apps/dialtone-documentation/scripts/lib/**'
       - 'packages/dialtone-css/**/*.less'
       - 'packages/dialtone-css/postcss/*.cjs'
       - 'packages/dialtone-css/gulpfile.cjs'
-      - 'packages/dialtone-emojis/src/**'
+      - 'packages/dialtone-emojis/scripts/**'
+      - 'packages/dialtone-emojis/*.js'
+      - 'packages/dialtone-emojis/index.d.ts'
+      - 'packages/dialtone-emojis/package.json'
       - 'packages/dialtone-icons/src/**'
       - 'packages/dialtone-icons/gulpfile.cjs'
       - 'packages/dialtone-icons/icon-checks.cjs'
@@ -78,10 +90,16 @@ jobs:
           filters: |
             dialtone-documentation:
               - 'apps/dialtone-documentation/docs/**'
+              # The generator is the sole producer of llms.txt and llms-full.txt.
+              - 'apps/dialtone-documentation/scripts/generate-raw-markdown.mjs'
+              - 'apps/dialtone-documentation/scripts/lib/**/!(*.test.*js)'
               - 'packages/dialtone-css/**/*.less'
               - 'packages/dialtone-css/postcss/*.cjs'
               - 'packages/dialtone-css/gulpfile.cjs'
-              - 'packages/dialtone-emojis/src/**'
+              - 'packages/dialtone-emojis/scripts/**'
+              - 'packages/dialtone-emojis/*.js'
+              - 'packages/dialtone-emojis/index.d.ts'
+              - 'packages/dialtone-emojis/package.json'
               - 'packages/dialtone-icons/src/**'
               - 'packages/dialtone-icons/gulpfile.cjs'
               - 'packages/dialtone-icons/icon-checks.cjs'
@@ -96,7 +114,10 @@ jobs:
               - 'packages/dialtone-css/**/*.less'
               - 'packages/dialtone-css/postcss/*.cjs'
               - 'packages/dialtone-css/gulpfile.cjs'
-              - 'packages/dialtone-emojis/src/**'
+              - 'packages/dialtone-emojis/scripts/**'
+              - 'packages/dialtone-emojis/*.js'
+              - 'packages/dialtone-emojis/index.d.ts'
+              - 'packages/dialtone-emojis/package.json'
               - 'packages/dialtone-icons/src/**'
               - 'packages/dialtone-icons/gulpfile.cjs'
               - 'packages/dialtone-icons/icon-checks.cjs'

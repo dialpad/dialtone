@@ -26,7 +26,7 @@
         </dt-text>
       </slot>
       <dt-text
-        v-if="hasSlotContent($slots.description) || description || shouldValidateLength"
+        v-if="!isDescriptionBelow && hasDescription()"
         :id="descriptionKey"
         ref="description"
         kind="body"
@@ -77,21 +77,30 @@
             :icon-size="iconSize"
           />
         </span>
-        <textarea
+        <!-- Its class stays static: the scrollbar adds its own, which a class binding would remove on an update. -->
+        <div
           v-if="isTextarea"
-          ref="input"
-          :name="name"
-          :disabled="disabled"
-          :autocomplete="$attrs.autocomplete ?? 'off'"
-          :class="inputClasses()"
-          :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
-          :aria-label="!showLabel && label ? label : undefined"
-          :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
-          data-qa="dt-input-input"
-          v-bind="removeClassStyleAttrs($attrs)"
-          v-on="inputListeners"
-        />
+          v-textarea-scrollbar="scrollbarAdapter"
+          class="d-input__textarea"
+        >
+          <textarea
+            ref="input"
+            :name="name"
+            :disabled="disabled"
+            :autocomplete="$attrs.autocomplete ?? 'off'"
+            :class="[inputClasses(), {
+              'd-textarea--auto-grow': autoGrow,
+              'd-textarea--no-resize': resizable === false && !autoGrow,
+            }]"
+            :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
+            :aria-label="!showLabel && label ? label : undefined"
+            :aria-invalid="ariaInvalid"
+            :aria-describedby="ariaDescribedBy"
+            data-qa="dt-input-input"
+            v-bind="textareaAttrs()"
+            v-on="inputListeners"
+          />
+        </div>
         <input
           v-else
           ref="input"
@@ -130,6 +139,37 @@
           />
         </span>
       </div>
+      <dt-text
+        v-if="isDescriptionBelow && hasDescription()"
+        :id="descriptionKey"
+        ref="description"
+        kind="body"
+        :size="resolvedDescriptionSize"
+        tone="tertiary"
+        :density="resolvedDescriptionDensity"
+        as="div"
+        :class="[
+          'd-input__description',
+          'd-description',
+          'd-description--block-end',
+          descriptionClass,
+        ]"
+        data-qa="dt-input-description"
+      >
+        <div
+          v-if="hasSlotContent($slots.description) || description"
+        >
+          <!-- @slot Slot for description, defaults to description prop -->
+          <slot name="description">{{ description }}</slot>
+        </div>
+        <div
+          v-if="shouldValidateLength"
+          data-qa="dt-input-length-description"
+          class="d-input__length-description"
+        >
+          {{ validationProps.length.description }}
+        </div>
+      </dt-text>
     </label>
     <dt-validation-messages
       v-bind="messagesChildProps"
@@ -144,7 +184,7 @@
 
 <script>
 /* eslint-disable max-lines */
-import { DESCRIPTION_SIZE_TYPES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
+import { DESCRIPTION_POSITIONS, DESCRIPTION_SIZE_TYPES, VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import {
   INPUT_TYPES,
   INPUT_SIZES,
@@ -162,8 +202,11 @@ import { ordinalSizeValidator } from '@/common/validators';
 import { DtValidationMessages } from '@/components/ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
 import { MessagesMixin } from '@/common/mixins/input';
+import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
+import { textareaScrollbar, updateTextareaScrollbar } from './input_scrollbar';
 
 const isValidInputSize = ordinalSizeValidator(INPUT_ICON_SIZES);
+const isValidRows = (rows) => Number.isInteger(rows) && rows > 0;
 
 /**
  * An input field is an input control that allows users to enter alphanumeric information.
@@ -177,7 +220,14 @@ export default {
 
   components: { DtValidationMessages, DtText },
 
+  directives: { textareaScrollbar },
+
   mixins: [MessagesMixin],
+
+  // Provided by DtScrollbarDirective's install; null when the app never installed it.
+  inject: {
+    scrollbarAdapter: { from: SCROLLBAR_ADAPTER_KEY, default: null },
+  },
 
   inheritAttrs: false,
 
@@ -200,6 +250,47 @@ export default {
       type: String,
       default: INPUT_TYPES.TEXT,
       validator: (t) => Object.values(INPUT_TYPES).includes(t),
+    },
+
+    /**
+     * When `type` is `textarea`, the field grows with its content, from a minimum of one line.
+     * Browsers without CSS `field-sizing` show the standard textarea.
+     * @values true, false
+     */
+    autoGrow: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
+     * Fewest lines an `autoGrow` textarea shows. One line when unset. Wins over `maxRows`.
+     * Only applies when `autoGrow` is true.
+     */
+    minRows: {
+      type: Number,
+      default: null,
+      validator: isValidRows,
+    },
+
+    /**
+     * Most lines an `autoGrow` textarea shows before it scrolls. No limit when unset.
+     * Only applies when `autoGrow` is true.
+     */
+    maxRows: {
+      type: Number,
+      default: null,
+      validator: isValidRows,
+    },
+
+    /**
+     * When `type` is `textarea`, whether the field can be resized by hand.
+     * No effect when `autoGrow` is true. Browsers without CSS `field-sizing` then show the
+     * standard, resizable textarea.
+     * @values true, false
+     */
+    resizable: {
+      type: Boolean,
+      default: true,
     },
 
     /**
@@ -251,6 +342,18 @@ export default {
     descriptionClass: {
       type: [String, Array, Object],
       default: '',
+    },
+
+    /**
+     * Where the description sits: `blockStart` (aka top) between the label and the control,
+     * or `blockEnd` (aka bottom) below the control and above any validation messages.
+     * Only applies when there is a description or a length hint (`validate.length.description`).
+     * @values blockStart, blockEnd
+     */
+    descriptionPosition: {
+      type: String,
+      default: 'blockStart',
+      validator: (position) => DESCRIPTION_POSITIONS.includes(position),
     },
 
     /**
@@ -446,6 +549,10 @@ export default {
 
     isTextarea () {
       return this.type === INPUT_TYPES.TEXTAREA;
+    },
+
+    isDescriptionBelow () {
+      return this.descriptionPosition === 'blockEnd';
     },
 
     isDefaultSize () {
@@ -659,9 +766,18 @@ export default {
 
         // Set textarea value programmatically to avoid attribute binding
         // Skip during IME composition to avoid interrupting in-progress input
-        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing && this.$refs.input.value !== newValue) {
-          this.$refs.input.value = newValue;
+        if (this.isTextarea && this.$refs.input && !this.$refs.input.composing) {
+          if (this.$refs.input.value !== newValue) this.$refs.input.value = newValue;
+          updateTextareaScrollbar(this.$refs.input);
         }
+      },
+    },
+
+    // Vue writes a `value` attribute to the textarea itself, so its scrollbar is told after the render.
+    '$attrs.value': {
+      flush: 'post',
+      handler () {
+        updateTextareaScrollbar(this.$refs.input);
       },
     },
   },
@@ -670,12 +786,16 @@ export default {
     // Set initial textarea value programmatically
     if (this.isTextarea && this.$refs.input) {
       this.$refs.input.value = this.modelValue;
+      updateTextareaScrollbar(this.$refs.input);
     }
     this.runValidations();
   },
 
   methods: {
-    removeClassStyleAttrs,
+    // A method, not a computed: $slots isn't reactive
+    hasDescription () {
+      return hasSlotContent(this.$slots.description) || !!this.description || this.shouldValidateLength;
+    },
 
     // Vue writes `value` to the element on every render. While composing, render the element's
     // own text so a re-render doesn't overwrite it. A `value` attribute (deprecated) still
@@ -689,6 +809,18 @@ export default {
     inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
+      return attrs;
+    },
+
+    // The style key is only added with a row limit: server rendering writes `style=""` for an
+    // undefined `:style`.
+    textareaAttrs () {
+      const attrs = removeClassStyleAttrs(this.$attrs);
+      if (!this.autoGrow) return attrs;
+
+      const limits = { '--input-min-rows': this.minRows, '--input-max-rows': this.maxRows };
+      const style = Object.fromEntries(Object.entries(limits).filter(([, rows]) => isValidRows(rows)));
+      if (Object.keys(style).length) attrs.style = style;
       return attrs;
     },
 
@@ -766,6 +898,7 @@ export default {
 
     clearInput () {
       this.$refs.input.value = '';
+      updateTextareaScrollbar(this.$refs.input);
       this.$refs.input.focus();
       this.emitClearEvents();
     },

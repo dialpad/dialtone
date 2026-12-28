@@ -21,6 +21,7 @@ const sources = {
   space: `${HELPER_ROOT}/configs/space-to-spacing.mjs`,
   utility: `${HELPER_ROOT}/configs/utility-class-to-token-stops.mjs`,
   size: `${HELPER_ROOT}/configs/size-to-layout.mjs`,
+  baseColor: `${HELPER_ROOT}/configs/base-to-semantic.mjs`,
   flex: 'packages/dialtone-css/lib/build/less/utilities/flex.less',
 };
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -32,6 +33,9 @@ const utility = read(sources.utility);
 const guidance = {
   SPACE_TOKEN_MAP: maps.SPACE_TOKEN_MAP,
   ...Object.fromEntries(['SIZING_MAP', 'SPACING_MAP', 'NEGATIVE_SPACING_MAP', 'SPACING_LAYOUT_MAP', 'RADIUS_MAP', 'RADIUS_PAIR_PREFIX_MAP'].map(name => [name, extractMap(utility, name)])),
+  // Base color stop -> semantic name, per property: the helper's own maps, so a base-color class is
+  // answered with the class for the same property.
+  ...Object.fromEntries(['FOREGROUND_MAP', 'SURFACE_MAP', 'BORDER_MAP'].map(name => [`BASE_COLOR_${name}`, extractMap(read(sources.baseColor), name)])),
   SIZE_SPACING_MAP: maps.SIZE_SPACING_MAP,
   SIZE_LAYOUT_MAP: maps.SIZE_LAYOUT_MAP,
   SIZE_BEYOND_LAYOUT_SCALE: maps.SIZE_BEYOND_LAYOUT_SCALE,

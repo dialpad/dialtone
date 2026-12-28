@@ -451,7 +451,7 @@
       importance="outlined"
       @click="clearFilter"
     >
-      <template #icon>
+      <template #startIcon>
         <dt-icon-close :size="clearIconSize" />
       </template>
     </dt-button>

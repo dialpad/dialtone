@@ -1,8 +1,11 @@
 import { mount } from '@vue/test-utils';
+import { h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import { INPUT_SIZES } from './InputConstants';
 import { VALIDATION_MESSAGE_TYPES } from '@/common/constants';
 import { DtIcon } from '@/components/Icon';
 import { DtText } from '@/components/Text';
+import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import DtInput from './Input.vue';
 
 const MOCK_INPUT_STUB = vi.fn();
@@ -1074,6 +1077,111 @@ describe('DtInput tests', () => {
     });
   });
 
+  describe('Auto-grow Tests', () => {
+    const textarea = () => wrapper.find('[data-qa="dt-input-input"]');
+    const rowsVar = (limit) => textarea().element.style.getPropertyValue(`--input-${limit}-rows`);
+
+    const mountWith = (props) => {
+      mockProps = props;
+      updateWrapper();
+    };
+
+    it('should leave a textarea unchanged by default', () => {
+      mockAttrs = { rows: '5' };
+      mountWith({ type: 'textarea' });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+      expect(textarea().attributes('rows')).toBe('5');
+    });
+
+    it.each([false, true])('should server-render no style attribute without a row limit, autoGrow %s', async (autoGrow) => {
+      const html = await renderToString(h(DtInput, { type: 'textarea', label: 'label text', autoGrow }));
+
+      expect(html.match(/<textarea[^>]*>/)[0]).not.toContain('style=');
+    });
+
+    it('should add the auto-grow class without a row limit', () => {
+      mountWith({ type: 'textarea', autoGrow: true });
+
+      expect(textarea().classes()).toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it.each(['min', 'max'])('should follow %sRows changes', async (limit) => {
+      mountWith({ type: 'textarea', autoGrow: true, [`${limit}Rows`]: 4 });
+      expect(rowsVar(limit)).toBe('4');
+
+      await wrapper.setProps({ [`${limit}Rows`]: 6 });
+      expect(rowsVar(limit)).toBe('6');
+
+      await wrapper.setProps({ [`${limit}Rows`]: null });
+      expect(rowsVar(limit)).toBe('');
+    });
+
+    it('should keep a consumer style on the root, apart from the row limit', async () => {
+      mockAttrs = { style: 'margin-top: 4px' };
+      mountWith({ type: 'textarea', autoGrow: true });
+      expect(textarea().attributes('style')).toBeUndefined();
+
+      await wrapper.setProps({ maxRows: 4 });
+      expect(wrapper.attributes('style')).toBe('margin-top: 4px;');
+      expect(textarea().attributes('style')).toBe('--input-max-rows: 4;');
+    });
+
+    it('should ignore minRows and maxRows without autoGrow', () => {
+      mountWith({ type: 'textarea', minRows: 2, maxRows: 4 });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it('should ignore autoGrow, minRows and maxRows on a text input', () => {
+      mountWith({ type: 'text', autoGrow: true, minRows: 2, maxRows: 4 });
+
+      expect(textarea().classes()).not.toContain('d-textarea--auto-grow');
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+
+    it.each([0, -1, 1.5])('should set no row limit for a row count of %s', (rows) => {
+      mountWith({ type: 'textarea', autoGrow: true, minRows: rows, maxRows: rows });
+
+      expect(textarea().attributes('style')).toBeUndefined();
+    });
+  });
+
+  describe('Resizable Tests', () => {
+    const textarea = () => wrapper.find('[data-qa="dt-input-input"]');
+
+    const mountWith = (props) => {
+      mockProps = props;
+      updateWrapper();
+    };
+
+    it('should follow resizable changes', async () => {
+      mountWith({ type: 'textarea' });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: false });
+      expect(textarea().classes()).toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: true });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+
+      await wrapper.setProps({ resizable: null });
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+    });
+
+    it.each([
+      ['an auto-grow textarea', { type: 'textarea', autoGrow: true }],
+      ['a text input', { type: 'text' }],
+    ])('should ignore resizable on %s', (_, props) => {
+      mountWith({ ...props, resizable: false });
+
+      expect(textarea().classes()).not.toContain('d-textarea--no-resize');
+    });
+  });
+
   describe('Extendability Tests', () => {
     it('should handle pass through props/attrs', async () => {
       expect(nativeInput.attributes()).toMatchObject(baseAttrs);
@@ -1093,5 +1201,228 @@ describe('DtInput tests', () => {
         expect(wrapper.classes().includes(MOCK_ROOT_CLASS)).toBe(true);
       });
     });
+  });
+});
+
+describe('DtInput textarea scrollbar', () => {
+  let wrapper;
+  let scrollbar;
+  let adapter;
+
+  const field = () => wrapper.get('[data-qa="dt-input-input"]');
+  const mountWith = (props, { provide = { [SCROLLBAR_ADAPTER_KEY]: adapter }, ...options } = {}) => {
+    wrapper = mount(DtInput, { props: { ...baseProps, ...props }, global: { provide }, ...options });
+  };
+
+  const LONG = 'one\ntwo\nthree\nfour';
+
+  beforeEach(() => {
+    scrollbar = { update: vi.fn(), destroy: vi.fn() };
+    adapter = { createTextarea: vi.fn(() => scrollbar), hasStylesheet: vi.fn(() => true) };
+    // jsdom has no layout: a field three lines tall.
+    vi.spyOn(HTMLTextAreaElement.prototype, 'clientHeight', 'get').mockReturnValue(60);
+    vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(function () {
+      return Math.max(60, this.value.split('\n').length * 20);
+    });
+  });
+
+  afterEach(() => {
+    wrapper.unmount();
+    vi.restoreAllMocks();
+  });
+
+  it('should show it on a textarea that overflows, in the element around it', () => {
+    mountWith({ type: 'textarea', modelValue: LONG });
+
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+    expect(adapter.createTextarea).toHaveBeenCalledWith(field().element, field().element.parentElement);
+  });
+
+  it.each([
+    ['typed', () => field().setValue(LONG)],
+    ['set from code', () => wrapper.setProps({ modelValue: LONG })],
+  ])('should leave a textarea native until the text overflows when %s', async (_, change) => {
+    mountWith({ type: 'textarea' });
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    await change();
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show it when a resize makes the text overflow', async () => {
+    let resized;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor (callback) { resized = callback; }
+      observe () {}
+      disconnect () {}
+    });
+    mountWith({ type: 'textarea', modelValue: 'one\ntwo' });
+    vi.spyOn(HTMLTextAreaElement.prototype, 'clientHeight', 'get').mockReturnValue(20);
+    resized();
+    // Never inside the callback, which the browser would report as a loop.
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    await vi.waitFor(() => expect(adapter.createTextarea).toHaveBeenCalledTimes(1));
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['the type changes', () => wrapper.setProps({ type: 'text' })],
+    ['it unmounts', async () => wrapper.unmount()],
+  ])('should remove it when %s', async (_, leave) => {
+    mountWith({ type: 'textarea', modelValue: LONG });
+    expect(scrollbar.destroy).not.toHaveBeenCalled();
+
+    await leave();
+    expect(scrollbar.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  // Setting a textarea's value from code fires no event, so the scrollbar has to be told, once the text is in.
+  it.each([
+    ['a new modelValue', () => wrapper.setProps({ modelValue: 'changed' }), 'changed'],
+    ['a new modelValue the textarea already holds', () => {
+      field().element.value = 'changed';
+      return wrapper.setProps({ modelValue: 'changed' });
+    }, 'changed'],
+    ['a new value attribute', () => wrapper.setProps({ value: 'changed' }), 'changed'],
+    ['a clear', () => wrapper.vm.clearInput(), ''],
+  ])('should follow %s', async (_, change, expected) => {
+    let seen;
+    scrollbar.update.mockImplementation(() => { seen = field().element.value; });
+    mountWith({ type: 'textarea', modelValue: LONG });
+    await change();
+
+    expect(seen).toBe(expected);
+  });
+
+  it.each(['hidden', 'clip'])('should leave a textarea the app set to overflow-y: %s alone until it can scroll', async (overflow) => {
+    const style = document.createElement('style');
+    style.textContent = `.app-field { overflow-y: ${overflow}; }`;
+    document.head.append(style);
+    mountWith({ type: 'textarea', modelValue: LONG, inputClass: 'app-field' }, { attachTo: document.body });
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    style.remove();
+    await field().trigger('input');
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show it once a stylesheet that loads late is there', async () => {
+    adapter.hasStylesheet.mockReturnValue(false);
+    mountWith({ type: 'textarea', modelValue: LONG });
+    expect(adapter.createTextarea).not.toHaveBeenCalled();
+
+    adapter.hasStylesheet.mockReturnValue(true);
+    await field().trigger('input');
+    expect(adapter.createTextarea).toHaveBeenCalledTimes(1);
+  });
+
+  describe('When the app has not set the scrollbar up', () => {
+    it.each([
+      ['the directive is not installed', () => ({})],
+      // Its adapter has no textarea scrollbar.
+      ['the directive comes from an older copy of Dialtone', () => ({
+        [SCROLLBAR_ADAPTER_KEY]: { create: vi.fn(), hasStylesheet: () => true },
+      })],
+      ['the stylesheet is missing', () => {
+        adapter.hasStylesheet.mockReturnValue(false);
+        return { [SCROLLBAR_ADAPTER_KEY]: adapter };
+      }],
+    ])('should keep the native scrollbar without a console message when %s', (_, provide) => {
+      const messages = ['info', 'warn', 'error'].map(level => vi.spyOn(console, level));
+      mountWith({ type: 'textarea', modelValue: LONG }, { provide: provide() });
+
+      expect(field().element.value).toBe(LONG);
+      expect(adapter.createTextarea).not.toHaveBeenCalled();
+      messages.forEach(message => expect(message).not.toHaveBeenCalled());
+    });
+  });
+});
+
+describe('DtInput descriptionPosition', () => {
+  const hint = { length: { description: 'Max 20 characters', max: 20 } };
+  let wrapper;
+
+  const mountWith = (props, options = {}) => {
+    wrapper = mount(DtInput, { props: { ...baseProps, ...props }, ...options });
+  };
+  const control = () => wrapper.get('[data-qa="dt-input-input"]');
+  const descriptions = () => wrapper.findAll('[data-qa="dt-input-description"]');
+  const isAfterControl = () => Boolean(
+    control().element.compareDocumentPosition(descriptions()[0].element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
+  afterEach(() => {
+    wrapper.unmount();
+  });
+
+  it.each([undefined, 'blockStart'])('renders the description before the control when %s', descriptionPosition => {
+    mountWith({ description: 'Help', descriptionPosition });
+
+    expect(descriptions()).toHaveLength(1);
+    expect(isAfterControl()).toBe(false);
+    expect(descriptions()[0].classes()).not.toContain('d-description--block-end');
+  });
+
+  it.each([
+    ['text input', 'the description', { description: 'Help' }, 'Help'],
+    ['textarea', 'the description', { type: 'textarea', description: 'Help' }, 'Help'],
+    ['text input', 'a length hint alone', { validate: hint }, 'Max 20 characters'],
+    ['textarea', 'the description and length hint', { type: 'textarea', description: 'Help', validate: hint }, 'HelpMax 20 characters'],
+  ])('moves %s: %s below the control', (type, content, props, text) => {
+    mountWith({ ...props, descriptionPosition: 'blockEnd' });
+
+    expect(descriptions()).toHaveLength(1);
+    expect(isAfterControl()).toBe(true);
+    expect(descriptions()[0].classes()).toContain('d-description--block-end');
+    expect(descriptions()[0].text()).toBe(text);
+    expect(wrapper.findComponent({ ref: 'description' }).element).toBe(descriptions()[0].element);
+  });
+
+  it('keeps descriptionClass and the size styling below the control', async () => {
+    mountWith({ description: 'Help', descriptionClass: 'custom-class', size: 500 });
+    const above = descriptions()[0].classes();
+
+    await wrapper.setProps({ descriptionPosition: 'blockEnd' });
+
+    expect(above).toContain('custom-class');
+    expect(descriptions()[0].classes()).toEqual(expect.arrayContaining(above));
+  });
+
+  it('keeps slot content inside the label, linked, and above the validation messages', () => {
+    mountWith(
+      { descriptionPosition: 'blockEnd', messages: [{ message: 'Bad', type: 'critical' }] },
+      { slots: { description: '<em>Slotted help</em>' } },
+    );
+    const label = wrapper.get('[data-qa="dt-input-label-wrapper"]');
+    const messages = wrapper.get('[data-qa="dt-input-messages"]').element;
+
+    expect(isAfterControl()).toBe(true);
+    expect(descriptions()[0].text()).toBe('Slotted help');
+    expect(label.element.contains(descriptions()[0].element)).toBe(true);
+    expect(descriptions()[0].attributes('id')).toBeTruthy();
+    expect(label.attributes('aria-details')).toBe(descriptions()[0].attributes('id'));
+    expect(descriptions()[0].element.compareDocumentPosition(messages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it.each(['text', 'textarea'])('keeps the %s focus and typed value when the position changes', async type => {
+    mountWith({ type, description: 'Help', modelValue: '' }, { attachTo: document.body });
+    const element = control().element;
+    element.focus();
+    await control().setValue('typed');
+    await wrapper.setProps({ modelValue: 'typed' });
+
+    for (const descriptionPosition of ['blockEnd', 'blockStart']) {
+      await wrapper.setProps({ descriptionPosition });
+
+      expect(isAfterControl()).toBe(descriptionPosition === 'blockEnd');
+      expect(control().element).toBe(element);
+      expect(document.activeElement).toBe(element);
+      expect(element.value).toBe('typed');
+    }
+  });
+
+  it.each([['blockStart', true], ['blockEnd', true], ['bottom', false]])('validates %s', (value, valid) => {
+    expect(DtInput.props.descriptionPosition.validator(value)).toBe(valid);
   });
 });

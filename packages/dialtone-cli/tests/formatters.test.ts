@@ -214,3 +214,41 @@ describe('utility notices', () => {
     expect(notices(metadata)).toEqual([]);
   });
 });
+
+describe('utility notices in a mixed search', () => {
+  const deprecated: SearchResult = {
+    type: 'utility-class', name: 'd-label--md', details: { properties: [] },
+    metadata: { deprecated: true, reason: 'Use *DtText*.', alternatives: ['DtText'], docs: 'https://x' },
+  };
+  const plain: SearchResult = { type: 'utility-class', name: 'd-p-100', details: { properties: [] }, metadata: null };
+  const discouraged: SearchResult = {
+    type: 'utility-class', name: 'd-link', details: { properties: [] },
+    metadata: { discouraged: true, reason: 'A component class.', alternatives: ['DtLink'] },
+  };
+
+  test.each([
+    ['minimal', [
+      '1. [class] d-label--md',
+      '   Deprecated: Use *DtText*.',
+      '   Use instead: DtText',
+      '   Docs: https://x',
+      '2. [class] d-p-100',
+      '3. [class] d-link',
+      '   Discouraged: A component class.',
+      '   Use instead: DtLink',
+    ]],
+    ['markdown', [
+      '1. **d-label--md** _(class)_',
+      '   - Deprecated: Use \\*DtText\\*.',
+      '   - Use instead: DtText',
+      '   - Docs: https://x',
+      '2. **d-p-100** _(class)_',
+      '3. **d-link** _(class)_',
+      '   - Discouraged: A component class.',
+      '   - Use instead: DtLink',
+    ]],
+  ] as const)('%s prints the notice lines under a deprecated or discouraged class, and json keeps the metadata', (format, lines) => {
+    expect(formatSearchOutput([deprecated, plain, discouraged], format)).toBe(lines.join('\n'));
+    expect(JSON.parse(formatSearchOutput([deprecated], 'json'))[0].metadata).toEqual(deprecated.metadata);
+  });
+});

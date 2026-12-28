@@ -12,7 +12,7 @@
         :active="slot === value"
         @click="() => emit('click', slot)"
       >
-        <template #icon>
+        <template #startIcon>
           <slot :name="slot" />
         </template>
       </dt-button>

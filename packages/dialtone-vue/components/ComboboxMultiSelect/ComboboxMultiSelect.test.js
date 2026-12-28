@@ -105,6 +105,18 @@ describe('DtComboboxMultiSelect Tests', () => {
       });
     });
 
+    // The listener filter matches /on[A-Z]/, which `descriptionPosition` does too
+    describe('When descriptionPosition is passed as an attribute', () => {
+      beforeEach(() => {
+        wrapper.unmount();
+        attrs = { descriptionPosition: 'blockEnd' };
+        _setWrappers();
+      });
+      it('should not pass it to the input', () => {
+        expect(wrapper.findComponent({ name: 'DtInput' }).props('descriptionPosition')).toBe('blockStart');
+      });
+    });
+
     describe('When disabled prop is used', () => {
       it('should have input enabled by default', () => {
         expect(input.attributes('disabled')).toBeUndefined();
@@ -458,6 +470,35 @@ describe('DtComboboxMultiSelect Tests', () => {
         await chips.at(0).trigger('keydown', { key: 'ArrowLeft', code: 'ArrowLeft' });
         expect(wrapper.emitted('chip-keydown')).toBeUndefined();
       });
+    });
+  });
+
+  describe('update:modelValue payload', () => {
+    it('should carry the native input event with the typed text on its target', async () => {
+      await input.setValue('typed text');
+      const payload = wrapper.emitted('update:modelValue').at(-1)[0];
+      expect(payload).toBeInstanceOf(Event);
+      expect(payload.target.value).toBe('typed text');
+    });
+  });
+
+  describe('clearSearch Tests', () => {
+    beforeEach(async () => {
+      await input.setValue('typed text');
+    });
+
+    it('should clear the search input', async () => {
+      wrapper.vm.clearSearch();
+      await flushPromises();
+      expect(input.element.value).toBe('');
+    });
+
+    it('should not emit update:modelValue or select', async () => {
+      const modelValueEmits = wrapper.emitted('update:modelValue').length;
+      wrapper.vm.clearSearch();
+      await flushPromises();
+      expect(wrapper.emitted('update:modelValue').length).toBe(modelValueEmits);
+      expect(wrapper.emitted('select')).toBeUndefined();
     });
   });
 

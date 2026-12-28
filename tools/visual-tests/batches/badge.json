@@ -1,0 +1,22 @@
+[
+  {
+    "id": "components-badge--count",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 1
+  },
+  {
+    "id": "components-badge--default",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 1
+  },
+  {
+    "id": "components-badge--examples",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 24
+  },
+  {
+    "id": "components-badge--variants",
+    "visible": "[data-qa=\"dt-badge\"]",
+    "visibleCount": 35
+  }
+]

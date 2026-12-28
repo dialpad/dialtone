@@ -57,7 +57,7 @@
         <template #default>
           {{ copiedJson ? 'Copied!' : 'Copy&nbsp;JSON' }}
         </template>
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <component
             :is="copiedJson ? DtIconCheck : DtIconBraces"
             :size="iconSize"
@@ -76,7 +76,7 @@
         <template #default>
           {{ copied ? 'Copied!' : 'Copy' }}
         </template>
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <component
             :is="copied ? DtIconCheck : DtIconCopy"
             :size="iconSize"

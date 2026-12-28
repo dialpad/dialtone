@@ -11,7 +11,7 @@ import type {
 
 /**
  * Smart filter to handle deprecated and discouraged items
- * - Deprecated: Remove completely
+ * - Deprecated: Remove, except physical direction classes such as d-ml-100 and d-js-left, which stay, marked
  * - Discouraged: Show alternatives from metadata with note
  * - Clean: Keep as-is
  */
@@ -22,8 +22,9 @@ export function applySmartFilter(results: SearchResult[], data: UtilityClassesDa
   let deprecatedCount = 0;
 
   for (const result of results) {
-    // Remove deprecated items completely
-    if (result.metadata?.deprecated) {
+    // Remove deprecated items completely. Physical direction classes stay: utility search shows their logical names,
+    // and removing one with none would leave a query such as "justify-self left" with no answer.
+    if (result.metadata?.deprecated && result.metadata.category !== 'logical-naming') {
       console.error(`[FILTER] Removing deprecated: ${result.name}`);
       deprecatedCount++;
       continue;

@@ -69,6 +69,11 @@ export default {
       },
       clear: { props: ['maxVisible', 'overflowMenuProps', 'overflowClass', 'overflowItemClass'] },
     },
+    {
+      // Arrows belong to the scrolling row or column only.
+      when: { overflow: value => value !== 'scroll' },
+      ...disableAndClearProps(['showOverflowArrows']),
+    },
   ],
 
   default: {
@@ -94,6 +99,36 @@ export default {
     slots: {
       tabs: { initialValue: overflowTabs() },
       default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // Previous and next buttons in place of the scrollbar.
+  'overflow: scroll, with arrows': {
+    props: {
+      overflow: { initialValue: 'scroll' },
+      showOverflowArrows: { initialValue: true },
+      selected: { initialValue: 'panel-9' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels() },
+    },
+  },
+
+  // The same in a column, which needs a height.
+  'overflow: scroll, vertical, with arrows': {
+    attributes: {
+      class: { initialValue: 'd-h-500' },
+    },
+    props: {
+      overflow: { initialValue: 'scroll' },
+      showOverflowArrows: { initialValue: true },
+      orientation: { initialValue: 'vertical' },
+      selected: { initialValue: 'panel-9' },
+    },
+    slots: {
+      tabs: { initialValue: overflowTabs() },
+      default: { initialValue: overflowPanels(' inline-size="100p"') },
     },
   },
 

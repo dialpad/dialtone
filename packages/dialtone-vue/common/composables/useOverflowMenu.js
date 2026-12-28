@@ -60,6 +60,9 @@ export const OVERFLOW_MENU_MAX_WIDTH = 'min(var(--dt-layout-500), calc(100dvw - 
  * @param {boolean} [options.idsMayBeEmpty] Whether '' is an item's id (a value). Default false: '' is no item.
  * @param {boolean} [options.downToFirstInColumn] In a column, Down on More goes to the column's first item, as Right
  *   does in a row; the menu then opens with openKeys. Default false: Down opens the menu.
+ * @param {boolean} [options.openOnSelected] Whether the menu opens on the selected item's row, when it's in the menu,
+ *   instead of the first: focus and the scroll position land on it, by click or key (Up still opens on the last row).
+ *   Default false.
  * @param {() => string[]|undefined} [options.openKeys] More arrows that open its menu on the first row, besides Down
  *   and Up (Up on the last row), read at each key.
  */
@@ -144,6 +147,41 @@ export function useOverflowMenu (options) {
     setMenuDirection();
   });
 
+  // ---------------------------------------------------------------- an inert group
+
+  // The group, or a section around it, made inert while the menu is open: in the body the menu is outside that lock,
+  // so it closes. Read from the attribute, within the group's own document or shadow tree, up to a modal dialog, which
+  // escapes inertness around it. Returns true when it did. A row being picked asks here first, before the observer
+  // has run.
+  function closeIfInert () {
+    // Feature-detected: not every DOM knows :modal.
+    const modal = window.CSS?.supports?.('selector(:modal)') ? ', dialog:modal' : '';
+    if (!container.value?.closest(`[inert]${modal}`)?.hasAttribute('inert')) return false;
+    open.value = false;
+    // An open refused in the same task never reaches the watcher that reads these.
+    openedWithUp = false;
+    openedWithOtherKey = false;
+    return true;
+  }
+
+  // Watched only while the menu is open, in the tree the group is in.
+  let inertObserver = null;
+  function stopWatchingInert () {
+    inertObserver?.disconnect();
+    inertObserver = null;
+  }
+  watch(open, value => {
+    stopWatchingInert();
+    if (!value || !container.value || typeof MutationObserver === 'undefined') return;
+    const root = container.value.getRootNode();
+    inertObserver = new MutationObserver(closeIfInert);
+    inertObserver.observe(isShadowRoot(root) ? root : container.value.ownerDocument.documentElement, {
+      subtree: true, attributes: true, attributeFilter: ['inert'],
+    });
+    // A lock set before the observer started is one it never reports.
+    closeIfInert();
+  });
+
   // ---------------------------------------------------------------- focus to and from More
 
   function focusTrigger () {
@@ -157,8 +195,14 @@ export function useOverflowMenu (options) {
   }
 
   // Focus and DtDropdown's highlight move together, so the arrow keys continue from the focused row.
+  // Found by comparing ids rather than with a selector, so an id needs no escaping.
+  function rowEl (id) {
+    const rowId = options.rowId(id);
+    return [...(menuEl()?.querySelectorAll('[id]') ?? [])].find(el => el.id === rowId);
+  }
+
   function focusRow (id) {
-    const row = menuEl()?.querySelector(`#${CSS.escape(options.rowId(id))}`);
+    const row = rowEl(id);
     if (!row) return;
     dropdown.value.setHighlightId(row.id);
     row.focus({ preventScroll: true });
@@ -248,6 +292,27 @@ export function useOverflowMenu (options) {
     open.value = false;
   }
 
+  // The menu opens on the selected row: the option is on and that row is in the menu.
+  const opensOnSelected = () => Boolean(options.openOnSelected) && layout.menu.includes(options.selectedId());
+
+  // The row the menu starts on, which DtDropdown applies as the menu opens (its initialHighlightId) and from which
+  // the person's own pointer or key takes over. Chosen from how this open began: Up opens on the last row (APG menu
+  // button), another opening key (a column's arrow toward the menu) on the first, as Down does, a click or Down on
+  // the selected row with openOnSelected. None otherwise: DtDropdown's own start, the first row for a key.
+  const initialHighlightId = ref(undefined);
+  // Pre-flush, before the render that passes `open` down, so DtDropdown reads the row as it opens.
+  watch(open, isOpen => {
+    if (!isOpen) return;
+    const menuIds = layout.menu;
+    let id;
+    if (openedWithUp) id = menuIds.at(-1);
+    else if (openedWithOtherKey) id = menuIds[0];
+    else if (opensOnSelected()) id = options.selectedId();
+    openedWithUp = false;
+    openedWithOtherKey = false;
+    initialHighlightId.value = isId(id) && menuIds.includes(id) ? options.rowId(id) : undefined;
+  });
+
   // ---------------------------------------------------------------- the menu's keys
 
   function onUpdateOpen (value) {
@@ -255,15 +320,6 @@ export function useOverflowMenu (options) {
   }
 
   function onOpened (isOpen) {
-    if (isOpen && openedWithUp) {
-      // Up opens on the last row (APG menu button), after DtDropdown has highlighted the first.
-      nextTick(() => dropdown.value?.onEndKey());
-    } else if (isOpen && openedWithOtherKey) {
-      // Another opening key (a column's arrow toward the menu) opens on the first row, as Down does.
-      nextTick(() => dropdown.value?.onHomeKey());
-    }
-    openedWithUp = false;
-    openedWithOtherKey = false;
     if (!isOpen && menuEl()?.contains(activeElement())) focusTrigger();
   }
 
@@ -439,16 +495,18 @@ export function useOverflowMenu (options) {
     nextTick(focusPicked);
   }
 
-  /** Removes the listeners the menu added outside the group. */
+  /** Removes the listeners and observer the menu added outside the group. */
   function stop () {
     releaseHeldKey();
     stopListeningOnMenu();
+    stopWatchingInert();
   }
 
   return {
     open,
     inBody,
     menuMode,
+    initialHighlightId,
     defaultPlacement,
     defaultFallbackPlacements,
     menuEl,
@@ -459,6 +517,7 @@ export function useOverflowMenu (options) {
     focusedRow,
     followFocus,
     closeForRemeasure,
+    closeIfInert,
     onUpdateOpen,
     onOpened,
     onMenuKeydown,

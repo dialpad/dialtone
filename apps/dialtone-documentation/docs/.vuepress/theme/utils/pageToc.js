@@ -116,6 +116,17 @@ export function flattenHeadersWithDepth (headers = [], depth = 0) {
   ]);
 }
 
+// By position, not slug: slugs can repeat.
+export function getTocMenuRowId (index) {
+  return `page-toc-menu-row-${index}`;
+}
+
+export function getCurrentTocMenuRowId (headers, activeHash) {
+  const index = flattenHeadersWithDepth(headers).findIndex(header => header.link === activeHash);
+
+  return index === -1 ? undefined : getTocMenuRowId(index);
+}
+
 export function hashToId (link = '') {
   const hashIndex = link.indexOf('#');
   const hash = hashIndex === -1 ? link : link.slice(hashIndex + 1);

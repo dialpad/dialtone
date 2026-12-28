@@ -3,17 +3,21 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-18
+last_updated: 2026-12-28
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
 # CI Pipeline
 
-Dialtone uses GitHub Actions for all CI. Workflows live in `.github/workflows/`. Every workflow uses a shared composite action at `.github/actions/setup-environment/` that installs the correct pnpm and Node.js versions and runs `pnpm install`.
+Dialtone uses GitHub Actions for all CI. Workflows live in `.github/workflows/`.
+The shared composite action at `.github/actions/setup-environment/` installs pnpm
+and Node.js and runs `pnpm install`. The separate `visual_percy_parity.yml` and `visual_percy_diagnostic.yml` workflows
+use source-specific setup so their approved source and capture harness can remain
+in sibling checkouts.
 
 ## Environment Versions
 
-The setup action reads these from the repo:
+Shared setup and the reference workflows read these from their selected source checkout:
 
 | Tool    | Version | Source                                |
 | ------- | ------- | ------------------------------------- |
@@ -47,8 +51,9 @@ Workflow triggers, path filters and job-level conditions determine which checks 
 
 | Job               | Runs when these change                                                                                              | Command                                                                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test`            | `packages/dialtone-vue/**`                                                                                          | `pnpm nx run dialtone-vue:test:coverage`                                                                                                                                                              |
+| `test`            | `packages/dialtone-vue/**`, `packages/dialtone-emojis/**`                                                           | `pnpm nx run dialtone-vue:test:coverage`                                                                                                                                                              |
 | `test-tokens`     | `packages/dialtone-tokens/**`                                                                                       | `pnpm nx run dialtone-tokens:test`                                                                                                                                                                    |
+| `test-emojis`     | `packages/dialtone-emojis/**`                                                                                       | `pnpm nx run dialtone-emojis:test`: builds the emoji data from emoji-toolkit, then tests the ESM and CommonJS builds                                                                                  |
 | `test-claude-design` | `packages/dialtone-claude-design/**`, its guide page (`workflow-claude-design.md`), its release workflow (`.github/workflows/claude-design.yml`), `.lintstagedrc.js`, `eslint.config.js`, `pnpm-lock.yaml`, `unit_tests.yml` and the setup action | `pnpm nx run dialtone-claude-design:lint`, then `pnpm nx run dialtone-claude-design:test` (includes the scrub check over the package, the guide page and the release workflow) |
 | `test-combinator` | `packages/combinator/**`                                                                                            | `pnpm nx run dialtone-combinator:test`                                                                                                                                                                |
 | `test-icons` | `packages/dialtone-icons/**`, root `nx.json`/`package.json`/`pnpm-lock.yaml`/`pnpm-workspace.yaml`, `.nvmrc`, the setup-environment action and this workflow | `pnpm nx run dialtone-icons:test`, then `pnpm --dir packages/dialtone-icons exec gulp` (the icon build and its checks, run without the Nx cache so failures print as file annotations). Advisory, not a required check |
@@ -64,7 +69,7 @@ The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-se
 
 Directive MDX sources (`packages/dialtone-vue/directives/**/*.mdx`) also feed the corpus and route to `test-cli`. They run `docs_tests.yml` as well, which builds the corpus before testing extraction.
 
-The lookup job checks utility generation, generated metadata, and recommendation strings with `node --test`. It runs `dialtone-generators.test.cjs` and `dialtone-docs.test.cjs` from the CSS package and `scripts/tests/dialtone-recommendations.test.mjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
+The lookup job also checks utility generation, generated metadata, recommendation strings and the built flex-basis rules with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/dialtone-generators.test.cjs packages/dialtone-css/postcss/flex-basis.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
 
 Documentation-link inputs also include the shared component-name normalizer, site-reference, frontmatter and source-page helpers. MCP protocol contracts run with `pnpm nx run dialtone-mcp-server:test-protocol`, whose target depends on the MCP build; the documentation suite runs once and includes source-derived link checks.
 
@@ -84,7 +89,7 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 **Trigger:** Push to `staging` and pull requests touching `apps/dialtone-documentation/**`, `.agents/evals/deprecated-names.mjs`, the Vue docs generator, `scripts/lib/**/*.mjs`, `scripts/tests/**`, `scripts/retrieval/profiles.mjs`, the imported common helper, `packages/dialtone-css/**`, `packages/dialtone-tokens/tokens/**`, this workflow, or `pnpm-lock.yaml`. The dialtone-css and token paths are there so a change that removes a class a docs class table names fails `class-tables.test.mjs` on its own PR.
 
-**What it does:** Checks Markdown pages and Vue examples under `apps/dialtone-documentation/docs` and the site's `postcss.config.mjs` for deprecated pixel utility names and selector patterns. Migration guides, What's New posts, and test fixtures are exempt. The check fails if the scan finds no Markdown pages or Vue examples, or if the PostCSS config is missing. On pull requests, it also checks page frontmatter against the PR base, including that a new component page starts at `new` or `beta` (`lint-frontmatter.mjs --base HEAD^1`). Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip the new-page part. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the new-page rule) with `pnpm nx run dialtone-documentation:build`, and verifies that `llms.txt` and `llms-full.txt` exist and are nonempty. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
+**What it does:** Checks Markdown pages and Vue examples under `apps/dialtone-documentation/docs` and the site's `postcss.config.mjs` for deprecated pixel utility names and selector patterns. Migration guides, What's New posts, and test fixtures are exempt. The check fails if the scan finds no Markdown pages or Vue examples, or if the PostCSS config is missing. The frontmatter check validates `docs/_data/new-items.json` and rejects authored `new` statuses on pages and navigation. On pull requests, `lint-frontmatter.mjs --base HEAD^1` also requires added components to start at `ready` with a non-withdrawn entry in `new-items.json` or `beta` without one. A component promoted from `beta` to `ready` also needs a non-withdrawn entry. Every entry is validated, including those outside the first nine. Branch-sync PRs from a long-lived branch in this repository (`staging`, `next`, `alpha`, `beta`, `production`) skip both PR base checks. Then runs `pnpm nx run dialtone-documentation:test`, builds the documentation site (the build runs the same frontmatter check without the PR base checks) with `pnpm nx run dialtone-documentation:build`, and runs `verify-llms.mjs` on the built files. Both files must be nonempty. `llms.txt` needs a heading, a blockquote summary, a separate details paragraph, a count-free header and labeled links. `llms-full.txt` must have no empty page headings. The documentation test target also runs playground routing, page coverage, preset lifecycle smoke tests, and utility tests for presets and the table of contents. Generator/helper/test routing runs the existing documentation checks. The public-identity generator suite runs after the lookup build.
 
 ---
 
@@ -109,11 +114,163 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 **Trigger:** Maintainer-run `workflow_dispatch` using the trusted `staging` workflow ref and a separate full 40-character `source_sha` already merged into `staging`. Select `staging` in the Run workflow branch selector or use `--ref staging`. The selected workflow definition and the checked-out source are separate trust decisions; a valid source SHA does not validate an unreviewed workflow ref. The job verifies ancestry before executing repository-local setup or code. There are no automatic PR, fork or push triggers. GitHub requires the workflow to exist on the default branch before it can be dispatched.
 
-**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and compares the 11 pilot cases. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
+**What it does:** Runs the isolated `tools/visual-tests` pilot on native AMD64 Ubuntu. It runs the harness helper tests and typecheck, verifies the renderer, builds and fingerprints Storybook, fetches verified image fixtures, reconciles story coverage and, by default, compares 69 reviewed pilot captures across 41 selected stories. The optional `capture_batch=avatar-group` input compares the six accepted Avatar Group initial-state references as a focused subset; the complete pilot includes those same references. The optional `capture_batch=badge` input compares the four accepted Badge references as a focused subset of the complete pilot. The optional `capture_batch=core-components` input compares 20 accepted Banner (seven), Button (six), Breadcrumbs (four), Link (two) and Icon (one) references as a focused subset of the complete pilot. These native initial-state images were reviewed and copied byte-for-byte from run 51141599850; all seven Banners captured without additional HTTP 404 or console/request/asset errors. All original 49 baselines and Percy remain unchanged. All 69 comparisons passed three times on tested source `9711160e8` (207/207), and the native regression/update/restore cycle passed with all 69 restored comparisons. These results validate only that source; later revisions require their own validation. It retains the existing screenshot args/globals, adds content/count readiness checks and requires the Breadcrumbs router initial state. Six standard Banner candidates explicitly normalize the ordinary `backgroundImage: null` source value to the component's empty-string no-image value before opening; this prevents `/null` requests without changing story files or `parameters.percy`. Changed source values or screenshot-controlled backgrounds fail rather than being overwritten; the real Custom Background image is preserved. Banner candidates whose copied initial visibility stays hidden use the existing story show button before the normal guards; already visible Banners are left in place. Missing references fail while retaining candidates for native review, without promoting coverage or accepting images. Unsupported batches fail preflight before isolated private installation. The normal readiness and asset checks apply; missing references fail while retaining candidate PNGs and are never accepted automatically. Focused Avatar Group, Badge and Core Components artifact names use `-avatar-group`, `-badge` and `-core-components` respectively; their per-source concurrency groups are isolated. Omitting the input selects the complete pilot and retains its default artifact name and concurrency key. The pilot build bypasses Nx cache and binds source state to the complete built output, without changing the existing Percy build target. Explicit registry authentication is supplied only to the isolated dependency install, but read-only package permission lasts for the entire job. Unmerged public/fork revisions keep existing checks and maintainer visual review. Do not install the private harness alongside contributor-controlled code; credential cleanup does not isolate installed package contents.
+
+The optional `capture_batch=forms-and-content` input captures 94 pending initial-state stories across 30 component families as a separate candidate batch. It preserves resolved screenshot args/globals and the existing request, console, asset and comparison guards, with explicit content/count checks. The first native run is expected to fail on missing references while retaining all 94 candidate PNGs for review. It does not add accepted coverage or modify the default 69-case pilot. Five Emoji/Emoji Text Wrapper stories with SVG/custom-image fixture gaps remain deferred. Prose has a parity-only placeholder fixture and remains outside this pilot batch pending native capture and review. Text Slide, interactive validation and broader interaction states remain outside this batch. Its artifact/concurrency suffix is `-forms-and-content`; existing pilot/subset keys, triggers, permissions, required checks and Percy are unchanged. The regression workflow rejects this candidate batch. Native image review and baseline acceptance remain separate follow-up steps.
 
 The workflow compares existing baselines and never updates them. Until reviewed native AMD64 PNGs are committed, the comparison fails and retains actual images as review candidates. Reports and renderer metadata are uploaded even on failure and retained for seven days. Private dependencies use an uncached temporary pnpm store; an always-run cleanup removes that store and the harness `node_modules` after upload. The default root pnpm cache is unchanged. Workflow logs follow the repository retention policy.
 
 This is an optional pilot. Percy and the existing required checks remain in place. Private pilot validation of public/fork changes waits until those changes are trusted and merged into `staging`.
+
+### `visual_percy_parity.yml`
+
+**Trigger:** Separate maintainer-run `workflow_dispatch` from trusted `staging`,
+with a full `source_sha` already merged into `staging`. The default source is the
+approved Percy build #2270 commit, and the capture requires that exact revision;
+later source-equivalent SHAs are rejected. There are no automatic PR, fork or push triggers.
+
+**What it does:** Preserves 287 original approved Percy PNGs in a separate export
+and captures their Storybook states at 1280×1024 with normal motion and the existing
+Percy progress CSS. Source is checked out at the requested merged commit, while
+capture code comes from the trusted workflow commit. The approved source and harness
+are sibling checkouts (`.percy-parity-source` and `.percy-parity-harness`) so Nx sees
+only the approved source's projects. Source-specific pnpm/Node setup reads that
+checkout's package metadata, version file and lockfile; dependency installation
+runs there. Equal/nested checkout paths are rejected before graph discovery, and
+parity builds retain verbose Nx error details. The job rejects a source SHA differing from the trusted export before source-local
+setup or private installation. It checks the full tracked source tree for staged
+and unstaged edits before/after build and capture, in addition to source/index
+fingerprints and image hashes. It runs the native AMD64 capture with full document height clipped to 1280px
+width. A rejected rebuild loses its provenance stamp. The Prose placeholder is
+pinned in a parity-only manifest selected by `percy:assets`; default pilot and
+regression asset preparation keep their original provider set. Both profiles use
+the integrity-checked ignored image cache. It retains actual/expected/diff reports and
+state/renderer metadata for seven days, including failures. Snapshot updates are
+unavailable; expected images are disposable copies of the immutable export.
+
+This is optional parity preparation, not a required check or a claim of matching
+all Percy pixels. Browser/font, clock, GIF and fixture differences remain validation
+gates. The existing pilot references, coverage, Percy configuration and workflow
+are unchanged. Private dependencies remain restricted to trusted maintainer runs;
+public/fork revisions retain the existing checks and maintainer visual review.
+
+### `visual_percy_diagnostic.yml`
+
+**Trigger:** Separate maintainer-only `workflow_dispatch` from trusted `staging`
+with the exact approved Percy source SHA. It has its own concurrency group and
+no PR, fork or push trigger.
+
+**What it does:** With the default `diagnostic_batch=renderer`, builds the approved
+source once and runs ten representative stories in six sequential native AMD64 profiles. Four use the unchanged pinned
+Docker renderer with default/LCD/hinting flag controls. Two use hash-pinned Chrome
+for Testing 155.0.8059.84 and 156.0.8078.80 on the same Linux runner host, so browser
+version is controlled independently of the Docker font environment. All profiles
+record actual glyph-font names, computed styles, focus and observed browser flags.
+Reports, candidate/expected/diff PNGs and a combined summary are kept separately
+for seven days; browser archives/binaries are excluded and temporary installs are
+cleaned. Comparison/readiness failures remain failures while every profile is
+attempted. This is diagnostic evidence, not baseline approval or a required check.
+
+The optional `diagnostic_batch=font-ab` uses the same pinned Docker browser and
+no-LCD setting for 42 captures: four ten-story controls for subpixel positioning
+and a generic-monospace Liberation Mono alias, plus two Modal Default controls
+that preserve or blur the initially focused close button. The alias is confined
+to a separate temporary container; installed font hashes and actual glyph fonts
+are audited. Both containers require verified removal. Modal probes assert that
+focus changes preserve dialog geometry, text and open state. Font/geometry/focus
+metadata and reports use separate `percy-font-ab` output and a `-font-ab` artifact
+and concurrency suffix. Host browser downloads are skipped for this batch.
+These are hypotheses under investigation; they do not accept a new capture policy.
+
+The optional `diagnostic_batch=font-raster` isolates Liberation Sans raster settings
+in 20 captures: system-default, none, slight, full and slight-autohint policies,
+each over Badge Default, Codeblock Default, Text Variants and Root Layout Sticky
+Header. All use the same no-LCD Docker browser and exact audited native font bytes.
+Codeblock's explicit Mono font is the negative control. Four fixed presets affect
+only Sans font patterns in separate temporary containers; no fonts are installed
+or replaced. Audits record requested Fontconfig settings, version/table hashes and
+package versions, and require unchanged font identities across controls. These
+are Fontconfig results, not a guarantee of final browser rendering settings.
+Reports and metadata use `percy-font-raster` output and a `-font-raster` artifact
+and concurrency suffix, with no host browser downloads and verified container
+cleanup. Native run 52330915581 saved all 20 images; comparisons failed only on
+historical pixel differences. Slight/autohint matched the control, while none/full
+hinting worsened the overall result. No variant is adopted; the bounded font
+experiment is closed. Existing batch defaults and ordinary CI behavior remain
+unchanged.
+
+These workflows are temporary migration diagnostics. Exact historical Percy pixel
+equality is not a replacement acceptance requirement: the planned replacement
+needs complete reviewed story/state coverage, healthy captures, Playwright
+baselines generated with the selected pinned renderer, repeatability and a
+review/selective-update route. A substantial speed improvement without losing
+quality is also a migration objective: benchmark capture and complete CI time
+with the same timing boundaries, source/state coverage and quality guards. No
+speedup is established by these diagnostic runs. Before cutover, retain Percy
+and Playwright outputs
+for matched base/head sources and story states, compare which changes each flags,
+and resolve missed changes or unexplained extra failures. Percy remains
+authoritative during that side-by-side validation period. The exact-source
+reference workflow is not the current-source PR route. Retire the diagnostic workflow and its profile/browser/
+font tooling after recording the final policy decision; retire historical capture
+after migration review and replacement coverage. Consolidate useful pilot states
+and regression checks before removing their entry points. The executable paths
+remain unchanged here. See `tools/visual-tests/README.md` for the cleanup gates;
+Percy removal, required checks and credentials remain separately authorized work.
+
+Both reference workflows run native browser contracts for first-frame GIF capture,
+finite-transition/geometry readiness, font telemetry and modal focus. The capture
+retains source/fixture hashes and guards. Only the explicit `modal-blurred`
+diagnostic control changes initial focus; normal captures preserve it. Existing
+Percy, 69 pilot baselines and 287 exported originals remain unchanged. See
+`tools/visual-tests/PERCY-PARITY.md` for commands, limitations and remaining gates.
+
+### `visual_goblin_regression.yml`
+
+**Trigger:** Separate maintainer-run `workflow_dispatch`, restricted to the
+trusted `staging` workflow ref, with a full `source_sha` already merged into
+`staging`. The job checks ancestry before repository-local setup or code.
+There are no automatic PR, fork or push triggers.
+
+**What it does:** Uses native AMD64 and the isolated pilot's setup, renderer,
+build, fixture and inventory gates. A self-test uses disposable copies to prove
+that a visible Tooltip regression fails with expected/actual/diff evidence,
+an explicit temporary baseline update restores a pass, and restoring the original
+copies requires a passing 69-capture comparison. It requires zero retries and
+rejects skipped cases or unexpected original-input changes.
+
+The dedicated self-test config permits updates only during its temporary update
+phase. The ordinary pilot's CI update guard remains enabled. Original component
+fixtures, canonical images, Percy and required checks are unchanged. Phase
+reports, images, renderer metadata and a summary are retained for seven days;
+workspace copies are excluded. Always-run cleanup removes disposable copies and
+the isolated private dependency directory/store. The 69-case native cycle
+[passed all five phases](https://github.com/dialpad/dialtone/actions/runs/51232602583),
+including all 69 restored comparisons, on tested source
+`9711160e8ffb3ba40b954d76c153dbe2da73515b`. The deliberate Tooltip outline
+mismatch was detected; its disposable update and confirmation passed. Three
+ordinary native runs on that same source passed 207/207 comparisons:
+[51213221070](https://github.com/dialpad/dialtone/actions/runs/51213221070),
+[51220043697](https://github.com/dialpad/dialtone/actions/runs/51220043697) and
+[51220103266](https://github.com/dialpad/dialtone/actions/runs/51220103266).
+There were zero retries, skips or flakes. All 69 canonical acceptance hashes
+and 1,990 original input hashes were unchanged; disposable restoration, workspace
+removal, upload and cleanup passed. The regression workflow ref was
+`ba64d9fefae9aa2de96e4b35e5671082e18e44b6`, separate from the tested source.
+These results do not validate later revisions or approve cutover.
+
+The previous 49-case native cycle
+[passed all five phases](https://github.com/dialpad/dialtone/actions/runs/51104314574),
+including all 49 restored comparisons, on tested source
+`5a5edb45ea0dbca87446428acfacd636b9f23b84`. Three ordinary native pilot runs on
+that same source passed 147/147 comparisons with zero retries, skips or flakes:
+[51097004770](https://github.com/dialpad/dialtone/actions/runs/51097004770),
+[51099425160](https://github.com/dialpad/dialtone/actions/runs/51099425160) and
+[51099432907](https://github.com/dialpad/dialtone/actions/runs/51099432907).
+Original inputs and canonical PNGs stayed unchanged; restoration, evidence upload
+and cleanup succeeded. Historical 39/45-case results are retained separately in
+the pilot evidence. These runs validate only their recorded source. Broader coverage,
+existing-service parity and cutover remain separate gates.
 
 ---
 

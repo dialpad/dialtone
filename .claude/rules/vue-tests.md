@@ -54,7 +54,7 @@ Call `wrapper.unmount()` in `afterEach` when the component uses teleport/portal 
 
 ## Element Selection
 
-Always use `data-qa` attributes: `wrapper.find('[data-qa="dt-button-icon"]')`.
+Always use `data-qa` attributes: `wrapper.find('[data-qa="dt-button-start-icon"]')`.
 Never select by CSS class or bare tag name — these are brittle.
 
 ## Constants

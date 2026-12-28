@@ -33,7 +33,7 @@
       :role="closeRole"
       @click="$emit('close')"
     >
-      <template #icon>
+      <template #startIcon>
         <dt-icon-close
           size="300"
         />

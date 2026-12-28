@@ -14,8 +14,8 @@ export const utilityCommand = defineCommand({
   run({ args }) {
     const format = (args.format || 'minimal') as Format;
     const limit = Number(args.limit);
-    const { utilityClasses } = getContext();
-    const { results, notes } = searchUtilityClasses(args.query, utilityClasses);
+    const { utilityClasses, components, sources } = getContext();
+    const { results, notes } = searchUtilityClasses(args.query, utilityClasses, components, { componentsAreBundled: sources.components.kind === 'bundled' });
 
     if (results.length === 0) {
       console.error(`No utility classes found matching "${args.query}".`);

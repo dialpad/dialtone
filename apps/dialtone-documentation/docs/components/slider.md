@@ -1,7 +1,7 @@
 ---
 title: Slider
 description: Control for selecting a value or range along a scale
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-slider--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-

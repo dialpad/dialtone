@@ -1,7 +1,7 @@
 ---
 title: Avatar Group
 description: Overlapping avatars for showing who is in a group.
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-avatar-group--default
 keywords: ["facepile", "face pile", "participants", "overflow count", "d-avatar-group"]

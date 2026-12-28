@@ -62,7 +62,7 @@
             :active="showSearch"
             @click="toggleSearch"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon-search :size="iconSize" />
             </template>
           </dt-button>

@@ -37,6 +37,7 @@
             padding="small"
             list-class="d-w-300"
             max-height="52vh"
+            :initial-highlight-id="getCurrentTocMenuRowId(headers, activeHash)"
           >
             <template #anchor="{ attrs }">
               <dt-button
@@ -188,7 +189,7 @@ import PageTocDropdown from '../components/PageTocDropdown.vue';
 import { usePageTocScrollSpy } from '../composables/usePageTocScrollSpy.js';
 import { useViewportBreakpoints } from '../composables/useViewportBreakpoints.js';
 import { getNavBreadcrumbs } from '../utils/navBreadcrumbs.js';
-import { getRightRailTocViewportValues } from '../utils/pageToc.js';
+import { getCurrentTocMenuRowId, getRightRailTocViewportValues } from '../utils/pageToc.js';
 import { computed, inject, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useThemeLocaleData } from '@vuepress/plugin-theme-data/client';

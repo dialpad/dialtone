@@ -1,3 +1,10 @@
+## [1.18.1](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.18.0...eslint-plugin-dialtone/v1.18.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Eslint Plugin Dialtone:** NO-JIRA drop the dialtone-vue peer dependency ([#1920](https://github.com/dialpad/dialtone/issues/1920)) ([bd8b9e8](https://github.com/dialpad/dialtone/commit/bd8b9e8f199d9438f830b387ef253dea7c125fec))
+
 # [1.18.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.17.0...eslint-plugin-dialtone/v1.18.0) (2026-12-18)
 
 

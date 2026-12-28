@@ -1,7 +1,7 @@
 ---
 title: Text list
 description: Semantic lists authored in Vue, with ordered, nested, and custom-marker options.
-status: new
+status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-text-list--default
 figma: planned

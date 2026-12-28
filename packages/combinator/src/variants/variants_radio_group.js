@@ -16,6 +16,19 @@ export default {
     },
   },
 
+  required: {
+    props: {
+      name: { initialValue: 'required-radio-group' },
+      legend: { initialValue: 'Fruits' },
+      required: { initialValue: true },
+    },
+    slots: {
+      default: {
+        initialValue: '<dt-radio value="apple"><span>Apple</span></dt-radio><dt-radio value="banana"><span>Banana</span></dt-radio>',
+      },
+    },
+  },
+
   'with validation': {
     props: {
       name: { initialValue: 'validated-radio-group' },

@@ -26,7 +26,7 @@ Your popover should be non-modal when:
 - It is not scrollable.
 - It contains only components that do not hold state (link, button).
 
-The content slot will be rendered lazily when the popover is open. By default, the popover content will be opened when the anchor is clicked, and closed when clicking outside the content or on `ESC` key press. You may override this behaviour by using `.sync` on the open prop (or `v-model:open` in Vue 3) in which you can open or close the content using whichever condition you wish.
+`DtPopover` renders the `content` slot lazily when the popover opens. Binding a boolean with `:open` or `v-model:open` disables the anchor’s default toggle. To keep the anchor interactive, toggle the boolean yourself in its `@click` handler.
 
 <dialtone-usage>
 <template #do>
@@ -68,6 +68,95 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 - Close non-modal dialogs if they are scrolled out of visibility.
 - Set the z-index of the dialog to var(--zi-modal-element) if modal, var(--zi-popover) if not.
 
+## Opening and closing a popover
+
+### Let DtPopover handle clicks
+
+Leave `open` unset when the default behavior is enough. Clicking the anchor toggles the popover. Clicking outside it or pressing `Esc` closes it.
+
+```vue demo
+<dt-popover :modal="false">
+  <template #anchor="{ attrs }">
+    <dt-button v-bind="attrs">View hours</dt-button>
+  </template>
+  <template #content>
+    <dt-text>Monday through Friday, 9 am to 5 pm.</dt-text>
+  </template>
+</dt-popover>
+```
+
+### Control the popover from the parent
+
+Use `v-model:open` when the parent also needs to open or close the popover. Toggle the boolean in the anchor’s `@click` handler. When someone clicks outside or presses `Esc`, `DtPopover` emits `update:open` once the closing transition finishes, and your model returns to `false`.
+
+```vue demo
+<dt-popover v-model:open="isOpen" :modal="false">
+  <template #anchor="{ attrs }">
+    <dt-button v-bind="attrs" @click="isOpen = !isOpen">View details</dt-button>
+  </template>
+  <template #content>
+    <dt-text>Calls go to voicemail after hours.</dt-text>
+  </template>
+</dt-popover>
+<!-- @code -->
+<script setup>
+import { ref } from 'vue';
+import { DtButton, DtPopover, DtText } from '@dialpad/dialtone/vue';
+
+const isOpen = ref(false);
+</script>
+
+<template>
+  <dt-popover v-model:open="isOpen" :modal="false">
+    <template #anchor="{ attrs }">
+      <dt-button v-bind="attrs" @click="isOpen = !isOpen">View details</dt-button>
+    </template>
+    <template #content>
+      <dt-text>Calls go to voicemail after hours.</dt-text>
+    </template>
+  </dt-popover>
+</template>
+```
+
+### Close an uncontrolled popover from the parent
+
+If the parent only needs to close the popover, leave `open` unset and call `closePopover()` through a template ref. Here, `:modal="false"` keeps **Close help** clickable, and `:close-on-click="false"` keeps other outside clicks from closing the popover.
+
+```vue demo
+<dt-stack direction="row" gap="200">
+  <dt-popover ref="helpPopover" :modal="false" :close-on-click="false">
+    <template #anchor="{ attrs }">
+      <dt-button v-bind="attrs">Show help</dt-button>
+    </template>
+    <template #content>
+      <dt-text>Press Esc to close this popover.</dt-text>
+    </template>
+  </dt-popover>
+  <dt-button @click="helpPopover?.closePopover()">Close help</dt-button>
+</dt-stack>
+<!-- @code -->
+<script setup>
+import { ref } from 'vue';
+import { DtButton, DtPopover, DtStack, DtText } from '@dialpad/dialtone/vue';
+
+const helpPopover = ref(null);
+</script>
+
+<template>
+  <dt-stack direction="row" gap="200">
+    <dt-popover ref="helpPopover" :modal="false" :close-on-click="false">
+      <template #anchor="{ attrs }">
+        <dt-button v-bind="attrs">Show help</dt-button>
+      </template>
+      <template #content>
+        <dt-text>Press Esc to close this popover.</dt-text>
+      </template>
+    </dt-popover>
+    <dt-button @click="helpPopover?.closePopover()">Close help</dt-button>
+  </dt-stack>
+</template>
+```
+
 ## Variants and examples
 
 ### Popover - modal
@@ -75,9 +164,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 ```vue demo
 <example-popover modal />
 <!-- @code -->
-<dt-popover
-  :open="onOpen"
->
+<dt-popover>
   <template #anchor>
     <dt-button>
        View popover
@@ -106,7 +193,6 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 <example-popover />
 <!-- @code -->
 <dt-popover
-  :open="onOpen"
   :modal="false"
 >
   <template #anchor>
@@ -140,9 +226,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
   </template>
 </example-popover>
 <!-- @code -->
-<dt-popover
-  :open="onOpen"
->
+<dt-popover>
   <template #anchor>
     <dt-button>
       View popover
@@ -179,9 +263,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
   </template>
 </example-popover>
 <!-- @code -->
-<dt-popover
-  :open="onOpen"
->
+<dt-popover>
   <template #anchor>
     <dt-button>
       View popover
@@ -220,7 +302,6 @@ manually specify which position it will move to in what order you can do so via 
 <example-popover :fallback-placements="['top']" button-text="Fallback placement: top" />
 <!-- @code -->
 <dt-popover
-  :open="onOpen"
   :fallback-placements="[`top`]"
 >
   <template #anchor>
@@ -253,7 +334,6 @@ Padding options for the popover content are provided via size classes "small", "
 <example-popover padding="small" />
 <!-- @code -->
 <dt-popover
-  :open="onOpen"
   padding="small"
 >
   <template #anchor>
@@ -387,6 +467,10 @@ Additionally you must use the "initialFocusElement" prop to set which element is
 
 <script setup>
   import ExamplePopover from '@exampleComponents/ExamplePopover.vue';
+  import { ref } from 'vue';
+
+  const isOpen = ref(false);
+  const helpPopover = ref(null);
 </script>
 
 ## Vue API

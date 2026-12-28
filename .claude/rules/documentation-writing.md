@@ -25,6 +25,7 @@ Follow the [component page description guideline](../../apps/dialtone-documentat
 - Include imports, setup, and realistic variable names
 - Show runnable code, not pseudo-code
 - Add language identifier to all fenced code blocks
+- New examples import Vue components from `@dialpad/dialtone/vue`; `@dialpad/dialtone/vue3` is a compatibility alias. Don't present `@dialpad/dialtone-vue` as the import for new apps. Existing pages that still use it stay as they are.
 
 ## No Placeholder Content
 

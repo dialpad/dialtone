@@ -7,6 +7,7 @@
     :messages="$attrs.messages"
     :size="$attrs.size"
     :label="$attrs.label"
+    :description-position="$attrs.descriptionPosition"
     :messages-child-props="$attrs.messagesChildProps"
     :name="$attrs.name"
     :disabled="$attrs.disabled"

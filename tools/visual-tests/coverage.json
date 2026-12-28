@@ -32,7 +32,7 @@
       "id": "components-avatar-group--custom-avatar",
       "name": "Components/Avatar Group: Custom Avatar",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -41,7 +41,7 @@
       "id": "components-avatar-group--default",
       "name": "Components/Avatar Group: Default",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -50,7 +50,7 @@
       "id": "components-avatar-group--device-icon",
       "name": "Components/Avatar Group: Device Icon",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -59,7 +59,7 @@
       "id": "components-avatar-group--expand",
       "name": "Components/Avatar Group: Expand",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -68,7 +68,7 @@
       "id": "components-avatar-group--live",
       "name": "Components/Avatar Group: Live",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -77,7 +77,7 @@
       "id": "components-avatar-group--variants",
       "name": "Components/Avatar Group: Variants",
       "importPath": "./components/AvatarGroup/AvatarGroup.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -86,7 +86,7 @@
       "id": "components-badge--count",
       "name": "Components/Badge: Count",
       "importPath": "./components/Badge/Badge.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Badge: Count",
       "exclusionStatus": "inactive-in-observed-run",
@@ -97,7 +97,7 @@
       "id": "components-badge--default",
       "name": "Components/Badge: Default",
       "importPath": "./components/Badge/Badge.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Badge: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -108,7 +108,7 @@
       "id": "components-badge--examples",
       "name": "Components/Badge: Examples",
       "importPath": "./components/Badge/Badge.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Badge: Examples",
       "exclusionStatus": "inactive-in-observed-run",
@@ -119,7 +119,7 @@
       "id": "components-badge--variants",
       "name": "Components/Badge: Variants",
       "importPath": "./components/Badge/Badge.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -128,7 +128,7 @@
       "id": "components-banner--critical",
       "name": "Components/Banner: Critical",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -139,7 +139,7 @@
       "id": "components-banner--custom-background",
       "name": "Components/Banner: Custom Background",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -150,7 +150,7 @@
       "id": "components-banner--default",
       "name": "Components/Banner: Default",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -161,7 +161,7 @@
       "id": "components-banner--info",
       "name": "Components/Banner: Info",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -172,7 +172,7 @@
       "id": "components-banner--pinned",
       "name": "Components/Banner: Pinned",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -183,7 +183,7 @@
       "id": "components-banner--positive",
       "name": "Components/Banner: Positive",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -194,7 +194,7 @@
       "id": "components-banner--warning",
       "name": "Components/Banner: Warning",
       "importPath": "./components/Banner/Banner.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {
         "show": true
@@ -259,7 +259,7 @@
       "id": "components-breadcrumbs--breadcrumb-item",
       "name": "Components/Breadcrumbs: Breadcrumb Item",
       "importPath": "./components/Breadcrumbs/BreadcrumbItem.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Breadcrumbs: Breadcrumb Item",
       "exclusionStatus": "inactive-in-observed-run",
@@ -270,7 +270,7 @@
       "id": "components-breadcrumbs--default",
       "name": "Components/Breadcrumbs: Default",
       "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Breadcrumbs: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -281,7 +281,7 @@
       "id": "components-breadcrumbs--router-destinations",
       "name": "Components/Breadcrumbs: Router Destinations",
       "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -290,7 +290,7 @@
       "id": "components-breadcrumbs--variants",
       "name": "Components/Breadcrumbs: Variants",
       "importPath": "./components/Breadcrumbs/Breadcrumbs.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -299,7 +299,7 @@
       "id": "components-button--default",
       "name": "Components/Button: Default",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Button: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -319,7 +319,7 @@
       "id": "components-button--with-block-end-icon",
       "name": "Components/Button: With Block End Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -328,7 +328,7 @@
       "id": "components-button--with-block-start-icon",
       "name": "Components/Button: With Block Start Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -337,7 +337,7 @@
       "id": "components-button--with-both-icons",
       "name": "Components/Button: With Both Icons",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -346,7 +346,7 @@
       "id": "components-button--with-end-icon",
       "name": "Components/Button: With End Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -355,7 +355,7 @@
       "id": "components-button--with-start-icon",
       "name": "Components/Button: With Start Icon",
       "importPath": "./components/Button/Button.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -1047,7 +1047,7 @@
       "id": "components-icon--default",
       "name": "Components/Icon: Default",
       "importPath": "./components/Icon/Icon.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Icon: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1092,6 +1092,15 @@
       "id": "components-image-viewer--variants",
       "name": "Components/Image Viewer: Variants",
       "importPath": "./components/ImageViewer/ImageViewer.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--auto-grow",
+      "name": "Components/Input: Auto Grow",
+      "importPath": "./components/Input/Input.stories.js",
       "decision": "pending",
       "reason": null,
       "args": {},
@@ -1152,6 +1161,15 @@
       "globals": {}
     },
     {
+      "id": "components-input--textarea-scrollbar",
+      "name": "Components/Input: Textarea Scrollbar",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-input--with-both-icons",
       "name": "Components/Input: With Both Icons",
       "importPath": "./components/Input/Input.stories.js",
@@ -1172,6 +1190,15 @@
     {
       "id": "components-input--with-description",
       "name": "Components/Input: With Description",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-description-below",
+      "name": "Components/Input: With Description Below",
       "importPath": "./components/Input/Input.stories.js",
       "decision": "pending",
       "reason": null,
@@ -1285,7 +1312,7 @@
       "id": "components-link--default",
       "name": "Components/Link: Default",
       "importPath": "./components/Link/Link.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "configuredExclusion": "Components/Link: Default",
       "exclusionStatus": "inactive-in-observed-run",
@@ -1296,7 +1323,7 @@
       "id": "components-link--variants",
       "name": "Components/Link: Variants",
       "importPath": "./components/Link/Link.stories.js",
-      "decision": "pending",
+      "decision": "pilot",
       "reason": null,
       "args": {},
       "globals": {}
@@ -2297,6 +2324,24 @@
       "globals": {}
     },
     {
+      "id": "components-tabs--overflow-menu-all-hidden",
+      "name": "Components/Tabs: Overflow Menu All Hidden",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-menu-all-hidden-right-to-left",
+      "name": "Components/Tabs: Overflow Menu All Hidden Right To Left",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-tabs--overflow-menu-clipped",
       "name": "Components/Tabs: Overflow Menu Clipped",
       "importPath": "./components/Tab/Tabs.stories.js",
@@ -2344,6 +2389,15 @@
     {
       "id": "components-tabs--overflow-scroll",
       "name": "Components/Tabs: Overflow Scroll",
+      "importPath": "./components/Tab/Tabs.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-tabs--overflow-scroll-arrows",
+      "name": "Components/Tabs: Overflow Scroll Arrows",
       "importPath": "./components/Tab/Tabs.stories.js",
       "decision": "pending",
       "reason": null,

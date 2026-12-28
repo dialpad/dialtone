@@ -14,6 +14,7 @@ Apply to `packages/dialtone-docs/**` and user-facing documentation.
 - Lay out examples with DtBox (sizing and surfaces), DtStack (direction and gap) and DtText (text), not layout, spacing or width utilities, where a primitive prop expresses it (see [stories](stories.md#layout)).
 - Avoid placeholders and invented APIs.
 - Keep public docs free of private Dialpad context.
+- New examples import Vue components from `@dialpad/dialtone/vue`; `@dialpad/dialtone/vue3` is a compatibility alias. Don't present `@dialpad/dialtone-vue` as the import for new apps. Existing pages that still use it stay as they are.
 
 ## Copy and headings
 

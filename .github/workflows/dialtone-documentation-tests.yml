@@ -66,7 +66,8 @@ jobs:
         run: node .agents/evals/deprecated-names.mjs --docs
 
       # On a pull_request, HEAD is the merge commit, so HEAD^1 is the base tip. A new
-      # component page must start at new or beta; branch-sync PRs are skipped by the script.
+      # component page starts at ready with a non-withdrawn entry in new-items.json or beta without one.
+      # The script skips this check for branch-sync PRs.
       - name: Check page frontmatter
         if: github.event_name == 'pull_request'
         env:
@@ -87,10 +88,5 @@ jobs:
       - name: Build dialtone-documentation
         run: pnpm nx run dialtone-documentation:build
 
-      - name: Verify llms.txt was generated
-        run: |
-          DIST=apps/dialtone-documentation/docs/.vuepress/dist
-          test -s "$DIST/llms.txt" || { echo "::error::$DIST/llms.txt missing or empty"; exit 1; }
-          test -s "$DIST/llms-full.txt" || { echo "::error::$DIST/llms-full.txt missing or empty"; exit 1; }
-          echo "llms.txt size: $(wc -c < "$DIST/llms.txt") bytes"
-          echo "llms-full.txt size: $(wc -c < "$DIST/llms-full.txt") bytes"
+      - name: Verify built llms.txt and llms-full.txt
+        run: node apps/dialtone-documentation/scripts/verify-llms.mjs

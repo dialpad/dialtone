@@ -31,9 +31,11 @@ export function extractMap (source, name) {
   if (entries.length === 0 || entries.length > 128) throw new Error(`Unexpected map size: ${name}`);
   const result = {};
   for (const entry of entries) {
-    const match = /^((?:0|[1-9]\d*|[a-z][a-z0-9_]*))\s*:\s*'([a-z0-9.-]+)'$/.exec(entry);
-    if (!match || Object.hasOwn(result, match[1])) throw new Error(`Unsupported or duplicate map entry: ${name}`);
-    result[match[1]] = match[2];
+    // Keys are numbers, identifiers, or a quoted color stop such as 'red-600'.
+    const match = /^(?:(0|[1-9]\d*|[a-z][a-z0-9_]*)|'([a-z]+-[1-9]\d*)')\s*:\s*'([a-z0-9.-]+)'$/.exec(entry);
+    const key = match && (match[1] ?? match[2]);
+    if (!match || Object.hasOwn(result, key)) throw new Error(`Unsupported or duplicate map entry: ${name}`);
+    result[key] = match[3];
   }
   return result;
 }

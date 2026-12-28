@@ -93,6 +93,16 @@ fieldset {
   margin-block: var(--dt-spacing-50-negative) var(--dt-spacing-50);
 }
 
+// A description below its control (descriptionPosition="blockEnd")
+.d-description--block-end {
+  margin-block-start: var(--dt-spacing-50);
+
+  // The hint's end margin would add to the gap before the validation message
+  .d-input__length-description {
+    margin-block-end: 0;
+  }
+}
+
 //  ============================================================================
 //  $   VALIDATION MESSAGES
 //  ----------------------------------------------------------------------------

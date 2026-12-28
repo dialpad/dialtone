@@ -4,6 +4,7 @@ import { provide, shallowRef } from 'vue';
 // Common views
 import Icons from './views/Icons.vue';
 import Overview from './views/Overview.vue';
+import DialtoneOverview from './views/DialtoneOverview.vue';
 import DownloadsCatalog from './views/DownloadsCatalog.vue';
 
 // Base components
@@ -27,6 +28,7 @@ export default defineClientConfig({
     // Common views
     app.component('Icons', Icons);
     app.component('Overview', Overview);
+    app.component('DialtoneOverview', DialtoneOverview);
     app.component('DownloadsCatalog', DownloadsCatalog);
 
     // Base components

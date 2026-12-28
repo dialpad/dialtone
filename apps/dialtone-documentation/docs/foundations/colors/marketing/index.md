@@ -47,7 +47,7 @@ keywords: ["brand colors","marketing colors","purple","light tan","tan","deep bl
             class="d-bgc-neutral-white h:d-bgc-moderate"
             @click="copyHex(color.hex)"
           >
-            <template #icon="{ iconSize }">
+            <template #startIcon="{ iconSize }">
               <dt-icon
                 :name="isCopied(color.hex) ? 'check' : 'copy'"
                 :size="iconSize"

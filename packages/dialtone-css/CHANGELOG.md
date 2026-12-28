@@ -1,3 +1,39 @@
+# [9.16.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.15.0...dialtone-css/v9.16.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **Tab, Segmented Control:** DLT-4074 close an inert More menu, hold its rows, show focus ([#1971](https://github.com/dialpad/dialtone/issues/1971)) ([f4b180b](https://github.com/dialpad/dialtone/commit/f4b180ba193de5e2692be3864d8a8d7f80975a36))
+
+
+### Features
+
+* **Input:** DLT-1988 show the Dialtone scrollbar in textareas ([#1981](https://github.com/dialpad/dialtone/issues/1981)) ([6489f38](https://github.com/dialpad/dialtone/commit/6489f38f2a42f976d11249f8d4eaf56777e11003))
+* **Tab:** DLT-4209 add showOverflowArrows to DtTabGroup ([#1975](https://github.com/dialpad/dialtone/issues/1975)) ([874c3ac](https://github.com/dialpad/dialtone/commit/874c3acbc871f2c64d54f95ec4a6a8d2d46f1fb2))
+
+# [9.15.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.14.0...dialtone-css/v9.15.0) (2026-12-22)
+
+
+### Features
+
+* **Input, Select Menu:** DLT-4208 add descriptionPosition prop ([#1967](https://github.com/dialpad/dialtone/issues/1967)) ([4bb2271](https://github.com/dialpad/dialtone/commit/4bb2271028b220bd7a084d9fcc450996d445c206))
+* **Input:** DLT-4161 add textarea auto-grow ([#1966](https://github.com/dialpad/dialtone/issues/1966)) ([808fa0b](https://github.com/dialpad/dialtone/commit/808fa0bffa8847219191261a7ef3cb5d4702378e))
+* **Input:** DLT-4207 add resizable prop ([#1968](https://github.com/dialpad/dialtone/issues/1968)) ([a569e2a](https://github.com/dialpad/dialtone/commit/a569e2ae25b23a3b95737b00668b26ae5b0df3f5))
+
+# [9.14.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.13.0...dialtone-css/v9.14.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Dialtone Mcp Server:** DLT-3905 stop utility search results that mislead agents ([#1918](https://github.com/dialpad/dialtone/issues/1918)) ([9bcad0e](https://github.com/dialpad/dialtone/commit/9bcad0e3082c4b9ebe9f62a6abdfc56b928cb9ac))
+* **Utilities:** DLT-4206 name the logical class for physical direction classes in lookup ([#1958](https://github.com/dialpad/dialtone/issues/1958)) ([370cab6](https://github.com/dialpad/dialtone/commit/370cab63c4b01e98aaef2dfd002506d3283d48d1))
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
 # [9.13.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.12.0...dialtone-css/v9.13.0) (2026-12-18)
 
 

@@ -5,7 +5,7 @@ thumb: true
 description: Navigation for switching between related panels on one page.
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-tabs--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=2129-4760
-keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs", "too many tabs"]
+keywords: ["tab panel", "tab navigation", "d-tabs", "DtTabGroup", "dt-tab-group", "DtTab", "dt-tab", "DtTabPanel", "dt-tab-panel", "tabbar", "DtTabOverflow", "dt-tab-overflow", "overflow", "more tabs", "scrollable tabs", "too many tabs", "scroll arrows"]
 combinator: DtTabGroup
 ---
 
@@ -457,6 +457,95 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 </template>
 ```
 
+Add `show-overflow-arrows` for previous and next buttons at the ends of the row, or, with `orientation="vertical"`, at the top and bottom of the column. The buttons replace the scrollbar, and each one shows only while there's more to scroll in its direction.
+
+<!-- @example {"key":"arrows"} -->
+```vue demo
+<dt-stack gap="500">
+  <dt-box inline-size="600">
+    <dt-tab-group aria-label="Workspace views" overflow="scroll" show-overflow-arrows selected="arrows-panel-4">
+      <template #tabs>
+        <dt-tab v-for="(view, i) in overflowViews" :id="`arrows-tab-${i}`" :key="view" :panel-id="`arrows-panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-box border-width="200" border-color="subtle" padding-block="800" padding-inline="200" class="d-bas-dashed">
+        <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-panel-${i}`" :key="view" :tab-id="`arrows-tab-${i}`">
+          <dt-text as="p" variant="code-xs" tone="muted" align="center">
+            <strong>{{ view }}</strong> tab content panel
+          </dt-text>
+        </dt-tab-panel>
+      </dt-box>
+    </dt-tab-group>
+  </dt-box>
+  <dt-box block-size="500" inline-size="100p">
+    <dt-tab-group
+      aria-label="Settings sections"
+      orientation="vertical"
+      overflow="scroll"
+      show-overflow-arrows
+      selected="arrows-column-panel-4"
+      class="d-h100p"
+    >
+      <template #tabs>
+        <dt-tab v-for="(view, i) in overflowViews" :id="`arrows-column-tab-${i}`" :key="view" :panel-id="`arrows-column-panel-${i}`">
+          {{ view }}
+        </dt-tab>
+      </template>
+      <dt-box border-width="200" border-color="subtle" inline-size="100p" padding-block="800" padding-inline="200" class="d-bas-dashed">
+        <dt-tab-panel v-for="(view, i) in overflowViews" :id="`arrows-column-panel-${i}`" :key="view" :tab-id="`arrows-column-tab-${i}`">
+          <dt-text as="p" variant="code-xs" tone="muted" align="center">
+            <strong>{{ view }}</strong> tab content panel
+          </dt-text>
+        </dt-tab-panel>
+      </dt-box>
+    </dt-tab-group>
+  </dt-box>
+</dt-stack>
+<!-- @code -->
+<script setup>
+import { DtBox, DtStack, DtTab, DtTabGroup, DtTabPanel, DtText } from '@dialpad/dialtone/vue';
+
+const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Billing', 'Settings', 'Integrations', 'Members', 'Audit log'];
+</script>
+
+<template>
+  <dt-stack gap="500">
+    <dt-box inline-size="600">
+      <dt-tab-group aria-label="Workspace views" overflow="scroll" show-overflow-arrows selected="panel-4">
+        <template #tabs>
+          <dt-tab v-for="(view, i) in views" :id="`tab-${i}`" :key="view" :panel-id="`panel-${i}`">
+            {{ view }}
+          </dt-tab>
+        </template>
+        <dt-tab-panel v-for="(view, i) in views" :id="`panel-${i}`" :key="view" :tab-id="`tab-${i}`">
+          <dt-text as="p">{{ view }}</dt-text>
+        </dt-tab-panel>
+      </dt-tab-group>
+    </dt-box>
+    <dt-box block-size="500">
+      <dt-tab-group
+        aria-label="Settings sections"
+        orientation="vertical"
+        overflow="scroll"
+        show-overflow-arrows
+        selected="column-panel-4"
+        class="d-h100p"
+      >
+        <template #tabs>
+          <dt-tab v-for="(view, i) in views" :id="`column-tab-${i}`" :key="view" :panel-id="`column-panel-${i}`">
+            {{ view }}
+          </dt-tab>
+        </template>
+        <dt-tab-panel v-for="(view, i) in views" :id="`column-panel-${i}`" :key="view" :tab-id="`column-tab-${i}`">
+          <dt-text as="p">{{ view }}</dt-text>
+        </dt-tab-panel>
+      </dt-tab-group>
+    </dt-box>
+  </dt-stack>
+</template>
+```
+
 ### More menu
 
 The tabs that fit stay in the row, in order; the rest go into a More menu at its end. A selected tab that doesn't fit in order is pinned last in the row. Too narrow for any tab beside it, More shows alone, with the selected tab's icon and label, and its menu lists every tab.
@@ -575,6 +664,8 @@ const views = ['Overview', 'Activity', 'Reports', 'Recordings', 'Analytics', 'Bi
 ### Long menu
 
 A menu with more tabs than fit shows the [Dialtone scrollbar](/components/dropdown.md#with-the-dialtone-scrollbar) by default, so people can see there are more tabs to scroll to; `:overflow-menu-props="{ scrollbar: false }"` keeps the native one, and an app that turns the dropdown scrollbar off with `DROPDOWN_SCROLLBAR_DEFAULT_KEY` turns it off here too. It needs the scrollbar directive and its stylesheet, set up as on the [Scrollbar page](/components/scrollbar.md#usage); without them the menu keeps the native scrollbar.
+
+When More shows alone, the menu opens on the selected tab's row: that row is scrolled into view and has focus, whether you click or use the keyboard, so the arrow keys continue from it. `Up` still opens on the last row. When tabs show beside More, the selected tab is one of them, and the menu opens as any dropdown does (`Enter`, `Space` and `Down` focus its first row).
 
 ```vue demo
 <dt-box inline-size="400">
@@ -950,7 +1041,7 @@ With `scroll`, the keyboard works as it does without overflow. With `menu` (or `
 | `Right` | More, in a row | Moves to the first tab in the row. |
 | `Left` | More, in a row | Moves to the last tab in the row. |
 | `Up` | More, in a column | Moves to the last tab in the column. |
-| `Enter`, `Space`, `Down` | More | Opens the menu on its first row. |
+| `Enter`, `Space`, `Down` | More | Opens the menu on its first row, or on the selected tab's row when every tab is in More. |
 | `Up` | More, in a row | Opens the menu on its last row. |
 | `Up`, `Down`, `Home`, `End` | Menu | Move between rows. A letter moves to the next row starting with it (A to Z). |
 | `Enter`, `Space` | Plain row | Selects the tab, closes the menu and focuses the tab. When More shows alone, focus returns to More. |
@@ -982,7 +1073,7 @@ Keep tab slots presentational. A hidden tab's slots render again in its menu row
 
 ### Things to know
 
-- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu always stays next to More, even with `appendTo: 'body'`, so a container that clips inside the shadow root can cut it off. From the menu in the body, Tab moves on from More, except in a group the parent page's app mounts inside an iframe: there Tab returns to More.
+- **Where the menu renders:** the More menu renders in the page's body, so a container that clips its content doesn't cut it off. To keep it next to More in the reading order, pass `:overflow-menu-props="{ appendTo: 'parent' }"`, only where no ancestor clips (`overflow` hidden or auto). Inside a shadow root the menu always stays next to More, even with `appendTo: 'body'`, so a container that clips inside the shadow root can cut it off. From the menu in the body, Tab moves on from More, except in a group the parent page's app mounts inside an iframe: there Tab returns to More. When you set `inert` on the tabs, or on an element around them in the same document or shadow root, an open More menu closes without picking a tab. A modal `<dialog>` isn't affected by `inert` set outside it, so a menu inside one stays open.
 - **Styling the menu:** the menu renders in the page's body, so styles set on a wrapper around the tabs (CSS variables, fonts, colors) don't reach it beyond direction and color mode. Style it with `overflowMenuProps`' `listClass`, or keep it next to More with `appendTo: 'parent'`.
 - **Changing `overflow` at runtime** remounts the tabs' slot content.
 - **Server rendering:** before the page's JavaScript runs, a `menu` row shows whole tabs, clipped to one row. More shows there only in browsers with scroll-driven animations, and a selected tab far down the list isn't pinned until the group measures.

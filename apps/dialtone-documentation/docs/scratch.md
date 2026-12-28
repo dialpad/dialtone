@@ -84,7 +84,6 @@ layout: Blank
           importance="outlined"
           :size="200"
           kind="muted"
-          icon-position="right"
           class="dialtone-shell-btn"
         >
           <template #startIcon="{ iconSize }">
@@ -880,8 +879,8 @@ function createComboboxState (itemsData) {
   const items = ref([...itemsData]);
   const selectedItems = ref([]);
 
-  function onInput (value) {
-    const normalizedValue = value.toLowerCase();
+  function onInput (event) {
+    const normalizedValue = event.target.value.toLowerCase();
     items.value = itemsData.filter(item => item.value.toLowerCase().includes(normalizedValue));
   }
 

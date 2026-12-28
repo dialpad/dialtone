@@ -1,3 +1,61 @@
+# [4.18.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.17.0...dialtone-vue/v4.18.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **Popover, Focustrap:** DLT-4218 keep focus in dialogs opened from a menu ([#1978](https://github.com/dialpad/dialtone/issues/1978)) ([c39dee1](https://github.com/dialpad/dialtone/commit/c39dee1b7df5689a1a71179161632049a55b2dc5))
+* **Tab, Segmented Control:** DLT-4074 close an inert More menu, hold its rows, show focus ([#1971](https://github.com/dialpad/dialtone/issues/1971)) ([f4b180b](https://github.com/dialpad/dialtone/commit/f4b180ba193de5e2692be3864d8a8d7f80975a36))
+
+
+### Code Refactoring
+
+* DLT-4034 move DtButton icon uses to the logical icon slots ([#1976](https://github.com/dialpad/dialtone/issues/1976)) ([6ed6b38](https://github.com/dialpad/dialtone/commit/6ed6b380563b4990aed07305a1a4de7d36ab8195))
+* **Emoji Picker:** DLT-3488 build the picker's emoji lists from emoji_strategy.json ([#1924](https://github.com/dialpad/dialtone/issues/1924)) ([8b3fe31](https://github.com/dialpad/dialtone/commit/8b3fe316760934ce0721a064db25aa5f0ffe4a43))
+
+
+### Documentation
+
+* DLT-4217 add date formats to Storybook ([#1977](https://github.com/dialpad/dialtone/issues/1977)) ([9aa6e9e](https://github.com/dialpad/dialtone/commit/9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3))
+
+
+### Features
+
+* **Emoji, Emoji Picker:** DP-81201 make dialtone-emojis the single source of emoji data ([#1984](https://github.com/dialpad/dialtone/issues/1984)) ([d2e2caf](https://github.com/dialpad/dialtone/commit/d2e2caf5e09a47d1189447886d87614e7b0f17af))
+* **Input:** DLT-1988 show the Dialtone scrollbar in textareas ([#1981](https://github.com/dialpad/dialtone/issues/1981)) ([6489f38](https://github.com/dialpad/dialtone/commit/6489f38f2a42f976d11249f8d4eaf56777e11003))
+* **Tab:** DLT-4209 add showOverflowArrows to DtTabGroup ([#1975](https://github.com/dialpad/dialtone/issues/1975)) ([874c3ac](https://github.com/dialpad/dialtone/commit/874c3acbc871f2c64d54f95ec4a6a8d2d46f1fb2))
+
+# [4.17.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.16.0...dialtone-vue/v4.17.0) (2026-12-22)
+
+
+### Features
+
+* **Input, Select Menu:** DLT-4208 add descriptionPosition prop ([#1967](https://github.com/dialpad/dialtone/issues/1967)) ([4bb2271](https://github.com/dialpad/dialtone/commit/4bb2271028b220bd7a084d9fcc450996d445c206))
+* **Input:** DLT-4161 add textarea auto-grow ([#1966](https://github.com/dialpad/dialtone/issues/1966)) ([808fa0b](https://github.com/dialpad/dialtone/commit/808fa0bffa8847219191261a7ef3cb5d4702378e))
+* **Input:** DLT-4207 add resizable prop ([#1968](https://github.com/dialpad/dialtone/issues/1968)) ([a569e2a](https://github.com/dialpad/dialtone/commit/a569e2ae25b23a3b95737b00668b26ae5b0df3f5))
+
+# [4.16.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.15.0...dialtone-vue/v4.16.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **Combobox With Popover:** DLT-3865 close the list when keyboard focus leaves ([#1917](https://github.com/dialpad/dialtone/issues/1917)) ([d5b6232](https://github.com/dialpad/dialtone/commit/d5b6232a7637eea36dd0352db1db0ceb56122d86))
+* **Tab, Segmented Control:** DLT-4082 recheck a capped column's set height at the next layout ([#1938](https://github.com/dialpad/dialtone/issues/1938)) ([58a95f6](https://github.com/dialpad/dialtone/commit/58a95f6fed1c38fd48f3c003f0bbcf546638a437))
+* **Tab:** DLT-4064 open the More menu on the selected row when every tab is in More ([#1939](https://github.com/dialpad/dialtone/issues/1939)) ([d7afeff](https://github.com/dialpad/dialtone/commit/d7afeff5cf8cc6082f6b06e4167ce4e55aa053cd))
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Combobox Multi Select:** DLT-3985 add clearSearch and document the update:modelValue event ([#1951](https://github.com/dialpad/dialtone/issues/1951)) ([90c1778](https://github.com/dialpad/dialtone/commit/90c17782afb736656a1089fdf0600712b6c3b0d5))
+* **Dropdown:** DLT-4191 add initialHighlightId so DtDropdown owns the row a menu starts on ([#1940](https://github.com/dialpad/dialtone/issues/1940)) ([f1572a1](https://github.com/dialpad/dialtone/commit/f1572a1f5cef6259002ba4c3eb1010516f128d4a))
+* **Radio Group, Checkbox Group:** DLT-3994 add required prop ([#1952](https://github.com/dialpad/dialtone/issues/1952)) ([79c00e7](https://github.com/dialpad/dialtone/commit/79c00e7b3fba5517480ccdde7f901fd4c70e3ced))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
+
+### Performance Improvements
+
+* **Emoji Picker:** DP-81201 load emoji images as they scroll into view ([#1932](https://github.com/dialpad/dialtone/issues/1932)) ([f28ceb0](https://github.com/dialpad/dialtone/commit/f28ceb0ad41727b9fe264a7643ec191afb42240a))
+
 # [4.15.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.14.0...dialtone-vue/v4.15.0) (2026-12-18)
 
 

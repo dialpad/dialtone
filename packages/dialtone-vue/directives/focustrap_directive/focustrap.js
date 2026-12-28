@@ -1,4 +1,5 @@
 import { getTabbableElements, getFirstFocusCandidate } from './focustrap_utils.js';
+import { getDeepActiveElement } from '@/common/focus_context';
 import { FOCUSTRAP_DEFAULTS, FOCUSTRAP_STATE_KEY } from './focustrap_constants.js';
 
 /**
@@ -176,7 +177,7 @@ function setInitialFocus (el, config) {
 function handleKeydown (event, el) {
   if (event.key !== 'Tab') return;
 
-  const elements = getTabbableElements(el);
+  const elements = getTabbableElements(el, { includeShadowRoots: true });
 
   if (!elements.length) {
     event.preventDefault();
@@ -188,14 +189,17 @@ function handleKeydown (event, el) {
   // initial focus only, not for Tab wrapping.
   const first = elements[0];
   const last = elements[elements.length - 1];
+  // A control slotted into the trap from outside its shadow root has focus in the document, not in that root.
+  const activeElement = getDeepActiveElement(el.getRootNode()) ?? getDeepActiveElement(el.ownerDocument);
 
   if (event.shiftKey) {
-    if (document.activeElement === first) {
+    // The trap element itself has focus when initial focus found no control, such as when all are in web components.
+    if (activeElement === first || activeElement === el) {
       last.focus({ preventScroll: true });
       event.preventDefault();
     }
   } else {
-    if (document.activeElement === last) {
+    if (activeElement === last) {
       first.focus({ preventScroll: true });
       event.preventDefault();
     }

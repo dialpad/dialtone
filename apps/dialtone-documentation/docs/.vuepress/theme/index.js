@@ -8,6 +8,8 @@ import codeExampleSourcePlugin from '../plugins/markdown-it-code-example-source.
 import noticePlugin from '../plugins/markdown-it-notice.js';
 import { findNavItemByLink } from './utils/findNavItemByLink.js';
 import { getComponentSourceUrl } from './utils/componentSourceUrl.js';
+import { getNewestComponents, normalizePagePath as _normalizePagePath, selectNewItems } from './utils/newItems.js';
+import newItems from '../../_data/new-items.json' with { type: 'json' };
 import { getDirname, path } from 'vuepress/utils';
 
 const __dirname = getDirname(import.meta.url);
@@ -27,7 +29,6 @@ const _sortAlphabetically = (str1, str2) => {
   if (str1 < str2) return -1;
   return 0;
 };
-const _normalizePagePath = (pagePath) => pagePath?.replace(/\.html$/, '/');
 
 // Pages at /foundations/* that should NOT appear as standalone cards on the
 // Foundations wall-of-cards (usually because they're children of another parent).
@@ -71,49 +72,6 @@ function _blogPostsFrontmatter(app) {
   if (homePage) {
     homePage.data.blogPosts = blogPosts;
   }
-}
-
-function _overviewFileName(name) {
-  return name
-    .toLowerCase()
-    .replaceAll('&', 'and')
-    .replaceAll(/['’]/g, '')
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-|-$/g, '');
-}
-
-function _getDialtoneOverviewItems(sidebar) {
-  const navItems = sidebar?.nav || [];
-
-  return navItems.filter((item) => item.link !== '/dialtone/');
-}
-
-function _injectOverviewPages(app, options) {
-  const dialtoneIndexPage = app.pages.find(
-    (page) => page.path === '/dialtone/',
-  );
-  if (!dialtoneIndexPage) return;
-
-  dialtoneIndexPage.data.overviewPages = _getDialtoneOverviewItems(
-    options.sidebar,
-  )
-    .map((item) => {
-      const page = app.pages.find((p) => p.path === item.link);
-      if (!page) return null;
-
-      return {
-        title: page.frontmatter.title,
-        shortTitle: item.text || page.frontmatter.shortTitle,
-        description: page.frontmatter.description,
-        status: item.status || page.frontmatter.status,
-        thumb: true,
-        fileName: _overviewFileName(
-          item.text || page.frontmatter.shortTitle || page.frontmatter.title,
-        ),
-        link: item.link,
-      };
-    })
-    .filter(Boolean);
 }
 
 function _extractFrontmatter(app, path, options, exceptions = []) {
@@ -258,7 +216,48 @@ function getChildrenPageNames(path, sidebar) {
   return findNavItemByLink(sidebar?.nav, path)?.children || [];
 }
 
-export const dialtoneVuepressTheme = (options) => ({
+function _markNewComponent(page, selected) {
+  if (page.frontmatter?.status !== 'ready') return;
+  const path = _normalizePagePath(page.path);
+  if (selected.some((item) => _normalizePagePath(item.page) === path)) page.frontmatter.status = 'new';
+}
+
+function initializePages(app, options, selected) {
+  const newest = getNewestComponents(selected, app.pages);
+  const index = app.pages.find((page) => page.path === '/components/');
+  if (index) {
+    index.data.newestComponents = newest;
+    if (!newest.length) {
+      index.headers = index.headers.filter(header => header.slug !== 'newest-components');
+      index.data.headers = index.headers;
+    }
+  }
+
+  _blogPostsFrontmatter(app);
+  _extractFrontmatter(app, '/guides/', options, [
+    '/guides/content/action-language/',
+    '/guides/content/error-messages/',
+    '/guides/content/grammar-and-mechanics/',
+    '/guides/content/help-content/',
+    '/guides/content/inclusive-language/',
+    '/guides/content/voice-and-tone/',
+  ]);
+  _extractFrontmatter(app, '/guides/content/', options, [
+    '/guides/content/voice-and-tone/',
+  ]);
+  _extractFrontmatter(app, '/components/', options, ['/components/status/']);
+  _extractFrontmatter(
+    app,
+    '/foundations/',
+    options,
+    FOUNDATIONS_OVERVIEW_EXCLUDES,
+  );
+  _extractFrontmatter(app, '/foundations/colors/', options);
+  _extractComponentStatus(app);
+  _injectFrontmatterIntoSidebar(app, options);
+}
+
+const createTheme = (options, selected) => ({
   name: '@dialpad/vuepress-theme-dialtone',
   clientConfigFile: path.resolve(__dirname, 'client.js'),
   plugins: [
@@ -293,44 +292,29 @@ export const dialtoneVuepressTheme = (options) => ({
 
     // Auto-extract slot source from <code-example> blocks for the Vue code tab
     md.use(codeExampleSourcePlugin);
+
+    // Keep a Markdown heading for both the table of contents and the lookup generator.
+    md.core.ruler.push('newest-components', ({ env, tokens }) => {
+      if (env.filePathRelative !== 'components/index.md') return;
+      const heading = tokens.find(token => token.type === 'heading_open' && token.attrGet('id') === 'newest-components');
+      heading?.attrSet('v-if', '$page.newestComponents?.length');
+    });
   },
 
   onInitialized(app) {
-    _blogPostsFrontmatter(app);
-    _injectOverviewPages(app, options);
-    _extractFrontmatter(app, '/guides/', options, [
-      '/guides/content/action-language/',
-      '/guides/content/error-messages/',
-      '/guides/content/grammar-and-mechanics/',
-      '/guides/content/help-content/',
-      '/guides/content/inclusive-language/',
-      '/guides/content/voice-and-tone/',
-    ]);
-    _extractFrontmatter(app, '/guides/content/', options, [
-      '/guides/content/voice-and-tone/',
-    ]);
-    _extractFrontmatter(app, '/components/', options, ['/components/status/']);
-    _extractFrontmatter(
-      app,
-      '/foundations/',
-      options,
-      FOUNDATIONS_OVERVIEW_EXCLUDES,
-    );
-    _extractFrontmatter(app, '/foundations/colors/', options);
-    _extractComponentStatus(app);
-    _injectFrontmatterIntoSidebar(app, options);
+    initializePages(app, options, selected);
   },
 
   extendsPage: (page) => {
+    // Dev recreates edited pages here. Restart after editing new-items.json or the components index.
+    _markNewComponent(page, selected);
+
     page.data.filePathRelative = page.filePathRelative;
     page.data.componentSourceUrl = getComponentSourceUrl(page.path);
 
     switch (page.path) {
       case '/':
         page.data.blogPosts = [];
-        break;
-      case '/dialtone/':
-        page.data.overviewPages = [];
         break;
       case '/dialtone/whats-new/':
         page.data.blogPosts = [];
@@ -347,5 +331,8 @@ export const dialtoneVuepressTheme = (options) => ({
     page.data.headers = page.headers;
   },
 });
+
+export const dialtoneVuepressTheme = (options, entries = newItems) =>
+  createTheme(options, selectNewItems(entries));
 
 export default dialtoneVuepressTheme;

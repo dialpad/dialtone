@@ -1,5 +1,7 @@
 import { OverlayScrollbars, ClickScrollPlugin } from 'overlayscrollbars';
-import { createSelfViewportScrollbar, hasScrollbarStylesheet, registerScrollPercentProperty } from './scrollbar_self_viewport.js';
+import {
+  createSelfViewportScrollbar, createTextareaScrollbar, hasScrollbarStylesheet, registerScrollPercentProperty,
+} from './scrollbar_self_viewport.js';
 import { SCROLLBAR_ADAPTER_KEY } from './scrollbar_adapter_key.js';
 
 const VALID_SHOW_SCROLLBAR = new Set(['always', 'enter', 'scroll', 'move']);
@@ -62,8 +64,13 @@ export const DtScrollbarDirective = {
     const instances = new WeakMap();
     const selfViewports = new WeakMap();
     let stylesheetNoted = false;
-    // DtPopover's `scrollbar` prop creates the scrollbar through this, so components never import OverlayScrollbars.
-    app.provide(SCROLLBAR_ADAPTER_KEY, { create: createSelfViewportScrollbar, hasStylesheet: hasScrollbarStylesheet });
+    // DtPopover's `scrollbar` prop and DtInput's textarea create the scrollbar through this, so components never
+    // import OverlayScrollbars.
+    app.provide(SCROLLBAR_ADAPTER_KEY, {
+      create: createSelfViewportScrollbar,
+      createTextarea: createTextareaScrollbar,
+      hasStylesheet: hasScrollbarStylesheet,
+    });
     app.directive('dt-scrollbar', {
       mounted (el, binding) {
         const autoHide = resolveShowScrollbar(binding.value, binding.arg);

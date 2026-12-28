@@ -35,7 +35,7 @@
           :disabled="disabled"
           @click="() => removeItem(index)"
         >
-          <template #icon="{ iconSize }">
+          <template #startIcon="{ iconSize }">
             <dt-icon-close :size="iconSize" />
           </template>
         </dt-button>
@@ -54,7 +54,7 @@
         :disabled="disabled"
         @click="addItem"
       >
-        <template #icon="{ iconSize }">
+        <template #startIcon="{ iconSize }">
           <dt-icon-plus :size="iconSize" />
         </template>
       </dt-button>

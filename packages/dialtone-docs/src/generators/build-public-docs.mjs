@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
@@ -8,6 +8,7 @@ import { buildComponentPage } from './build-component-doc-links.mjs';
 import { glob } from 'glob';
 import { readKeywords } from '../utils/keywords.mjs';
 import { stripMarkdown } from '../utils/strip-markdown.mjs';
+import { getNewestComponents, selectNewItems } from '../../../../apps/dialtone-documentation/docs/.vuepress/theme/utils/newItems.js';
 import { SITE_URL } from '../../../../apps/dialtone-documentation/docs/.vuepress/site-reference.js';
 import { resolveSourcePagePath } from '../../../../apps/dialtone-documentation/scripts/lib/source-page.mjs';
 import { enrichDocumentationRecords } from './source-links.mjs';
@@ -26,6 +27,20 @@ const vuePackage = JSON.parse(readFileSync(resolve(vueRoot, 'package.json'), 'ut
 const distDir = resolve(packageRoot, 'dist');
 const outputPath = resolve(distDir, 'public-docs.json');
 
+export function newestComponentsProse(entries) {
+  const selected = selectNewItems(entries);
+  const pages = selected.map(({ page }) => {
+    const stem = resolve(docsRoot, page.slice(1).replace(/\.html$/, ''));
+    const file = [`${stem}.md`, resolve(stem, 'index.md')].find(existsSync);
+    if (!file) {
+      throw new Error(`docs/_data/new-items.json references missing component page ${page}. Update the path or mark the entry as withdrawn.`);
+    }
+    return { path: page, frontmatter: matter(readFileSync(file, 'utf8')).data };
+  });
+  return getNewestComponents(selected, pages)
+    .map(({ label, description }) => `${label} — ${description}`)
+    .join('\n') || 'No new components are currently listed.';
+}
 
 function extractTitle(frontmatter, body) {
   if (frontmatter.title) return String(frontmatter.title);
@@ -129,7 +144,9 @@ function readPage(absolutePath, componentPage) {
 
   const usedSlugs = new Map();
   const records = sections.map(({ headingPath, raw, baseSlug }) => {
-    const content = stripMarkdown(raw, { stripFrontmatter: false, preserveFencedCode: isDirective });
+    const content = docId === 'components/index' && baseSlug === 'newest-components'
+      ? newestComponentsProse(JSON.parse(readFileSync(resolve(docsRoot, '_data/new-items.json'), 'utf8')))
+      : stripMarkdown(raw, { stripFrontmatter: false, preserveFencedCode: isDirective });
     const count = usedSlugs.get(baseSlug) ?? 0;
     usedSlugs.set(baseSlug, count + 1);
     const slug = count === 0 ? baseSlug : `${baseSlug}-${count}`;

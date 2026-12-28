@@ -191,7 +191,7 @@ npx dialtone-migration-helper --cwd ./src --force
 
 After renaming stops, many base color usages have a direct semantic equivalent. For example, `d-fc-red-600` is the same color as `d-fc-critical`. The semantic version is theme-aware, adapting automatically to dark mode, high contrast, and brand variants.
 
-The base-to-semantic migration tool auto-replaces only where the mapping is unambiguous. It uses context to determine the correct semantic category:
+The base-to-semantic migration tool auto-replaces a base color when a semantic token has the same light-mode value. A few stops have no identical semantic token, so the tool maps them to the closest semantic of their own color; the reference tables below mark these rows "(closest)", or "(approximate)" where another semantic is nearly as close. It uses context to determine the correct semantic category:
 
 - **Utility class prefix** tells the category: `d-fc-*` → foreground, `d-bgc-*` → surface, `d-bc-*` → border
 - **CSS property** tells the category: `color:` → foreground, `background[-color]:` → surface, `border[-*][-color]:` → border
@@ -306,18 +306,20 @@ The tool leaves unmapped base colors unchanged. Dialtone's ESLint rule (`depreca
 
 ## Semantic color reference
 
+These tables list the most common mappings and are partial. The migration tool also maps some base colors that are not listed here; the complete mapping is in `base-to-semantic.mjs` in the `dialtone-css` package.
+
 ### Foreground
 
 | Base Color | Semantic Class | Semantic Token |
 | --- | --- | --- |
-| `black-600` | `d-fc-tertiary` | `var(--dt-color-foreground-tertiary)` |
-| `black-700` | `d-fc-secondary` | `var(--dt-color-foreground-secondary)` |
+| `black-600` (closest) | `d-fc-tertiary` | `var(--dt-color-foreground-tertiary)` |
+| `black-700` (approximate) | `d-fc-secondary` | `var(--dt-color-foreground-secondary)` |
 | `black-900` | `d-fc-primary` | `var(--dt-color-foreground-primary)` |
 | `red-600` | `d-fc-critical` | `var(--dt-color-foreground-critical)` |
 | `red-700` | `d-fc-critical-strong` | `var(--dt-color-foreground-critical-strong)` |
-| `green-800` | `d-fc-positive` | `var(--dt-color-foreground-positive)` |
-| `green-900` | `d-fc-positive-strong` | `var(--dt-color-foreground-positive-strong)` |
-| `gold-800` | `d-fc-warning` | `var(--dt-color-foreground-warning)` |
+| `green-800` | `d-fc-positive-strong` | `var(--dt-color-foreground-positive-strong)` |
+| `green-900` (closest) | `d-fc-positive-strong` | `var(--dt-color-foreground-positive-strong)` |
+| `gold-800` | `d-fc-warning-strong` | `var(--dt-color-foreground-warning-strong)` |
 
 ### Surface
 
@@ -334,16 +336,16 @@ The tool leaves unmapped base colors unchanged. Dialtone's ESLint rule (`depreca
 | `red-600` | `d-bgc-critical-strong` | `var(--dt-color-surface-critical-strong)` |
 | `gold-50` | `d-bgc-warning-subtle` | `var(--dt-color-surface-warning-subtle)` |
 | `gold-100` | `d-bgc-warning` | `var(--dt-color-surface-warning)` |
-| `gold-400` | `d-bgc-warning-strong` | `var(--dt-color-surface-warning-strong)` |
+| `gold-400` (closest) | `d-bgc-warning-strong` | `var(--dt-color-surface-warning-strong)` |
 | `green-50` | `d-bgc-positive-subtle` | `var(--dt-color-surface-positive-subtle)` |
 | `green-100` | `d-bgc-positive` | `var(--dt-color-surface-positive)` |
-| `green-800` | `d-bgc-positive-strong` | `var(--dt-color-surface-positive-strong)` |
+| `green-800` (closest) | `d-bgc-positive-strong` | `var(--dt-color-surface-positive-strong)` |
 | `blue-50` | `d-bgc-info-subtle` | `var(--dt-color-surface-info-subtle)` |
 | `blue-100` | `d-bgc-info` | `var(--dt-color-surface-info)` |
-| `blue-800` | `d-bgc-info-strong` | `var(--dt-color-surface-info-strong)` |
+| `blue-800` (closest) | `d-bgc-info-strong` | `var(--dt-color-surface-info-strong)` |
 | `purple-50` | `d-bgc-brand-subtle` | `var(--dt-color-surface-brand-subtle)` |
 | `purple-100` | `d-bgc-brand` | `var(--dt-color-surface-brand)` |
-| `purple-600` | `d-bgc-brand-strong` | `var(--dt-color-surface-brand-strong)` |
+| `purple-600` (closest) | `d-bgc-brand-strong` | `var(--dt-color-surface-brand-strong)` |
 
 ### Border
 
@@ -359,7 +361,7 @@ The tool leaves unmapped base colors unchanged. Dialtone's ESLint rule (`depreca
 | `gold-500` | `d-bc-warning` | `var(--dt-color-border-warning)` |
 | `gold-700` | `d-bc-warning-strong` | `var(--dt-color-border-warning-strong)` |
 | `purple-300` | `d-bc-brand-subtle` | `var(--dt-color-border-brand-subtle)` |
-| `purple-600` | `d-bc-brand` | `var(--dt-color-border-brand)` |
+| `purple-600` (closest) | `d-bc-brand` | `var(--dt-color-border-brand)` |
 | `purple-800` | `d-bc-brand-strong` | `var(--dt-color-border-brand-strong)` |
 | `blue-500` | `d-bc-focus` | `var(--dt-color-border-focus)` |
 

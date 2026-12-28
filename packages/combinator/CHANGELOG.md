@@ -1,3 +1,41 @@
+# [1.17.0](https://github.com/dialpad/dialtone/compare/combinator/v1.16.0...combinator/v1.17.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **Combinator:** DLT-4071 open prop menus on the current value ([#1973](https://github.com/dialpad/dialtone/issues/1973)) ([ba64d9f](https://github.com/dialpad/dialtone/commit/ba64d9fefae9aa2de96e4b35e5671082e18e44b6))
+* **Combinator:** DLT-4071 open the preset menu on the current preset ([#1969](https://github.com/dialpad/dialtone/issues/1969)) ([971bdc7](https://github.com/dialpad/dialtone/commit/971bdc75cb09110ab1f62d9a293722d44e03fc71))
+
+
+### Code Refactoring
+
+* DLT-4034 move DtButton icon uses to the logical icon slots ([#1976](https://github.com/dialpad/dialtone/issues/1976)) ([6ed6b38](https://github.com/dialpad/dialtone/commit/6ed6b380563b4990aed07305a1a4de7d36ab8195))
+
+
+### Features
+
+* **Input:** DLT-1988 show the Dialtone scrollbar in textareas ([#1981](https://github.com/dialpad/dialtone/issues/1981)) ([6489f38](https://github.com/dialpad/dialtone/commit/6489f38f2a42f976d11249f8d4eaf56777e11003))
+* **Tab:** DLT-4209 add showOverflowArrows to DtTabGroup ([#1975](https://github.com/dialpad/dialtone/issues/1975)) ([874c3ac](https://github.com/dialpad/dialtone/commit/874c3acbc871f2c64d54f95ec4a6a8d2d46f1fb2))
+
+# [1.16.0](https://github.com/dialpad/dialtone/compare/combinator/v1.15.0...combinator/v1.16.0) (2026-12-22)
+
+
+### Features
+
+* **Input, Select Menu:** DLT-4208 add descriptionPosition prop ([#1967](https://github.com/dialpad/dialtone/issues/1967)) ([4bb2271](https://github.com/dialpad/dialtone/commit/4bb2271028b220bd7a084d9fcc450996d445c206))
+* **Input:** DLT-4161 add textarea auto-grow ([#1966](https://github.com/dialpad/dialtone/issues/1966)) ([808fa0b](https://github.com/dialpad/dialtone/commit/808fa0bffa8847219191261a7ef3cb5d4702378e))
+* **Input:** DLT-4207 add resizable prop ([#1968](https://github.com/dialpad/dialtone/issues/1968)) ([a569e2a](https://github.com/dialpad/dialtone/commit/a569e2ae25b23a3b95737b00668b26ae5b0df3f5))
+
+# [1.15.0](https://github.com/dialpad/dialtone/compare/combinator/v1.14.0...combinator/v1.15.0) (2026-12-22)
+
+
+### Features
+
+* **Avatar Group:** DLT-2939 add DtAvatarGroup ([#1746](https://github.com/dialpad/dialtone/issues/1746)) ([a019d7b](https://github.com/dialpad/dialtone/commit/a019d7bb8bd4cdc1432013a37cdc20f0829085b5))
+* **Dropdown:** DLT-4191 add initialHighlightId so DtDropdown owns the row a menu starts on ([#1940](https://github.com/dialpad/dialtone/issues/1940)) ([f1572a1](https://github.com/dialpad/dialtone/commit/f1572a1f5cef6259002ba4c3eb1010516f128d4a))
+* **Radio Group, Checkbox Group:** DLT-3994 add required prop ([#1952](https://github.com/dialpad/dialtone/issues/1952)) ([79c00e7](https://github.com/dialpad/dialtone/commit/79c00e7b3fba5517480ccdde7f901fd4c70e3ced))
+* **Utilities, Box:** DLT-4163 add flex-basis utilities and DtBox flexBasis prop ([#1957](https://github.com/dialpad/dialtone/issues/1957)) ([0edb4f4](https://github.com/dialpad/dialtone/commit/0edb4f478d849f0ba6320dd57ebcc9982f69b0c7))
+
 # [1.14.0](https://github.com/dialpad/dialtone/compare/combinator/v1.13.0...combinator/v1.14.0) (2026-12-18)
 
 
