@@ -312,35 +312,36 @@ export async function inspectPercyTypography(
 export async function probePercyModalFocus(
   page: Page,
   mode: 'preserve' | 'blur',
+  timeoutMs = 10_000,
 ) {
   if (!['preserve', 'blur'].includes(mode))
     throw new Error('Unknown modal focus probe');
-  return page.evaluate(async (policy) => {
-    const close = document.querySelector<HTMLButtonElement>(
-      '[data-qa="dt-modal-close-button"]',
-    );
-    const modal = close?.closest<HTMLDialogElement>(
-      'dialog[data-qa="dt-modal"]',
-    );
-    if (
-      !close ||
-      !modal?.open ||
-      !close.checkVisibility() ||
-      document.activeElement !== close ||
-      !close.matches(':focus-visible')
-    )
-      throw new Error(
-        'Modal focus probe requires the open initial modal and focused close button',
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0)
+    throw new Error('Invalid settling timeout');
+  const inspect = (action: 'preserve' | 'blur' | 'inspect') =>
+    page.evaluate((policy) => {
+      const close = document.querySelector<HTMLButtonElement>(
+        '[data-qa="dt-modal-close-button"]',
       );
-    const inspect = () => {
+      const modal = close?.closest<HTMLDialogElement>(
+        'dialog[data-qa="dt-modal"]',
+      );
+      if (!close || !modal)
+        throw new Error(
+          'Modal focus probe requires the initial modal and close button',
+        );
       const rect = (element: Element) => {
         const r = element.getBoundingClientRect();
         return { x: r.x, y: r.y, width: r.width, height: r.height };
       };
-      return {
+      const state = {
         open: modal.open,
         modal: rect(modal),
         close: rect(close),
+        closeVisible: close.checkVisibility({
+          checkOpacity: true,
+          checkVisibilityCSS: true,
+        }),
         text: modal.textContent,
         focused: document.activeElement === close,
         focusVisible: close.matches(':focus-visible'),
@@ -348,31 +349,41 @@ export async function probePercyModalFocus(
         activeQa: document.activeElement?.getAttribute('data-qa'),
         boxShadow: getComputedStyle(close).boxShadow,
       };
-    };
-    const before = inspect();
-    if (policy === 'blur') close.blur();
-    for (let frame = 0; frame < 2; frame++)
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => resolve()),
-      );
-    const after = inspect();
-    if (
-      !after.open ||
-      JSON.stringify(before.modal) !== JSON.stringify(after.modal) ||
-      JSON.stringify(before.close) !== JSON.stringify(after.close) ||
-      before.text !== after.text
-    )
-      throw new Error('Modal focus probe changed layout or component state');
-    if (
-      policy === 'preserve'
-        ? !after.focused || !after.focusVisible
-        : after.focused ||
-          after.focusVisible ||
-          !['BODY', 'HTML'].includes(after.activeTag ?? '')
-    )
-      throw new Error(
-        'Modal focus probe did not retain its requested focus state',
-      );
-    return { policy, before, after };
-  }, mode);
+      if (
+        policy !== 'inspect' &&
+        (!state.open ||
+          !state.closeVisible ||
+          !state.focused ||
+          !state.focusVisible)
+      )
+        throw new Error(
+          'Modal focus probe requires the open initial modal and focused close button',
+        );
+      if (policy === 'blur') close.blur();
+      return state;
+    }, action);
+  const before = await inspect(mode);
+  // Blur starts a box-shadow transition without changing geometry. Await its
+  // actual completion before sampling the after state or taking the screenshot.
+  const settling = await settlePercyCapture(page, timeoutMs);
+  const after = await inspect('inspect');
+  if (
+    !after.open ||
+    !after.closeVisible ||
+    JSON.stringify(before.modal) !== JSON.stringify(after.modal) ||
+    JSON.stringify(before.close) !== JSON.stringify(after.close) ||
+    before.text !== after.text
+  )
+    throw new Error('Modal focus probe changed layout or component state');
+  if (
+    mode === 'preserve'
+      ? !after.focused || !after.focusVisible
+      : after.focused ||
+        after.focusVisible ||
+        !['BODY', 'HTML'].includes(after.activeTag ?? '')
+  )
+    throw new Error(
+      'Modal focus probe did not retain its requested focus state',
+    );
+  return { policy: mode, before, after, settling };
 }

@@ -276,16 +276,22 @@ The font controls use two separate temporary containers of the same pinned image
 Only the monospace container receives a fixed `FONTCONFIG_FILE` and the committed
 alias preset, written through stdin. No host font configuration, mounts or tokens
 are forwarded. Both containers audit `fc-match` family/style/path and SHA-256 for
-sans-serif, regular/bold monospace and Liberation Mono. Missing fonts or ignored
-aliases fail, as do changed sans-serif or explicit Liberation Mono controls
-between containers. Actual CDP glyph families must confirm the alias for sampled
+sans-serif, regular/bold monospace, Liberation Mono and regular/bold Liberation
+Sans. The latter is the installed family observed by CDP on sampled proportional
+Latin text; the generic sans-serif query alone resolves a different family in the
+pinned image. Missing fonts or ignored aliases fail, as do changed sans-serif,
+explicit Liberation Mono or Liberation Sans controls between containers. Actual CDP glyph families must confirm the alias for sampled
 generic code, kbd and samp text. `fontconfig.json` records this evidence, not font
 binaries. Liberation Mono is a hypothesis to test; Percy's generic font is still
 unproven. Existing explicit font stacks remain in place.
 
 Both modal controls require the open initial dialog and a focus-visible close
 button. They record focus and shadow before/after, and require unchanged dialog
-and close-button geometry, text and open state. They do not change the component,
+and close-button geometry, text and open state. After applying the focus policy,
+they await finite story/portal animations and three stable geometry frames before
+sampling the final state and taking the screenshot. A bounded settling timeout
+fails rather than accepting a partly faded shadow; the capture state includes
+settling frame/animation counts. They do not change the component,
 normal capture focus policy or exported images. A missing/unexpected initial
 state remains a failure while the candidate is retained.
 
@@ -298,9 +304,11 @@ PERCY_DIAGNOSTIC_BATCH=font-ab pnpm --dir tools/visual-tests percy:diagnose
 This batch writes only under `test-output/percy-font-ab/`, with separate profile
 reports, a combined summary and font metadata. Its workflow artifact/concurrency
 key adds `-font-ab`; default renderer names and output paths are preserved. Each
-container must pass the same verified-removal cleanup. The A/B results are a
-post-merge native validation gate; no control is accepted as a production capture
-fix until its pixels, typography and geometry have been reviewed.
+container must pass the same verified-removal cleanup. The [first native A/B results](EVIDENCE.md#native-font-ab-results-and-post-blur-settling)
+retained all 42 candidates but established no exact matches. The post-blur fix
+and additional font-file telemetry require a new post-merge native run; no control
+is accepted as a production capture fix until pixels, typography and geometry
+have been reviewed.
 
 Both manual reference workflows run `percy:check-browser` before source build.
 It checks first-frame conversion, lazy loading, failure cases, finite portal/story

@@ -334,6 +334,109 @@ native font A/B execution is still required after push/merge. Percy, all 69
 canonical pilot PNGs and all 287 exports remain unchanged. No workflow was
 dispatched or branch pushed for this preparation.
 
+### Native font A/B results and post-blur settling
+
+Native run [52045012197](https://github.com/dialpad/dialtone/actions/runs/52045012197)
+used merged harness `6d1f1ee2a02f410ac2cd2c26512607d78f2a5833` and the same approved
+source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`. All 42 actual PNGs and capture
+states were retained; all 42 comparisons failed on pixels, without nonpixel
+failures, retries, skips or flakes. All expected copies matched the immutable
+exports. Helpers (119), typecheck, 14 native browser contracts, renderer,
+source build/provenance and verified fixtures passed. Font, asset, external,
+HTTP and request failure counts were zero. Protected-input checks, artifact
+upload, verified removal of both containers and private-dependency cleanup passed.
+
+| Profile | Cases | Reported differing pixels |
+| --- | ---: | ---: |
+| No-LCD control | 10 | 81,312 |
+| Disable font subpixel positioning | 10 | 491,284 |
+| Liberation Mono generic monospace | 10 | 62,729 |
+| Both font controls | 10 | 478,731 |
+| Modal focused | 1 | 6,281 |
+| Modal blurred | 1 | 6,101 |
+
+All ten control PNGs byte-match the previous native no-LCD captures. The monospace
+alias changed exactly Mode Island With Custom Element, Focus Group Events and
+Resizable Keyboard: their differences fell from 22,460 to 3,877 (82.74%), or
+22.85% across the ten-story batch. The other seven alias/control images were
+byte-identical. Installed font, actual sampled glyph and unrelated-font checks
+passed. This identifies a useful font-selection control, not Percy's proven font
+binary or an accepted capture policy. The positioning flag substantially worsened
+the aggregate result and stays diagnostic-only.
+
+The native focused/blurred modal images differ only within the close button:
+256 raw pixels; the blurred close-button region matches the reference exactly
+in this run. Focus, text, open state and geometry checks passed. However the
+post-blur metadata still contained an intermediate 0.803278px inset shadow:
+the existing button transitions `box-shadow`, and two animation frames do not
+ensure completion. The probe now reuses finite-animation/geometry settling after
+its focus action and records the after-state only when settled. It retains a
+10-second default deadline, rejects invalid deadlines before changing focus,
+and still rejects altered modal layout, visibility, text, open state or focus.
+Normal capture focus and component code are unchanged.
+
+#### Remaining font investigation
+
+Offline analysis counted the saved comparison masks with the existing threshold
+(0.2 / zero permitted pixels); no image or threshold was modified. After the
+monospace alias, Root Layout and Text Variants account for 52,497 of the remaining
+62,729 differing pixels (83.69%). Their changed pixels are almost entirely next
+to existing edges in both images: 100% and 99.54%, respectively, using a one-pixel
+neighborhood and a channel contrast over 40. Root Layout has 16,797 small connected
+regions, with at most 13 pixels per region. These are glyph-edge/metrics symptoms,
+not proof of a particular renderer cause.
+
+| Story | Differences before alias | After alias | After-alias pixels next to edges in both images |
+| --- | ---: | ---: | ---: |
+| Mode Island With Custom Element | 6,663 | 468 | 93.38% |
+| Focus Group Events | 10,912 | 1,491 | 89.87% |
+| Resizable Keyboard | 4,885 | 1,918 | 95.20% |
+| Root Layout Sticky Header | 44,928 | 44,928 | 100% |
+| Text Variants | 7,569 | 7,569 | 99.54% |
+
+The actual glyph telemetry identifies installed Liberation Sans regular/bold
+for sampled proportional Latin text and Liberation Mono for the explicit
+Codeblock stack. The original generic monospace used WenQuanYi Zen Hei Mono;
+the alias switched actual glyphs to Liberation Mono regular/bold and changed
+inline width/height and subsequent flow. For example, the sampled 19-character
+Focus Group code spans 152px before and 182.4375px after, and its root height
+changes from 619.875px to 649.46875px. This confirms a font-metric contribution
+to those three stories. It does not identify the font used to produce the PNGs.
+
+The original file audit's generic `sans-serif` resolves WenQuanYi Zen Hei, so
+that query does not establish the file identity of the sampled Liberation Sans
+glyphs. The diagnostic now also records regular/bold Liberation Sans file paths,
+styles and SHA-256 hashes, fails if that family is unavailable, and requires those
+controls to match between the default and monospace containers. This extends
+metadata only; those additional queries do not change font selection, browser
+flags or installed files. The new file metadata is pending native execution.
+
+Text Variants remains 1280x3133 versus the reference's 1280x3134 with normal
+positioning, even after the monospace alias. Disabling subpixel positioning makes
+height match while increasing its differences from 7,569 to 9,825 and greatly
+worsening Root Layout. Padding/clipping to the reference height or promoting the
+positioning flag would conceal evidence rather than establish parity.
+
+[BrowserStack's rendering-environment documentation](https://www.browserstack.com/docs/percy/project-settings/cross-browser)
+describes a managed Linux font environment for Chrome, while its
+[stabilization documentation](https://www.browserstack.com/docs/percy/stabilize-screenshots/animations)
+also describes server-side font/antialiasing stabilization. The exported PNGs do
+not identify those historical font binaries or settings. Missing downloaded fonts
+are not evidenced by these ten controls; remaining family/version, font metrics
+and rasterization differences are still hypotheses. Next, collect the actual
+Liberation Sans hashes with the settled focus probe, then compare font identity
+and effective rendering settings before adding a narrowly controlled font or
+rasterization experiment. No normalization or threshold relaxation is approved.
+
+Author verification of this fix passed 119 helper tests, typechecking and 18 host
+browser contracts, including the transition, timeout and state-change regressions.
+An old-helper control reproduced a running shadow transition; the fixed helper
+returned no running transition and a fully settled shadow. Both policies also
+passed against the approved source's actual Modal Default story on macOS ARM64.
+These are functional checks, not a new native parity result. A new native run is
+required after merge. Percy, all 69 pilot PNGs, all 287 exported originals, normal
+pilot/regression logic, fixture manifests and dependencies remain unchanged.
+
 ## Source and coverage
 
 The Storybook source revision is

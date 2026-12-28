@@ -279,3 +279,79 @@ test('font telemetry includes generic kbd glyphs and bounded fractional geometry
     state.geometry.find((node) => node.selector === '#storybook-root')?.height,
   ).toBe(20.25);
 });
+
+async function focusedTransitionModal(
+  page: import('@playwright/test').Page,
+  duration: string,
+) {
+  await page.setContent(`
+    <style>
+      button { box-shadow: none; }
+      button:focus-visible { box-shadow: rgb(0, 80, 255) 0 0 0 4px inset; }
+    </style>
+    <div id="storybook-root">Portal owner</div>
+    <dialog open data-qa="dt-modal"><p>Unchanged text</p><button data-qa="dt-modal-close-button">Close</button></dialog>
+  `);
+  const close = page.locator('[data-qa="dt-modal-close-button"]');
+  await close.focus();
+  await close.evaluate((button, time) => {
+    // Establish the focused style before enabling the blur-only transition.
+    getComputedStyle(button).boxShadow;
+    button.style.transition = `box-shadow ${time} linear`;
+  }, duration);
+}
+
+test('modal blur waits for the portaled close-button shadow transition to finish', async ({
+  page,
+}) => {
+  await focusedTransitionModal(page, '240ms');
+  const probe = await probePercyModalFocus(page, 'blur');
+  expect(probe.before.boxShadow).not.toBe('none');
+  expect(probe.after.boxShadow).toBe('none');
+  expect(probe.settling.finiteAnimationsObserved).toBeGreaterThan(0);
+  expect(probe.settling.stableFrames).toBeGreaterThanOrEqual(3);
+  expect(probe.after.modal).toEqual(probe.before.modal);
+  expect(probe.after.close).toEqual(probe.before.close);
+  expect(probe.after.text).toBe(probe.before.text);
+  expect(probe.after.focused).toBe(false);
+  expect(
+    await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((a) => a.playState === 'running' || a.pending).length,
+    ),
+  ).toBe(0);
+});
+
+test('modal blur refuses invalid deadlines before changing focus and fails an unfinished transition', async ({
+  page,
+}) => {
+  await focusedTransitionModal(page, '60s');
+  await expect(probePercyModalFocus(page, 'blur', 0)).rejects.toThrow(
+    'Invalid settling timeout',
+  );
+  await expect(page.locator('button')).toBeFocused();
+  await expect(probePercyModalFocus(page, 'blur', 30)).rejects.toThrow(
+    'did not settle',
+  );
+});
+
+for (const change of ['close', 'hide'] as const) {
+  test(`modal blur rejects ${change} during settling`, async ({ page }) => {
+    await focusedTransitionModal(page, '240ms');
+    await page.locator('button').evaluate((button, action) => {
+      button.addEventListener(
+        'blur',
+        () => {
+          if (action === 'close') button.closest('dialog')!.close();
+          else button.style.opacity = '0';
+        },
+        { once: true },
+      );
+    }, change);
+    await expect(probePercyModalFocus(page, 'blur')).rejects.toThrow(
+      'changed layout or component state',
+    );
+  });
+}
