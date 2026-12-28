@@ -34,7 +34,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
 </dt-stack>
 ```
 
-Check text and control contrast against the backgrounds users will see. Use an opaque surface when users prefer reduced transparency.
+Check text and control contrast against the backgrounds users will see. When `prefers-reduced-transparency: reduce` matches, keep `d-bgc-overlay` and remove `d-bgo85` and the backdrop blur class to make the surface opaque.
 
 ## Element blur
 
@@ -62,6 +62,8 @@ Use `d-blur-{stop}` to blur an element and its contents. For a decorative backgr
 
 Use `d-bd-blur-0` or `d-blur-0` for a zero-radius blur that keeps the filter active. Use `d-bd-blur-none` or `d-blur-none` to remove only blur from the filter list. Use `d-bd-filter-none` or `d-filter-none` to clear the entire filter.
 
+If a component already has a filter, removing the active blur class restores it. When both the blur class and its blur-only reset are present, browsers that support [`revert-rule`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/revert-rule) restore the component filter once all Dialtone effects are cleared. Older browsers can clear the component filter too.
+
 Filters create a stacking context and can change the containing block for fixed or absolutely positioned descendants. Put blur on a dedicated visual element when overlays or fixed controls need to stay positioned relative to the viewport. A filtered ancestor can also limit which content a nested backdrop filter sees. Use the smallest radius that achieves the effect when the backdrop is large, moving, or repeated.
 
 ## Classes
@@ -71,7 +73,7 @@ Filters create a stacking context and can change the containing block for fixed 
     <tbody>
       <tr v-for="{ name, output, rem, px } in blurClasses" :key="name">
         <th scope="row">
-          <dt-text as="span" kind="code" :size="100" class="d-docsite-code">{{ name }}</dt-text>
+          <dt-text as="span" variant="code-xs" class="d-docsite-code">{{ name }}</dt-text>
         </th>
         <td class="d-code--sm d-ws-break-spaces">{{ output }}</td>
         <td class="d-code--sm d-fc-tertiary d-ta-right">{{ rem }}</td>

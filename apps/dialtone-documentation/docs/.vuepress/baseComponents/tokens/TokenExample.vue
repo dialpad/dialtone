@@ -33,11 +33,13 @@
     class="d-bar-300 d-hmn-50"
     :style="getShadowStyle"
   />
-  <div v-if="category === 'blur'" class="d-of-hidden d-ta-center" aria-hidden="true">
-    <dt-text :style="{ filter: `blur(${value})` }">
-      Ag
-    </dt-text>
-  </div>
+  <div
+    v-if="category === 'blur'"
+    class="blurPattern d-ps-relative d-of-hidden d-h-50 d-bar-300 d-bgc-primary"
+    :class="mode === 'dark' ? 'd-bgg-pattern-slanted-stripes-light' : 'd-bgg-pattern-slanted-stripes-dark'"
+    :style="{ '--blur-radius': value }"
+    aria-hidden="true"
+  />
   <div
     v-if="category === 'size' || category === 'layout'"
     class="sizeRectangle"
@@ -214,6 +216,17 @@ const isPercentage = computed(() => props.value.endsWith('%'));
 .link-example {
   border-block-end: var(--dt-size-border-200) solid;
   line-height: initial;
+}
+
+.blurPattern::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  // Extend the stripes past the crop so large blurs still have color to sample.
+  inset-block: calc(-3 * var(--blur-radius));
+  // Both slanted-stripe SVGs draw in the left 12 of 20 units. Crop the transparent gutter.
+  background: var(--bgg-pattern) left center / calc(100% * 20 / 12) repeat-y;
+  filter: blur(var(--blur-radius));
 }
 
 .sizeRectangle {

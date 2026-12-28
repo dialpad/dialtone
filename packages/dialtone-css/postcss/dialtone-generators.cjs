@@ -1159,10 +1159,16 @@ function filterUtilities (clonedSource, declaration) {
   const registrations = [];
   for (const [prefix, property] of [['d', 'filter'], ['d-bd', 'backdrop-filter']]) {
     const effects = FILTER_EFFECTS.filter(effect => effect.properties.includes(property));
-    const filterValue = effects.map(({ name }) => `var(--d-${property}-${name},)`).join(' ');
+    // Each active effect appends the next active one. Only an entirely empty
+    // list can fall back to revert-rule, which must stand alone in CSS.
+    const firstActive = (from, fallback) => effects.slice(from).reduceRight(
+      (next, { name }) => `var(--d-${property}-${name},${next})`, fallback,
+    );
+    const filterValue = firstActive(0, 'revert-rule');
 
-    for (const { name, variants } of effects) {
+    for (const [index, { name, variants }] of effects.entries()) {
       const variable = `--d-${property}-${name}`;
+      const remaining = firstActive(index + 1, '');
       registrations.push(new AtRule({
         name: 'property',
         params: variable,
@@ -1178,7 +1184,7 @@ function filterUtilities (clonedSource, declaration) {
           source: clonedSource,
           selector: `.${prefix}-${suffix}`,
           nodes: [
-            declaration.clone({ prop: variable, value, important: true }),
+            declaration.clone({ prop: variable, value: remaining ? `${value} ${remaining}` : value, important: true }),
             declaration.clone({ prop: property, value: filterValue, important: true }),
           ],
         }));
@@ -1192,10 +1198,16 @@ function filterUtilities (clonedSource, declaration) {
       }));
     }
 
+    // Clear the inputs too, so another effect at a later breakpoint cannot revive them.
     generatedRules.filter.push(new Rule({
       source: clonedSource,
       selector: `.${prefix}-filter-none`,
-      nodes: [declaration.clone({ prop: property, value: 'none', important: true })],
+      nodes: [
+        ...effects.map(({ name }) => declaration.clone({
+          prop: `--d-${property}-${name}`, value: 'initial', important: true,
+        })),
+        declaration.clone({ prop: property, value: 'none', important: true }),
+      ],
     }));
   }
 

@@ -198,7 +198,11 @@ const generatedRules = {
 
 Add an effect to `FILTER_EFFECTS` in `postcss/constants.cjs` with its class variants and the CSS properties it supports. For each property, the generator applies functions in registration order and emits a non-inheriting custom property for each effect. Registrations sit outside the utility layer. The classes use separate lists for `filter` and `backdrop-filter`.
 
-An effect's `-none` class resets its own custom property. It leaves the filter declaration to the active utilities or component. Use `d-filter-none` or `d-bd-filter-none` when you want to clear a whole property. When independent CSS already owns that same property on an element, remove the active blur class or put the blur on a separate element.
+An effect's `-none` class resets only its own custom property. Each active effect appends the next active effect. When all effects are reset, the filter declaration falls back to `revert-rule` so the component's own filter can apply. Keep this fallback on the whole property because a CSS-wide keyword cannot appear alongside a filter function.
+
+`d-filter-none` and `d-bd-filter-none` set the corresponding property to `none` and reset all its effect variables. This keeps a later responsive utility from reapplying an earlier effect.
+
+In browsers without `revert-rule`, leaving the active blur class in place alongside its reset can also clear the underlying filter. Remove the active blur class to restore a component filter across browsers. Put blur on a separate element to keep both effects active.
 
 ## Responsive Variants
 

@@ -58,15 +58,21 @@ describe('dialtone-generators', () => {
       assert.deepEqual(rules, [
         ...stops.map(stop => [`.${prefix}-${stop}`, [
           [effectVariable, `blur(var(--dt-blur-${stop}))`, true],
-          [property, `var(${effectVariable},)`, true],
+          [property, `var(${effectVariable},revert-rule)`, true],
         ]]),
         [`.${prefix}-none`, [[effectVariable, 'initial', true]]],
-        [`.${resetClass}`, [[property, 'none', true]]],
+        [`.${resetClass}`, [[effectVariable, 'initial', true], [property, 'none', true]]],
       ]);
 
       const unlayered = await postcss([removeLayers()]).process(root.toString(), { from: undefined });
       assert.ok(unlayered.root.nodes.some(node => node.name === 'property' && node.params === effectVariable));
+      assert.deepEqual(declarations(classRule(unlayered.root, `.${prefix}-50`)).at(-1),
+        [property, `var(${effectVariable},revert-rule)`, true]);
       assert.deepEqual(declarations(classRule(unlayered.root, `.${prefix}-none`)), [[effectVariable, 'initial', true]]);
+      assert.deepEqual(declarations(classRule(unlayered.root, `.${resetClass}`)), [
+        [effectVariable, 'initial', true],
+        [property, 'none', true],
+      ]);
     });
   }
 
@@ -79,17 +85,33 @@ describe('dialtone-generators', () => {
 
     try {
       const { root } = await generate();
-      const composed = 'var(--d-filter-blur,) var(--d-filter-grayscale,)';
+      const composed = 'var(--d-filter-blur,var(--d-filter-grayscale,revert-rule))';
       const blur = classRule(root, '.d-blur-50');
       const grayscale = classRule(root, '.d-filter-grayscale');
-      assert.deepEqual(declarations(blur).at(-1), ['filter', composed, true]);
-      assert.deepEqual(declarations(grayscale).at(-1), ['filter', composed, true]);
+      assert.deepEqual(declarations(blur), [
+        ['--d-filter-blur', 'blur(var(--dt-blur-50)) var(--d-filter-grayscale,)', true],
+        ['filter', composed, true],
+      ]);
+      assert.deepEqual(declarations(grayscale), [
+        ['--d-filter-grayscale', 'grayscale(1)', true],
+        ['filter', composed, true],
+      ]);
       assert.deepEqual(declarations(classRule(root, '.d-bd-blur-50')).at(-1), [
-        'backdrop-filter', 'var(--d-backdrop-filter-blur,)', true,
+        'backdrop-filter', 'var(--d-backdrop-filter-blur,revert-rule)', true,
       ]);
       assert.ok(!root.toString().includes('d-bd-filter-grayscale'));
       const filterReset = classRule(root, '.d-filter-none');
       assert.ok(blur.parent.index(filterReset) > blur.parent.index(grayscale));
+      assert.deepEqual(declarations(classRule(root, '.d-blur-none')), [['--d-filter-blur', 'initial', true]]);
+      assert.deepEqual(declarations(filterReset), [
+        ['--d-filter-blur', 'initial', true],
+        ['--d-filter-grayscale', 'initial', true],
+        ['filter', 'none', true],
+      ]);
+      assert.deepEqual(declarations(classRule(root, '.d-bd-filter-none')), [
+        ['--d-backdrop-filter-blur', 'initial', true],
+        ['backdrop-filter', 'none', true],
+      ]);
     } finally {
       FILTER_EFFECTS.pop();
     }
