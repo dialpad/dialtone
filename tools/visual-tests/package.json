@@ -19,7 +19,9 @@
     "percy:assets": "node --use-system-ca --use-env-proxy scripts/fetch-assets.mjs --percy",
     "percy:diagnose": "node scripts/run-percy-diagnostic.mjs",
     "percy:prepare-browsers": "node --use-system-ca --use-env-proxy scripts/prepare-percy-browsers.mjs",
-    "percy:check-browser": "node scripts/check-percy-browser.mjs"
+    "percy:check-browser": "node scripts/check-percy-browser.mjs",
+    "current:build": "node scripts/run-current-capture.mjs --build",
+    "current:benchmark": "node scripts/run-current-capture.mjs"
   },
   "devDependencies": {
     "@dialpad/test-goblin": "6.1.2",

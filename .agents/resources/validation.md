@@ -96,8 +96,9 @@ pnpm --dir packages/dialtone-css exec stylelint --config "$cfg" 'lib/build/less/
 | `pnpm nx run dialtone-vue:build-visual-pilot` | themes, keywords, output |
 | `pnpm nx run dialtone-vue:visual-pilot`       | themes, keywords, output |
 | `pnpm nx run dialtone-vue:visual-inventory`   | themes, keywords, output |
+| `pnpm --dir tools/visual-tests current:build` | themes, keywords, output (selected source checkout) |
 
-Report-only runs must skip these three commands. Their uncached dependency chain
+Report-only runs must skip these build-producing commands. Their uncached dependency chain
 runs the token build's `git clean -fx themes/` and regenerates tracked icon keyword
 files. Before an author run, preserve untracked/ignored theme files and existing
 keyword edits, or use a disposable checkout. Baseline updates and fixture
@@ -108,7 +109,8 @@ For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
 configuration. Run `renderer:check` on native AMD64, or
 `renderer:check --diagnostic-arm64` for the separate native ARM64 control.
 Lint `.github/workflows/visual_goblin_pilot.yml` and
-`.github/workflows/visual_goblin_regression.yml` with actionlint. Dispatch remains
+`.github/workflows/visual_goblin_regression.yml` and the separate
+`.github/workflows/visual_current_capture.yml` with actionlint. Dispatch remains
 a separate maintainer action for commits already merged into `staging`.
 The native-only `pnpm --dir tools/visual-tests regression:validate` command writes
 only ignored self-test copies/reports and needs the prepared exclusive build.
@@ -122,6 +124,15 @@ is an explicit separate command. See
 `tools/visual-tests/README.md` for package access, inventory review, the ARM64
 diagnostic limitation and post-merge private-pilot policy. Public/fork PRs keep
 the existing checks. Percy remains authoritative during this pilot.
+
+The native-only `current:benchmark` command requires the prepared exclusive
+source build, verified fixtures and renderer preflight. It writes only ignored
+candidate/report output and repeats the complete live selection at 1/2/4 workers,
+with two or three repetitions. It never compares/updates canonical PNGs. Its
+source/harness and private-package isolation match the trusted manual workflow;
+public/fork validation remains maintainer-run. `current:benchmark --list` is a
+read-only plan check without browser execution. Native timing and image stability
+remain post-merge evidence; host smoke checks do not qualify as native benchmarks.
 
 ## Done when
 
