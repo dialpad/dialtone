@@ -173,8 +173,9 @@ all 287 candidates: 14 tests passed and 273 failed. Of 285 pixel comparisons,
 271 differed; Datepicker Default and Custom Emoji stopped at earlier checks.
 Required-font failures and unknown external requests were zero. Nine cases also
 retained known Banner, Datepicker or Custom Emoji console/runtime failures.
-The reference-only GIF/transition fixes and renderer/font diagnostic now need
-post-merge native validation. Detailed historical results and mismatch triage
+Later native representative diagnostics exercised the GIF/transition helpers
+and font controls; the complete 287-case capture has not been revalidated with
+all subsequent fixes. Detailed historical results and mismatch triage
 remain in [the evidence](EVIDENCE.md#native-mismatch-triage-and-diagnostic-preparation).
 
 Investigation against the unchanged approved source also reproduced six Banner
@@ -195,9 +196,18 @@ produce differences even with matching viewport, motion and URL arguments.
 Review those differences against this unchanged export. Do not bulk-update the
 export or relax thresholds to manufacture a pass. Review any intended capture
 state differences explicitly; the extra pilot open/isolated states remain useful
-additional coverage. Full parity, repeatability, the eventual contributor review
-and selective baseline-update workflow, required-check changes and credential
-retirement remain separate delivery gates.
+additional coverage. Exact historical pixel equality is not required for a
+reviewed Playwright baseline migration. Complete story/state coverage, healthy
+captures, reviewed visual differences, full-suite repeatability and the eventual
+contributor review/selective-update workflow remain delivery gates. A subsequent
+[side-by-side validation period](README.md#side-by-side-validation-evidence) must
+retain both systems' outputs and compare detection on matched base/head sources
+and story states before cutover. This historical image comparison alone does not
+prove equivalent regression detection. See
+[replacement delivery and cleanup](README.md#replacement-delivery-and-cleanup)
+for diagnostic retirement. Required-check changes and credential retirement
+remain separately authorized work. This reference-only command stays locked to
+the approved historical source; it is not the eventual current-source PR workflow.
 
 ## Manual renderer and font diagnostic
 
@@ -305,10 +315,12 @@ This batch writes only under `test-output/percy-font-ab/`, with separate profile
 reports, a combined summary and font metadata. Its workflow artifact/concurrency
 key adds `-font-ab`; default renderer names and output paths are preserved. Each
 container must pass the same verified-removal cleanup. The [first native A/B results](EVIDENCE.md#native-font-ab-results-and-post-blur-settling)
-retained all 42 candidates but established no exact matches. The post-blur fix
-and additional font-file telemetry require a new post-merge native run; no control
-is accepted as a production capture fix until pixels, typography and geometry
-have been reviewed.
+retained all 42 candidates but established no exact matches. The subsequent
+[post-blur native run](https://github.com/dialpad/dialtone/actions/runs/52306669199)
+validated final focus-shadow settling. Its 42 actual PNGs byte-match the previous
+Playwright A/B run's images, not the Percy exports: all 42 Percy comparisons still
+failed on pixels, with no nonpixel failures. This does not adopt a control as a
+production capture policy or establish full-suite parity.
 
 ### Targeted font raster batch
 
@@ -362,8 +374,11 @@ per-profile reports and combined summary. Artifacts/concurrency add `-font-raste
 host browser downloads are skipped. Every container uses verified-removal cleanup.
 The default renderer still selects 60 cases and font A/B selects 42; normal
 reference comparison still selects 287. This batch neither updates references
-nor changes normal pilot/capture settings. Native execution and review remain
-post-merge gates.
+nor changes normal pilot/capture settings. [Native run 52330915581](EVIDENCE.md#native-font-raster-results-and-investigation-closeout)
+saved all 20 images and failed only on historical pixel comparisons. Slight and
+autohint settings byte-matched the control; none/full hinting worsened the overall
+comparison. The bounded font experiment is closed without adopting a variant.
+Full-suite capture/repeatability and matched-change detection remain open.
 
 Both manual reference workflows run `percy:check-browser` before source build.
 It checks first-frame conversion, lazy loading, failure cases, finite portal/story
