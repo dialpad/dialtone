@@ -108,12 +108,15 @@
     + .d-notice__content
     + .d-notice__actions:last-child
 )) {
-    display: grid;
-    grid-template-areas:
-        'icon copy actions'
-        '. copy .';
-    grid-template-rows: max-content minmax(0, 1fr);
-    grid-template-columns: max-content minmax(auto, 1fr) minmax(min-content, max-content);
+    // Keep flex sizing for truncated text so wide actions can't collapse the copy to zero.
+    &:where(:not(.d-notice--truncate)) {
+        display: grid;
+        grid-template-areas:
+            'icon copy actions'
+            '. copy .';
+        grid-template-rows: max-content minmax(0, 1fr);
+        grid-template-columns: max-content minmax(auto, 1fr) minmax(min-content, max-content);
+    }
 
     > :where(.d-notice__icon) {
         grid-area: icon;
