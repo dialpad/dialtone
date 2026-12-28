@@ -9,19 +9,20 @@ on:
         default: 9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3
         type: string
       diagnostic_batch:
-        description: Fixed renderer controls or the font A/B and modal focus probes
+        description: Fixed renderer, font A/B or targeted font raster controls
         required: true
         default: renderer
         type: choice
         options:
           - renderer
           - font-ab
+          - font-raster
 
 permissions:
   contents: read
 
 concurrency:
-  group: percy-renderer-diagnostic-${{ inputs.source_sha }}${{ inputs.diagnostic_batch == 'font-ab' && '-font-ab' || '' }}
+  group: percy-renderer-diagnostic-${{ inputs.source_sha }}${{ inputs.diagnostic_batch && inputs.diagnostic_batch != 'renderer' && format('-{0}', inputs.diagnostic_batch) || '' }}
   cancel-in-progress: false
 
 env:
@@ -48,7 +49,7 @@ jobs:
         run: |
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           case "$PERCY_DIAGNOSTIC_BATCH" in
-            renderer|font-ab) ;;
+            renderer|font-ab|font-raster) ;;
             *) echo "Unsupported diagnostic batch" >&2; exit 1 ;;
           esac
 
@@ -139,7 +140,7 @@ jobs:
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:assets
 
       - name: Prepare pinned native browser controls
-        if: inputs.diagnostic_batch != 'font-ab'
+        if: inputs.diagnostic_batch == 'renderer' || !inputs.diagnostic_batch
         env:
           PERCY_DIAGNOSTIC_BROWSER_ROOT: ${{ runner.temp }}/percy-diagnostic-browsers
         run: pnpm --dir .percy-parity-harness/tools/visual-tests percy:prepare-browsers
@@ -159,8 +160,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: percy-renderer-diagnostic-${{ inputs.source_sha }}${{ inputs.diagnostic_batch == 'font-ab' && '-font-ab' || '' }}-${{ github.run_attempt }}
+          name: percy-renderer-diagnostic-${{ inputs.source_sha }}${{ inputs.diagnostic_batch && inputs.diagnostic_batch != 'renderer' && format('-{0}', inputs.diagnostic_batch) || '' }}-${{ github.run_attempt }}
           path: |
+            .percy-parity-harness/tools/visual-tests/test-output/percy-font-raster/profiles/
+            .percy-parity-harness/tools/visual-tests/test-output/percy-font-raster/summary.json
+            .percy-parity-harness/tools/visual-tests/test-output/percy-font-raster/fontconfig.json
             .percy-parity-harness/tools/visual-tests/test-output/percy-font-ab/profiles/
             .percy-parity-harness/tools/visual-tests/test-output/percy-font-ab/summary.json
             .percy-parity-harness/tools/visual-tests/test-output/percy-font-ab/fontconfig.json

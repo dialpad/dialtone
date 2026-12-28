@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
+import { isRasterMode } from './percy-raster.mjs';
 import {
   diagnosticFontconfigPath,
   prepareDiagnosticFontconfig,
@@ -17,7 +18,8 @@ export function diagnosticDockerArgs({
 }) {
   assert.ok(
     fontconfig === undefined ||
-      ['default', 'monospace-liberation'].includes(fontconfig),
+      ['default', 'monospace-liberation'].includes(fontconfig) ||
+      isRasterMode(fontconfig),
     'Unknown fontconfig control',
   );
   assert.match(version, /^[0-9]+\.[0-9]+\.[0-9]+$/);
@@ -34,7 +36,8 @@ export function diagnosticDockerArgs({
     '--user=pwuser',
     `--name=${name}`,
     `--publish=127.0.0.1:${port}:${port}`,
-    ...(fontconfig === 'monospace-liberation'
+    ...(fontconfig !== undefined &&
+    !['default', 'raster-control'].includes(fontconfig)
       ? ['--env', `FONTCONFIG_FILE=${diagnosticFontconfigPath}`]
       : []),
     image,
