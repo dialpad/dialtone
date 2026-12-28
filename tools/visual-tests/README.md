@@ -29,8 +29,10 @@ adopted. Existing batch defaults and image inputs stay in place.
 
 The delivery goal is to run Percy and Playwright alongside each other first,
 compare their screenshots and change detections, then replace Percy only after
-reviewed evidence shows equivalent useful coverage. Playwright needs its own
-reviewed baseline set and selective updates for intentional changes.
+reviewed evidence shows equivalent useful coverage and evaluates a substantial
+speed improvement without losing capture quality or regression sensitivity.
+Playwright needs its own reviewed baseline set and selective updates for
+intentional changes.
 Historical Percy images remain migration references. Renderer-only differences
 need review, but reproducing every historical Percy pixel is not required.
 Missing content, wrong states, failed fonts/assets and runtime errors remain
@@ -75,6 +77,42 @@ PR [#1982](https://github.com/dialpad/dialtone/pull/1982) proposes 93 more basel
 under the earlier pilot policy. Hold it while selecting the final capture policy;
 reuse its image-review evidence and reassess whether to supersede it. It is not
 required for the diagnostic or automatically part of the replacement baseline set.
+
+### Performance validation
+
+A substantial speed improvement is a migration objective, not a property assumed
+from using test-goblin. Benchmark it together with paired detection quality before
+proposing cutover. The final workflow has no demonstrated speedup yet.
+
+The historical [287-case run](https://github.com/dialpad/dialtone/actions/runs/51661753040)
+took 17m 16s end to end, including 12m 12s for capture/comparison and about five
+minutes for the remaining steps. It used one worker and had 273 failed tests,
+so it is a diagnostic reference, not the finished suite's performance claim.
+Even ideal fourfold capture scaling would leave that job near eight minutes;
+setup and build overhead must also improve for a much larger overall gain.
+
+Benchmark one, two and four capture workers first, increasing concurrency only
+when native runner CPU/memory and image stability support it. Profile repeated
+navigation/metadata work before removing duplication. Evaluate reuse of a
+verified Storybook build for the exact same source and capture inputs, plus
+integrity-checked public fixture caching. Preserve provenance validation and
+private-package isolation; do not share private dependencies through caches.
+These are experiments to implement, not changed settings in this plan.
+
+For matched Percy and Playwright source pairs and story/state coverage, record
+capture/comparison time and complete CI time separately, using identical timing
+boundaries. Separate cold/warm setup, passing runs and mismatch-heavy runs;
+report repeated-run median and range, artifact/storage cost, runner concurrency
+and runner-minutes so extra hardware is visible. Establish which stages the
+reported Percy review time includes before calculating a speedup.
+
+Require the same useful coverage, approved states, resolution, readiness/error
+guards, comparison sensitivity, retained diff evidence and deliberate-regression
+detection. Do not claim speed gains by dropping stories, shortening readiness
+waits, lowering image quality, loosening thresholds or hiding failures with
+retries. Compare repeated same-source PNGs before and after concurrency changes;
+review any difference before accepting the optimization. Record the achieved
+speedup and any shortfall explicitly rather than promising an unmeasured target.
 
 ### Side-by-side validation evidence
 

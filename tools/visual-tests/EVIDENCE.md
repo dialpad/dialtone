@@ -2,8 +2,11 @@
 
 Initially recorded on December 17, 2026; this summary was reconciled on December 28.
 The 69-capture pilot passed [three native comparisons](#expanded-69-capture-native-repeatability)
-(207/207) and the [69-case native regression/update/restore cycle](#69-case-native-regression-update-and-restore)
-on merged source `9711160e8ffb3ba40b954d76c153dbe2da73515b` (PR #1965).
+(207/207) on merged source `9711160e8ffb3ba40b954d76c153dbe2da73515b` (PR #1965).
+The [native regression/update/restore validation](#69-case-native-regression-update-and-restore)
+detected one deliberate Tooltip regression, passed its disposable baseline update
+and confirmation, then passed all 69 restored comparisons. Only that single
+Tooltip case received the deliberate regression and update tests.
 Current `coverage.json` records 41 pilot stories, 247 pending and nine excluded.
 Those later inventory entries are not validated by the historical 69-case runs.
 All earlier results below remain scoped to their recorded sources and suite sizes.
@@ -1585,11 +1588,13 @@ before comparison. Upload and private dependency cleanup passed each time.
 There were no additional Banner HTTP 404 or console/request/asset errors.
 
 The tested inventory contained 295 entries: 41 pilot, 245 pending and nine
-excluded. A later Tabs overflow arrows story brings the current inventory to
-296 entries and 246 pending; this later addition and other subsequent component
-changes are not covered by these runs. The current pilot still has 69 references
-across the same 41 selected stories. No coverage decision changes accompany
-this evidence update.
+excluded. At the subsequent inventory checkpoint, the Tabs overflow arrows story
+brought that count to 296 entries and 246 pending. The later Textarea Scrollbar
+story brings the current inventory to 297 entries: 41 pilot, 247 pending and nine
+excluded. Neither addition nor other subsequent component changes are covered by
+these runs. The current pilot still has 69 references across the same 41 selected
+stories. These are inventory clarifications, not coverage decision changes or new
+native validation.
 
 Artifact identities and expiry (UTC):
 

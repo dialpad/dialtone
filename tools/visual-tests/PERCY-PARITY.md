@@ -316,9 +316,11 @@ reports, a combined summary and font metadata. Its workflow artifact/concurrency
 key adds `-font-ab`; default renderer names and output paths are preserved. Each
 container must pass the same verified-removal cleanup. The [first native A/B results](EVIDENCE.md#native-font-ab-results-and-post-blur-settling)
 retained all 42 candidates but established no exact matches. The subsequent
-post-blur native run validated final focus-shadow settling and retained all 42
-images byte-for-byte, with no nonpixel failures. This does not adopt a control
-as a production capture policy or establish full-suite parity.
+[post-blur native run](https://github.com/dialpad/dialtone/actions/runs/52306669199)
+validated final focus-shadow settling. Its 42 actual PNGs byte-match the previous
+Playwright A/B run's images, not the Percy exports: all 42 Percy comparisons still
+failed on pixels, with no nonpixel failures. This does not adopt a control as a
+production capture policy or establish full-suite parity.
 
 ### Targeted font raster batch
 

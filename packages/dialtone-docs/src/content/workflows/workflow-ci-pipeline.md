@@ -203,7 +203,11 @@ These workflows are temporary migration diagnostics. Exact historical Percy pixe
 equality is not a replacement acceptance requirement: the planned replacement
 needs complete reviewed story/state coverage, healthy captures, Playwright
 baselines generated with the selected pinned renderer, repeatability and a
-review/selective-update route. Before cutover, retain Percy and Playwright outputs
+review/selective-update route. A substantial speed improvement without losing
+quality is also a migration objective: benchmark capture and complete CI time
+with the same timing boundaries, source/state coverage and quality guards. No
+speedup is established by these diagnostic runs. Before cutover, retain Percy
+and Playwright outputs
 for matched base/head sources and story states, compare which changes each flags,
 and resolve missed changes or unexplained extra failures. Percy remains
 authoritative during that side-by-side validation period. The exact-source
