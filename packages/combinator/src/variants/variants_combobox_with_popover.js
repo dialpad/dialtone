@@ -48,7 +48,7 @@ export default {
     slots: {
       input: {
         initialValue: `<dt-input placeholder="Select one or start typing" v-bind="inputProps" @update:model-value="onInput" />
-<dt-box position="relative" z-index="drawer" surface="secondary" padding="500">Panel at the drawer level</dt-box>`,
+<dt-box position="absolute" z-index="drawer" surface="secondary" padding="500">Panel at the drawer level</dt-box>`,
       },
       list: {
         initialValue: '<ul v-bind="listProps" class="d-p-50"><dt-list-item role="option" navigation-type="arrow-keys">Option one</dt-list-item><dt-list-item role="option" navigation-type="arrow-keys">Option two</dt-list-item></ul>',

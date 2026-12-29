@@ -11,10 +11,12 @@
         label="zIndex of the outer popovers"
         :options="levelOptions"
       />
-      <dt-checkbox
-        v-model="isModal"
-        label="Modal outer popovers"
-      />
+      <dt-box padding-block-end="100">
+        <dt-checkbox
+          v-model="isModal"
+          label="Modal outer popovers"
+        />
+      </dt-box>
       <dt-button
         importance="outlined"
         @click="isDialogOpen = true"
@@ -40,7 +42,7 @@
           align="start"
         >
           <dt-text as="p">
-            Change the level above while this is open.
+            With modal off, change the level above while this is open.
           </dt-text>
 
           <dt-stack
@@ -104,8 +106,12 @@
           </dt-popover>
 
           <dt-dropdown placement="right-start">
-            <template #anchor="{ attrs }">
-              <dt-button v-bind="attrs">
+            <template #anchor="attrs">
+              <dt-button
+                :aria-expanded="attrs['aria-expanded']"
+                :aria-controls="attrs['aria-controls']"
+                :aria-haspopup="attrs['aria-haspopup']"
+              >
                 Nested dropdown
               </dt-button>
             </template>
