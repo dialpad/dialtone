@@ -38,6 +38,28 @@ it('keeps d-fw-wrap and suggests the wrap prop when the installed DtStack has it
   assert.match(output, suggestion);
 });
 
+it('leaves elements it does not own, or whose author already set a generated prop', () => {
+  for (const template of [
+    // markup quoted in an attribute, and a class= inside another attribute's text
+    '<my-code snippet=\'<div class="d-d-flex">x</div>\' />',
+    '<div title=\'Example class="d-d-flex"\'>x</div>',
+    // an app component that shares a native element's name
+    '<Button class="d-d-flex">x</Button>',
+    // explicit values the author already set
+    '<div class="d-d-flex d-g-100" :gap="userGap">x</div>',
+    '<div class="d-d-flex" direction="column">x</div>',
+    '<section class="d-d-flex" as="article">x</section>',
+  ]) {
+    const { result } = migrate(template, '10.19.0');
+    assert.equal(result, `<template>\n${template}\n</template>\n`);
+  }
+});
+
+it('closes the element it opened, past a self-closing child and quoted closing tags', () => {
+  const { result } = migrate('<div class="d-d-flex"><div /><div data-x="</div>">c</div></div>', '10.19.0');
+  assert.ok(result.includes('<dt-stack direction="row"><div /><div data-x="</div>">c</div></dt-stack>'), result);
+});
+
 it('suggests nothing where another flex-wrap value, a binding or the DtStack version rules the prop out', () => {
   const cases = [
 

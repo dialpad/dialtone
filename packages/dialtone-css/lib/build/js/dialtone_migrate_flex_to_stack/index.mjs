@@ -25,6 +25,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
 import { detectImportPath, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
+import { scanTags } from '../dialtone_migrate/markup.mjs';
 import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
@@ -294,9 +295,16 @@ const ELEMENT_REGEX = /<([\w-]+)([^>]*?)\bclass="([^"]*\b(?:d-d-flex|d-fl-center
 function findFlexElements(content) {
   const matches = [];
   let match;
+  const tags = new Map(scanTags(content).map(tag => [tag.start, tag]));
 
   while ((match = ELEMENT_REGEX.exec(content)) !== null) {
     const [fullMatch, tagName, attrsBefore, classValue, attrsAfter, selfClosing] = match;
+
+    // Only a real tag's own class attribute counts, not markup or `class="…"`
+    // written inside another attribute. Capitalised names are app components.
+    const tag = tags.get(match.index);
+    if (tag?.end !== match.index + fullMatch.length || tagName !== tagName.toLowerCase()) continue;
+    if (!tag.attrs.some(attr => attr.name === 'class' && attr.value === classValue)) continue;
 
     // Skip if already dt-stack
     if (tagName === 'dt-stack' || tagName === 'DtStack') continue;
@@ -320,72 +328,12 @@ function findFlexElements(content) {
       selfClosing: selfClosing === '/',
       index: match.index,
       endIndex: match.index + fullMatch.length,
+      authored: tag.attrs.map(attr => attr.name.replace(/^(?::|v-bind:|v-model:)/, '').split('.')[0]),
+      closing: tag.closeStart === undefined ? null : { index: tag.closeStart, length: tag.closeEnd - tag.closeStart },
     });
   }
 
   return matches;
-}
-
-/**
- * Find the matching closing tag for an element, accounting for nesting
- * @param {string} content - The file content
- * @param {number} startPos - Position after the opening tag ends
- * @param {string} tagName - The tag name to find closing tag for
- * @returns {object|null} - { index, length } of the closing tag, or null if not found
- */
-function findMatchingClosingTag(content, startPos, tagName) {
-  let depth = 1;
-  let pos = startPos;
-
-  // Compile regex patterns once (performance optimization)
-  // Opening tag: <tagName followed by whitespace, >, or />
-  const openPattern = new RegExp(`<${tagName}(?:\\s[^>]*?)?>`);
-  const selfClosePattern = new RegExp(`<${tagName}(?:\\s[^>]*?)?/>`);
-  const closePattern = new RegExp(`</${tagName}>`);
-
-  while (depth > 0 && pos < content.length) {
-    const slice = content.slice(pos);
-
-    // Find next opening tag (non-self-closing)
-    const openMatch = slice.match(openPattern);
-    // Find next self-closing tag (doesn't affect depth)
-    const selfCloseMatch = slice.match(selfClosePattern);
-    // Find next closing tag
-    const closeMatch = slice.match(closePattern);
-
-    if (!closeMatch) {
-      // No closing tag found - malformed HTML
-      return null;
-    }
-
-    const closePos = pos + closeMatch.index;
-
-    // Check if there's an opening tag before this closing tag
-    let openPos = openMatch ? pos + openMatch.index : Infinity;
-
-    // If the opening tag is actually a self-closing tag, it doesn't count
-    if (selfCloseMatch && openMatch && selfCloseMatch.index === openMatch.index) {
-      openPos = Infinity; // Treat as no opening tag
-    }
-
-    if (openPos < closePos) {
-      // Found an opening tag before the closing tag - increase depth
-      depth++;
-      pos = openPos + openMatch[0].length;
-    } else {
-      // Found a closing tag
-      depth--;
-      if (depth === 0) {
-        return {
-          index: closePos,
-          length: closeMatch[0].length,
-        };
-      }
-      pos = closePos + closeMatch[0].length;
-    }
-  }
-
-  return null; // No matching closing tag found
 }
 
 //------------------------------------------------------------------------------
@@ -601,6 +549,14 @@ function transformElement(element, showOutline = false, fileContent = '') {
   if (directionCount === 0 || directionCount > 1) {
     props.unshift({ prop: 'direction', value: 'row' });
   }
+
+  // Renaming only the opening tag would leave the file broken.
+  if (!element.selfClosing && !element.closing) return { skip: true, reason: 'No matching closing tag found' };
+
+  // A generated prop must not repeat one the author already set.
+  const generated = [...props.map(({ prop }) => prop), ...(element.tagName === 'div' ? [] : ['as'])];
+  const clash = generated.find(prop => element.authored.includes(prop));
+  if (clash) return { skip: true, reason: `The element already sets ${clash}` };
 
   // Build the new element
   let newElement = '<dt-stack';
@@ -923,11 +879,8 @@ async function processFile(filePath, options) {
       continue;
     }
 
-    // Find the matching closing tag position (in original content)
-    let closingTag = null;
-    if (!element.selfClosing) {
-      closingTag = findMatchingClosingTag(content, element.endIndex, element.tagName);
-    }
+    // The matching closing tag position (in original content)
+    const closingTag = element.selfClosing ? null : element.closing;
 
     // Show before/after
     console.log(log.red('   - ') + transformation.original);
