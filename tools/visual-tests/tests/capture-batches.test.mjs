@@ -94,6 +94,8 @@ test('the forms and content batch selects 94 pending initial states without chan
   // Later stories remain pending until this fixed candidate batch is reviewed again.
   const deferred = [
     'components-input--textarea-scrollbar',
+    'components-input--with-split-step-buttons',
+    'components-input--with-step-buttons',
     'components-text--slide',
     'components-validation-messages--interactive-form',
   ];
