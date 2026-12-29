@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import semver from 'semver';
 import { resolveProjectData, type ProjectData } from '@dialpad/dialtone-query-core/node';
-import { findInstalledServer, findPackage, gitRoot, hasContent, readJson, SERVER } from './paths.js';
+import { CLI, findInstalledServer, findPackage, gitRoot, hasContent, readJson, SERVER } from './paths.js';
 
 const UMBRELLA = '@dialpad/dialtone';
 const ICONS = '@dialpad/dialtone-icons';
-const CLI = '@dialpad/dialtone-cli';
 type Domain = 'components' | 'utilityClasses' | 'tokens' | 'icons';
 // What each declared package has to provide; the umbrella covers all four.
 const REQUIRED: Record<string, Domain[]> = {

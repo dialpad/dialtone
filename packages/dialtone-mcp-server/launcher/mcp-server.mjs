@@ -29,6 +29,8 @@ if (!app) {
   process.exit(1);
 }
 
+const hasContent = (path) => statSync(path, { throwIfNoEntry: false })?.size > 0;
+
 // The server from the app up to the checkout root, never above; null until a usable one is there.
 function installed () {
   for (let dir = app; within(dir); dir = dirname(dir)) {
@@ -37,7 +39,7 @@ function installed () {
       const real = realpathSync(candidate);
       const entry = join(real, 'build/index.js');
       return within(real) && existsSync(join(real, 'launcher/mcp-server.mjs')) &&
-        statSync(entry, { throwIfNoEntry: false })?.size > 0 &&
+        hasContent(entry) &&
         readFileSync(join(real, 'package.json'), 'utf8').trim().endsWith('}')
         ? entry
         : null;

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { ownRoot } from './paths.js';
 
 // What both registrations run: go up from the working folder to the checkout root (outside git, to the
 // first folder holding the launcher) and import that folder's launcher, so a nested one can't stand in.
@@ -10,8 +11,6 @@ export const FIND = "const f=require('node:fs'),p=require('node:path'),l='.dialt
 
 /** The launcher for an app at `app`, relative to the checkout root. */
 export function launcherSource(app: string): string {
-  // Resolves from build/index.js (or src/setup/) to the package's launcher folder.
-  const relativePath = import.meta.url.endsWith('.ts') ? '../../launcher/mcp-server.mjs' : '../launcher/mcp-server.mjs';
-  const template = readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
+  const template = readFileSync(join(ownRoot(), 'launcher/mcp-server.mjs'), 'utf8');
   return template.replace("const APP = '.';", () => `const APP = ${JSON.stringify(app)};`);
 }

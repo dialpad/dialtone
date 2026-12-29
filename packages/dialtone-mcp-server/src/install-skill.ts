@@ -130,13 +130,19 @@ function insideAgentFolder(cwd: string): boolean {
   return !worktree && between.some(agent);
 }
 
+// Resolves from build/index.js (or src/) to the package's skills folder.
 const shippedSkill = () => fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
+
+// SKILL.md as this version writes it.
+function stampedSkill(source: string, version: string): string {
+  const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
+  return addStamp(shipped, version, hashFolder(source, shipped));
+}
 
 /** Where `install-skill` writes, and whether each copy is exactly what it would write now. */
 export function skillCopies(version: string, cwd: string): { path: string, files: string[], current: boolean }[] {
   const source = shippedSkill();
-  const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
-  const stamped = addStamp(shipped, version, hashFolder(source, shipped));
+  const stamped = stampedSkill(source, version);
   return TARGETS.map((target) => {
     const path = `${target}/use-dialtone`;
     const destination = join(cwd, path);
@@ -169,8 +175,7 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
     console.error(`--check changes nothing, so it can't be used with --force.\n\n${HELP}`);
     return 1;
   }
-  // Resolves from build/index.js (or src/) to the package's skills folder.
-  const source = fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
+  const source = shippedSkill();
   if (!existsSync(join(source, 'SKILL.md'))) {
     console.error(`use-dialtone isn't in this package (${source}); nothing was changed.`);
     return 1;
@@ -186,8 +191,7 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
     if (!stale.length) console.log(`Both use-dialtone copies are current (${version}).`);
     return stale.length ? 1 : 0;
   }
-  const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
-  const stamped = addStamp(shipped, version, hashFolder(source, shipped));
+  const stamped = stampedSkill(source, version);
   let skipped = 0;
   for (const target of targets) {
     const shown = join(target, 'use-dialtone');

@@ -1,7 +1,12 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const SERVER = '@dialpad/dialtone-mcp-server';
+export const CLI = '@dialpad/dialtone-cli';
+
+/** This package's folder, from build/index.js or from src/setup/. */
+export const ownRoot = () => realpathSync(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? '../..' : '..', import.meta.url)));
 
 export function readJson(path: string): Record<string, unknown> | null {
   try {

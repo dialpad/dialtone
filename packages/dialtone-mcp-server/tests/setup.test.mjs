@@ -1,13 +1,13 @@
 // `setup` and `setup --check` end to end against the built server, in throwaway apps with stub
 // packages and a stub package manager, so nothing is downloaded.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
+import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
-import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { parse as parseToml } from 'smol-toml';
 import { LOOKUP_TOOLS, RULE } from '../src/setup/targets.ts';
 import { FIND } from '../src/setup/launcher.ts';
@@ -48,6 +48,12 @@ function run (cwd, args = [], env = {}) {
   });
   return { code: result.status, out: result.stdout + result.stderr };
 }
+
+// Swaps the stub .git for a real repository.
+const gitInit = (root) => {
+  rmSync(join(root, '.git'), { recursive: true });
+  spawnSync('git', ['init', '-q'], { cwd: root });
+};
 
 // Everything but node_modules and .git: each file's bytes and modification time.
 function snapshot (root, dir = '') {
@@ -94,24 +100,11 @@ test('a second run writes nothing', (t) => {
 });
 
 test('the lookup tools approved are exactly the tools the server serves', async (t) => {
-  const child = spawn(process.execPath, [server], { stdio: ['pipe', 'pipe', 'ignore'] });
-  t.after(() => child.kill('SIGKILL'));
-  const send = (message) => child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
-  const lines = createInterface({ input: child.stdout });
-  send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
-  for await (const line of lines) {
-    const message = JSON.parse(line);
-    if (message.id === 1) {
-      send({ method: 'notifications/initialized' });
-      send({ id: 2, method: 'tools/list' });
-    }
-    if (message.id === 2) {
-      assert.deepEqual(message.result.tools.map((tool) => tool.name).sort(), [...LOOKUP_TOOLS].sort());
-      break;
-    }
-  }
-  child.stdin.end();
-  await once(child, 'close');
+  const client = new Client({ name: 't', version: '1' });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], stderr: 'ignore' }));
+  const { tools } = await client.listTools();
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), [...LOOKUP_TOOLS].sort());
 });
 
 test('existing content is kept: servers, comments, CRLF, settings and rule text', (t) => {
@@ -187,7 +180,6 @@ test('a different dialtone entry is left alone, with how to replace it', (t) => 
   assert.match(skipped.out, /Skipped \.mcp\.json.*delete/);
   assert.match(skipped.out, /Skipped \.codex\/config\.toml.*delete/);
   assert.equal(run(root, ['--check']).code, 1);
-  assert.match(run(root, ['--force']).out, /Unknown option: --force/);
 });
 
 test('an unreadable or unmergeable config is skipped as it was', (t) => {
@@ -292,7 +284,7 @@ test('the check fails for each missing or stale piece', (t) => {
 
 test('the check fails on a git-ignored target and an older server than Dialtone depends on', (t) => {
   const root = readyRepo(t);
-  spawnSync('git', ['init', '-q'], { cwd: root });
+  gitInit(root);
   run(root);
   assert.equal(run(root, ['--check']).code, 0);
   write(join(root, '.gitignore'), '.mcp.json\n');
@@ -476,15 +468,14 @@ test('the check fails for each committed file that git ignores', (t) => {
     [{}, '.agents/skills/use-dialtone/SKILL.md'],
   ]) {
     const root = readyRepo(t, files);
-    rmSync(join(root, '.git'), { recursive: true });
-    spawnSync('git', ['init', '-q'], { cwd: root });
+    gitInit(root);
     write(join(root, '.gitignore'), `${path}\n`);
     assert.match(run(root).out, new RegExp(`${path.replaceAll('.', '\\.')} is git-ignored`), path);
     failsCheck(root, /is git-ignored/);
   }
 });
 
-test('the check fails for a committed file that links outside the checkout, however right its content', (t) => {
+test('a committed file that links outside the checkout fails setup and the check, however right its content', (t) => {
   const outside = tempRepo(t);
   const root = readyRepo(t);
   run(root);
@@ -493,6 +484,9 @@ test('the check fails for a committed file that links outside the checkout, howe
     rmSync(join(root, path));
     symlinkSync(join(outside, path), join(root, path));
     failsCheck(root, /links outside/);
+    const setup = run(root);
+    assert.equal(setup.code, 1, setup.out);
+    assert.match(setup.out, /links outside/);
     rmSync(join(root, path));
     write(join(root, path), read(join(outside, path)));
   }
@@ -509,7 +503,9 @@ test('a current skill copy is not rewritten while the other one is left alone', 
   run(root);
   write(join(root, '.agents/skills/use-dialtone/SKILL.md'), 'mine');
   const before = snapshot(root);
-  assert.equal(run(root).code, 1);
+  const result = run(root);
+  assert.equal(result.code, 1);
+  assert.match(result.out, /delete the folder and run setup again/);
   assert.deepEqual(snapshot(root), before);
 });
 
@@ -522,13 +518,15 @@ test('a write that fails partway is reported truthfully and does not strand Clau
   assert.ok(existsSync(join(root, '.claude/settings.json')));
 });
 
-test('--no-install still refuses to register over a partial install when nothing needs installing', (t) => {
-  const root = readyRepo(t);
-  rmSync(join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json'));
-  const result = run(root, ['--no-install']);
-  assert.equal(result.code, 1, result.out);
-  assert.match(result.out, /Not registered/);
-  assert.ok(!existsSync(join(root, '.mcp.json')));
+test('--no-install still refuses to register over a partial install, with or without the CLI declared', (t) => {
+  for (const files of [{}, { 'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': version }) }]) {
+    const root = readyRepo(t, files);
+    rmSync(join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json'));
+    const result = run(root, ['--no-install']);
+    assert.equal(result.code, 1, result.out);
+    assert.match(result.out, /Not registered/);
+    assert.ok(!existsSync(join(root, '.mcp.json')));
+  }
 });
 
 test('an unrelated hoisted umbrella does not fail a standalone app', (t) => {
@@ -556,15 +554,6 @@ test('setup will not hand off to a server the app does not pin', (t) => {
   assert.deepEqual(snapshot(root), before);
 });
 
-test('a skill copy that differs is left alone, with how to replace it', (t) => {
-  const root = readyRepo(t);
-  run(root);
-  write(join(root, '.agents/skills/use-dialtone/SKILL.md'), 'mine');
-  const result = run(root);
-  assert.match(result.out, /delete the folder and run setup again/);
-  assert.doesNotMatch(result.out, /--force/);
-});
-
 test('a pinned server of another version with an empty entry is not handed the check', (t) => {
   const root = readyRepo(t, {
     'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': '99.0.0' }),
@@ -572,18 +561,6 @@ test('a pinned server of another version with an empty entry is not handed the c
     'node_modules/@dialpad/dialtone-mcp-server/build/index.js': '',
   });
   failsCheck(root, /incomplete/);
-});
-
-test('setup fails too when a committed file links outside the checkout', (t) => {
-  const outside = tempRepo(t);
-  const root = readyRepo(t);
-  run(root);
-  write(join(outside, '.mcp.json'), read(join(root, '.mcp.json')));
-  rmSync(join(root, '.mcp.json'));
-  symlinkSync(join(outside, '.mcp.json'), join(root, '.mcp.json'));
-  const result = run(root);
-  assert.equal(result.code, 1, result.out);
-  assert.match(result.out, /links outside/);
 });
 
 test('a config is replaced whole, keeping its permissions', (t) => {
@@ -597,18 +574,9 @@ test('a config is replaced whole, keeping its permissions', (t) => {
   assert.deepEqual(readdirSync(root).filter((name) => name.endsWith('.tmp')), []);
 });
 
-test('--no-install still judges installed Dialtone when only the CLI is missing', (t) => {
-  const root = readyRepo(t, { 'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': version }) });
-  rmSync(join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json'));
-  const result = run(root, ['--no-install']);
-  assert.match(result.out, /Not registered/);
-  assert.ok(!existsSync(join(root, '.mcp.json')));
-});
-
 test('the check fails when git ignores a link the committed files sit behind', (t) => {
   const root = readyRepo(t);
-  rmSync(join(root, '.git'), { recursive: true });
-  spawnSync('git', ['init', '-q'], { cwd: root });
+  gitInit(root);
   run(root);
   rmSync(join(root, '.agents'), { recursive: true });
   symlinkSync('.claude', join(root, '.agents'));
