@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import config from '../configs/utility-class-to-token-stops.mjs';
-import { applyConfig } from './helpers.mjs';
+import { applyConfig, runners } from './helpers.mjs';
 
 const apply = (input) => applyConfig(config, input);
 
@@ -89,6 +89,26 @@ describe('utility-class-to-token-stops config', () => {
     });
   });
 
+
+  describe('zero sizing', () => {
+    // Both entry points must finish in one run, including names that share a separator.
+    const cases = [
+      ['d-h0 d-w0 d-hmn0 d-wmn0 d-hmx0 d-wmx0', 'd-h-0 d-w-0 d-hmn-0 d-wmn-0 d-hmx-0 d-wmx-0'],
+      ['d-w0 d-w16', 'd-w-0 d-w-25'],
+      ['d-w16 d-w0 d-w0', 'd-w-25 d-w-0 d-w-0'],
+      ['d-w0 d-w96', 'd-w-0 d-w-150'],
+      ['d-wmn-0 d-w0p d-w01 d-w42', 'd-wmn-0 d-w0p d-w01 d-w42'],
+    ];
+    for (const [runner, run] of Object.entries(runners)) {
+      for (const [from, to] of cases) {
+        it(`${runner}: ${from}`, () => {
+          const once = run(config, `<div class="${from}" />`);
+          assert.equal(once, `<div class="${to}" />`);
+          assert.equal(run(config, once), once);
+        });
+      }
+    }
+  });
 
   // ─── Large spacing values (≥ 96px) pass through unchanged ────────────
   //

@@ -5,7 +5,9 @@
 // MUST STAY IN SYNC with LAYOUT_STOPS in dialtone-css/postcss/constants.cjs
 // Off-scale pixel-indexed exceptions (1, 2, 8, 20, 24) map to the Npx stops
 // introduced in DLT-3330; scale-indexed values (16+) map to the 64px-base stops.
+// 0 is not in LAYOUT_STOPS: its d-{prefix}-0 classes are generated beside the legacy d-{prefix}0 ones.
 const SIZING_MAP = {
+  0: '0',
   // Off-scale pixel-indexed exceptions
   1: '1px', 2: '2px', 8: '8px', 20: '20px', 24: '24px',
   // Scale-indexed stops (64px base)
@@ -59,12 +61,14 @@ const RADIUS_PAIR_PREFIX_MAP = {
 // Class-name boundary: preceded by space, quote, or start; followed by space, quote, or end.
 const CLASS_BOUNDARY_LEFT = `((?:^|["'\\s]))`;
 const CLASS_BOUNDARY_RIGHT = `((?:["'\\s]|$))`;
+// Leaves the separator for the next match, so `d-w0 d-w16` finishes in one pass.
+const CLASS_BOUNDARY_AHEAD = `(?=["'\\s]|$)`;
 
 // Build regex that matches class names ending in any key from `map`, with boundaries.
 // Keys sorted by descending length to avoid partial matches (d-h1024 before d-h102).
-function buildClassRegex (prefix, map) {
+function buildClassRegex (prefix, map, boundaryRight = CLASS_BOUNDARY_RIGHT) {
   const keys = Object.keys(map).sort((a, b) => b.length - a.length || Number(b) - Number(a));
-  return new RegExp(`${CLASS_BOUNDARY_LEFT}${prefix}(${keys.join('|')})${CLASS_BOUNDARY_RIGHT}`, 'gm');
+  return new RegExp(`${CLASS_BOUNDARY_LEFT}${prefix}(${keys.join('|')})${boundaryRight}`, 'gm');
 }
 
 // Variant for fixed-keyword suffixes (e.g. `-pill`, `-circle`).
@@ -76,6 +80,7 @@ export default {
   description:
     'Migrates pixel-based utility class names to token-stop-based names.\n' +
     '- Sizing: d-h16 → d-h-25, d-w64 → d-w-100, d-hmn96 → d-hmn-150\n' +
+    '- Zero sizing: d-w0 → d-w-0, d-wmn0 → d-wmn-0\n' +
     '- Off-scale sizing: d-w1 → d-w-1px, d-h24 → d-h-24px (pixel-indexed exceptions)\n' +
     '- Margin: d-m8 → d-m-100, d-mt16 → d-mt-200, d-mtn8 → d-mt-n100 (values ≥ 96px left unchanged)\n' +
     '- Padding: d-p8 → d-p-100, d-pt16 → d-pt-200 (values ≥ 96px left unchanged — no layout-token padding class exists)\n' +
@@ -123,13 +128,13 @@ export default {
     ...['h', 'w', 'hmn', 'hmx', 'wmn', 'wmx'].flatMap(prefix => [
       // Layout sizes (16px+)
       {
-        from: buildClassRegex(`d-${prefix}`, SIZING_MAP),
-        to: (match, pre, px, post) => `${pre}d-${prefix}-${SIZING_MAP[px]}${post}`,
+        from: buildClassRegex(`d-${prefix}`, SIZING_MAP, CLASS_BOUNDARY_AHEAD),
+        to: (match, pre, px) => `${pre}d-${prefix}-${SIZING_MAP[px]}`,
       },
       // Layout sizes for 96/128 (margin/padding also uses these for sizing)
       {
-        from: buildClassRegex(`d-${prefix}`, SPACING_LAYOUT_MAP),
-        to: (match, pre, px, post) => `${pre}d-${prefix}-${SPACING_LAYOUT_MAP[px]}${post}`,
+        from: buildClassRegex(`d-${prefix}`, SPACING_LAYOUT_MAP, CLASS_BOUNDARY_AHEAD),
+        to: (match, pre, px) => `${pre}d-${prefix}-${SPACING_LAYOUT_MAP[px]}`,
       },
     ]),
 

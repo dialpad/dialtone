@@ -6,7 +6,7 @@ keywords: ["size", "wide", "vw", "viewport width", "inline size", "inline-size"]
 
 ## Layout stops
 
-Use `d-w-{stop}` to set a fixed width for an element using layout token stops. The hyphen before the number indicates a layout token reference, e.g. `d-w-100` outputs `inline-size: var(--dt-layout-100)` (64px).
+Use `d-w-{stop}` to set a fixed width for an element using layout token stops. The hyphen before the number indicates a layout token reference, e.g. `d-w-100` outputs `inline-size: var(--dt-layout-100)` (64px). `d-w-0` is the exception: it sets `inline-size: 0`.
 
 > [!INFO] Scale-indexed vs pixel-indexed stops
 > Bare integer stops (`25`, `50`, `100`, …) are scale-indexed on the 64px base — `value_in_px = stop × 64 / 100`, so `25` = 16px and `100` = 64px. Stops with a `px` suffix (`1px`, `2px`, `8px`, `20px`, `24px`) are off-scale exceptions that encode the literal pixel value.
@@ -103,6 +103,10 @@ Use keyword utilities to set width using CSS keyword values.
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-w-0</th>
+          <td class="d-code--sm">inline-size: 0 !important;</td>
+        </tr>
         <tr v-for="i in layout">
           <th scope="row" class="d-code--sm d-docsite-code">.d-w-{{ i.stop }}</th>
           <td class="d-code--sm">inline-size: var(--dt-layout-{{ i.stop }}) !important; <span class="d-fc-tertiary">/* {{ i.px }}px / {{ (i.px / 10).toFixed(1) }}rem */</span></td>
