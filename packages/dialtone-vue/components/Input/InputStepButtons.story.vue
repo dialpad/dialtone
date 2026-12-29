@@ -2,17 +2,9 @@
   <dt-stack gap="400">
     <dt-stack gap="100">
       <dt-input
+        v-bind="$attrs"
         v-model="value"
         type="number"
-        :step-buttons="$attrs.stepButtons"
-        :size="$attrs.size"
-        :label="$attrs.label"
-        :show-label="$attrs.showLabel"
-        :disabled="$attrs.disabled"
-        :readonly="$attrs.readonly"
-        :min="$attrs.min"
-        :max="$attrs.max"
-        :step="$attrs.step"
         @change="changes++"
       />
       <dt-text
@@ -24,7 +16,7 @@
     </dt-stack>
 
     <dt-input
-      v-for="size in sizes"
+      v-for="size in [100, 200, 300, 400, 500]"
       :key="size"
       model-value="3"
       type="number"
@@ -72,7 +64,6 @@ export default {
     return {
       value: '3',
       changes: 0,
-      sizes: [100, 200, 300, 400, 500],
     };
   },
 };

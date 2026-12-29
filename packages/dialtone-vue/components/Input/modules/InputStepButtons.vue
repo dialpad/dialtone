@@ -1,13 +1,13 @@
 <!-- One group of DtInput's minus and plus buttons. Internal. -->
 <template>
   <span
-    class="d-input__step"
+    :class="['d-input__step', sizeClass]"
     role="presentation"
     :data-qa="`dt-input-step-${edge}`"
-    @pointerdown="controller.pointerDown($event, disabled)"
+    @pointerdown.capture="controller.pointerDown($event)"
     @mousedown.prevent
     @click.prevent
-    @contextmenu.prevent="controller.end()"
+    @contextmenu.prevent="controller.contextMenu()"
     @focusout="$emit('focusout', $event)"
   >
     <dt-button
@@ -60,6 +60,7 @@ export default {
     state: { type: Object, required: true },
     disabled: { type: Boolean, default: false },
     size: { type: [String, Number], required: true },
+    sizeClass: { type: String, default: '' },
     iconSize: { type: String, required: true },
     // The field's name as text, or the ids of the elements that name it
     fieldName: { type: String, default: '' },
@@ -78,8 +79,9 @@ export default {
       return this.directions.map((direction) => {
         const { icon, key, limit, suffix } = BUTTONS[direction];
         const id = this.fieldLabelledby ? `${this.idPrefix}-${suffix}` : undefined;
-        const label = this.fieldName && !this.fieldLabelledby
-          ? this.i18n.$t(`${key}_FIELD`, { label: this.fieldName })
+        const name = this.fieldName || this.state.externalName;
+        const label = name && !this.fieldLabelledby
+          ? this.i18n.$t(`${key}_FIELD`, { label: name })
           : this.i18n.$t(key);
         return {
           direction,

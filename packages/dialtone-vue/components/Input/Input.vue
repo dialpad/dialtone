@@ -221,7 +221,7 @@ import {
   INPUT_STATE_CLASSES,
   INPUT_STEP_BUTTONS,
 } from './InputConstants';
-import { createStepController } from './input_step';
+import { createStepController } from './modules/input_step';
 import DtInputStepButtons from './modules/InputStepButtons.vue';
 import {
   getUniqueString,
@@ -587,7 +587,7 @@ export default {
       justEndedComposition: false,
       messagesId: getUniqueString(),
       // Read only by the step buttons, so that a step doesn't re-render this component
-      stepState: { atMin: false, atMax: false, readOnly: false },
+      stepState: { atMin: false, atMax: false, readOnly: false, externalName: '' },
     };
   },
 
@@ -617,8 +617,9 @@ export default {
       return this.stepPosition ? getUniqueString() : null;
     },
 
+    // An empty id would leave the label and the buttons with nothing to point at
     inputId () {
-      return this.$attrs.id ?? `${this.stepId}-input`;
+      return this.$attrs.id || `${this.stepId}-input`;
     },
 
     labelTextId () {
@@ -848,12 +849,10 @@ export default {
     },
   },
 
-  created () {
-    this.stepController = createStepController(this.stepState);
-  },
-
   mounted () {
     this.syncStepButtons();
+    // An external <label> that follows the field isn't in the DOM yet
+    if (this.stepPosition) this.$nextTick(() => this.stepController?.refresh());
     // Set initial textarea value programmatically
     if (this.isTextarea && this.$refs.input) {
       this.$refs.input.value = this.modelValue;
@@ -867,7 +866,7 @@ export default {
   },
 
   beforeUnmount () {
-    this.stepController.destroy();
+    this.stepController?.destroy();
   },
 
   methods: {
@@ -882,8 +881,9 @@ export default {
     inputValue () {
       const el = this.$refs.input;
       if (el?.composing) return el.value;
-      // A step must survive a re-render when nothing outside holds the value
-      if (el && this.stepPosition && this.isValueUncontrolled()) return el.value;
+      // A step must survive a re-render when nothing outside holds the value, including the
+      // render that removes the buttons
+      if (el && (this.stepPosition || this.stepController?.attached) && this.isValueUncontrolled()) return el.value;
       return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
     },
 
@@ -893,7 +893,7 @@ export default {
     },
 
     syncStepButtons () {
-      this.stepController.sync(this.stepPosition ? this.$refs.input : null, this.stepPosition);
+      this.stepController?.sync(this.stepPosition ? this.$refs.input : null, this.stepPosition);
     },
 
     // The naming methods below read slots, which aren't reactive
@@ -921,7 +921,8 @@ export default {
       return [this.descriptionKey, this.ariaDescribedBy].filter(Boolean).join(' ');
     },
 
-    // What names the field, in the order the browser resolves it
+    // What names the field, in the order the browser resolves it. With none of these, the buttons
+    // fall back to the field's external <label>.
     stepButtonNaming () {
       const external = this.$attrs['aria-labelledby'];
       if (external) return { fieldLabelledby: external };
@@ -931,12 +932,15 @@ export default {
     },
 
     stepButtonProps () {
+      // Created on first use, so a field without step buttons has no controller
+      this.stepController ??= createStepController(this.stepState);
       return {
         ...this.stepButtonNaming(),
         controller: this.stepController,
         state: this.stepState,
         disabled: this.disabled,
         size: this.size,
+        sizeClass: this.sizeModifierClass.replace('d-input--', 'd-input__step--'),
         iconSize: this.iconSize,
         idPrefix: this.stepId,
       };
@@ -945,6 +949,8 @@ export default {
     inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
+      // `inputId` already holds a consumer's id
+      if (this.stepPosition) delete attrs.id;
       return attrs;
     },
 
@@ -1036,7 +1042,7 @@ export default {
     clearInput () {
       this.$refs.input.value = '';
       updateTextareaScrollbar(this.$refs.input);
-      this.stepController.refresh();
+      this.stepController?.refresh();
       this.$refs.input.focus();
       this.emitClearEvents();
     },

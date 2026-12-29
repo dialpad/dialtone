@@ -252,19 +252,23 @@
 
 //  $$  SIZES
 //  ----------------------------------------------------------------------------
-.d-input.d-input--xs {
+.d-input.d-input--xs,
+.d-input__step.d-input__step--xs {
     #d-internal__input-and-select-xs();
 }
 
-.d-input.d-input--sm {
+.d-input.d-input--sm,
+.d-input__step.d-input__step--sm {
     #d-internal__input-and-select-sm();
 }
 
-.d-input.d-input--lg {
+.d-input.d-input--lg,
+.d-input__step.d-input__step--lg {
     #d-internal__input-and-select-lg();
 }
 
-.d-input.d-input--xl {
+.d-input.d-input--xl,
+.d-input__step.d-input__step--xl {
     #d-internal__input-and-select-xl();
 }
 
@@ -448,23 +452,6 @@
     padding: 0;
     font: var(--input-typography);
     border-radius: max(0px, calc(var(--input-border-radius) - var(--input-border-width) - @input-step-inset));
-}
-
-// The same size variables, and button icon sizes, as the input beside them
-.d-input__wrapper:has(> .d-input--xs) > .d-input__step {
-    #d-internal__input-and-select-xs();
-}
-
-.d-input__wrapper:has(> .d-input--sm) > .d-input__step {
-    #d-internal__input-and-select-sm();
-}
-
-.d-input__wrapper:has(> .d-input--lg) > .d-input__step {
-    #d-internal__input-and-select-lg();
-}
-
-.d-input__wrapper:has(> .d-input--xl) > .d-input__step {
-    #d-internal__input-and-select-xl();
 }
 
 .d-input__label-slot {

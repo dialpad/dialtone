@@ -6,7 +6,7 @@ status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-input--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=25665-5366
-keywords: ["text field", "form field", "textbox", "text box", "d-input", "DtInput", "dt-input", "text input", "form input", "autosize textarea"]
+keywords: ["text field", "form field", "textbox", "text box", "d-input", "DtInput", "dt-input", "text input", "form input", "autosize textarea", "number input", "stepper", "step buttons", "plus minus", "quantity"]
 combinator: DtInput
 ---
 
@@ -268,7 +268,13 @@ A textarea can be resized by hand. Set `:resizable="false"` to remove the handle
 
 Add `step-buttons` to a `type="number"` field to show minus and plus buttons inside it, in place of the browser's arrows. `step-buttons` (or `step-buttons="end"`) puts both at the end. `step-buttons="split"` puts minus at the start and plus at the end, with the number centered. Your own `startIcon` and `endIcon` content stays where it is, next to the buttons.
 
-A press moves the value by `step`, within `min` and `max`, as the arrow keys do. Holding a button repeats after 400ms, and stops on release, when the pointer leaves the button, or at a limit. `input` fires on every step and `change` once when the press ends. Both buttons are disabled when the field is `disabled` or `readonly`.
+A press moves the value by `step`, within `min` and `max`, as the arrow keys do (by 1 when `step` is `any`). Holding a button repeats after 400ms, and stops on release, when the pointer leaves the button, or at a limit. `input` fires on every step and `change` once when the press ends. Both buttons are disabled when the field is `disabled` or `readonly`.
+
+The buttons take room from the number. To show four digits, keep the field at least this wide:
+
+| `size`        | `100` | `200` | `300` | `400` | `500` |
+| ------------- | ----- | ----- | ----- | ----- | ----- |
+| Minimum width | 80px  | 100px | 120px | 150px | 170px |
 
 ```vue demo
 <dt-box inline-size="100p">
@@ -287,7 +293,7 @@ A press moves the value by `step`, within `min` and `max`, as the arrow keys do.
 ### Step button accessibility
 
 - The buttons are not in the Tab order. Keyboard users change the value with the up and down arrow keys or by typing.
-- Each button's accessible name includes the field's label, such as "Increase Seats". Pass `label` and set `:show-label="false"` to hide the label visually. A field named only by an outside `<label for>` gets buttons named "Decrease" and "Increase".
+- Each button's accessible name includes the field's label, such as "Increase Seats". Pass `label` and set `:show-label="false"` to hide the label visually.
 - A mouse press focuses the field. A tap doesn't, so the on-screen keyboard stays closed.
 - At sizes `100` and `200` the buttons are 14px and 20px, under the 24px minimum target size in WCAG 2.2. Use size `300` or larger where people mostly tap them.
 
