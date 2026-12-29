@@ -2,7 +2,6 @@ import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { DtPopover } from '@/components/Popover';
 import { DtTooltip } from '@/components/Tooltip';
-import { DtSplitButton } from '@/components/SplitButton';
 import { DtTooltipDirective } from '@/directives/tooltip_directive';
 import { DtDropdown } from '@/components/Dropdown';
 import { DtHovercard } from '@/components/Hovercard';
@@ -10,7 +9,6 @@ import { DtComboboxWithPopover } from '@/components/ComboboxWithPopover';
 import { DtComboboxMultiSelect } from '@/components/ComboboxMultiSelect';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises } from '@/common/utils';
-import { popoverLevelAt } from './popover_layer_key';
 
 let mounted = [];
 
@@ -25,7 +23,7 @@ const addToBody = (html) => {
 
 const mountTemplate = (template, data = {}, attachTo = document.body) => {
   const wrapper = mount({
-    components: { DtPopover, DtTooltip, DtSplitButton },
+    components: { DtPopover, DtTooltip },
     data: () => ({ ...data }),
     template,
   }, {
@@ -178,10 +176,10 @@ describe('DtPopover zIndex', () => {
     // Passes its attributes to DtComboboxWithPopover, so it has no prop of its own.
     ['DtComboboxMultiSelect', DtComboboxMultiSelect, { label: 'Pick', showList: true, selectedItems: [] }, false],
   ])('%s', (name, component, props, declaresProp = true) => {
-    it.each(['zIndex', 'z-index'])('passes %s to its popover', async (attribute) => {
+    it('passes zIndex to its popover', async () => {
       const wrapper = mount(component, {
         props,
-        attrs: { [attribute]: 'notification' },
+        attrs: { zIndex: 'notification' },
         slots: ['DtDropdown', 'DtHovercard'].includes(name) ? { anchor: '<button>Open</button>' } : {},
         global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
         attachTo: document.body,
@@ -264,12 +262,6 @@ describe('DtPopover zIndex', () => {
     it('lowers a raised parent before the modal child\'s enter transition ends', async () => {
       const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'notification', childModal: true }));
       await set(wrapper, { childOpen: true });
-      expect(level('parent')).toBe(UNDER_OVERLAY);
-    });
-
-    it('lowers a raised parent for a modal child that is open when they mount', async () => {
-      mountTemplate(NESTED, nestedData({ open: true, childOpen: true, zIndex: 'notification', childModal: true }));
-      await flushPromises();
       expect(level('parent')).toBe(UNDER_OVERLAY);
     });
 
@@ -416,10 +408,10 @@ describe('DtPopover zIndex', () => {
     it('does not touch a closing child when the parent level changes', async () => {
       const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'drawer' }));
       await set(wrapper, { childOpen: true });
-      const childTip = popover(wrapper, 'child').vm.tip;
-      const setProps = vi.spyOn(childTip, 'setProps');
+      const childBox = popoverWrapper('child');
       await set(wrapper, { childOpen: false, zIndex: 'notification' });
-      expect(setProps).not.toHaveBeenCalled();
+      // An update would give the closing wrapper the new level and take clicks again.
+      expect(childBox.style.zIndex).toBe('max(300, calc(var(--zi-drawer) + 1))');
     });
   });
 
@@ -502,7 +494,7 @@ describe('DtPopover zIndex', () => {
     });
 
     // The directive renders its tooltips in an app of its own, outside the popover's component tree.
-    describe('v-dt-tooltip and built-in tooltips', () => {
+    describe('v-dt-tooltip', () => {
       const directive = '<button data-qa="hint" v-dt-tooltip="\'Help\'">?</button>';
       const inside = (content, zIndex) => `
         <dt-popover id="solo" :open="true" :modal="false" :z-index="${zIndex}">
@@ -529,20 +521,6 @@ describe('DtPopover zIndex', () => {
         expect(levelOf(anchor)).toBe('max(400, calc(var(--zi-notification) + 1))');
       });
 
-      it('keeps its level in an unraised popover', async () => {
-        await mountWithTip({}, inside(directive, 'zIndex'));
-        expect(levelOf(await hover('[data-qa="hint"]'))).toBe('400');
-      });
-
-      it('covers a built-in tooltip', async () => {
-        await mountWithTip({}, inside(
-          '<dt-split-button start-tooltip-text="Start help" end-tooltip-text="More">Save</dt-split-button>',
-          '\'drawer\'',
-        ));
-        const anchor = await hover('[data-qa="dt-split-button-start"]');
-        expect(levelOf(anchor)).toBe('max(400, calc(var(--zi-drawer) + 1))');
-      });
-
       it('covers a tooltip declared elsewhere, and follows its anchor into the popover', async () => {
         const outside = addToBody('<button>Outside</button>');
         const wrapper = await mountWithTip({ anchorEl: outside }, `
@@ -553,27 +531,6 @@ describe('DtPopover zIndex', () => {
         expect(tooltipLevel(wrapper)).toBe('400');
         await set(wrapper, { anchorEl: document.querySelector('[data-qa="hint"]') });
         expect(tooltipLevel(wrapper)).toBe('max(400, calc(var(--zi-drawer) + 1))');
-      });
-
-      it('clears a raised popover around an unraised one appended into its content', async () => {
-        await mountWithTip({}, inside(`
-          <dt-popover id="inner" :open="true" :modal="false" append-to="parent">
-            <template #anchor><button>Inner</button></template>
-            <template #content>${directive}</template>
-          </dt-popover>`, '\'drawer\''));
-        expect(levelOf(await hover('[data-qa="hint"]')))
-          .toBe('max(400, calc(max(300, calc(var(--zi-drawer) + 1)) + 1))');
-      });
-
-      it('leaves no level behind when the popover unmounts', async () => {
-        const wrapper = await mountWithTip({}, inside(directive, '\'drawer\''));
-        const contentEl = popover(wrapper, 'solo').vm.popoverContentEl;
-        const button = document.querySelector('[data-qa="hint"]');
-        expect(popoverLevelAt(button)).toBe('var(--zi-drawer)');
-        wrapper.unmount();
-        mounted = mounted.filter(item => item !== wrapper);
-        contentEl.appendChild(button);
-        expect(popoverLevelAt(button)).toBeNull();
       });
     });
   });

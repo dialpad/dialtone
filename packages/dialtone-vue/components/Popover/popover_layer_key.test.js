@@ -91,6 +91,15 @@ describe('popover layer lookup', () => {
     }).not.toThrow();
   });
 
+  it('looks past an unraised popover to the raised one around it', () => {
+    const outer = document.createElement('div');
+    const inner = outer.appendChild(document.createElement('div'));
+    const anchor = inner.appendChild(document.createElement('button'));
+    registerPopoverContent(outer, () => '500');
+    registerPopoverContent(inner, () => null);
+    expect(popoverLevelAt(anchor)).toBe('500');
+  });
+
   it('finds the popover around an anchor in a shadow root', () => {
     const content = document.createElement('div');
     const root = content.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
