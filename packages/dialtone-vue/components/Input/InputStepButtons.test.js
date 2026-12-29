@@ -4,7 +4,13 @@ import { INPUT_TYPES } from './InputConstants';
 import DtInput from './Input.vue';
 import { stepValue } from './modules/input_step';
 
-const STEP = '.d-input__step-button';
+// The field is an input or a textarea, and each button is a DtButton inside a step group
+const FIELD = '[data-qa="dt-input-input"]';
+const STEP_GROUP = '[data-qa^="dt-input-step-"]';
+const STEP = `${STEP_GROUP} [data-qa="dt-button"]`;
+const LABEL = '[data-qa="dt-input-label-wrapper"]';
+// The field's row has no hook of its own; the field sits directly in it
+const row = (root) => [...root.find(FIELD).element.parentElement.children];
 // Fluent wraps interpolated values in bidi isolation marks
 const fsi = (text) => `\u2068${text}\u2069`;
 
@@ -29,7 +35,7 @@ const mountField = ({ attrs = '', data = {}, template, slots = '', attachTo = do
     data: () => ({ value: '3', buttons: true, type: 'number', ...data }),
     methods: {
       log (name, value) {
-        const input = this.$el.querySelector?.('input, textarea') ?? document.querySelector('input, textarea');
+        const input = this.$el.querySelector?.(FIELD) ?? document.querySelector(FIELD);
         events.push(`${name}:${value ?? input.value}`);
       },
     },
@@ -45,7 +51,7 @@ const mountField = ({ attrs = '', data = {}, template, slots = '', attachTo = do
   return wrapper;
 };
 
-const input = () => wrapper.find('input').element;
+const input = () => wrapper.find(FIELD).element;
 const buttons = () => wrapper.findAll(STEP).map((button) => button.element);
 const decrease = () => buttons()[0];
 const increase = () => buttons()[1];
@@ -88,6 +94,8 @@ describe('stepValue', () => {
     [{ step: 'any', max: '10' }, '50', 1, '50'],
     [{ step: 'any' }, '1.4', -1, '0.4'],
     [{ step: 'any' }, '1e-7', 1, '1.0000001'],
+    // A bound that isn't a number is no bound, and adds no precision of its own
+    [{ step: 'any', min: 'false' }, '1.4', 1, '2.4'],
     [{ min: '5' }, '', -1, '5'],
     // The limit is off the step grid, so the highest reachable value is used
     [{ min: '-9', max: '-2', step: '2' }, '', 1, '-3'],
@@ -119,11 +127,11 @@ describe('stepValue', () => {
 describe('DtInput stepButtons', () => {
   describe('When the buttons do not apply', () => {
     const generated = (element) => ({
-      buttons: element.querySelectorAll('button').length,
-      step: element.querySelectorAll('[class*="step"]').length,
-      labelFor: element.querySelector('label').getAttribute('for'),
-      inputId: element.querySelector('input, textarea').getAttribute('id'),
-      labelledby: element.querySelector('input, textarea').getAttribute('aria-labelledby'),
+      buttons: element.querySelectorAll('[data-qa="dt-button"]').length,
+      step: element.querySelectorAll(STEP_GROUP).length,
+      labelFor: element.querySelector(LABEL).getAttribute('for'),
+      inputId: element.querySelector(FIELD).getAttribute('id'),
+      labelledby: element.querySelector(FIELD).getAttribute('aria-labelledby'),
     });
     const untouched = { buttons: 0, step: 0, labelFor: null, inputId: null, labelledby: null };
 
@@ -138,7 +146,7 @@ describe('DtInput stepButtons', () => {
 
       expect([...input().attributes].map(({ name }) => name).sort())
         .toEqual(['autocomplete', 'class', 'data-qa', 'name', 'type', 'value']);
-      expect([...wrapper.find('.d-input__wrapper').element.children].map((child) => child.dataset.qa))
+      expect(row(wrapper).map((child) => child.dataset.qa))
         .toEqual(['dt-input-left-icon-wrapper', 'dt-input-input', 'dt-input-right-icon-wrapper']);
       input().dispatchEvent(new Event('change', { bubbles: true }));
       input().dispatchEvent(new Event('change', { bubbles: true }));
@@ -162,7 +170,7 @@ describe('DtInput stepButtons', () => {
     it('keeps a consumer id and aria-labelledby', () => {
       wrapper = mount(DtInput, { props: { type: 'text', label: 'Seats' }, attrs: { id: 'mine', 'aria-labelledby': 'x' } });
 
-      expect(wrapper.find('input').attributes()).toMatchObject({ id: 'mine', 'aria-labelledby': 'x' });
+      expect(wrapper.find(FIELD).attributes()).toMatchObject({ id: 'mine', 'aria-labelledby': 'x' });
     });
   });
 
@@ -175,14 +183,15 @@ describe('DtInput stepButtons', () => {
   });
 
   describe('Layout', () => {
-    const order = () => [...wrapper.find('.d-input__wrapper').element.children]
-      .map((child) => (child.tagName === 'INPUT' ? 'input' : child.dataset.qa));
+    const order = () => row(wrapper).map((child) => child.dataset.qa);
 
     it.each([
-      ['step-buttons', ['dt-input-left-icon-wrapper', 'input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
-      ['step-buttons="end"', ['dt-input-left-icon-wrapper', 'input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
-      ['step-buttons="split"', [
-        'dt-input-step-start', 'dt-input-left-icon-wrapper', 'input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
+      ['step-buttons', [
+        'dt-input-left-icon-wrapper', 'dt-input-input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
+      ['step-buttons="end"', [
+        'dt-input-left-icon-wrapper', 'dt-input-input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
+      ['step-buttons="split"', ['dt-input-step-start',
+        'dt-input-left-icon-wrapper', 'dt-input-input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
     ])('places the buttons for %s outside the icon slots', (attribute, expected) => {
       mountField({ template: `<dt-input type="number" label="Seats" ${attribute}><template #startIcon>a</template></dt-input>` });
 
@@ -194,7 +203,7 @@ describe('DtInput stepButtons', () => {
     it.each(['end', 'split'])('keeps the label on the field in the %s position', (position) => {
       mountField({ data: { buttons: position } });
 
-      expect(wrapper.find('label').element.control).toBe(input());
+      expect(wrapper.find(LABEL).element.control).toBe(input());
     });
 
     it('keeps buttons out of the Tab order and out of form submission', () => {
@@ -247,7 +256,7 @@ describe('DtInput stepButtons', () => {
       await nextTick();
       await nextTick();
 
-      expect(wrapper.find('.d-input__label').element.control).toBeNull();
+      expect(wrapper.find(LABEL).element.control).toBeNull();
       expect(input().hasAttribute('aria-labelledby')).toBe(false);
       expect(names()).toEqual([`Decrease ${fsi('Seats')}`, `Increase ${fsi('Seats')}`]);
     });
@@ -256,7 +265,7 @@ describe('DtInput stepButtons', () => {
       mountField({ attrs: `:id="${id}"` });
 
       expect(input().id).not.toBe('');
-      expect(wrapper.find('label').element.control).toBe(input());
+      expect(wrapper.find(LABEL).element.control).toBe(input());
     });
   });
 
@@ -282,7 +291,9 @@ describe('DtInput stepButtons', () => {
     });
 
     it('follows typing, model changes and clearing', async () => {
-      mountField({ attrs: 'max="10"', slots: '<template #endIcon="{ clear }"><i @click="clear">x</i></template>' });
+      mountField({
+        attrs: 'max="10"', slots: '<template #endIcon="{ clear }"><i data-qa="clear" @click="clear">x</i></template>',
+      });
 
       input().value = '10';
       input().dispatchEvent(new Event('input'));
@@ -299,7 +310,7 @@ describe('DtInput stepButtons', () => {
     it('re-enables plus when an uncontrolled field is cleared', async () => {
       mountField({
         template: `<dt-input type="number" label="Seats" max="10" step-buttons>
-          <template #endIcon="{ clear }"><i @click="clear">x</i></template>
+          <template #endIcon="{ clear }"><i data-qa="clear" @click="clear">x</i></template>
         </dt-input>`,
       });
       input().value = '10';
@@ -307,7 +318,7 @@ describe('DtInput stepButtons', () => {
       await nextTick();
       expect(disabled()).toEqual([false, true]);
 
-      await wrapper.find('i').trigger('click');
+      await wrapper.find('[data-qa="clear"]').trigger('click');
       await nextTick();
 
       expect(disabled()).toEqual([false, false]);
@@ -396,6 +407,20 @@ describe('DtInput stepButtons', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       expect(input().value).toBe('4');
+    });
+
+    // A repeat can also run late while the button is still held, and that release still sends a click
+    it('does not step again when the button is released after a late repeat', async () => {
+      mountField();
+      input().addEventListener('input', () => vi.setSystemTime(Date.now() + 1000), { once: true });
+      press(increase());
+      await vi.advanceTimersByTimeAsync(2000);
+
+      release();
+      increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+      expect(input().value).toBe('4');
+      expect(events.filter((event) => event.startsWith('change'))).toEqual(['change:4']);
     });
 
     it('keeps repeating through a long touch press that opens the context menu', async () => {

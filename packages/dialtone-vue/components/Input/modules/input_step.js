@@ -17,7 +17,8 @@ function stepAny (input, direction) {
   const max = toNumber(input.max);
   if (min > max) return;
   // toFixed drops binary noise such as 1.4 - 1 = 0.3999999999999999, and takes at most 100 places
-  const precision = Math.min(100, Math.max(...[input.value, input.min, input.max].map(decimalPlaces)));
+  const places = (text) => (Number.isNaN(toNumber(text)) ? 0 : decimalPlaces(text));
+  const precision = Math.min(100, Math.max(...[input.value, input.min, input.max].map(places)));
   let next = Number(((Number.isNaN(current) ? 0 : current) + direction).toFixed(precision));
   if (next > max) next = max;
   if (next < min) next = min;
