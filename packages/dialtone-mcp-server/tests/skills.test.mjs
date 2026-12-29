@@ -382,3 +382,18 @@ test('the built server runs install-skill instead of starting', (t) => {
   const version = JSON.parse(read(join(packageRoot, 'package.json'))).version;
   assert.match(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), new RegExp(`dialtone-mcp-server ${version.replace(/\./g, '\\.')} by install-skill`));
 });
+
+test('install-skill --check passes for current copies and changes nothing when one is not', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'dt-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = (...args) => spawnSync(process.execPath, [join(packageRoot, 'build/index.js'), 'install-skill', ...args], { cwd: root, encoding: 'utf8' });
+  assert.equal(cli('--check').status, 1);
+  assert.ok(!existsSync(join(root, '.claude')));
+  cli();
+  assert.equal(cli('--check').status, 0);
+  writeFileSync(join(root, '.agents/skills/use-dialtone/SKILL.md'), 'mine');
+  const stale = cli('--check');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /\.agents\/skills\/use-dialtone/);
+  assert.equal(read(join(root, '.agents/skills/use-dialtone/SKILL.md')), 'mine');
+});

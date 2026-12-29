@@ -57,31 +57,33 @@ async function checkVersion(signal: AbortSignal) {
 /**
  * Bundled data unless asked otherwise. Explicit roots select that app's data;
  * otherwise `--installed` or DIALTONE_DATA=installed opts in to finding the
- * nearest installed Dialtone from the working directory. `--require-installed` always does.
+ * nearest installed Dialtone from the working directory.
  */
-function selectProjectData(required: boolean) {
+function selectProjectData() {
   const { DIALTONE_PROJECT_ROOT: projectRoot, DIALTONE_LOOKUP_ROOT: lookupRoot, DIALTONE_DATA: dataSource } = process.env;
   if (dataSource && dataSource !== 'installed')
     console.error(`[DATA] DIALTONE_DATA="${dataSource}" is not recognized; the only value is "installed".`);
   const explicit = projectRoot !== undefined || lookupRoot !== undefined;
   const optedIn = process.argv.includes('--installed') || dataSource === 'installed';
-  return required || (!explicit && optedIn) ? discoverProjectData(process.cwd()) : resolveProjectData(projectRoot, lookupRoot);
+  return !explicit && optedIn ? discoverProjectData(process.cwd()) : resolveProjectData(projectRoot, lookupRoot);
 }
 
 async function main() {
   // Waits for a whole, matching install instead of serving bundled data for the session.
-  const required = process.argv.includes('--require-installed');
-  if (required) {
+  let validated = null;
+  if (process.argv.includes('--require-installed')) {
     const until = Number(process.env.DIALTONE_WAIT_UNTIL) || Date.now() + DEFAULT_WAIT_MS;
-    const problems = await waitForInstalled(process.cwd(), until);
-    if (problems.length) {
-      for (const problem of problems) console.error(`[DATA] ${problem}`);
+    const installation = await waitForInstalled(process.cwd(), until);
+    if (installation.problems.length) {
+      for (const problem of installation.problems) console.error(`[DATA] ${problem}`);
       console.error('Installed Dialtone is not ready: install dependencies, then reconnect.');
       process.exitCode = 1;
       return;
     }
+    // Serve what was validated; never resolve a second time.
+    validated = installation.context;
   }
-  const context = selectProjectData(required);
+  const context = validated ?? selectProjectData();
   for (const warning of context.data.warnings) console.error(`[DATA] ${warning}`);
   const { utilityClasses, tokens, components, icons, documentation } = context.data;
   const sourceMeta = (domain: string) =>

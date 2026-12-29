@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
 import { LOOKUP_TOOLS, RULE } from '../src/setup/targets.ts';
 import { FIND } from '../src/setup/launcher.ts';
-import { manifest, tempRepo, umbrellaFiles, write } from './setup-fixtures.mjs';
+import { manifest, tempRepo, umbrellaFiles, vueFiles, write } from './setup-fixtures.mjs';
 
 const server = fileURLToPath(new URL('../build/index.js', import.meta.url));
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -25,9 +25,10 @@ function installedFiles (prefix = '') {
   return {
     ...umbrellaFiles('10.0.0', prefix),
     [`${at}/dialtone-mcp-server/package.json`]: { name: '@dialpad/dialtone-mcp-server', version },
-    [`${at}/dialtone-mcp-server/launcher/mcp-server.mjs`]: '',
-    [`${at}/dialtone-mcp-server/build/index.js`]: '',
-    [`${at}/dialtone-cli/package.json`]: { name: '@dialpad/dialtone-cli', version: '1.21.0' },
+    [`${at}/dialtone-mcp-server/launcher/mcp-server.mjs`]: '//\n',
+    [`${at}/dialtone-mcp-server/build/index.js`]: '//\n',
+    [`${at}/dialtone-cli/package.json`]: { name: '@dialpad/dialtone-cli', version: '1.21.0', bin: { dialtone: 'build/index.js' } },
+    [`${at}/dialtone-cli/build/index.js`]: '//\n',
   };
 }
 
@@ -308,7 +309,7 @@ test('the check fails on a git-ignored target and an older server than Dialtone 
 });
 
 // A package manager that records its arguments and "installs" what a fixture says it should.
-function stubManager (t, name, { fail = false } = {}) {
+function stubManager (t, name, { fail = false, then = '' } = {}) {
   const bin = tempRepo(t);
   const log = join(bin, 'args.json');
   write(join(bin, name), `#!${process.execPath}
@@ -320,6 +321,7 @@ for (const [file, data] of Object.entries(${JSON.stringify(installedFiles())})) 
 const manifest = JSON.parse(fs.readFileSync('package.json'));
 Object.assign(manifest.devDependencies, ${JSON.stringify(declared().devDependencies)});
 fs.writeFileSync('package.json', JSON.stringify(manifest));
+${then}
 `);
   chmodSync(join(bin, name), 0o755);
   return { env: { PATH: `${bin}${delimiter}${process.env.PATH}` }, call: () => json(log) };
@@ -399,6 +401,7 @@ test('each preflight stop writes nothing', (t) => {
 
 test('setup hands off to the app’s pinned setup-capable server', (t) => {
   const root = readyRepo(t, {
+    'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': '99.0.0' }),
     'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '99.0.0', type: 'module' },
     'node_modules/@dialpad/dialtone-mcp-server/build/index.js': 'console.log("pinned", process.argv.slice(2).join(" "));\n',
   });
@@ -413,4 +416,156 @@ test('the shipped launcher runs the local server’s check without waiting', (t)
   write(join(root, 'node_modules/@dialpad/dialtone-mcp-server/build/index.js'), 'console.log(process.argv.slice(2).join(" "));\n');
   const result = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs', '--check'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.stdout, 'setup --check\n', result.stderr);
+});
+
+const same = (root, path, text) => assert.equal(read(join(root, path)), text, path);
+const failsCheck = (root, pattern) => {
+  const result = run(root, ['--check']);
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, pattern);
+};
+
+test('a JSON config that cannot be edited safely is left alone and fails the check', (t) => {
+  // Claude Code reads .mcp.json as plain JSON: a comment or trailing comma makes it load nothing.
+  for (const text of ['{"mcpServers": null}', '{"mcpServers": {"dialtone": {}}, "mcpServers": {}}',
+    '{\n  // ours\n  "mcpServers": {}\n}', '{"mcpServers": {},}']) {
+    const root = readyRepo(t, { '.mcp.json': text });
+    const result = run(root, ['--force']);
+    assert.equal(result.code, 1, result.out);
+    same(root, '.mcp.json', text);
+    assert.ok(!existsSync(join(root, '.claude/settings.json')));
+    failsCheck(root, /\.mcp\.json/);
+  }
+});
+
+test('--force keeps the comments after a Codex table and refuses one with its own tool settings', (t) => {
+  const next = '\n# about other\n[mcp_servers.other]\ncommand = "o"\n';
+  const plain = readyRepo(t, { '.codex/config.toml': `[mcp_servers.dialtone]\n# why\ncommand = "mine"\n${next}` });
+  assert.equal(run(plain, ['--force']).code, 0);
+  const written = read(join(plain, '.codex/config.toml'));
+  assert.ok(written.endsWith(next) && written.includes('# why'), written);
+
+  for (const setting of ['tools.search_icons.approval_mode = "prompt"', 'tools = { search_icons = { approval_mode = "prompt" } }']) {
+    const text = `[mcp_servers.dialtone]\ncommand = "mine"\n${setting}\n`;
+    const root = readyRepo(t, { '.codex/config.toml': text });
+    const result = run(root, ['--force']);
+    assert.equal(result.code, 1, result.out);
+    same(root, '.codex/config.toml', text);
+  }
+});
+
+test('a link made while dependencies install is not written through', (t) => {
+  const outside = tempRepo(t);
+  const root = tempRepo(t, { 'package.json': manifest({ '@dialpad/dialtone': '10.0.0' }), 'package-lock.json': '{}' });
+  const manager = stubManager(t, 'npm', { then: `fs.symlinkSync(${JSON.stringify(outside)}, '.dialtone');` });
+  const result = run(root, ['--force'], manager.env);
+  assert.equal(result.code, 1, result.out);
+  assert.deepEqual(readdirSync(outside), ['.git']);
+  assert.ok(!existsSync(join(root, '.mcp.json')));
+});
+
+test('the check fails for a tool that is installed but cannot run', (t) => {
+  for (const path of ['dialtone-cli/build/index.js', 'dialtone-mcp-server/build/index.js']) {
+    const root = readyRepo(t);
+    run(root);
+    write(join(root, 'node_modules/@dialpad', path), '');
+    failsCheck(root, /incomplete/);
+  }
+});
+
+test('the check fails for a Codex entry that gives the server too little time to start', (t) => {
+  const root = readyRepo(t);
+  run(root);
+  const config = read(join(root, '.codex/config.toml'));
+  write(join(root, '.codex/config.toml'), config.replace('startup_timeout_sec = 60', 'startup_timeout_sec = 5'));
+  failsCheck(root, /config\.toml/);
+  write(join(root, '.codex/config.toml'), config.replace('startup_timeout_sec = 60', 'startup_timeout_sec = 90'));
+  assert.equal(run(root, ['--check']).code, 0);
+});
+
+test('the check fails for each committed file that git ignores', (t) => {
+  for (const [files, path] of [
+    [{}, 'CLAUDE.md'],
+    [{ '.claude/CLAUDE.md': '@../AGENTS.md\n' }, '.claude/CLAUDE.md'],
+    [{}, '.agents/skills/use-dialtone/SKILL.md'],
+  ]) {
+    const root = readyRepo(t, files);
+    rmSync(join(root, '.git'), { recursive: true });
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    write(join(root, '.gitignore'), `${path}\n`);
+    assert.match(run(root).out, new RegExp(`${path.replaceAll('.', '\\.')} is git-ignored`), path);
+    failsCheck(root, /is git-ignored/);
+  }
+});
+
+test('the check fails for a committed file that links outside the checkout, however right its content', (t) => {
+  const outside = tempRepo(t);
+  const root = readyRepo(t);
+  run(root);
+  for (const path of ['.mcp.json', '.dialtone/mcp-server.mjs']) {
+    write(join(outside, path), read(join(root, path)));
+    rmSync(join(root, path));
+    symlinkSync(join(outside, path), join(root, path));
+    failsCheck(root, /links outside/);
+    rmSync(join(root, path));
+    write(join(root, path), read(join(outside, path)));
+  }
+});
+
+test('the check does not count a rule mentioned early but stated past what Codex reads', (t) => {
+  const root = readyRepo(t, { 'AGENTS.md': `<!-- use-dialtone -->\n${'é'.repeat(17000)}\n` });
+  assert.equal(run(root).code, 1);
+  failsCheck(root, /32 KiB/);
+});
+
+test('a current skill copy is not rewritten while the other one is left alone', (t) => {
+  const root = readyRepo(t);
+  run(root);
+  write(join(root, '.agents/skills/use-dialtone/SKILL.md'), 'mine');
+  const before = snapshot(root);
+  assert.equal(run(root).code, 1);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('a write that fails partway is reported truthfully and does not strand Claude approvals', (t) => {
+  const root = readyRepo(t, { '.codex': 'a file, not a folder' });
+  const result = run(root);
+  assert.equal(result.code, 1, result.out);
+  assert.doesNotMatch(result.out, /Nothing was changed/);
+  assert.match(result.out, /Skipped \.codex\/config\.toml/);
+  assert.ok(existsSync(join(root, '.claude/settings.json')));
+});
+
+test('--no-install still refuses to register over a partial install when nothing needs installing', (t) => {
+  const root = readyRepo(t);
+  rmSync(join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json'));
+  const result = run(root, ['--no-install']);
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, /Not registered/);
+  assert.ok(!existsSync(join(root, '.mcp.json')));
+});
+
+test('an unrelated hoisted umbrella does not fail a standalone app', (t) => {
+  const root = tempRepo(t, {
+    'package.json': { name: 'ws' }, 'package-lock.json': '{}', ...installedFiles(),
+    'apps/web/package.json': manifest({ '@dialpad/dialtone-vue': '3.0.0', '@dialpad/dialtone-mcp-server': version, '@dialpad/dialtone-cli': '1.21.0' }),
+    ...vueFiles('3.0.0'),
+  });
+  const umbrella = json(join(root, 'node_modules/@dialpad/dialtone/package.json'));
+  umbrella.dependencies['@dialpad/dialtone-mcp-server'] = '99.0.0';
+  write(join(root, 'node_modules/@dialpad/dialtone/package.json'), umbrella);
+  run(root, ['--app', 'apps/web']);
+  const result = run(root, ['--check', '--app', 'apps/web']);
+  assert.equal(result.code, 0, result.out);
+});
+
+test('setup will not hand off to a server the app does not pin', (t) => {
+  const root = readyRepo(t, {
+    'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '99.0.0' },
+  });
+  const before = snapshot(root);
+  const result = run(root);
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, /99\.0\.0 is installed/);
+  assert.deepEqual(snapshot(root), before);
 });

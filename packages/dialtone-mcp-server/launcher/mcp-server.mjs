@@ -1,13 +1,14 @@
 // Starts the Dialtone MCP server installed for this app. Written by `dialtone-mcp-server setup`.
 // It never installs or downloads anything.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const APP = '.';
 
-const root = dirname(dirname(realpathSync(fileURLToPath(import.meta.url))));
+// The checkout this file was found in, not the one a link to it points into.
+const root = realpathSync(dirname(dirname(globalThis.dialtoneLauncher ?? resolve(process.argv[1]))));
 const app = join(root, APP);
 const within = (path) => {
   const rest = relative(root, path);
@@ -21,7 +22,8 @@ function installed () {
     if (existsSync(join(candidate, 'package.json'))) {
       const real = realpathSync(candidate);
       const entry = join(real, 'build/index.js');
-      return within(real) && existsSync(join(real, 'launcher/mcp-server.mjs')) && existsSync(entry) &&
+      return within(real) && existsSync(join(real, 'launcher/mcp-server.mjs')) &&
+        statSync(entry, { throwIfNoEntry: false })?.size > 0 &&
         readFileSync(join(real, 'package.json'), 'utf8').trim().endsWith('}')
         ? entry
         : null;
@@ -31,7 +33,12 @@ function installed () {
   return null;
 }
 
-const command = process.argv[2] === '--check' ? ['--check'] : process.argv[2] === '--setup' ? [] : null;
+const flag = process.argv[2];
+if (flag !== undefined && flag !== '--check' && flag !== '--setup') {
+  console.error(`Unknown option: ${flag}\nUsage: node .dialtone/mcp-server.mjs [--check | --setup]`);
+  process.exit(1);
+}
+const command = flag === '--check' ? ['--check'] : flag === '--setup' ? [] : null;
 const until = Number(process.env.DIALTONE_WAIT_UNTIL) || Date.now() + 25000;
 let entry = installed();
 while (!entry && !command && Date.now() < until) {

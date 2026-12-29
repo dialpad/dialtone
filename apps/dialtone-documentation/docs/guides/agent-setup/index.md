@@ -34,7 +34,7 @@ The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/d
 | --- | --- |
 | `--app <folder>` | The app in a monorepo. One app per repository |
 | `--check` | Changes nothing. Exits 1 if any piece is missing or stale |
-| `--force` | Replaces a launcher, `dialtone` server or skill copy you have edited |
+| `--force` | Replaces a launcher, `dialtone` server or skill copy you have edited. A Codex table with its own tool settings is never replaced |
 | `--no-install` | Prints the install command instead of running it |
 
 ## What it writes
@@ -49,7 +49,7 @@ The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/d
 | `.claude/skills/use-dialtone/` and `.agents/skills/use-dialtone/` | The [`use-dialtone` skill](/guides/mcp-server/) |
 | `.claude/settings.json` | Approval for the `dialtone` server and its lookup tools |
 
-Existing content is kept. A file or entry you have edited is left alone, and setup prints what it skipped and why. A second run changes nothing.
+Existing content is kept. A file or entry you have edited is left alone, and setup prints what it skipped and why. A second run changes nothing. A config that can't be edited safely, such as an `.mcp.json` with comments or a repeated key, is left as it is, with the entry to add by hand. Claude Code loads no servers from an `.mcp.json` that isn't plain JSON.
 
 ## Approvals
 
@@ -77,7 +77,7 @@ After installing dependencies:
 node .dialtone/mcp-server.mjs --check
 ```
 
-It reads files only, and exits 1 when a dependency, the launcher, a registration, the skill, the rule or the installed data is missing or stale, or when one of those files is git-ignored. Missing approvals are listed as notes. It does not check trust, approvals on a person's machine, or a live connection.
+It reads files only, and exits 1 when a dependency, the launcher, a registration, the skill, the rule or the installed data is missing or stale, or when one of those files is git-ignored or links outside the repository. Missing approvals are listed as notes. It does not check trust, approvals on a person's machine, or a live connection.
 
 ## Update
 
@@ -91,7 +91,7 @@ Review the diff, commit it, and reconnect. A running server keeps the data it st
 
 ## Remove
 
-Delete `.dialtone/`, the `dialtone` entries in `.mcp.json`, `.codex/config.toml` and `.claude/settings.json`, the rule line, and the two `use-dialtone` folders. Then uninstall the two packages.
+Remove only what setup added; its commit shows what that was. That can be `.dialtone/mcp-server.mjs`, the `dialtone` entries in `.mcp.json`, `.codex/config.toml` and `.claude/settings.json`, the rule line (and a `CLAUDE.md` or `AGENTS.md` that setup created), the two `use-dialtone` folders, and the two packages. Keep any of these that were there before.
 
 ## Limits
 

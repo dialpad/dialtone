@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
-import { findNodeAtLocation, parse as parseJsonc, parseTree, type ParseError } from 'jsonc-parser';
+import { findNodeAtLocation, parse as parseJsonc, parseTree, type Node, type ParseError } from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
 import { isDeepStrictEqual } from 'node:util';
 import { FIND, launcherSource } from './launcher.js';
@@ -37,7 +37,9 @@ export function blockedLink({ root, force }: Context, path: string): string | nu
   const parts = path.split('/');
   for (let i = 1; i <= parts.length; i += 1) {
     const step = join(root, ...parts.slice(0, i));
-    if (!lstatSync(step, { throwIfNoEntry: false })?.isSymbolicLink()) continue;
+    let isLink = false;
+    try { isLink = lstatSync(step).isSymbolicLink(); } catch { /* nothing there, or a parent is a file */ }
+    if (!isLink) continue;
     let real: string | null = null;
     try { real = realpathSync(step); } catch { /* a dangling link */ }
     if (!real || !within(root, real)) return `${relative(root, step)} links outside this repository.`;
@@ -62,6 +64,9 @@ export function launcherTarget(context: Context, app: string): Result {
   const source = launcherSource(app);
   const wanted = `// setup stamp ${digest(source)}; edit nothing here, run setup again.\n${source}`;
   const current = readText(context.root, path)?.replace(/\r\n/g, '\n') ?? null;
+  // Refused even when the content matches: the file it points to isn't this team's.
+  const outside = blockedLink({ ...context, force: true }, path);
+  if (outside) return { path, skip: outside };
   const link = blockedLink(context, path);
   if (current === wanted) return { path };
   if (link) return { path, skip: link };
@@ -77,13 +82,20 @@ export function launcherTarget(context: Context, app: string): Result {
 
 interface Json { text: string, value: Record<string, any> }
 
-function readJsonc(root: string, path: string): Json | null | 'invalid' {
+// `strict` is plain JSON: Claude Code loads nothing from an .mcp.json with a comment or trailing comma.
+function readJsonc(root: string, path: string, strict = false): Json | null | 'invalid' {
   const raw = readText(root, path);
   if (raw === null) return null;
   const text = raw.replace(/^\uFEFF/, '');
   const errors: ParseError[] = [];
-  const value = parseJsonc(text, errors, { allowTrailingComma: true });
-  return errors.length || !object(value) ? 'invalid' : { text: raw, value };
+  const value = parseJsonc(text, errors, { allowTrailingComma: !strict, disallowComments: strict });
+  // A repeated key leaves it unclear which one is read, and which one an edit would change.
+  return errors.length || !object(value) || repeatsKey(parseTree(text)!) ? 'invalid' : { text: raw, value };
+}
+
+function repeatsKey(node: Node): boolean {
+  const keys = node.type === 'object' ? (node.children ?? []).map((property) => property.children![0].value) : [];
+  return new Set(keys).size !== keys.length || (node.children ?? []).some(repeatsKey);
 }
 
 // Sets `path`, or appends to the array there, touching nothing else: jsonc-parser's own `modify` reformats
@@ -135,10 +147,11 @@ export interface Registration extends Result {
 
 export function claudeRegistration(context: Context): Registration {
   const path = '.mcp.json';
-  const file = readJsonc(context.root, path);
-  if (file === 'invalid') return { path, skip: `it isn't valid JSON. Add under mcpServers: "dialtone": ${JSON.stringify(entry)}` };
-  const servers = file?.value.mcpServers ?? {};
-  if (!object(servers)) return { path, skip: 'mcpServers is not an object.' };
+  const file = readJsonc(context.root, path, true);
+  const byHand = `Add under mcpServers: "dialtone": ${JSON.stringify(entry)}`;
+  if (file === 'invalid') return { path, skip: `it isn't plain JSON (no comments or trailing commas), or repeats a key. ${byHand}` };
+  const servers = file?.value.mcpServers === undefined ? {} : file.value.mcpServers;
+  if (!object(servers)) return { path, skip: `mcpServers is not an object. ${byHand}` };
   const found = servers.dialtone;
   if (found !== undefined && object(found) && sameEntry(found)) return { path };
   const link = blockedLink(context, path);
@@ -161,7 +174,7 @@ const denies = (rules: unknown[], tool: string) => rules.some((rule) => typeof r
 export function claudeApprovals(context: Context, add: boolean): Result {
   const path = '.claude/settings.json';
   const file = readJsonc(context.root, path);
-  if (file === 'invalid') return { path, ...(add && { skip: "it isn't valid JSON, so nothing was approved." }) };
+  if (file === 'invalid') return { path, ...(add && { skip: "it isn't valid JSON, or repeats a key, so nothing was approved." }) };
   const settings = file?.value ?? {};
   const permissions = object(settings.permissions) ? settings.permissions : {};
   const allow: unknown[] = Array.isArray(permissions.allow) ? permissions.allow : [];
@@ -219,6 +232,8 @@ const codexTable = [
   `args = ["-e", ${JSON.stringify(FIND)}]`,
   'startup_timeout_sec = 60',
 ];
+// The settings `--force` rewrites; every other line of the table is the team's.
+const OWNED = new Set(['command', 'args', 'cwd', 'url', 'enabled', 'startup_timeout_sec']);
 
 export function codexRegistration(context: Context): Registration {
   const path = CODEX;
@@ -228,7 +243,8 @@ export function codexRegistration(context: Context): Registration {
   if (!config) return { path, skip: `it isn't valid TOML. Add:\n${snippet}` };
   const servers = config.mcp_servers ?? {};
   const found = servers.dialtone;
-  if (found && sameEntry(found)) {
+  // A shorter timeout than ours gives up before the launcher has finished waiting.
+  if (found && sameEntry(found) && found.startup_timeout_sec >= 60) {
     const unapproved = LOOKUP_TOOLS.filter((tool) => found.tools?.[tool]?.approval_mode !== 'approve');
     return { path, notes: unapproved.length ? [`Codex: not approved by this project: ${unapproved.join(', ')}.`] : [] };
   }
@@ -253,16 +269,20 @@ export function codexRegistration(context: Context): Registration {
   }
   const skip = `it has a different "dialtone" server; ${context.force ? 'edit it to' : '--force replaces it with'}:\n${snippet}`;
   if (!context.force || Object.keys(found).some((key) => key !== 'tools' && object(found[key]))) return { path, skip };
-  // Replaces only a plain table: from its header to the next one.
-  const next = text!.replace(/^\[mcp_servers\.dialtone\][ \t]*(?:#.*)?\r?\n(?:(?![ \t]*\[).*(?:\r?\n|$))*/m,
-    () => `${codexTable.join(eol)}${eol}${eol}`);
-  return next !== text && safe(next) ? { path, write: next } : { path, skip };
+  // Rewrites only a plain table: one `key = value` per line, no dotted or inline tool settings.
+  const table = text!.match(/^\[mcp_servers\.dialtone\][ \t]*(?:#.*)?\r?\n((?:(?![ \t]*\[).*(?:\r?\n|$))*)/m);
+  const lines = table?.[1].split(/(?<=\n)/) ?? [];
+  if (!table || !lines.every((line) => /^\s*(#|$)|^\s*(?!tools\b)[\w-]+\s*=/.test(line))) return { path, skip };
+  const kept = lines.filter((line) => !OWNED.has(line.match(/^\s*([\w-]+)\s*=/)?.[1] ?? ''));
+  const next = text!.replace(table[0], () => `${codexTable.join(eol)}${eol}${kept.join('')}`);
+  return safe(next) ? { path, write: next } : { path, skip };
 }
 
 // ---------- rule files ----------
 
-// The text an assistant acts on: without comments and fenced code.
-const prose = (text: string) => text.replace(/<!--[\s\S]*?-->/g, '').replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1/gm, '');
+// The text an assistant acts on: comments and fenced code blanked out, byte for byte, so offsets hold.
+const blank = (part: string) => part.replace(/[^\n]/gu, (char) => ' '.repeat(Buffer.byteLength(char)));
+const prose = (text: string) => text.replace(/<!--[\s\S]*?-->/g, blank).replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1/gm, blank);
 
 function realOf(path: string): string | null {
   try { return realpathSync(path); } catch { return null; }
@@ -301,6 +321,9 @@ export function ruleTargets(context: Context, app: string): Result[] {
   if (claudeText === null) {
     const link = blockedLink(context, claude);
     results.push(link ? { path: claude, skip: link } : { path: claude, write: '@AGENTS.md\n' });
+  } else if (files.length === 1) {
+    // The file that imports or links to the shared one is still a piece the team needs.
+    results.push({ path: files[0] === claude ? agents : claude });
   }
   return results;
 }
@@ -310,11 +333,13 @@ export function codexRuleProblems(root: string): string[] {
   if (existsSync(join(root, 'AGENTS.override.md'))) {
     return ['AGENTS.override.md replaces AGENTS.md for Codex; add the rule to it too.'];
   }
-  const text = readText(root, 'AGENTS.md');
-  const at = text?.indexOf('use-dialtone') ?? -1;
-  return at >= 0 && Buffer.byteLength(text!.slice(0, at)) > CODEX_BUDGET
-    ? ['The rule in AGENTS.md is past the 32 KiB Codex reads; move it higher.']
-    : [];
+  const read = prose(readText(root, 'AGENTS.md') ?? '');
+  if (!read.includes('use-dialtone')) return [];
+  const bytes = Buffer.from(read);
+  let head = bytes.subarray(0, CODEX_BUDGET).toString();
+  // A line cut short isn't a rule Codex can follow.
+  if (bytes.length > CODEX_BUDGET) head = head.slice(0, head.lastIndexOf('\n') + 1);
+  return head.includes('use-dialtone') ? [] : ['The rule in AGENTS.md is past the 32 KiB Codex reads; move it higher.'];
 }
 
 export const repoPath = (root: string, path: string) => relative(root, path).split(sep).join('/') || '.';

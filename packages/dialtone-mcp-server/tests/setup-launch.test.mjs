@@ -7,7 +7,7 @@ import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { installedProblems } from '../src/setup/installed.ts';
+import { installedProblems, waitForInstalled } from '../src/setup/installed.ts';
 import { findInstalledServer, resolveApp } from '../src/setup/paths.ts';
 import { FIND, launcherSource } from '../src/setup/launcher.ts';
 import { iconsFiles, manifest, tempRepo, umbrellaFiles, vueFiles, cssFiles, write } from './setup-fixtures.mjs';
@@ -91,7 +91,7 @@ const stubServer = {
     { name: '@dialpad/dialtone-mcp-server', version: '2.0.0', type: 'module' },
   'node_modules/@dialpad/dialtone-mcp-server/build/index.js': 'const { DIALTONE_PROJECT_ROOT: roots = null } = process.env;\n' +
     'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), roots }));\n',
-  'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '',
+  'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '//\n',
 };
 const within = (prefix, files) =>
   Object.fromEntries(Object.entries(files).map(([path, content]) => [prefix + path, content]));
@@ -166,4 +166,40 @@ test('the hand-off finds only a setup-capable server inside the repository', (t)
   mkdirSync(join(linked, 'node_modules/@dialpad'), { recursive: true });
   symlinkSync(join(root, 'node_modules/@dialpad/dialtone-mcp-server'), join(linked, 'node_modules/@dialpad/dialtone-mcp-server'));
   assert.equal(findInstalledServer(linked, linked), null);
+});
+
+test('installed check: the server, the umbrella’s icons and prereleases must match what is declared', (t) => {
+  const server = tempRepo(t, {
+    'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': '2.1.0' }),
+    ...umbrellaFiles('10.0.0'), ...stubServer,
+  });
+  assert.match(installedProblems(server).problems.join('\n'), /mcp-server 2\.0\.0 is installed/);
+  const icons = tempRepo(t, { 'package.json': app('10.0.0'), ...umbrellaFiles('10.0.0'), ...iconsFiles('8.0.0') });
+  assert.match(installedProblems(icons).problems.join('\n'), /dialtone-icons 8\.0\.0 is installed/);
+  const beta = tempRepo(t, { 'package.json': app('^10.0.0'), ...umbrellaFiles('10.1.0-beta.1') });
+  assert.match(installedProblems(beta).problems.join('\n'), /10\.1\.0-beta\.1/);
+});
+
+test('the wait hands back the data it validated', async (t) => {
+  const root = tempRepo(t, { 'package.json': app('10.0.0'), ...umbrellaFiles('10.0.0') });
+  const installation = await waitForInstalled(root, Date.now());
+  assert.deepEqual(installation.problems, []);
+  assert.equal(installation.context.provenance.domains.tokens.selection, 'installed');
+});
+
+test('a launcher linked from another checkout still starts this checkout’s server', (t) => {
+  const other = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), 'package.json': app('10.0.0'), ...stubServer });
+  const root = tempRepo(t, { 'package.json': app('10.0.0'), ...stubServer });
+  mkdirSync(join(root, '.dialtone'));
+  symlinkSync(join(other, '.dialtone/mcp-server.mjs'), join(root, '.dialtone/mcp-server.mjs'));
+  assert.equal(JSON.parse(runFind(root).stdout).cwd, root);
+  const direct = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs'], { cwd: root, encoding: 'utf8' });
+  assert.equal(JSON.parse(direct.stdout).cwd, root, direct.stderr);
+});
+
+test('the launcher refuses a flag it does not know instead of starting the server', (t) => {
+  const root = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), 'package.json': app('10.0.0'), ...stubServer });
+  const result = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs', '--chek'], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
 });

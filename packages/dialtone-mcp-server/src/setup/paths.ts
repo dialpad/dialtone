@@ -52,21 +52,29 @@ export interface InstalledServer {
   capable: boolean;
 }
 
-/**
- * The app's installed server, from the app up to the checkout root and never above. The same walk
- * launcher/mcp-server.mjs makes, which has to stand alone.
- */
-export function findInstalledServer(app: string, root: string): InstalledServer | null {
+/** A package's folder in the nearest node_modules, from the app up to the checkout root and never above. */
+export function findPackage(app: string, root: string, name: string): string | null {
   for (let dir = app; within(root, dir); dir = dirname(dir)) {
-    const candidate = join(dir, 'node_modules', SERVER);
-    if (existsSync(join(candidate, 'package.json'))) {
-      const real = realpathSync(candidate);
-      const version = readJson(join(real, 'package.json'))?.version;
-      if (!within(root, real) || typeof version !== 'string') return null;
-      const entry = join(real, 'build/index.js');
-      return { dir: real, version, entry, capable: existsSync(join(real, 'launcher/mcp-server.mjs')) };
-    }
+    const candidate = join(dir, 'node_modules', name);
+    if (existsSync(join(candidate, 'package.json'))) return candidate;
     if (dir === root) break;
   }
   return null;
+}
+
+/** True when `path` is a file with something in it: a half-written install leaves neither. */
+export const hasContent = (path: string): boolean => {
+  const stat = statSync(path, { throwIfNoEntry: false });
+  return !!stat?.isFile() && stat.size > 0;
+};
+
+/** The app's installed server. The same walk launcher/mcp-server.mjs makes, which has to stand alone. */
+export function findInstalledServer(app: string, root: string): InstalledServer | null {
+  const candidate = findPackage(app, root, SERVER);
+  if (!candidate) return null;
+  const real = realpathSync(candidate);
+  const version = readJson(join(real, 'package.json'))?.version;
+  if (!within(root, real) || typeof version !== 'string') return null;
+  const entry = join(real, 'build/index.js');
+  return { dir: real, version, entry, capable: existsSync(join(real, 'launcher/mcp-server.mjs')) };
 }

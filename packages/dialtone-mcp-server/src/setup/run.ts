@@ -4,11 +4,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
 import { installSkill, skillCopies } from '../install-skill.js';
-import { declaredSpec, installedProblems } from './installed.js';
+import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versionProblem } from './installed.js';
 import { findInstalledServer, gitRoot, readJson, resolveApp, SERVER, within } from './paths.js';
 import {
-  blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, launcherTarget, repoPath,
-  ruleTargets, type Result,
+  blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
+  LOOKUP_TOOLS, repoPath, ruleTargets, type Result,
 } from './targets.js';
 
 const CLI = '@dialpad/dialtone-cli';
@@ -81,11 +81,22 @@ function packageManager(root: string, app: string): Manager {
 
 const ownRoot = () => realpathSync(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? '../..' : '..', import.meta.url)));
 
-function apply(root: string, result: Result, lines: string[]): boolean {
+function apply(context: { root: string, force: boolean }, result: Result, lines: string[]): boolean {
   if (result.write !== undefined) {
-    const path = join(root, result.path);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, result.write);
+    // Checked again at the write: a dependency install can add links after the result was computed.
+    const link = blockedLink(context, result.path);
+    if (link) {
+      lines.push(`Skipped ${result.path}: ${link}`);
+      return false;
+    }
+    try {
+      const path = join(context.root, result.path);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, result.write);
+    } catch (error) {
+      lines.push(`Skipped ${result.path}: couldn't write it (${(error as Error).message}).`);
+      return false;
+    }
     lines.push(`Wrote ${result.path}`);
   }
   if (result.skip) lines.push(`Skipped ${result.path}: ${result.skip}`);
@@ -93,31 +104,26 @@ function apply(root: string, result: Result, lines: string[]): boolean {
   return !result.skip;
 }
 
-const ignored = (root: string, paths: string[]) => paths.filter((path) =>
-  spawnSync('git', ['check-ignore', '-q', path], { cwd: root }).status === 0);
+// Every file the team has to receive. `setup` warns about these and `--check` fails on them.
+const committedPaths = (context: { root: string, force: boolean }, appPath: string, version: string) => [
+  LAUNCHER, '.mcp.json', '.codex/config.toml',
+  ...ruleTargets(context, appPath).map((rule) => rule.path),
+  ...skillCopies(version, context.root).flatMap((copy) => copy.files),
+];
+
+// git refuses to look through a linked folder, so the file a path leads to is checked too.
+const ignored = (root: string, paths: string[]) => paths.filter((path) => {
+  const real = existsSync(join(root, path)) ? repoPath(root, realpathSync(join(root, path))) : path;
+  return [path, real].some((name) => spawnSync('git', ['check-ignore', '-q', name], { cwd: root }).status === 0);
+});
 
 function check(root: string, app: string, appPath: string, version: string): number {
-  const failures: string[] = [];
+  const failures = toolProblems(app, root);
   const notes: string[] = [];
-  const manifest = readJson(join(app, 'package.json'));
-  for (const name of [SERVER, CLI]) {
-    if (declaredSpec(manifest, name) === null) failures.push(`${name} isn't declared in the app's package.json.`);
-  }
   const server = findInstalledServer(app, root);
-  let cli = false;
-  for (let dir = app; within(root, dir) && !cli; dir = dirname(dir)) {
-    cli = existsSync(join(dir, 'node_modules', CLI, 'package.json'));
-    if (dir === root) break;
-  }
-  if (!server) failures.push(`${SERVER} isn't installed.`);
-  if (!cli) failures.push(`${CLI} isn't installed.`);
-  for (let dir = app; server && within(root, dir); dir = dirname(dir)) {
-    const umbrella = readJson(join(dir, 'node_modules/@dialpad/dialtone/package.json'));
-    const needed = (umbrella?.dependencies as Record<string, string> | undefined)?.[SERVER];
-    if (needed && /^\d+\.\d+\.\d+$/.test(needed) && !semver.satisfies(server.version, `>=${needed}`)) {
-      failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
-    }
-    if (umbrella || dir === root) break;
+  const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
+  if (server && needed && /^\d+\.\d+\.\d+$/.test(needed) && !semver.satisfies(server.version, `>=${needed}`)) {
+    failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
   const context = { root, force: false };
   const claude = claudeRegistration(context);
@@ -136,10 +142,14 @@ function check(root: string, app: string, appPath: string, version: string): num
   const installed = installedProblems(app);
   failures.push(...installed.problems);
   notes.push(...installed.notes);
-  const targets = [...files.map((file) => file.path), ...skillCopies(version, root).map((skill) => `${skill.path}/SKILL.md`)];
-  failures.push(...ignored(root, targets).map((path) => `${path} is git-ignored.`));
+  const committed = committedPaths(context, appPath, version);
+  for (const path of committed) {
+    const outside = blockedLink({ root, force: true }, path);
+    if (outside) failures.push(`${path}: ${outside}`);
+  }
+  failures.push(...ignored(root, committed).map((path) => `${path} is git-ignored.`));
   for (const note of notes) console.log(`Note: ${note}`);
-  for (const failure of failures) console.log(`Missing or stale: ${failure}`);
+  for (const failure of new Set(failures)) console.log(`Missing or stale: ${failure}`);
   if (!failures.length) console.log('Dialtone agent setup is complete.');
   return failures.length ? 1 : 0;
 }
@@ -147,8 +157,8 @@ function check(root: string, app: string, appPath: string, version: string): num
 function setup(root: string, app: string, appPath: string, version: string, options: Options): number {
   const context = { root, force: options.force };
   const manager = packageManager(root, app);
-  const launcher = launcherTarget(context, appPath);
-  if (launcher.skip) throw new Error(`${launcher.path}: ${launcher.skip}`);
+  const preflight = launcherTarget(context, appPath);
+  if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
 
   const lines: string[] = [];
   const manifestPath = join(app, 'package.json');
@@ -173,42 +183,54 @@ function setup(root: string, app: string, appPath: string, version: string, opti
     }
   }
 
-  let ok = true;
-  // With --no-install there may be nothing installed yet, so there's nothing to judge.
-  const problems = options.install ? installedProblems(app).problems : [];
-  ok = apply(root, launcher, lines) && ok;
+  // With --no-install and something still to install, there's nothing to judge yet.
+  const judged = options.install || !missing.length;
+  const problems = judged ? installedProblems(app).problems : [];
+  const tools = judged ? toolProblems(app, root) : [];
+  // Computed again: the install may have changed what is at the path.
+  const verified = apply(context, launcherTarget(context, appPath), lines);
+  let ok = verified && !tools.length;
+  lines.push(...tools.map((problem) => `Not ready: ${problem}`));
   let approved = false;
-  if (problems.length) {
+  if (problems.length || !verified) {
     ok = false;
     lines.push(...problems.map((problem) => `Not registered: ${problem}`));
   } else {
     const claude = claudeRegistration(context);
-    const codex = codexRegistration(context);
-    ok = apply(root, claude, lines) && ok;
-    ok = apply(root, codex, lines) && ok;
-    const approvals = claudeApprovals(context, !!claude.added);
+    const added = apply(context, claude, lines) && !!claude.added;
+    ok = (claude.write === undefined ? !claude.skip : added || !claude.added) && ok;
+    // Claude's approvals follow its registration at once: a later failure must not leave them unwritten.
+    const approvals = claudeApprovals(context, added);
     if (!claude.added && !claude.skip && approvals.notes?.some((note) => note.includes('not approved'))) {
       lines.push('Note: "dialtone" was already in .mcp.json, so no approvals were added.');
     }
-    ok = apply(root, approvals, lines) && ok;
-    approved = approvals.write !== undefined || !!codex.added;
+    const approvalsOk = apply(context, approvals, lines);
+    if (added && !approvalsOk) {
+      lines.push('Note: setup won\'t add Claude Code\'s approvals later. In .claude/settings.json, add "dialtone" to ' +
+        `enabledMcpjsonServers and these to permissions.allow: ${LOOKUP_TOOLS.map((tool) => `mcp__dialtone__${tool}`).join(', ')}`);
+    }
+    const codex = codexRegistration(context);
+    const codexOk = apply(context, codex, lines);
+    ok = approvalsOk && codexOk && ok;
+    approved = (approvalsOk && approvals.write !== undefined) || (codexOk && !!codex.added);
   }
-  for (const rule of ruleTargets(context, appPath)) ok = apply(root, rule, lines) && ok;
+  for (const rule of ruleTargets(context, appPath)) ok = apply(context, rule, lines) && ok;
   for (const problem of codexRuleProblems(root)) {
     ok = false;
     lines.push(`Not read by Codex: ${problem}`);
   }
   for (const line of lines) console.log(line);
 
-  const skills = skillCopies(version, root);
-  if (skills.some((skill) => !skill.current)) {
+  const stale = skillCopies(version, root).filter((skill) => !skill.current);
+  if (stale.length) {
     // --force writes through links, so it's withheld when one leaves the checkout.
-    const outside = skills.some((skill) => blockedLink({ root, force: true }, skill.path));
-    ok = installSkill(options.force && !outside ? ['--force'] : [], version, root) === 0 && ok;
+    const outside = stale.some((skill) => blockedLink({ root, force: true }, skill.path));
+    const targets = stale.map((skill) => dirname(skill.path));
+    ok = installSkill(options.force && !outside ? ['--force'] : [], version, root, targets) === 0 && ok;
   }
 
-  const written = ['.dialtone/mcp-server.mjs', '.mcp.json', '.codex/config.toml', '.claude/settings.json', 'CLAUDE.md', 'AGENTS.md'];
-  for (const path of ignored(root, written.filter((path) => existsSync(join(root, path))))) {
+  const shared = [...committedPaths(context, appPath, version), '.claude/settings.json'];
+  for (const path of ignored(root, shared.filter((path) => existsSync(join(root, path))))) {
     console.log(`Warning: ${path} is git-ignored, so your team won't get it.`);
   }
   if (approved) {
@@ -226,6 +248,7 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     console.log(HELP);
     return 0;
   }
+  let writing = false;
   try {
     const options = parse(args);
     const here = realpathSync(cwd);
@@ -237,9 +260,12 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     if (!['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css'].some((name) => declaredSpec(manifest, name) !== null)) {
       throw new Error(`${join(appPath, 'package.json')} declares none of @dialpad/dialtone, -vue or -css; pass --app <folder>.`);
     }
-    if (declaredSpec(manifest, SERVER) !== null) {
+    const spec = declaredSpec(manifest, SERVER);
+    if (spec !== null) {
       const server = findInstalledServer(app, root);
       if (!server) throw new Error(`${SERVER} is declared but isn't installed; install dependencies first.`);
+      const mismatch = versionProblem(SERVER, server.version, spec);
+      if (mismatch) throw new Error(`${mismatch} Install dependencies, then run again.`);
       if (!server.capable) {
         throw new Error(`${SERVER} ${server.version} is too old for setup; upgrade it to ${version}, install, then run again.`);
       }
@@ -250,9 +276,13 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
         }).status ?? 1;
       }
     }
-    return options.check ? check(root, app, appPath, version) : setup(root, app, appPath, version, options);
+    if (options.check) return check(root, app, appPath, version);
+    writing = true;
+    return setup(root, app, appPath, version, options);
   } catch (error) {
-    console.error(`${(error as Error).message}\nNothing was changed.`);
+    // Only a preflight stop can promise nothing changed.
+    const state = writing ? 'Setup stopped partway; check git status for what changed.' : 'Nothing was changed.';
+    console.error(`${(error as Error).message}\n${state}`);
     return 1;
   }
 }

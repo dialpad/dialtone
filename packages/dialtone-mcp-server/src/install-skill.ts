@@ -13,7 +13,7 @@ const STAMP = /<!-- Copied from @dialpad\/dialtone-mcp-server (\S+) by install-s
 // Finder and Explorer files are not edits.
 const OS_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
-const HELP = `Usage: npx -y @dialpad/dialtone-mcp-server install-skill [--force]
+const HELP = `Usage: npx -y @dialpad/dialtone-mcp-server install-skill [--force | --check]
 
 Copies the use-dialtone skill into .claude/skills/ (Claude Code) and .agents/skills/ (Codex)
 under the current folder. Run it where you start your assistant, commit the copies, and run
@@ -22,7 +22,8 @@ it again after updating the package.
 An existing copy is replaced only if this command made it and it has not been edited since,
 or if it matches the shipped files. An edited or hand-made copy, or a link anywhere on the
 path, is left alone. --force replaces such a copy, writes through a linked .claude or skills
-folder, and replaces a linked copy with a local one.`;
+folder, and replaces a linked copy with a local one. --check changes nothing and exits 1 unless
+both copies are exactly what this version would write.`;
 
 // Files and links in a skill folder; a link added inside a copy is an edit. Linked folders are listed as
 // links, never entered, so a check never reads outside the copy.
@@ -129,36 +130,42 @@ function insideAgentFolder(cwd: string): boolean {
 const shippedSkill = () => fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
 
 /** Where `install-skill` writes, and whether each copy is exactly what it would write now. */
-export function skillCopies(version: string, cwd: string): { path: string, current: boolean }[] {
+export function skillCopies(version: string, cwd: string): { path: string, files: string[], current: boolean }[] {
   const source = shippedSkill();
   const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
   const stamped = addStamp(shipped, version, hashFolder(source, shipped));
   return TARGETS.map((target) => {
     const path = `${target}/use-dialtone`;
     const destination = join(cwd, path);
+    const wanted = filesUnder(source);
+    const names = wanted.map((file) => `${path}/${file.split(sep).join('/')}`);
     try {
       const files = filesUnder(destination);
-      const current = files.join() === filesUnder(source).join() && files.every((file) => contentOf(destination, file)
+      const current = files.join() === wanted.join() && files.every((file) => contentOf(destination, file)
         .equals(file === 'SKILL.md' ? lf(Buffer.from(stamped)) : contentOf(source, file)));
-      return { path, current };
+      return { path, files: names, current };
     } catch {
-      return { path, current: false };
+      return { path, files: names, current: false };
     }
   });
 }
 
 /** Runs `install-skill`; returns the process exit code (1 when a copy was left alone or nothing could be copied). */
-export function installSkill(args: string[], version: string, cwd = process.cwd()): number {
+export function installSkill(args: string[], version: string, cwd = process.cwd(), targets = TARGETS): number {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(HELP);
     return 0;
   }
-  const unknown = args.find((arg) => arg !== '--force');
+  const unknown = args.find((arg) => arg !== '--force' && arg !== '--check');
   if (unknown) {
     console.error(`Unknown option: ${unknown}\n\n${HELP}`);
     return 1;
   }
   const force = args.includes('--force');
+  if (force && args.includes('--check')) {
+    console.error(`--check changes nothing, so it can't be used with --force.\n\n${HELP}`);
+    return 1;
+  }
   // Resolves from build/index.js (or src/) to the package's skills folder.
   const source = fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
   if (!existsSync(join(source, 'SKILL.md'))) {
@@ -170,10 +177,16 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
     console.error('Run install-skill from the project folder, not from inside .claude or .agents; nothing was changed.');
     return 1;
   }
+  if (args.includes('--check')) {
+    const stale = skillCopies(version, cwd).filter((copy) => !copy.current);
+    for (const copy of stale) console.log(`Missing or stale: ${copy.path}`);
+    if (!stale.length) console.log(`Both use-dialtone copies are current (${version}).`);
+    return stale.length ? 1 : 0;
+  }
   const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
   const stamped = addStamp(shipped, version, hashFolder(source, shipped));
   let skipped = 0;
-  for (const target of TARGETS) {
+  for (const target of targets) {
     const shown = join(target, 'use-dialtone');
     const destination = join(cwd, shown);
     try {
@@ -208,6 +221,6 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       skipped += 1;
     }
   }
-  if (skipped < TARGETS.length) console.log('Commit the copies and start a new assistant session to load the skill.');
+  if (skipped < targets.length) console.log('Commit the copies and start a new assistant session to load the skill.');
   return skipped ? 1 : 0;
 }

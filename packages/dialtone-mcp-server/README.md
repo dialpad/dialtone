@@ -44,6 +44,7 @@ Run this from the directory where you start your assistant:
 
 ```bash
 npx -y @dialpad/dialtone-mcp-server install-skill
+npx -y @dialpad/dialtone-mcp-server install-skill --check   # exit 1 if a copy is missing, edited or stale
 ```
 
 `npx` runs the package installed in that folder or a parent, then a global install, and only then downloads the latest release. Versions from before this command start the server instead: you'll see `Dialtone MCP Server running on stdio` and no `Wrote` lines, and where stdin is closed (CI, an agent's shell) it exits 0 having copied nothing. Update that install, or run `npx -y @dialpad/dialtone-mcp-server@latest install-skill`. In a monorepo whose root has no install of its own (pnpm's default), `npx` from the root downloads the latest release; to use one app's version and still write at the root, run `npm exec --prefix apps/web -- dialtone-mcp-server install-skill` from the root.

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 export const FIND = "const f=require('node:fs'),p=require('node:path'),l='.dialtone/mcp-server.mjs',s=[];" +
   "let d=process.cwd();for(;;){s.push(d);if(f.existsSync(p.join(d,'.git'))||d===p.dirname(d))break;d=p.dirname(d)}" +
   "if(!f.existsSync(p.join(d,'.git')))d=s.find((x)=>f.existsSync(p.join(x,l)))||d;" +
-  "import(require('node:url').pathToFileURL(p.join(d,l)).href)";
+  "globalThis.dialtoneLauncher=p.join(d,l);import(require('node:url').pathToFileURL(globalThis.dialtoneLauncher).href)";
 
 /** The launcher for an app at `app`, relative to the checkout root. */
 export function launcherSource(app: string): string {
