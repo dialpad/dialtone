@@ -36,8 +36,9 @@ function patternNames (pattern, names = []) {
 // Top-level names both script blocks declare. A binding is `{ packageName, component }`
 // for a Dialtone import, `{ packageName, namespace: true }` for a Dialtone
 // namespace import, or null for anything else, including a name declared twice
-// (Vue's choice between the blocks isn't worth guessing). Type-only imports don't render.
-function scriptBindings (program) {
+// (Vue's choice between the blocks isn't worth guessing). Type-only imports don't render, and
+// with `followCompiler` neither do `type` and `interface` declarations.
+function scriptBindings (program, followCompiler) {
   const bindings = new Map();
   const declare = (name, binding) => bindings.set(name, bindings.has(name) ? null : binding);
   for (const statement of program?.body ?? []) {
@@ -60,7 +61,7 @@ function scriptBindings (program) {
       }
     } else if (node.type === "VariableDeclaration") {
       for (const declarator of node.declarations) patternNames(declarator.id).forEach(name => declare(name, null));
-    } else if (node.id?.type === "Identifier") {
+    } else if (node.id?.type === "Identifier" && !(followCompiler && TYPE_DECLARATIONS.has(node.type))) {
       // Functions, classes, enums.
       declare(node.id.name, null);
     }
@@ -69,6 +70,12 @@ function scriptBindings (program) {
 }
 
 const isCall = (node, name) => node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === name;
+
+const TYPE_DECLARATIONS = new Set(["TSTypeAliasDeclaration", "TSInterfaceDeclaration"]);
+const TS_WRAPPERS = new Set([
+  "TSAsExpression", "TSInstantiationExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion",
+]);
+const unwrap = node => (TS_WRAPPERS.has(node?.type) ? unwrap(node.expression) : node);
 
 // `Dialtone.DtText` from a Dialtone namespace import.
 function namespaceMember (node, bindings) {
@@ -82,10 +89,13 @@ function namespaceMember (node, bindings) {
 // computed or repeated keys, no mixins or extends, a literal `name` the caller
 // doesn't reject (Vue resolves a component's own name first), and a
 // literal `components` object. Anything else, or `defineOptions()` with
-// options, makes the registry unknown.
-function componentRegistry (program, bindings, rejectsOwnName, namespaceMembers) {
+// options, makes the registry unknown. With `followCompiler`, a `defineOptions()`
+// object is read the same way, namespace members are followed, and `proofs`
+// lists the entries that register a Dialtone component.
+function componentRegistry (program, bindings, rejectsOwnName, followCompiler) {
   const registry = new Map();
-  const unknown = { registry, unknown: true };
+  const proofs = [];
+  const unknown = { registry, proofs, unknown: true };
   let options;
   for (const node of program?.body ?? []) {
     if (node.type === "ExportDefaultDeclaration") {
@@ -94,18 +104,19 @@ function componentRegistry (program, bindings, rejectsOwnName, namespaceMembers)
     } else if (node.type === "ExportNamedDeclaration" &&
       node.specifiers.some(s => (s.exported.name ?? s.exported.value) === "default")) {
       return unknown;
-    } else if (node.type === "ExpressionStatement" && isCall(node.expression, "defineOptions") &&
-      node.expression.arguments.length) {
-      return unknown;
+    } else if (node.type === "ExpressionStatement") {
+      const call = followCompiler ? unwrap(node.expression) : node.expression;
+      if (!isCall(call, "defineOptions") || !call.arguments.length) continue;
+      if (!followCompiler || options) return unknown;
+      options = call.arguments[0];
     }
   }
-  if (!options) return { registry, unknown: false };
+  if (!options) return { registry, proofs, unknown: false };
   if (isCall(options, "defineComponent")) options = options.arguments[0];
   if (options?.type !== "ObjectExpression") return unknown;
 
   const keys = new Set();
   let components;
-  let ownName;
   for (const property of options.properties) {
     const name = property.type === "Property" ? keyName(property) : null;
     if (!name || keys.has(name) || name === "mixins" || name === "extends") return unknown;
@@ -113,19 +124,20 @@ function componentRegistry (program, bindings, rejectsOwnName, namespaceMembers)
     if (name === "name") {
       const value = property.value.value;
       if (typeof value !== "string" || rejectsOwnName(pascalize(value))) return unknown;
-      ownName = value;
     }
     if (name === "components") components = property.value;
   }
-  if (!components) return { registry, unknown: false, ownName };
+  if (!components) return { registry, proofs, unknown: false };
   if (components.type !== "ObjectExpression") return unknown;
   for (const entry of components.properties) {
     const key = entry.type === "Property" ? keyName(entry) : null;
     if (!key || registry.has(key)) return unknown;
-    const member = namespaceMembers ? namespaceMember(entry.value, bindings) : null;
-    registry.set(key, member ?? (entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null));
+    const member = followCompiler ? namespaceMember(entry.value, bindings) : null;
+    const binding = member ?? (entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null);
+    registry.set(key, binding);
+    if (binding) proofs.push(entry);
   }
-  return { registry, unknown: false, ownName };
+  return { registry, proofs, unknown: false };
 }
 
 // Whether the SFC has a <script setup> block, or null when the parser doesn't
@@ -145,34 +157,13 @@ function scriptBlocks (parserServices) {
 const hasAttribute = (node, name) => node.startTag.attributes.some(a => !a.directive && a.key.name === name);
 const isEmpty = node => node.children.every(child => child.type === "VText" && !child.value.trim());
 
-const TS_WRAPPERS = new Set([
-  "TSAsExpression", "TSInstantiationExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion",
-]);
-const unwrap = node => (TS_WRAPPERS.has(node?.type) ? unwrap(node.expression) : node);
-
-// The prop names a `defineProps` call declares inline. A component passed as a prop can be a tag.
-function definedProps (node) {
-  let call = unwrap(node);
-  if (isCall(call, "withDefaults")) call = unwrap(call.arguments[0]);
-  if (!isCall(call, "defineProps")) return [];
-  const [declared] = call.arguments;
-  if (declared?.type === "ObjectExpression") return declared.properties.map(p => p.type === "Property" && keyName(p));
-  if (declared?.type === "ArrayExpression") return declared.elements.map(element => element?.value);
-  const type = (call.typeArguments ?? call.typeParameters)?.params[0];
-  return (type?.members ?? []).map(member => member.key?.name);
-}
-
-// Returns a test for whether a tag could be bound by something `createResolver` can't see: an
-// external or unparsed script, a prop, or `defineOptions()` behind a TypeScript wrapper.
-function hiddenBindings (sourceCode) {
+// Whether part of the script can't be seen: an external `src`, or a block the parser left unread.
+// A block holding only comments is read, and is empty.
+function hasUnreadScript (sourceCode) {
   const blocks = scriptBlocks(sourceCode.parserServices);
-  const { body } = sourceCode.ast;
-  const expressions = body.flatMap(node => node.declarations?.map(d => d.init) ?? node.expression ?? []);
-  const unreadable = !blocks || blocks.some(node => hasAttribute(node, "src")) ||
-    (!body.length && blocks.some(node => !isEmpty(node))) ||
-    expressions.some(node => unwrap(node) !== node && isCall(unwrap(node), "defineOptions"));
-  const props = new Map(expressions.flatMap(definedProps).filter(Boolean).map(name => [name, true]));
-  return rawName => unreadable || lookup(props, rawName).found;
+  const { body, comments } = sourceCode.ast;
+  return !blocks || blocks.some(node => hasAttribute(node, "src")) ||
+    (!body.length && !comments.length && blocks.some(node => !isEmpty(node)));
 }
 
 // `is` makes Vue render something other than the written tag.
@@ -204,12 +195,15 @@ function createResolver (sourceCode, { rejectsOwnName = () => false, followCompi
   function getScope () {
     if (scope === undefined) {
       const setup = hasScriptSetup(sourceCode.parserServices, followCompiler);
-      const bindings = scriptBindings(sourceCode.ast);
+      const bindings = scriptBindings(sourceCode.ast, followCompiler);
       // With <script setup>, both blocks' top-level names reach the template.
       scope = setup === null ? null : {
         templateBindings: setup ? bindings : new Map(),
         ...componentRegistry(sourceCode.ast, bindings, rejectsOwnName, followCompiler),
       };
+      // The Dialtone imports and registrations, which name a tag without putting anything else behind it.
+      scope?.proofs.push(...sourceCode.ast.body.filter(node =>
+        node.type === "ImportDeclaration" && packageForImport(node.source.value)));
     }
     return scope;
   }
@@ -249,8 +243,8 @@ module.exports = {
   camelize,
   createResolver,
   hasIsAttribute,
+  hasUnreadScript,
   hyphenate,
-  hiddenBindings,
   lookup,
   nameForms,
   pascalize,

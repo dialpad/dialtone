@@ -6,7 +6,7 @@
 const { basename } = require("path");
 const { declaredPackages } = require("../util/consumer-component-data");
 const {
-  camelize, createResolver, hiddenBindings, lookup, nameForms, pascalize,
+  camelize, createResolver, hasUnreadScript, lookup, nameForms, pascalize,
 } = require("../util/component-resolution");
 const { openRecord, closeRecord } = require("../util/reported-attributes");
 const { isUnderVPre } = require("../util/vue-attribute-helpers");
@@ -15,7 +15,7 @@ const RULE_NAME = "deprecated-props";
 
 // Vue renders these itself, whatever a binding of the same name holds.
 const BUILT_INS = new Set([
-  "component", "slot", "template", "Transition", "transition", "TransitionGroup", "transition-group",
+  "component", "Component", "slot", "template", "Transition", "transition", "TransitionGroup", "transition-group",
   "KeepAlive", "keep-alive", "Teleport", "teleport", "Suspense", "suspense", "BaseTransition", "base-transition",
 ]);
 // Vue's HTML, SVG and MathML element names (@vue/shared), which it renders natively.
@@ -94,6 +94,25 @@ function passedProp (attribute) {
   return { written, name: camelize(written) };
 }
 
+// The name a `type` or `interface` declares, a type-only import, or a reference to a type.
+// None of them can stand behind a tag.
+function isTypeName (node) {
+  const { parent } = node;
+  switch (parent.type) {
+    case "TSTypeAliasDeclaration":
+    case "TSInterfaceDeclaration": return parent.id === node;
+    case "TSTypeReference": return parent.typeName === node;
+    case "TSInterfaceHeritage":
+    case "TSExpressionWithTypeArguments":
+    case "TSClassImplements": return parent.expression === node;
+    case "ImportSpecifier":
+    case "ImportDefaultSpecifier": return parent.importKind === "type" || parent.parent.importKind === "type";
+    default: return false;
+  }
+}
+
+const isWithin = ({ range }, outer) => range[0] >= outer.range[0] && range[1] <= outer.range[1];
+
 // `is="vue:Other"` swaps the component; any other `is` is just passed along.
 const isReplaced = element => element.startTag.attributes.some(a =>
   !a.directive && a.key.name === "is" && a.value?.value.startsWith("vue:"));
@@ -120,8 +139,11 @@ module.exports = {
     const resolveComponent = createResolver(sourceCode, { followCompiler: true });
     const ownFile = pascalize(basename(context.filename ?? context.getFilename(), ".vue"));
     const found = new Map();
+    // Every name the script's code holds, as an identifier, key or string.
+    const named = [];
+    let mentions;
+    let unread;
     let metadata;
-    let isHidden;
 
     // Each declared package's deprecated props, and every name among them.
     function loadMetadata () {
@@ -140,12 +162,18 @@ module.exports = {
       const bound = [...new Set(nameForms(rawName))].filter(name => scope.templateBindings.has(name));
       // Two bindings could be this tag, and which one Vue takes depends on how each was declared.
       if (bound.length) return bound.length > 1;
-      // A component's own name, written or taken from its file, wins over registrations.
-      if (nameForms(rawName).includes(scope.ownName)) return true;
+      // Registered or assumed global: anything else the script calls by this name, such as a prop
+      // or the component's own name, could be what Vue renders.
+      if (!mentions) {
+        mentions = new Set(named
+          .filter(([, node]) => !scope.proofs.some(proof => isWithin(node, proof)))
+          .map(([value]) => value));
+      }
+      if (nameForms(rawName).some(name => mentions.has(name))) return true;
       if (lookup(scope.registry, rawName).found) return false;
-      if (pascalize(rawName) === ownFile) return true;
-      if (!isHidden) isHidden = hiddenBindings(sourceCode);
-      return isHidden(rawName);
+      if (unread === undefined) unread = hasUnreadScript(sourceCode);
+      // A component's own file name wins over global registration.
+      return unread || pascalize(rawName) === ownFile;
     }
 
     function deprecatedAttributes (element) {
@@ -183,10 +211,10 @@ module.exports = {
       return reports;
     }
 
-    // The older rule's advice for a DtButton `icon-position` value is another use of the deprecated
-    // prop, so its report gives way to this one.
-    const record = openRecord(sourceCode, attribute =>
-      deprecatedAttributes(attribute.parent.parent).some(report => report.node === attribute));
+    const reported = openRecord(sourceCode);
+    const name = (value, node) => {
+      if (typeof value === "string") named.push([value, node]);
+    };
 
     return sourceCode.parserServices.defineTemplateBodyVisitor({
       VElement (node) {
@@ -196,10 +224,16 @@ module.exports = {
         if (node !== sourceCode.ast.templateBody) return;
         // Every rule has seen every element by now.
         for (const report of [...found.values()].flat()) {
-          if (!record.reported.has(report.node)) context.report(report);
+          if (!reported.has(report.node)) context.report(report);
         }
         closeRecord(sourceCode);
       },
+    }, {
+      Identifier (node) {
+        if (!isTypeName(node)) name(node.name, node);
+      },
+      Literal: node => name(node.value, node),
+      TemplateElement: node => name(node.value.cooked, node),
     });
   },
 };

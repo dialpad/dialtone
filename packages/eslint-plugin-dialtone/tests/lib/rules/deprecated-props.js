@@ -72,8 +72,6 @@ ruleTester.run("deprecated-props", ruleFor([[UMBRELLA, CURRENT]]), {
     { code: template("<my-text kind=\"body\" />") },
     { code: setup("import DtText from \"./Text.vue\";", "<dt-text kind=\"body\" />") },
     { code: options("import Mine from \"./Text.vue\"; export default { components: { DtText: Mine } };", "<dt-text kind=\"x\" />") },
-    { code: setup("import { DtText } from \"@/components\";", "<DtText kind=\"x\" />") },
-    { code: setup("import { DtText } from \"@dialpad/dialtone/vue2\";", "<DtText kind=\"x\" />") },
     // Vue renders the native element or built-in, not the alias.
     { code: setup("import { DtText as button } from \"@dialpad/dialtone/vue3\";", "<button kind=\"x\" />") },
     { code: setup("import { DtText as Transition } from \"@dialpad/dialtone/vue3\";", "<Transition kind=\"x\" />") },
@@ -109,8 +107,43 @@ ruleTester.run("deprecated-props", ruleFor([[UMBRELLA, CURRENT]]), {
     { code: setup("import { DtText as BaseTransition } from \"@dialpad/dialtone/vue3\";", "<BaseTransition kind=\"x\" />") },
     { code: setup("import { DtText as param } from \"@dialpad/dialtone/vue3\";", "<param kind=\"x\" />") },
     { code: setup("import { DtText as mrow } from \"@dialpad/dialtone/vue3\";", "<mrow kind=\"x\" />") },
+    // The script names the tag, so it may be something else.
+    { code: setup("defineProps({ [\"dtText\"]: Object })", "<dt-text kind=\"x\" />") },
+    { code: setup("defineModel(\"dtText\")", "<dt-text kind=\"x\" />") },
+    {
+      code: options("import Mine from \"./Text.vue\"; " +
+        "const defineComponent = o => ({ ...o, components: { DtText: Mine } }); export default defineComponent({});",
+      "<DtText kind=\"x\" />"),
+    },
+    { code: options("import Mine from \"./Text.vue\"; export default { components: { __proto__: { DtText: Mine } } };", "<DtText kind=\"x\" />") },
+    // `Component` is Vue's dynamic component too.
+    {
+      code: setup("import { DtText as Component } from \"@dialpad/dialtone/vue3\"; import Mine from \"./Mine.vue\";",
+        "<Component :is=\"Mine\" kind=\"body\" />"),
+    },
+    {
+      code: `<script>${imported} export default { components: { Heading: DtText } };</script>` +
+        setup("defineProps({ Heading: Object })", "<Heading kind=\"x\" />"),
+    },
+    {
+      code: "<script>import { DtText as Text } from \"@dialpad/dialtone/vue3\"; export default { components: { DtText: Text } };</script>" +
+        setup("defineProps({ DtText: Object })", "<dt-text kind=\"x\" />"),
+    },
+    { code: options(`${imported} module.exports = { components: { DtText: Mine } };`, "<dt-text kind=\"x\" />") },
+    { code: setup("defineModel(`dtText`)", "<dt-text kind=\"x\" />") },
+    { code: setup("import Mine from \"./Mine.vue\"; defineOptions({ components: { DtText: Mine } });", "<dt-text kind=\"x\" />") },
+    { code: setup("defineOptions({ ...shared });", "<dt-text kind=\"x\" />") },
   ],
   invalid: [
+    // A readable defineOptions() doesn't hide anything it doesn't name.
+    { code: setup("defineOptions({ name: \"Inbox\" })", "<dt-text kind=\"x\" />"), errors: [kind()] },
+    { code: setup("defineOptions({ inheritAttrs: false })", "<dt-text kind=\"x\" />"), errors: [kind()] },
+    { code: setup("import Mine from \"./Mine.vue\"; defineOptions({ components: { Mine } })", "<dt-text kind=\"x\" />"), errors: [kind()] },
+    // The registration that proves a tag doesn't count against it.
+    { code: options(`${imported} export default { components: { DtText } };`, "<dt-text kind=\"x\" />"), errors: [kind()] },
+    // Comments don't bind anything, and don't name a tag.
+    { code: setup("// DtText is registered globally.", "<dt-text kind=\"x\" />"), errors: [kind()] },
+    { code: options("/* <dt-text> comes from the app. */", "<DtText kind=\"x\" />"), errors: [kind()] },
     { code: template("<dt-text kind=\"body\">x</dt-text>"), errors: [{ ...kind(), line: 1, column: 20 }] },
     { code: template("<DtText kind=\"body\">x</DtText>"), errors: [kind()] },
     { code: template("<dt-text :kind=\"k\">x</dt-text>"), errors: [kind()] },
@@ -197,11 +230,19 @@ const typed = script => `<script setup lang="ts">${script}</script>${template("<
 
 ruleTester.run("deprecated-props (TypeScript)", ruleFor([[UMBRELLA, CURRENT]]), {
   valid: [
-    { code: typed("defineOptions({ components: {} }) as void"), languageOptions: typescript },
+    { code: typed("defineOptions({ ...shared }) as void"), languageOptions: typescript },
+    // Keys inside a type name props.
+    { code: typed("interface Props { DtText: object } defineProps<Props>()"), languageOptions: typescript },
     { code: typed("defineProps<{ dtText: object }>()"), languageOptions: typescript },
+    { code: typed("defineProps<{ 'dtText': object }>()"), languageOptions: typescript },
   ],
   invalid: [
     { code: typed("defineProps<{ title: string }>()"), languageOptions: typescript, errors: [kind()] },
+    // Type names, and references to them as types, aren't components.
+    { code: typed(`${imported} type dtText = string;`), languageOptions: typescript, errors: [kind()] },
+    { code: typed("type DtText = string; const a: DtText = \"\";"), languageOptions: typescript, errors: [kind()] },
+    { code: typed("interface DtText { a: string } interface B extends DtText {}"), languageOptions: typescript, errors: [kind()] },
+    { code: typed("import type { DtText } from \"./types\";"), languageOptions: typescript, errors: [kind()] },
   ],
 });
 
@@ -223,7 +264,7 @@ describe("deprecated-props with the rules that cover the same attribute", () => 
     "../util/consumer-component-data": {
       declaredPackages: () => new Map([[UMBRELLA, [
         component("DtTab", deprecated("label", "Use ariaLabel."), { name: "ariaLabel" }),
-        component("DtItemLayout", deprecated("leftClass", "Use startClass")),
+        component("DtItemLayout", deprecated("leftClass", "Use startClass"), deprecated("rightClass", "Use endClass")),
         component("DtButton", deprecated("iconPosition", "Use the icon slots instead.")),
         component("DtRootLayout", deprecated("sidebarPosition", "Use something else")),
       ]]]),
@@ -242,7 +283,7 @@ describe("deprecated-props with the rules that cover the same attribute", () => 
   }];
   const ids = (messages) => messages.map(m => `${m.column}:${m.ruleId.split("/")[1]}`);
   const source = template("<dt-tab label=\"a\" /><dt-item-layout left-class=\"b\" leftClass=\"c\" />" +
-    "<dt-button icon-position=\"left\" />");
+    "<dt-button icon-position=\"left\" /><dt-item-layout :right-class=\"d\" />");
   const verify = (enabled, code = source) => new Linter().verify(code, config(enabled), "a.vue");
   const covering = names.slice(0, 2);
 
@@ -252,6 +293,7 @@ describe("deprecated-props with the rules that cover the same attribute", () => 
       "Use 'aria-label' (ariaLabel) instead. See: https://dialtone.dialpad.com/guides/migration/accessible-name-props/",
     "47:deprecated-physical-naming:left-class on <dt-item-layout> is deprecated. Use start-class instead.",
     "89:deprecated-physical-naming:icon-position=\"left\" on <dt-button> is deprecated. Use icon-position=\"start\" instead.",
+    "128:deprecated-physical-naming:right-class on <dt-item-layout> is deprecated. Use end-class instead.",
   ];
   const full = messages => messages.map(m => `${m.column}:${m.ruleId.split("/")[1]}:${m.message}`);
 
@@ -272,15 +314,10 @@ describe("deprecated-props with the rules that cover the same attribute", () => 
         "47:deprecated-physical-naming",
         // The physical rule reads kebab-case only.
         "62:deprecated-props",
-        // Its advice for this value is another use of the deprecated prop.
-        "89:deprecated-props",
+        "89:deprecated-physical-naming",
+        "128:deprecated-physical-naming",
       ]);
     }
-  });
-
-  it("leaves the icon-position value to the physical rule where it can't report the prop", () => {
-    assert.deepEqual(ids(verify(names, setup("import DtButton from \"./Mine.vue\";", "<dt-button icon-position=\"left\" />"))),
-      ["79:deprecated-physical-naming"]);
   });
 
   it("leaves every other value report to the physical rule", () => {
@@ -289,12 +326,12 @@ describe("deprecated-props with the rules that cover the same attribute", () => 
   });
 
   it("reports everything itself when the covering rules are off", () => {
-    assert.equal(verify(["deprecated-props"]).length, 4);
+    assert.equal(verify(["deprecated-props"]).length, 5);
   });
 
   it("forgets the previous pass when the same SourceCode is linted again", () => {
     const linter = new Linter();
     linter.verify(source, config(names), "a.vue");
-    assert.equal(linter.verify(linter.getSourceCode(), config(["deprecated-props"]), "a.vue").length, 4);
+    assert.equal(linter.verify(linter.getSourceCode(), config(["deprecated-props"]), "a.vue").length, 5);
   });
 });

@@ -10,16 +10,14 @@
 
 const records = new WeakMap();
 
-// `takesOver` says whether deprecated-props reports an attribute in place of a narrower report.
-function openRecord (sourceCode, takesOver) {
-  const record = { reported: new WeakSet(), takesOver };
-  records.set(sourceCode, record);
-  return record;
+function openRecord (sourceCode) {
+  const reported = new WeakSet();
+  records.set(sourceCode, reported);
+  return reported;
 }
 
 module.exports = {
   openRecord,
   closeRecord: sourceCode => records.delete(sourceCode),
-  markReported: (sourceCode, attribute) => records.get(sourceCode)?.reported.add(attribute),
-  takenOver: (sourceCode, attribute) => records.get(sourceCode)?.takesOver(attribute) ?? false,
+  markReported: (sourceCode, attribute) => records.get(sourceCode)?.add(attribute),
 };

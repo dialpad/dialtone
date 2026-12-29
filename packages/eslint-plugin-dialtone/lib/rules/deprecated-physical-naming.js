@@ -4,7 +4,7 @@
  */
 'use strict';
 
-const { markReported, takenOver } = require('../util/reported-attributes');
+const { markReported } = require('../util/reported-attributes');
 
 //------------------------------------------------------------------------------
 // Constants
@@ -152,8 +152,7 @@ module.exports = {
               }
               if (attrName && propValuesMap && propValuesMap[attrName] && attr.value) {
                 const val = attr.value.value;
-                const givesWay = elementName === 'dt-button' && attrName === 'icon-position' && takenOver(sourceCode, attr);
-                if (propValuesMap[attrName][val] && !givesWay) {
+                if (propValuesMap[attrName][val]) {
                   markReported(sourceCode, attr);
                   context.report({
                     node: attr,
