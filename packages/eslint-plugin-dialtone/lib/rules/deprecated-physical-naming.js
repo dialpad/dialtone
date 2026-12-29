@@ -4,6 +4,8 @@
  */
 'use strict';
 
+const { markReported, takenOver } = require('../util/reported-attributes');
+
 //------------------------------------------------------------------------------
 // Constants
 //------------------------------------------------------------------------------
@@ -137,6 +139,7 @@ module.exports = {
               // Static props: alpha-active, left-class="x", icon-position="left"
               const attrName = attr.key && (attr.key.rawName || attr.key.name);
               if (attrName && propsMap && propsMap[attrName]) {
+                markReported(sourceCode, attr);
                 context.report({
                   node: attr,
                   messageId: 'deprecatedProp',
@@ -149,7 +152,8 @@ module.exports = {
               }
               if (attrName && propValuesMap && propValuesMap[attrName] && attr.value) {
                 const val = attr.value.value;
-                if (propValuesMap[attrName][val]) {
+                if (propValuesMap[attrName][val] && !takenOver(sourceCode, attr)) {
+                  markReported(sourceCode, attr);
                   context.report({
                     node: attr,
                     messageId: 'deprecatedPropValue',
@@ -166,6 +170,7 @@ module.exports = {
               // Dynamic props: :alpha-active="x", v-bind:omega-disabled="y"
               const bindName = attr.key.argument && (attr.key.argument.rawName || attr.key.argument.name);
               if (bindName && propsMap && propsMap[bindName]) {
+                markReported(sourceCode, attr);
                 context.report({
                   node: attr,
                   messageId: 'deprecatedProp',
