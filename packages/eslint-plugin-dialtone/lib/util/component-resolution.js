@@ -70,13 +70,20 @@ function scriptBindings (program) {
 
 const isCall = (node, name) => node?.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === name;
 
+// `Dialtone.DtText` from a Dialtone namespace import.
+function namespaceMember (node, bindings) {
+  if (node.type !== "MemberExpression" || node.computed || node.object.type !== "Identifier") return null;
+  const namespace = bindings.get(node.object.name);
+  return namespace?.namespace ? { component: node.property.name, packageName: namespace.packageName } : null;
+}
+
 // The Options API `components` registry, readable only from one plain
 // `export default {}` or `export default defineComponent({})`: no spread,
 // computed or repeated keys, no mixins or extends, a literal `name` the caller
 // doesn't reject (Vue resolves a component's own name first), and a
 // literal `components` object. Anything else, or `defineOptions()` with
 // options, makes the registry unknown.
-function componentRegistry (program, bindings, rejectsOwnName) {
+function componentRegistry (program, bindings, rejectsOwnName, namespaceMembers) {
   const registry = new Map();
   const unknown = { registry, unknown: true };
   let options;
@@ -115,18 +122,58 @@ function componentRegistry (program, bindings, rejectsOwnName) {
   for (const entry of components.properties) {
     const key = entry.type === "Property" ? keyName(entry) : null;
     if (!key || registry.has(key)) return unknown;
-    registry.set(key, entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null);
+    const member = namespaceMembers ? namespaceMember(entry.value, bindings) : null;
+    registry.set(key, member ?? (entry.value.type === "Identifier" ? bindings.get(entry.value.name) ?? null : null));
   }
   return { registry, unknown: false, ownName };
 }
 
 // Whether the SFC has a <script setup> block, or null when the parser doesn't
 // expose the blocks.
-function hasScriptSetup (parserServices) {
+function hasScriptSetup (parserServices, skipEmpty) {
+  const blocks = scriptBlocks(parserServices);
+  return blocks && blocks.some(node => hasAttribute(node, "setup") && !(skipEmpty && isEmpty(node)));
+}
+
+function scriptBlocks (parserServices) {
   const fragment = parserServices.getDocumentFragment?.();
-  if (!fragment) return null;
-  return fragment.children.some(node => node.type === "VElement" && node.name === "script" &&
-    node.startTag?.attributes.some(a => !a.directive && a.key.name === "setup"));
+  return fragment
+    ? fragment.children.filter(node => node.type === "VElement" && node.name === "script")
+    : null;
+}
+
+const hasAttribute = (node, name) => node.startTag.attributes.some(a => !a.directive && a.key.name === name);
+const isEmpty = node => node.children.every(child => child.type === "VText" && !child.value.trim());
+
+const TS_WRAPPERS = new Set([
+  "TSAsExpression", "TSInstantiationExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion",
+]);
+const unwrap = node => (TS_WRAPPERS.has(node?.type) ? unwrap(node.expression) : node);
+
+// The prop names a `defineProps` call declares inline. A component passed as a prop can be a tag.
+function definedProps (node) {
+  let call = unwrap(node);
+  if (isCall(call, "withDefaults")) call = unwrap(call.arguments[0]);
+  if (!isCall(call, "defineProps")) return [];
+  const [declared] = call.arguments;
+  if (declared?.type === "ObjectExpression") return declared.properties.map(p => p.type === "Property" && keyName(p));
+  if (declared?.type === "ArrayExpression") return declared.elements.map(element => element?.value);
+  const type = (call.typeArguments ?? call.typeParameters)?.params[0];
+  return (type?.members ?? []).map(member => member.key?.name);
+}
+
+// Whether the tag could be bound by something `createResolver` can't see: an external or
+// unparsed script, a prop, or `defineOptions()` behind a TypeScript wrapper.
+function mayBeHiddenBinding (sourceCode, rawName) {
+  const blocks = scriptBlocks(sourceCode.parserServices);
+  if (!blocks) return true;
+  const { body } = sourceCode.ast;
+  if (blocks.some(node => hasAttribute(node, "src"))) return true;
+  if (!body.length && blocks.some(node => !isEmpty(node))) return true;
+  const expressions = body.flatMap(node => node.declarations?.map(d => d.init) ?? node.expression ?? []);
+  if (expressions.some(node => unwrap(node) !== node && isCall(unwrap(node), "defineOptions"))) return true;
+  const props = new Map(expressions.flatMap(definedProps).filter(Boolean).map(name => [name, true]));
+  return lookup(props, rawName).found;
 }
 
 // `is` makes Vue render something other than the written tag.
@@ -148,16 +195,18 @@ function lookup (map, rawName) {
 // registered globally), or null when it isn't Dialtone's or can't be told
 // apart from a local component. Follows Vue's order: <script setup>
 // bindings, then the `components` option, then global registration.
-function createResolver (sourceCode, rejectsOwnName = () => false) {
+// `followCompiler` also reads namespace members in `components`, and ignores an empty
+// `<script setup>` as Vue does.
+function createResolver (sourceCode, { rejectsOwnName = () => false, followCompiler = false } = {}) {
   let scope;
   function resolveComponent (rawName) {
     if (scope === undefined) {
-      const setup = hasScriptSetup(sourceCode.parserServices);
+      const setup = hasScriptSetup(sourceCode.parserServices, followCompiler);
       const bindings = scriptBindings(sourceCode.ast);
       // With <script setup>, both blocks' top-level names reach the template.
       scope = setup === null ? null : {
         templateBindings: setup ? bindings : new Map(),
-        ...componentRegistry(sourceCode.ast, bindings, rejectsOwnName),
+        ...componentRegistry(sourceCode.ast, bindings, rejectsOwnName, followCompiler),
       };
     }
     if (!scope) return null;
@@ -201,6 +250,7 @@ module.exports = {
   hasIsAttribute,
   hyphenate,
   lookup,
+  mayBeHiddenBinding,
   pascalize,
   writtenPropName,
 };

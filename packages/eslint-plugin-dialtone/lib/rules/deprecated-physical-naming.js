@@ -152,7 +152,8 @@ module.exports = {
               }
               if (attrName && propValuesMap && propValuesMap[attrName] && attr.value) {
                 const val = attr.value.value;
-                if (propValuesMap[attrName][val] && !takenOver(sourceCode, attr)) {
+                const givesWay = elementName === 'dt-button' && attrName === 'icon-position' && takenOver(sourceCode, attr);
+                if (propValuesMap[attrName][val] && !givesWay) {
                   markReported(sourceCode, attr);
                   context.report({
                     node: attr,

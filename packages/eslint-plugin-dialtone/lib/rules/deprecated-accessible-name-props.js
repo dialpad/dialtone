@@ -63,7 +63,7 @@ module.exports = {
     const sourceCode = context.sourceCode ?? context.getSourceCode();
     if (!sourceCode.parserServices?.defineTemplateBodyVisitor) return {};
 
-    const resolveComponent = createResolver(sourceCode, name => RENAMES.has(name));
+    const resolveComponent = createResolver(sourceCode, { rejectsOwnName: name => RENAMES.has(name) });
     let packages;
 
     return sourceCode.parserServices.defineTemplateBodyVisitor({

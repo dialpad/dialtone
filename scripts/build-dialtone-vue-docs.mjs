@@ -45,7 +45,8 @@ const deprecatedComponents = {
 
 const distPath = join(__dirname, `../packages/dialtone-vue/dist`);
 const dialtoneVueRootFolder = join(__dirname, `../packages/dialtone-vue`);
-const outputPath = `${distPath}/component-documentation.json`;
+// A test can generate elsewhere, leaving the built package untouched.
+const outputPath = process.env.DIALTONE_VUE_DOCS_OUTPUT ?? `${distPath}/component-documentation.json`;
 const manifest = JSON.parse(fs.readFileSync(join(dialtoneVueRootFolder, 'package.json'), 'utf8'));
 const publicExports = readPublicComponentExports(dialtoneVueRootFolder);
 // Preserve records used by editor/docs consumers, adding any public SFCs the
@@ -57,7 +58,7 @@ const fileList = uniqueComponentFiles([
 function writeDocumentationFile (data) {
   const jsonData = JSON.stringify(data);
 
-  fs.mkdirSync(distPath, { recursive: true });
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, jsonData, 'utf8');
   console.info('Documentation created successfully');
 }

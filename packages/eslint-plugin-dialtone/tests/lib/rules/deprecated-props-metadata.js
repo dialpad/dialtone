@@ -14,7 +14,6 @@ const parser = require("vue-eslint-parser");
 const plugin = require("../../../lib");
 
 const REPO = resolve(__dirname, "../../../../..");
-const METADATA = join(REPO, "packages/dialtone-vue/dist/component-documentation.json");
 const UMBRELLA = "@dialpad/dialtone";
 
 function write (file, contents) {
@@ -52,9 +51,14 @@ describe("deprecated-props against this checkout's component metadata", () => {
 
   before(function () {
     this.timeout(60000);
-    // Rebuilt every run: a stale dist would agree with a stale rule.
-    execFileSync(process.execPath, [join(REPO, "scripts/build-dialtone-vue-docs.mjs")], { stdio: "pipe" });
-    metadata = readFileSync(METADATA, "utf8");
+    // Generated every run, since a stale build would agree with a stale rule, and into a
+    // scratch file so the Vue package's own output is left alone.
+    const scratch = mkdtempSync(join(tmpdir(), "dialtone-eslint-metadata-"));
+    roots.push(scratch);
+    const output = join(scratch, "component-documentation.json");
+    execFileSync(process.execPath, [join(REPO, "scripts/build-dialtone-vue-docs.mjs")],
+      { stdio: "pipe", env: { ...process.env, DIALTONE_VUE_DOCS_OUTPUT: output } });
+    metadata = readFileSync(output, "utf8");
     deprecatedProps = JSON.parse(metadata).flatMap(component => (component.props ?? [])
       .filter(prop => prop.tags?.deprecated)
       .map(prop => ({ component: component.displayName, prop: prop.name })));

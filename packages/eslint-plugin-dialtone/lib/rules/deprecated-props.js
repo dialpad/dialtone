@@ -6,7 +6,7 @@
 const { basename } = require("path");
 const { declaredPackages } = require("../util/consumer-component-data");
 const {
-  camelize, createResolver, lookup, pascalize,
+  camelize, createResolver, lookup, mayBeHiddenBinding, pascalize,
 } = require("../util/component-resolution");
 const { openRecord, closeRecord } = require("../util/reported-attributes");
 const { isUnderVPre } = require("../util/vue-attribute-helpers");
@@ -16,20 +16,27 @@ const RULE_NAME = "deprecated-props";
 // Vue renders these itself, whatever a binding of the same name holds.
 const BUILT_INS = new Set([
   "component", "slot", "template", "Transition", "transition", "TransitionGroup", "transition-group",
-  "KeepAlive", "keep-alive", "Teleport", "teleport", "Suspense", "suspense",
+  "KeepAlive", "keep-alive", "Teleport", "teleport", "Suspense", "suspense", "BaseTransition", "base-transition",
 ]);
-// HTML and SVG element names: Vue renders these natively.
+// Vue's HTML, SVG and MathML element names (@vue/shared), which it renders natively.
 const NATIVE_TAGS = new Set((
-  "a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite " +
-  "code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption " +
-  "figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label " +
-  "legend li link main map mark menu meta meter nav noscript object ol optgroup option output p picture " +
-  "pre progress q rp rt ruby s samp script search section select slot small source span strong style " +
-  "sub summary sup table tbody td template textarea tfoot th thead time title tr track u ul var video " +
-  "wbr svg animate animateMotion animateTransform circle clipPath defs desc ellipse filter " +
-  "foreignObject g image line linearGradient marker mask math metadata path pattern polygon polyline " +
-  "radialGradient rect set stop switch symbol text textPath tspan use view "
-).split(" "));
+  "html,body,base,head,link,meta,style,title,address,article,aside,footer,header,hgroup,h1,h2,h3,h4,h5,h6," +
+  "nav,section,div,dd,dl,dt,figcaption,figure,picture,hr,img,li,main,ol,p,pre,ul,a,b,abbr,bdi,bdo,br,cite," +
+  "code,data,dfn,em,i,kbd,mark,q,rp,rt,ruby,s,samp,small,span,strong,sub,sup,time,u,var,wbr,area,audio,map," +
+  "track,video,embed,object,param,source,canvas,script,noscript,del,ins,caption,col,colgroup,table,thead," +
+  "tbody,td,th,tr,button,datalist,fieldset,form,input,label,legend,meter,optgroup,option,output,progress," +
+  "select,textarea,details,dialog,menu,summary,template,blockquote,iframe,tfoot,svg,animate,animateMotion," +
+  "animateTransform,circle,clipPath,color-profile,defs,desc,discard,ellipse,feBlend,feColorMatrix," +
+  "feComponentTransfer,feComposite,feConvolveMatrix,feDiffuseLighting,feDisplacementMap,feDistantLight," +
+  "feDropShadow,feFlood,feFuncA,feFuncB,feFuncG,feFuncR,feGaussianBlur,feImage,feMerge,feMergeNode," +
+  "feMorphology,feOffset,fePointLight,feSpecularLighting,feSpotLight,feTile,feTurbulence,filter," +
+  "foreignObject,g,hatch,hatchpath,image,line,linearGradient,marker,mask,mesh,meshgradient,meshpatch,meshrow," +
+  "metadata,mpath,path,pattern,polygon,polyline,radialGradient,rect,set,solidcolor,stop,switch,symbol,text," +
+  "textPath,tspan,unknown,use,view,annotation,annotation-xml,maction,maligngroup,malignmark,math,menclose," +
+  "merror,mfenced,mfrac,mfraction,mglyph,mi,mlabeledtr,mlongdiv,mmultiscripts,mn,mo,mover,mpadded,mphantom," +
+  "mprescripts,mroot,mrow,ms,mscarries,mscarry,msgroup,msline,mspace,msqrt,msrow,mstack,mstyle,msub,msubsup," +
+  "msup,mtable,mtd,mtext,mtr,munder,munderover,none,semantics"
+).split(","));
 // Vue reads the raw spelling: `v-BIND` is a custom directive, not a binding.
 const PROP_DIRECTIVES = new Set([":", ".", "bind", "model"]);
 
@@ -44,7 +51,8 @@ function deprecatedByComponent (components) {
     if (typeof component?.displayName !== "string" || !Array.isArray(component.props)) continue;
     const props = new Map(component.props
       .filter(prop => typeof prop?.name === "string" && prop.tags?.deprecated)
-      .map(prop => [prop.name, prop]));
+      // Some records name the model prop after the directive.
+      .map(prop => [prop.name === "v-model" ? "modelValue" : prop.name, prop]));
     if (!props.size) continue;
     index.components.set(component.displayName, props);
     for (const name of props.keys()) index.props.add(name);
@@ -77,7 +85,10 @@ function passedProp (attribute) {
     if (name.name === "model" && !argument) return { written: "v-model", name: "modelValue" };
     if (name.name !== "bind" && name.name !== "model") return null;
     if (argument?.type !== "VIdentifier") return null;
-    if (modifiers.some(m => m.rawName === "attr" || m.rawName === "prop" || name.rawName === ".")) return null;
+    // `.prop` and `.attr` target the DOM; on `v-model` they are only modifiers.
+    if (name.name === "bind" && (name.rawName === "." || modifiers.some(m => m.rawName === "attr" || m.rawName === "prop"))) {
+      return null;
+    }
     written = argument.rawName;
   }
   return { written, name: camelize(written) };
@@ -106,7 +117,7 @@ module.exports = {
     const sourceCode = context.sourceCode ?? context.getSourceCode();
     if (!sourceCode.parserServices?.defineTemplateBodyVisitor) return {};
 
-    const resolveComponent = createResolver(sourceCode);
+    const resolveComponent = createResolver(sourceCode, { followCompiler: true });
     const ownFile = pascalize(basename(context.filename ?? context.getFilename(), ".vue"));
     const found = new Map();
     let packages;
@@ -123,7 +134,8 @@ module.exports = {
       if (bound.length) return bound.length > 1;
       // A component's own name, written or taken from its file, wins over registrations.
       if (scope.ownName && lookup(new Map([[scope.ownName, true]]), rawName).found) return true;
-      return !lookup(scope.registry, rawName).found && pascalize(rawName) === ownFile;
+      if (lookup(scope.registry, rawName).found) return false;
+      return pascalize(rawName) === ownFile || mayBeHiddenBinding(sourceCode, rawName);
     }
 
     function deprecatedAttributes (element) {

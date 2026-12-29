@@ -40,19 +40,21 @@ The rule finds the installed packages the way [deprecated-class-props](deprecate
 
 ## Migrating DtText kind
 
-The `text-variant` migration stage rewrites supported `kind` and `size` pairs to `variant`. Other `kind` uses, such as `kind` alone or a bound value, need a manual change. See [Convert existing kind and size pairs](https://dialtone.dialpad.com/guides/migration/typography/#convert-existing-kind-and-size-pairs).
+The `text-variant` migration stage rewrites supported `kind` and `size` pairs to `variant`. Other `kind` uses, such as `kind` alone or a value that isn't a literal, need a manual change. See [Convert existing kind and size pairs](https://dialtone.dialpad.com/guides/migration/typography/#convert-existing-kind-and-size-pairs).
 
 ## With the other deprecation rules
 
 Each attribute is reported once:
 
 - Where [deprecated-accessible-name-props](deprecated-accessible-name-props.md) or [deprecated-physical-naming](deprecated-physical-naming.md) also reports it, you get that rule's message, at that rule's severity, and `eslint-disable` comments naming that rule silence it.
-- The exception is a `DtButton` `icon-position` value such as `left`: this rule reports the prop instead, because `icon-position` itself is deprecated in favor of the icon slots.
+- The exception is a `DtButton` `icon-position` value such as `left`: this rule reports the prop instead, because `icon-position` itself is deprecated in favor of the icon slots. That report carries this rule's severity, so set it at least as high as `deprecated-physical-naming`'s.
 
 ## Limits
 
 - A tag that isn't imported or registered in the file is assumed to be Dialtone's. If your app registers its own component globally under a Dialtone name (`app.component('DtText', MyText)`), the rule reports it.
 - Not reported: props passed through `v-bind="object"` or a dynamic argument (`:[name]`), `<component :is>`, a tag with `is="vue:…"`, render functions and JSX, components re-exported through your own module, markup under `v-pre`, and templates the parser doesn't expose, such as Pug.
+- A component passed as a prop is skipped when `defineProps` lists the names inline. A props type declared elsewhere isn't read, so a tag named after one of its props is assumed to be Dialtone's.
+- In a file with an external `<script src>` or a script the parser doesn't read, only tags bound or registered inline are checked.
 - A file whose `components` option can't be read (a spread, `mixins`, `extends`, `defineOptions()` with options) only has its `<script setup>` imports checked.
 - `.prop` and `.attr` bindings set a DOM property or attribute rather than the component prop.
 - Deprecated slots, events and prop values aren't checked.
