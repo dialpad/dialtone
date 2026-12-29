@@ -24,6 +24,10 @@ If you only need access to Dialtone's variables and customizations to build a fi
 @import (reference) "@dialpad/dialtone-css/lib/build/less/dialtone.less";
 ```
 
+## Coding agents
+
+Using Claude Code or Codex? [Set up Dialtone for coding agents](/guides/agent-setup/) with one command.
+
 ## Theme and mode
 
 Dialtone has a four-dimension theming system: mode (light/dark), brand, material (the neutral ramp), and contrast. Add it to your project:

@@ -1,0 +1,102 @@
+---
+title: Set up Dialtone for coding agents
+description: One command that adds the Dialtone skill, MCP server, CLI and agent rule to an app for Claude Code and Codex.
+keywords:
+  [
+    "agent setup",
+    "claude code",
+    "codex",
+    "mcp server",
+    "use-dialtone",
+    "coding agent",
+  ]
+---
+
+One command sets up Dialtone for Claude Code and Codex in your app. Run it once, commit what it writes, and everyone who works in the repository gets the same setup, reading the Dialtone the app has installed.
+
+## Run it
+
+Run this at the repository root:
+
+```bash
+npx -y @dialpad/dialtone-mcp-server@latest setup
+```
+
+In a monorepo, name the app that uses Dialtone:
+
+```bash
+npx -y @dialpad/dialtone-mcp-server@latest setup --app apps/web
+```
+
+The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/dialtone-css`. npm, pnpm, Yarn 1 and Yarn with `nodeLinker: node-modules` are supported. Plug'n'Play and Bun are not. Keep `@latest`: an older server ignores `setup` and starts as a server instead.
+
+| Option | What it does |
+| --- | --- |
+| `--app <folder>` | The app in a monorepo. One app per repository |
+| `--check` | Changes nothing. Exits 1 if any piece is missing or stale |
+| `--force` | Replaces a launcher, `dialtone` server or skill copy you have edited |
+| `--no-install` | Prints the install command instead of running it |
+
+## What it writes
+
+| File | Content |
+| --- | --- |
+| The app's `package.json` and lockfile | `@dialpad/dialtone-mcp-server` and `@dialpad/dialtone-cli` as exact dev dependencies, if not already declared |
+| `.dialtone/mcp-server.mjs` | A small launcher that starts the app's installed server |
+| `.mcp.json` | The `dialtone` server for Claude Code |
+| `.codex/config.toml` | The `dialtone` server for Codex |
+| `CLAUDE.md` and `AGENTS.md` | Dialtone's one-line rule, where each assistant reads it |
+| `.claude/skills/use-dialtone/` and `.agents/skills/use-dialtone/` | The [`use-dialtone` skill](/guides/mcp-server/) |
+| `.claude/settings.json` | Approval for the `dialtone` server and its lookup tools |
+
+Existing content is kept. A file or entry you have edited is left alone, and setup prints what it skipped and why. A second run changes nothing.
+
+## Approvals
+
+The first time setup registers the server, it also approves the server and its seven lookup tools, each by name: in `.claude/settings.json` for Claude Code and in `.codex/config.toml` for Codex. It approves nothing else.
+
+**Committing these files approves the Dialtone lookups for everyone who trusts the folder.** To leave approvals out, delete these entries before you commit. Running setup again won't add them back. A deny rule or a disabled server that your team already has is left as it is.
+
+## What each person does
+
+1. Install the app's dependencies.
+2. Trust the folder when the assistant asks. Codex reads project configuration only in a trusted project.
+3. Start a new session.
+
+If you added a `dialtone` server by hand for this app, it takes priority over the shared one. In Claude Code, remove it with `claude mcp remove dialtone --scope local`. In Codex, a user-level `[mcp_servers.dialtone]` merges with the project's entry, so rename or remove it only if you know it was meant for this app.
+
+To confirm it works, ask your assistant to look up a component with the Dialtone MCP server. The answer should name the Dialtone version the app has installed. In Claude Code, `/mcp` shows whether `dialtone` is connected.
+
+The server starts only with a complete, matching install. If it fails, install the app's dependencies and reconnect (`/mcp` in Claude Code).
+
+## Check it in CI
+
+After installing dependencies:
+
+```bash
+node .dialtone/mcp-server.mjs --check
+```
+
+It reads files only, and exits 1 when a dependency, the launcher, a registration, the skill, the rule or the installed data is missing or stale, or when one of those files is git-ignored. Missing approvals are listed as notes. It does not check trust, approvals on a person's machine, or a live connection.
+
+## Update
+
+Bump both packages with your package manager, install, then refresh the files with the app's own version:
+
+```bash
+node .dialtone/mcp-server.mjs --setup
+```
+
+Review the diff, commit it, and reconnect. A running server keeps the data it started with.
+
+## Remove
+
+Delete `.dialtone/`, the `dialtone` entries in `.mcp.json`, `.codex/config.toml` and `.claude/settings.json`, the rule line, and the two `use-dialtone` folders. Then uninstall the two packages.
+
+## Limits
+
+- In a workspace, a hoisted Dialtone that satisfies the app's version range but belongs to another app can't be told apart.
+- Claude Desktop worktree sessions generally start servers in the main checkout, so they answer from its Dialtone.
+- pnpm's global virtual store keeps packages outside the repository, and the server won't start from there.
+- The [Dialtone CLI](/guides/cli/) looks up from the folder you run it in. Run it from the app folder.
+- The server and CLI ask npm for a newer version when they start.

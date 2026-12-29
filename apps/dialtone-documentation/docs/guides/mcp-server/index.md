@@ -33,6 +33,8 @@ Search across:
 
 ## Installation
 
+To set up the server, CLI, skill and rule for a whole team in one step, use [agent setup](/guides/agent-setup/). The rest of this section is for wiring the server by hand.
+
 Install the package separately from configuring your client. A project dependency and lockfile keep the team's selected version repeatable:
 
 ```bash
@@ -50,13 +52,13 @@ For Claude Code, merge this entry into `.mcp.json` at the project root:
   "mcpServers": {
     "dialtone": {
       "command": "npm",
-      "args": ["--prefix", "${CLAUDE_PROJECT_DIR:-.}", "exec", "--no", "--", "dialtone-mcp-server"]
+      "args": ["--prefix", "${CLAUDE_PROJECT_DIR:-.}", "exec", "--no", "--", "dialtone-mcp-server", "--installed"]
     }
   }
 }
 ```
 
-Launch Claude Code from that project root. For an application under `apps/web`, append `/apps/web` to the prefix. The prefix selects the installed executable; it does not change the server's working directory or select installed Dialtone data. This shared example uses bundled lookup data. To use the project's installed Dialtone, add `"--installed"` after `"dialtone-mcp-server"`. The server looks for it from the folder where you launch Claude Code and upward. For an application under `apps/web`, configure an absolute data root as described below instead.
+Launch Claude Code from that project root. For an application under `apps/web`, append `/apps/web` to the prefix. The prefix selects the installed executable; it does not change the server's working directory or select installed Dialtone data. With `"--installed"`, this shared example uses the project's installed Dialtone; without it, bundled data. The server looks for it from the folder where you launch Claude Code and upward. For an application under `apps/web`, configure an absolute data root as described below instead.
 
 Commit the project configuration with the dependency manifest and lockfile. Approve the project/server through your existing trust and permission controls, then reconnect or restart the client. Preserve existing servers, allowlists and other settings.
 

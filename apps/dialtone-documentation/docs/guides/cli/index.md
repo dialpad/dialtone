@@ -20,6 +20,8 @@ Use the CLI for direct lookups, shell scripts, and compact context for coding ag
 
 ## Installation
 
+[Agent setup](/guides/agent-setup/) installs the CLI along with the MCP server, skill and rule.
+
 For a repeatable project-local installation, run these commands in the application directory:
 
 ```bash
