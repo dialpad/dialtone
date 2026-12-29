@@ -29,7 +29,7 @@ export const unregisterPopoverContent = (el) => {
 // The level of the closest raised popover whose content holds `el`, through shadow roots, or null.
 export function popoverLevelAt (el) {
   // Read for the dependency only.
-  registrations.value;  
+  registrations.value;
   for (let node = el; node; node = node.parentElement ?? node.parentNode?.host) {
     const level = node[LEVEL]?.();
     if (level) return level;
