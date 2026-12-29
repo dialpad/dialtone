@@ -233,7 +233,6 @@ export function createStepController (state) {
 
   // Removes every listener and timer without emitting
   function release () {
-    halt();
     if (press) press.stepped = false;
     cancel();
     input?.removeEventListener('input', onInput, true);

@@ -907,7 +907,7 @@ export default {
     // first, and a `for` that matches nothing leaves the field to an external label.
     labelFor () {
       if (!this.stepPosition) return undefined;
-      return this.hasVisibleLabel() || this.label ? this.inputId : `${this.stepId}-none`;
+      return hasSlotContent(this.$slots.label) || this.label ? this.inputId : `${this.stepId}-none`;
     },
 
     // Without this the field's name would include the buttons' names
