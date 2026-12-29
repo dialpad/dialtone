@@ -225,9 +225,10 @@ const isPercentage = computed(() => props.value.endsWith('%'));
   content: '';
   position: absolute;
   inset-inline: 0;
-  // Keep the same crop at every radius and extend the photo beyond the visible edges.
+  // Extend the photo above and below the crop for large blur radii.
   inset-block: calc(-3 * var(--blur-radius));
-  background: var(--blur-image) center / 100% auto repeat-y;
+  // Crop the photo instead of shrinking it enough to reveal a second tile.
+  background: var(--blur-image) center / max(100%, var(--dt-layout-100)) auto repeat-y;
   filter: blur(var(--blur-radius));
 }
 
