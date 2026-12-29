@@ -28,6 +28,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
+import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 // ---------------------------------------------------------------------------
 // Transform
@@ -37,7 +38,9 @@ import { fileURLToPath } from 'node:url';
  * Apply all renames to a single file's content.
  * Returns the transformed string (may be identical to input if no matches).
  */
-export function transformContent (content) {
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+
+function transformLiveMarkup (content) {
   return content
     // v-dt-scrollbar:never → v-dt-scrollbar:always
     .replace(/v-dt-scrollbar:never\b/g, 'v-dt-scrollbar:always')
@@ -45,9 +48,9 @@ export function transformContent (content) {
     .replace(/<(dt-box|DtBox)\b[\s\S]*?>/g, tag =>
       tag
         // scrollbar="never" → scrollbar="always" (unbound prop only; negative lookbehind excludes :scrollbar="never")
-        .replace(/(?<!:)\bscrollbar="never"/g, 'scrollbar="always"')
+        .replace(/(?<![:\w-])scrollbar="never"/g, 'scrollbar="always"')
         // scrollbar='never' → scrollbar='always' (unbound prop only)
-        .replace(/(?<!:)\bscrollbar='never'/g, 'scrollbar=\'always\'')
+        .replace(/(?<![:\w-])scrollbar='never'/g, 'scrollbar=\'always\'')
         // :scrollbar="'never'" → :scrollbar="'always'"
         .replace(/:scrollbar="'never'"/g, ':scrollbar="\'always\'"')
         // :scrollbar="\"never\"" → :scrollbar="\"always\""

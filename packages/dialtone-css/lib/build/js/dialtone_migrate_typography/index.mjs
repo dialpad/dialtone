@@ -30,6 +30,7 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { detectImportPath, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
+import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 //------------------------------------------------------------------------------
 // Class-to-Prop Mapping Tables
@@ -321,7 +322,9 @@ function escapeRe (str) {
  * @param {string} [opts.filePath] - For warnings/notes
  * @returns {{ transformed: string, warnings: string[], notes: string[] }}
  */
-export function transformContent (content, opts = {}) {
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+
+function transformLiveMarkup (content, opts = {}) {
   const filePath = opts.filePath || '<input>';
 
   if (!FAST_PATH_RE.test(content)) {

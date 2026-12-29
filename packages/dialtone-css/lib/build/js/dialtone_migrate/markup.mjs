@@ -135,6 +135,20 @@ export function applyEdits (content, edits) {
 }
 
 /**
+ * Wrap a `transformContent` so it never sees markup quoted inside an attribute.
+ * The transform returns a string, or an object holding `transformed`.
+ */
+export function leavingQuotedMarkup (transform) {
+  return (content, ...args) => {
+    const guarded = protectQuotedMarkup(content);
+    const result = transform(guarded.content, ...args);
+    return typeof result === 'string'
+      ? guarded.restore(result)
+      : { ...result, transformed: guarded.restore(result.transformed) };
+  };
+}
+
+/**
  * Hide attribute values that hold markup, so a script that matches text can't rewrite
  * an example quoted inside an attribute. Line numbers are kept.
  * @returns {{ content: string, restore: (result: string) => string }}

@@ -39,6 +39,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
+import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -787,7 +788,9 @@ function unmaskInertContent (masked, segments) {
 /**
  * Transform a file's contents. Returns { transformed, warnings, notes }.
  */
-export function transformContent (content, opts = {}) {
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+
+function transformLiveMarkup (content, opts = {}) {
   const ctx = {
     filePath: opts.filePath || '<input>',
     warnings: [],
