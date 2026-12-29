@@ -43,6 +43,25 @@
             Change the level above while this is open.
           </dt-text>
 
+          <dt-stack
+            direction="row"
+            gap="200"
+          >
+            <dt-tooltip message="A DtTooltip on popover content">
+              <template #anchor>
+                <dt-button importance="outlined">
+                  Tooltip
+                </dt-button>
+              </template>
+            </dt-tooltip>
+            <dt-button
+              v-dt-tooltip="'A v-dt-tooltip on popover content'"
+              importance="outlined"
+            >
+              Directive tooltip
+            </dt-button>
+          </dt-stack>
+
           <dt-popover
             :modal="false"
             placement="right-start"
@@ -166,6 +185,7 @@ import { DtModal } from '../Modal';
 import { DtSelectMenu } from '../SelectMenu';
 import { DtStack } from '../Stack';
 import { DtText } from '../Text';
+import { DtTooltip } from '../Tooltip';
 
 export default {
   name: 'PopoverZIndexStory',
@@ -180,6 +200,7 @@ export default {
     DtSelectMenu,
     DtStack,
     DtText,
+    DtTooltip,
   },
 
   data () {

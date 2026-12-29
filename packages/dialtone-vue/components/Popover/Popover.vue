@@ -162,7 +162,7 @@ import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
 import { isFocusInRoot } from '@/common/focus_context';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
-import { POPOVER_LAYER_KEY } from './popover_layer_key';
+import { POPOVER_LAYER_KEY, registerPopoverContent, unregisterPopoverContent } from './popover_layer_key';
 import { DT_BOX_Z_INDEX_VALUES } from '@/components/Box/BoxConstants';
 import { zIndexValidator } from '@/components/Box/Validators';
 
@@ -612,8 +612,8 @@ export default {
     /**
      * Stacking level of the floating wrapper around the popover, replacing the automatic one, including for modal
      * popovers and popovers in a modal or drawer. Popovers declared and anchored in its content open above it unless
-     * they set their own. A modal popover below `modal-element` can end up under its overlay. A DtTooltip on its
-     * content can be hidden behind it above `tooltip`. Inside a `<dialog>`, such as DtModal, it orders only within
+     * they set their own. Tooltips on its content, `v-dt-tooltip` included, open above it. A modal popover
+     * below `modal-element` can end up under its overlay. Inside a `<dialog>`, such as DtModal, it orders only within
      * that dialog.
      * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
      */
@@ -982,6 +982,7 @@ export default {
 
     this.popoverContentEl = returnFirstEl(this.$refs.content?.$el);
     this.updateAnchorEl();
+    registerPopoverContent(this.popoverContentEl, this.raisedWrapperLevel);
 
     this.mutationObserver = new MutationObserver(this.updateAnchorEl);
     this.mutationObserver.observe(this.$refs.anchor, {childList: true});
@@ -1003,6 +1004,7 @@ export default {
     // after this component is torn down and call into dead lifecycle methods.
     if (this.popoverContentEl) {
       this.popoverContentEl.style.transition = 'none';
+      unregisterPopoverContent(this.popoverContentEl);
     }
     this.tip?.destroy();
     this.intersectionObserver?.disconnect();
@@ -1127,6 +1129,11 @@ export default {
     levelFor (el) {
       if (this.popoverContentEl?.contains(el)) return this.raisedLevel;
       return this.parentLayer?.levelFor(el) ?? null;
+    },
+
+    // The wrapper's level when raised, lowering included, for the tooltips that open from this popover's content.
+    raisedWrapperLevel () {
+      return this.raisedLevel ? this.resolveZIndex() : null;
     },
 
     // Records a modal popover on every popover around it, so those that are raised can drop under its overlay.

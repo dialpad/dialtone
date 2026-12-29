@@ -1,12 +1,16 @@
 import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { DtPopover } from '@/components/Popover';
+import { DtTooltip } from '@/components/Tooltip';
+import { DtSplitButton } from '@/components/SplitButton';
+import { DtTooltipDirective } from '@/directives/tooltip_directive';
 import { DtDropdown } from '@/components/Dropdown';
 import { DtHovercard } from '@/components/Hovercard';
 import { DtComboboxWithPopover } from '@/components/ComboboxWithPopover';
 import { DtComboboxMultiSelect } from '@/components/ComboboxMultiSelect';
 import { DtFocustrapDirective } from '@/directives/focustrap_directive';
 import { flushPromises } from '@/common/utils';
+import { popoverLevelAt } from './popover_layer_key';
 
 let mounted = [];
 
@@ -21,11 +25,11 @@ const addToBody = (html) => {
 
 const mountTemplate = (template, data = {}, attachTo = document.body) => {
   const wrapper = mount({
-    components: { DtPopover },
+    components: { DtPopover, DtTooltip, DtSplitButton },
     data: () => ({ ...data }),
     template,
   }, {
-    global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
+    global: { plugins: [DtFocustrapDirective, DtTooltipDirective], stubs: { transition: true } },
     attachTo,
   });
   mounted.unshift(wrapper);
@@ -288,6 +292,161 @@ describe('DtPopover zIndex', () => {
       const setProps = vi.spyOn(childTip, 'setProps');
       await set(wrapper, { childOpen: false, zIndex: 'notification' });
       expect(setProps).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tooltips inside a popover', () => {
+    const TIP = '<dt-tooltip id="tip" :open="true" message="Help"><template #anchor><button>?</button></template></dt-tooltip>';
+    const WITH_TIP = `
+      <dt-popover id="solo" :open="true" :modal="modal" :z-index="zIndex">
+        <template #anchor><button>Open</button></template>
+        <template #content>${TIP}</template>
+      </dt-popover>`;
+
+    const tooltipLevel = wrapper => wrapper.findComponent(DtTooltip).vm.tip.popper.style.zIndex;
+
+    const mountWithTip = async (data, template = WITH_TIP) => {
+      const wrapper = mountTemplate(template, { modal: false, zIndex: undefined, ...data });
+      await flushPromises();
+      return wrapper;
+    };
+
+    it.each([
+      [false, '400'],
+      [true, '651'],
+    ])('keeps its level in an unraised popover (modal: %s)', async (modal, expected) => {
+      const wrapper = await mountWithTip({ modal });
+      expect(tooltipLevel(wrapper)).toBe(expected);
+    });
+
+    it.each([
+      [false, '400'],
+      [true, '651'],
+    ])('opens above a raised popover, never below its own level (modal: %s)', async (modal, today) => {
+      const wrapper = await mountWithTip({ modal, zIndex: 'base' });
+      expect(tooltipLevel(wrapper)).toBe(`max(${today}, calc(var(--zi-base) + 1))`);
+    });
+
+    it('follows the popover level while visible, and back to unset', async () => {
+      const wrapper = await mountWithTip();
+      await set(wrapper, { zIndex: 'drawer' });
+      expect(tooltipLevel(wrapper)).toBe('max(400, calc(var(--zi-drawer) + 1))');
+      await set(wrapper, { zIndex: 'notification' });
+      expect(tooltipLevel(wrapper)).toBe('max(400, calc(var(--zi-notification) + 1))');
+      await set(wrapper, { zIndex: undefined });
+      expect(tooltipLevel(wrapper)).toBe('400');
+    });
+
+    it('clears a popover that inherits its level', async () => {
+      const wrapper = await mountWithTip({}, `
+        <dt-popover id="parent" :open="true" :modal="false" z-index="drawer">
+          <template #anchor><button>Parent</button></template>
+          <template #content>${WITH_TIP.replace(':z-index="zIndex"', '')}</template>
+        </dt-popover>`);
+      expect(tooltipLevel(wrapper))
+        .toBe('max(400, calc(max(300, calc(var(--zi-drawer) + 1)) + 1))');
+    });
+
+    it('keeps its level on a raised popover\'s own anchor', async () => {
+      const wrapper = await mountWithTip({}, `
+        <dt-popover id="solo" :open="true" :modal="false" z-index="drawer">
+          <template #anchor><div>${TIP}</div></template>
+          <template #content>Content</template>
+        </dt-popover>`);
+      expect(tooltipLevel(wrapper)).toBe('400');
+    });
+
+    it('follows a raised popover that a modal child lowers', async () => {
+      const wrapper = await mountWithTip({ childOpen: false }, `
+        <dt-popover id="parent" :open="true" :modal="false" z-index="notification">
+          <template #anchor><button>Parent</button></template>
+          <template #content>
+            ${TIP}
+            <dt-popover id="child" :open="childOpen">
+              <template #anchor><button>Child</button></template>
+              <template #content>Child</template>
+            </dt-popover>
+          </template>
+        </dt-popover>`);
+      await set(wrapper, { childOpen: true });
+      await enter(wrapper, 'child');
+      expect(tooltipLevel(wrapper)).toContain('calc(min(var(--zi-popover), var(--zi-notification)) + 1)');
+    });
+
+    // The directive renders its tooltips in an app of its own, outside the popover's component tree.
+    describe('v-dt-tooltip and built-in tooltips', () => {
+      const directive = '<button data-qa="hint" v-dt-tooltip="\'Help\'">?</button>';
+      const inside = (content, zIndex) => `
+        <dt-popover id="solo" :open="true" :modal="false" :z-index="${zIndex}">
+          <template #anchor><button>Open</button></template>
+          <template #content>${content}</template>
+        </dt-popover>`;
+
+      const hover = async (selector) => {
+        // The directive's app renders after the anchor's mount, then binds its listeners.
+        await nextTick();
+        await flushPromises();
+        const anchor = document.querySelector(selector);
+        anchor.dispatchEvent(new MouseEvent('mouseenter'));
+        await flushPromises();
+        return anchor;
+      };
+      const levelOf = anchor => anchor._tippy.popper.style.zIndex;
+
+      it('opens above a raised popover and follows its level while visible', async () => {
+        const wrapper = await mountWithTip({ zIndex: 'drawer' }, inside(directive, 'zIndex'));
+        const anchor = await hover('[data-qa="hint"]');
+        expect(levelOf(anchor)).toBe('max(400, calc(var(--zi-drawer) + 1))');
+        await set(wrapper, { zIndex: 'notification' });
+        expect(levelOf(anchor)).toBe('max(400, calc(var(--zi-notification) + 1))');
+      });
+
+      it('keeps its level in an unraised popover', async () => {
+        await mountWithTip({}, inside(directive, 'zIndex'));
+        expect(levelOf(await hover('[data-qa="hint"]'))).toBe('400');
+      });
+
+      it('covers a built-in tooltip', async () => {
+        await mountWithTip({}, inside(
+          '<dt-split-button start-tooltip-text="Start help" end-tooltip-text="More">Save</dt-split-button>',
+          '\'drawer\'',
+        ));
+        const anchor = await hover('[data-qa="dt-split-button-start"]');
+        expect(levelOf(anchor)).toBe('max(400, calc(var(--zi-drawer) + 1))');
+      });
+
+      it('covers a tooltip declared elsewhere, and follows its anchor into the popover', async () => {
+        const outside = addToBody('<button>Outside</button>');
+        const wrapper = await mountWithTip({ anchorEl: outside }, `
+          <div>
+            ${inside('<button data-qa="hint">?</button>', '\'drawer\'')}
+            <dt-tooltip :open="true" message="Help" :external-anchor-element="anchorEl" />
+          </div>`);
+        expect(tooltipLevel(wrapper)).toBe('400');
+        await set(wrapper, { anchorEl: document.querySelector('[data-qa="hint"]') });
+        expect(tooltipLevel(wrapper)).toBe('max(400, calc(var(--zi-drawer) + 1))');
+      });
+
+      it('clears a raised popover around an unraised one appended into its content', async () => {
+        await mountWithTip({}, inside(`
+          <dt-popover id="inner" :open="true" :modal="false" append-to="parent">
+            <template #anchor><button>Inner</button></template>
+            <template #content>${directive}</template>
+          </dt-popover>`, '\'drawer\''));
+        expect(levelOf(await hover('[data-qa="hint"]')))
+          .toBe('max(400, calc(max(300, calc(var(--zi-drawer) + 1)) + 1))');
+      });
+
+      it('leaves no level behind when the popover unmounts', async () => {
+        const wrapper = await mountWithTip({}, inside(directive, '\'drawer\''));
+        const contentEl = popover(wrapper, 'solo').vm.popoverContentEl;
+        const button = document.querySelector('[data-qa="hint"]');
+        expect(popoverLevelAt(button)).toBe('var(--zi-drawer)');
+        wrapper.unmount();
+        mounted = mounted.filter(item => item !== wrapper);
+        contentEl.appendChild(button);
+        expect(popoverLevelAt(button)).toBeNull();
+      });
     });
   });
 });

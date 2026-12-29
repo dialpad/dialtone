@@ -362,7 +362,7 @@ Padding options for the popover content are provided via size classes "small", "
 
 A popover sets its own stacking level: `popover`, or `modal-element` when it's modal, when a modal is open, or when its anchor is in a drawer. Set `zIndex` when it has to sit above or below something else. It takes the same names as [DtBox](/components/box.md) `zIndex`.
 
-Popovers declared and anchored inside its content open above it, so they don't need the prop. A tooltip on its content can be hidden behind it above the `tooltip` level, and a modal popover below `modal-element` can end up under its own overlay. Inside a modal or other `<dialog>`, the level only orders it within that dialog.
+Popovers declared and anchored inside its content open above it, so they don't need the prop. Tooltips on its content, `v-dt-tooltip` included, open above it. A modal popover below `modal-element` can end up under its own overlay. Inside a modal or other `<dialog>`, the level only orders it within that dialog.
 
 ```vue demo
 <dt-stack gap="100" align="start">
