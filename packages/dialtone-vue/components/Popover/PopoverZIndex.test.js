@@ -58,6 +58,9 @@ const NESTED = `
     </template>
   </dt-popover>`;
 
+// A raised popover under a modal child's overlay.
+const UNDER_OVERLAY = 'min(calc(var(--zi-modal) - 1), var(--zi-notification))';
+
 const nestedData = (data) => ({
   open: false,
   zIndex: undefined,
@@ -248,23 +251,148 @@ describe('DtPopover zIndex', () => {
       const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'notification', childModal: true }));
       await set(wrapper, { childOpen: true });
       await enter(wrapper, 'child');
-      expect(isLowered('parent')).toBe(true);
-      expect(level('parent')).toBe('min(var(--zi-popover), var(--zi-notification))');
+      // The d-zi-popover class is !important, so it would override the inline level.
+      expect(isLowered('parent')).toBe(false);
+      expect(level('parent')).toBe(UNDER_OVERLAY);
       await set(wrapper, { childOpen: false });
       await enter(wrapper, 'child');
       popover(wrapper, 'child').findComponent({ ref: 'content' }).vm.$emit('after-leave');
       await flushPromises();
-      expect(isLowered('parent')).toBe(false);
       expect(level('parent')).toBe('var(--zi-notification)');
     });
 
-    it('lowers a raised grandparent under a modal grandchild until it unmounts', async () => {
+    it('lowers a raised parent before the modal child\'s enter transition ends', async () => {
+      const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'notification', childModal: true }));
+      await set(wrapper, { childOpen: true });
+      expect(level('parent')).toBe(UNDER_OVERLAY);
+    });
+
+    it('lowers a raised parent for a modal child that is open when they mount', async () => {
+      mountTemplate(NESTED, nestedData({ open: true, childOpen: true, zIndex: 'notification', childModal: true }));
+      await flushPromises();
+      expect(level('parent')).toBe(UNDER_OVERLAY);
+    });
+
+    it('keeps an unraised parent\'s handling under a modal child', async () => {
+      const wrapper = mountTemplate(NESTED, nestedData({ open: true, childModal: true }));
+      await set(wrapper, { childOpen: true });
+      await enter(wrapper, 'child');
+      expect([level('parent'), isLowered('parent')]).toEqual(['300', true]);
+    });
+
+    it('keeps a parent under the overlay when unset below a modal child, then restores it', async () => {
+      const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'notification', childModal: true }));
+      await set(wrapper, { childOpen: true });
+      await enter(wrapper, 'child');
+      await set(wrapper, { zIndex: undefined });
+      expect(level('parent')).toBe('min(calc(var(--zi-modal) - 1), 650)');
+      await set(wrapper, { childOpen: false });
+      await enter(wrapper, 'child');
+      popover(wrapper, 'child').findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await flushPromises();
+      expect(level('parent')).toBe('300');
+    });
+
+    it('lowers a parent for a modal child declared outside it but anchored inside', async () => {
+      const wrapper = mountTemplate(`
+        <div>
+          <dt-popover id="parent" :open="true" :modal="false" z-index="notification">
+            <template #anchor><button>Parent</button></template>
+            <template #content><button data-qa="inside">Inside</button></template>
+          </dt-popover>
+          <dt-popover id="child" :open="childOpen" :external-anchor-element="anchorEl">
+            <template #content>Child</template>
+          </dt-popover>
+        </div>`, { anchorEl: null, childOpen: false });
+      await flushPromises();
+      await set(wrapper, { anchorEl: document.querySelector('[data-qa="inside"]') });
+      await set(wrapper, { childOpen: true });
+      await enter(wrapper, 'child');
+      expect(isLowered('parent')).toBe(true);
+    });
+
+    it('puts an open sibling under the modal child\'s overlay, and leaves the child above', async () => {
+      const wrapper = mountTemplate(`
+        <dt-popover id="parent" :open="true" :modal="false" z-index="notification">
+          <template #anchor><button>Parent</button></template>
+          <template #content>
+            <dt-popover id="sibling" :open="true" :modal="false">
+              <template #anchor><button>Sibling</button></template>
+              <template #content>Sibling</template>
+            </dt-popover>
+            <dt-popover id="child" :open="childOpen">
+              <template #anchor><button>Child</button></template>
+              <template #content>Child</template>
+            </dt-popover>
+          </template>
+        </dt-popover>`, { childOpen: false });
+      await set(wrapper, { childOpen: true });
+      expect(level('sibling'))
+        .toBe('max(300, calc(min(calc(var(--zi-modal) - 2), var(--zi-notification)) + 1))');
+      expect(level('child')).toBe('max(650, calc(var(--zi-notification) + 1))');
+      await set(wrapper, { childOpen: false });
+      popover(wrapper, 'child').findComponent({ ref: 'content' }).vm.$emit('after-leave');
+      await flushPromises();
+      expect(level('sibling')).toBe('max(300, calc(var(--zi-notification) + 1))');
+    });
+
+    it('keeps a modal grandchild above the level its lowered ancestors had', async () => {
+      const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'notification', grandchildModal: true }));
+      await set(wrapper, { childOpen: true });
+      await set(wrapper, { grandchildOpen: true });
+      expect(level('grandchild'))
+        .toBe('max(650, calc(max(300, calc(var(--zi-notification) + 1)) + 1))');
+    });
+
+    it('hands children the level its own wrapper has when its anchor is in a drawer', async () => {
+      const wrapper = mountTemplate(`
+        <dt-popover id="parent" :open="true" :modal="false" z-index="drawer">
+          <template #anchor><button>Parent</button></template>
+          <template #content>
+            <div class="d-zi-drawer">
+              <dt-popover id="child" :open="childOpen" :modal="false">
+                <template #anchor><button>Child</button></template>
+                <template #content>
+                  <dt-popover id="grandchild" :open="grandchildOpen" :modal="false">
+                    <template #anchor><button>Grandchild</button></template>
+                    <template #content>Deep</template>
+                  </dt-popover>
+                </template>
+              </dt-popover>
+            </div>
+          </template>
+        </dt-popover>`, { childOpen: false, grandchildOpen: false });
+      await set(wrapper, { childOpen: true });
+      await set(wrapper, { grandchildOpen: true });
+      expect(level('child')).toBe('max(650, calc(var(--zi-drawer) + 1))');
+      expect(level('grandchild'))
+        .toBe('max(300, calc(max(650, calc(var(--zi-drawer) + 1)) + 1))');
+    });
+
+    it('lowers a raised grandparent under a modal grandchild until it stops being modal', async () => {
       const wrapper = mountTemplate(NESTED, nestedData({ open: true, zIndex: 'notification', grandchildModal: true }));
       await set(wrapper, { childOpen: true });
       await set(wrapper, { grandchildOpen: true });
       await enter(wrapper, 'grandchild');
-      expect(level('parent')).toBe('min(var(--zi-popover), var(--zi-notification))');
+      expect(level('parent')).toBe(UNDER_OVERLAY);
       await set(wrapper, { grandchildModal: false });
+      expect(level('parent')).toBe('var(--zi-notification)');
+    });
+
+    it('restores a raised parent when its modal child unmounts', async () => {
+      const wrapper = mountTemplate(`
+        <dt-popover id="parent" :open="true" :modal="false" z-index="notification">
+          <template #anchor><button>Parent</button></template>
+          <template #content>
+            <dt-popover v-if="hasChild" id="child" :open="true">
+              <template #anchor><button>Child</button></template>
+              <template #content>Child</template>
+            </dt-popover>
+          </template>
+        </dt-popover>`, { hasChild: true });
+      await flushPromises();
+      expect(level('parent')).toBe(UNDER_OVERLAY);
+      await set(wrapper, { hasChild: false });
       expect(level('parent')).toBe('var(--zi-notification)');
     });
 
@@ -282,7 +410,7 @@ describe('DtPopover zIndex', () => {
       await set(wrapper, { childOpen: true });
       await enter(wrapper, 'child');
       await set(wrapper, { anchorEl: addToBody('<button>Elsewhere</button>') });
-      expect(level('parent')).toBe('min(var(--zi-popover), var(--zi-notification))');
+      expect(level('parent')).toBe(UNDER_OVERLAY);
     });
 
     it('does not touch a closing child when the parent level changes', async () => {
@@ -370,7 +498,7 @@ describe('DtPopover zIndex', () => {
         </dt-popover>`);
       await set(wrapper, { childOpen: true });
       await enter(wrapper, 'child');
-      expect(tooltipLevel(wrapper)).toContain('calc(min(var(--zi-popover), var(--zi-notification)) + 1)');
+      expect(tooltipLevel(wrapper)).toContain(`calc(${UNDER_OVERLAY} + 1)`);
     });
 
     // The directive renders its tooltips in an app of its own, outside the popover's component tree.
