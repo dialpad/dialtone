@@ -214,10 +214,11 @@ current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
-story added with `descriptionPosition` and the Tabs overflow arrows story are
-recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 288 selected stories: 41 pilot and
-247 pending. Nine stories are excluded, including two Tabs overflow interaction
+story added with `descriptionPosition`, two Input stories added with
+`stepButtons` and the Tabs overflow arrows story are recorded as explicit
+includes in `intentionalDifferences`.
+The current inventory therefore accounts for 290 selected stories: 41 pilot and
+249 pending. Nine stories are excluded, including two Tabs overflow interaction
 checks added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 

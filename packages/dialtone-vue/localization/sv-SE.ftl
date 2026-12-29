@@ -1,6 +1,12 @@
 # Dialtone
 DIALTONE_CLOSE_BUTTON = Klicka för att stänga
 DIALTONE_BREADCRUMBS_ARIA_LABEL = länkstigar
+DIALTONE_INPUT_STEP_DECREASE = Minska
+DIALTONE_INPUT_STEP_INCREASE = Öka
+# Screen-reader names of the step buttons on a number field. $label is the field's label.
+DIALTONE_INPUT_STEP_DECREASE_FIELD = Minska { $label }
+DIALTONE_INPUT_STEP_INCREASE_FIELD = Öka { $label }
+
 DIALTONE_LOADING = laddar
 DIALTONE_UNREAD_MESSAGE_COUNT_TEXT =
     { $unreadCount ->

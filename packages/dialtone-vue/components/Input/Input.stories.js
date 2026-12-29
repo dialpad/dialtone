@@ -3,11 +3,12 @@ import { action } from 'storybook/actions';
 import { createTemplateFromVueFile, getIconNames } from '@/common/storybook_utils';
 import { DESCRIPTION_POSITIONS } from '@/common/constants';
 import DtInput from './Input.vue';
-import { INPUT_SIZES, INPUT_TYPES } from './InputConstants';
+import { INPUT_SIZES, INPUT_STEP_BUTTONS, INPUT_TYPES } from './InputConstants';
 
 import InputDefault from './InputDefault.story.vue';
 import InputScrollbar from './InputScrollbar.story.vue';
 import InputSearchVariant from './InputSearchVariant.story.vue';
+import InputStepButtons from './InputStepButtons.story.vue';
 
 const iconsList = getIconNames();
 
@@ -96,6 +97,15 @@ export const argTypesData = {
   },
   resizable: {
     control: { type: 'boolean' },
+  },
+  stepButtons: {
+    control: 'select',
+    options: INPUT_STEP_BUTTONS,
+    table: {
+      defaultValue: {
+        summary: 'false',
+      },
+    },
   },
   type: {
     control: 'select',
@@ -446,6 +456,30 @@ const SearchVariantTemplate = (args, { argTypes }) => createTemplateFromVueFile(
   argTypes,
   InputSearchVariant,
 );
+
+export const WithStepButtons = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, InputStepButtons),
+  args: {
+    type: 'number',
+    stepButtons: 'end',
+    label: 'Seats',
+    size: 300,
+    showLabel: true,
+    disabled: false,
+    readonly: false,
+    min: 0,
+    max: 10,
+    step: 1,
+  },
+};
+
+export const WithSplitStepButtons = {
+  ...WithStepButtons,
+  args: {
+    ...WithStepButtons.args,
+    stepButtons: 'split',
+  },
+};
 
 export const SearchVariant = {
   render: SearchVariantTemplate,

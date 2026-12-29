@@ -7,13 +7,25 @@
   >
     <label
       class="d-input__label"
+      :for="labelFor()"
       :aria-details="$slots.description || description ? descriptionKey : undefined"
       data-qa="dt-input-label-wrapper"
     >
+      <span
+        v-if="stepPosition && hasSlotContent($slots.label)"
+        :id="labelTextId"
+        class="d-input__label-slot"
+      >
+        <slot name="label" />
+      </span>
       <!-- @slot Slot for label, defaults to label prop -->
-      <slot name="label">
+      <slot
+        v-else
+        name="label"
+      >
         <dt-text
           v-if="showLabel && label"
+          :id="stepPosition ? labelTextId : undefined"
           ref="label"
           data-qa="dt-input-label"
           kind="label"
@@ -59,6 +71,13 @@
         :class="inputWrapperClasses()"
         :read-only="disabled === true ? true : undefined"
       >
+        <dt-input-step-buttons
+          v-if="stepPosition === 'split'"
+          v-bind="stepButtonProps()"
+          edge="start"
+          :directions="[-1]"
+          @focusout="onBlur"
+        />
         <span
           :class="['d-input-icon', 'd-input-icon--left', startIconClass]"
           data-qa="dt-input-left-icon-wrapper"
@@ -103,6 +122,7 @@
         </div>
         <input
           v-else
+          :id="stepPosition ? inputId : undefined"
           ref="input"
           :value="inputValue()"
           :name="name"
@@ -113,7 +133,8 @@
           :maxlength="shouldLimitMaxLength ? validationProps.length.max : null"
           :aria-label="!showLabel && label ? label : undefined"
           :aria-invalid="ariaInvalid"
-          :aria-describedby="ariaDescribedBy"
+          :aria-labelledby="inputLabelledby()"
+          :aria-describedby="inputDescribedby()"
           data-qa="dt-input-input"
           v-bind="inputAttrs()"
           v-on="inputListeners"
@@ -138,6 +159,13 @@
             :clear="clearInput"
           />
         </span>
+        <dt-input-step-buttons
+          v-if="stepPosition"
+          v-bind="stepButtonProps()"
+          edge="end"
+          :directions="stepPosition === 'split' ? [1] : [-1, 1]"
+          @focusout="onBlur"
+        />
       </div>
       <dt-text
         v-if="isDescriptionBelow && hasDescription()"
@@ -191,13 +219,17 @@ import {
   INPUT_SIZE_CLASSES,
   INPUT_ICON_SIZES,
   INPUT_STATE_CLASSES,
+  INPUT_STEP_BUTTONS,
 } from './InputConstants';
+import { createStepController } from './input_step';
+import DtInputStepButtons from './modules/InputStepButtons.vue';
 import {
   getUniqueString,
   getValidationState,
   hasSlotContent,
   removeClassStyleAttrs,
 } from '@/common/utils';
+import { camelize } from 'vue';
 import { ordinalSizeValidator } from '@/common/validators';
 import { DtValidationMessages } from '@/components/ValidationMessages';
 import { DtText, TEXT_SIZE_MODIFIERS, TEXT_STRENGTH_MODIFIERS } from '@/components/Text';
@@ -218,7 +250,7 @@ const isValidRows = (rows) => Number.isInteger(rows) && rows > 0;
 export default {
   name: 'DtInput',
 
-  components: { DtValidationMessages, DtText },
+  components: { DtValidationMessages, DtText, DtInputStepButtons },
 
   directives: { textareaScrollbar },
 
@@ -250,6 +282,18 @@ export default {
       type: String,
       default: INPUT_TYPES.TEXT,
       validator: (t) => Object.values(INPUT_TYPES).includes(t),
+    },
+
+    /**
+     * Minus and plus buttons inside the field. `true` or `end` puts both at the end;
+     * `split` puts minus at the start and plus at the end.
+     * Only applies when `type` is `number`.
+     * @values true, false, end, split
+     */
+    stepButtons: {
+      type: [Boolean, String],
+      default: false,
+      validator: (value) => INPUT_STEP_BUTTONS.includes(value),
     },
 
     /**
@@ -542,6 +586,8 @@ export default {
       hasSlotContent,
       justEndedComposition: false,
       messagesId: getUniqueString(),
+      // Read only by the step buttons, so that a step doesn't re-render this component
+      stepState: { atMin: false, atMax: false, readOnly: false },
     };
   },
 
@@ -557,6 +603,26 @@ export default {
 
     isDefaultSize () {
       return String(this.size) === INPUT_SIZES.DEFAULT || String(this.size) === '300';
+    },
+
+    // 'end', 'split', or null when there are no step buttons
+    stepPosition () {
+      if (this.type !== INPUT_TYPES.NUMBER) return null;
+      if (this.stepButtons === 'split') return 'split';
+      return this.stepButtons === true || this.stepButtons === 'end' ? 'end' : null;
+    },
+
+    // Only generated for step buttons, so other inputs don't use up ids
+    stepId () {
+      return this.stepPosition ? getUniqueString() : null;
+    },
+
+    inputId () {
+      return this.$attrs.id ?? `${this.stepId}-input`;
+    },
+
+    labelTextId () {
+      return `${this.stepId}-label`;
     },
 
     iconSize () {
@@ -782,13 +848,26 @@ export default {
     },
   },
 
+  created () {
+    this.stepController = createStepController(this.stepState);
+  },
+
   mounted () {
+    this.syncStepButtons();
     // Set initial textarea value programmatically
     if (this.isTextarea && this.$refs.input) {
       this.$refs.input.value = this.modelValue;
       updateTextareaScrollbar(this.$refs.input);
     }
     this.runValidations();
+  },
+
+  updated () {
+    this.syncStepButtons();
+  },
+
+  beforeUnmount () {
+    this.stepController.destroy();
   },
 
   methods: {
@@ -803,7 +882,64 @@ export default {
     inputValue () {
       const el = this.$refs.input;
       if (el?.composing) return el.value;
+      // A step must survive a re-render when nothing outside holds the value
+      if (el && this.stepPosition && this.isValueUncontrolled()) return el.value;
       return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
+    },
+
+    isValueUncontrolled () {
+      if ('value' in this.$attrs) return false;
+      return !Object.keys(this.$.vnode.props ?? {}).some((name) => camelize(name) === 'modelValue');
+    },
+
+    syncStepButtons () {
+      this.stepController.sync(this.stepPosition ? this.$refs.input : null, this.stepPosition);
+    },
+
+    // The naming methods below read slots, which aren't reactive
+    hasVisibleLabel () {
+      return hasSlotContent(this.$slots.label) || (this.showLabel && !!this.label);
+    },
+
+    // The buttons are inside the wrapping <label>. `for` keeps it on the field when a button comes
+    // first, and a `for` that matches nothing leaves the field to an external label.
+    labelFor () {
+      if (!this.stepPosition) return undefined;
+      return this.hasVisibleLabel() || this.label ? this.inputId : `${this.stepId}-none`;
+    },
+
+    // Without this the field's name would include the buttons' names
+    inputLabelledby () {
+      if (!this.stepPosition || !this.hasVisibleLabel()) return undefined;
+      if (this.$attrs['aria-label']) return undefined;
+      const description = this.hasDescription() ? this.descriptionKey : null;
+      return [this.labelTextId, description].filter(Boolean).join(' ');
+    },
+
+    inputDescribedby () {
+      if (!this.stepPosition || this.hasVisibleLabel() || !this.hasDescription()) return this.ariaDescribedBy;
+      return [this.descriptionKey, this.ariaDescribedBy].filter(Boolean).join(' ');
+    },
+
+    // What names the field, in the order the browser resolves it
+    stepButtonNaming () {
+      const external = this.$attrs['aria-labelledby'];
+      if (external) return { fieldLabelledby: external };
+      if (this.$attrs['aria-label']) return { fieldName: this.$attrs['aria-label'] };
+      if (hasSlotContent(this.$slots.label)) return { fieldLabelledby: this.labelTextId };
+      return { fieldName: this.label };
+    },
+
+    stepButtonProps () {
+      return {
+        ...this.stepButtonNaming(),
+        controller: this.stepController,
+        state: this.stepState,
+        disabled: this.disabled,
+        size: this.size,
+        iconSize: this.iconSize,
+        idPrefix: this.stepId,
+      };
     },
 
     inputAttrs () {
@@ -833,6 +969,7 @@ export default {
           'd-input-icon--left': this.$slots.startIcon || this.$slots.leftIcon,
           'd-input-icon--right': this.$slots.endIcon || this.$slots.rightIcon,
         },
+        this.stepPosition && `d-input--step-${this.stepPosition}`,
         this.sizeModifierClass,
         this.inputClass,
       ];
@@ -899,6 +1036,7 @@ export default {
     clearInput () {
       this.$refs.input.value = '';
       updateTextareaScrollbar(this.$refs.input);
+      this.stepController.refresh();
       this.$refs.input.focus();
       this.emitClearEvents();
     },

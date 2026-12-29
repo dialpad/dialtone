@@ -1,6 +1,12 @@
 # Dialtone
 DIALTONE_CLOSE_BUTTON = Klik om te sluiten
 DIALTONE_BREADCRUMBS_ARIA_LABEL = Breadcrumbs
+DIALTONE_INPUT_STEP_DECREASE = Verlagen
+DIALTONE_INPUT_STEP_INCREASE = Verhogen
+# Screen-reader names of the step buttons on a number field. $label is the field's label.
+DIALTONE_INPUT_STEP_DECREASE_FIELD = { $label } verlagen
+DIALTONE_INPUT_STEP_INCREASE_FIELD = { $label } verhogen
+
 DIALTONE_LOADING = Laden
 DIALTONE_UNREAD_MESSAGE_COUNT_TEXT =
     { $unreadCount ->

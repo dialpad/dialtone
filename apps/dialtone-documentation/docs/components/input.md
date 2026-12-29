@@ -264,6 +264,33 @@ A textarea can be resized by hand. Set `:resizable="false"` to remove the handle
 <dt-input label="Fixed height" type="textarea" placeholder="Can't be resized" :resizable="false" />
 ```
 
+## Step buttons
+
+Add `step-buttons` to a `type="number"` field to show minus and plus buttons inside it, in place of the browser's arrows. `step-buttons` (or `step-buttons="end"`) puts both at the end. `step-buttons="split"` puts minus at the start and plus at the end, with the number centered. Your own `startIcon` and `endIcon` content stays where it is, next to the buttons.
+
+A press moves the value by `step`, within `min` and `max`, as the arrow keys do. Holding a button repeats after 400ms, and stops on release, when the pointer leaves the button, or at a limit. `input` fires on every step and `change` once when the press ends. Both buttons are disabled when the field is `disabled` or `readonly`.
+
+```vue demo
+<dt-box inline-size="100p">
+  <dt-stack gap="300">
+    <dt-input label="Seats" type="number" step-buttons model-value="3" min="0" max="10" />
+    <dt-input label="Guests" type="number" step-buttons="split" model-value="2" min="1" max="8" />
+    <dt-input label="Duration in hours" type="number" step-buttons model-value="1.5" step="0.5" min="0.5" />
+  </dt-stack>
+</dt-box>
+<!-- @code -->
+<dt-input v-model="seats" label="Seats" type="number" step-buttons min="0" max="10" />
+<dt-input v-model="guests" label="Guests" type="number" step-buttons="split" min="1" max="8" />
+<dt-input v-model="hours" label="Duration in hours" type="number" step-buttons step="0.5" min="0.5" />
+```
+
+### Step button accessibility
+
+- The buttons are not in the Tab order. Keyboard users change the value with the up and down arrow keys or by typing.
+- Each button's accessible name includes the field's label, such as "Increase Seats". Pass `label` and set `:show-label="false"` to hide the label visually. A field named only by an outside `<label for>` gets buttons named "Decrease" and "Increase".
+- A mouse press focuses the field. A tap doesn't, so the on-screen keyboard stays closed.
+- At sizes `100` and `200` the buttons are 14px and 20px, under the 24px minimum target size in WCAG 2.2. Use size `300` or larger where people mostly tap them.
+
 ## Icon support
 
 ```vue demo

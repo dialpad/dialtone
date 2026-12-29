@@ -41,6 +41,10 @@ export default {
       when: { autoGrow: true },
       disable: { props: ['resizable'] },
     },
+    {
+      when: { type: (type) => type !== 'number' },
+      ...disableAndClearProps(['stepButtons']),
+    },
   ],
 
   default: {
@@ -69,6 +73,24 @@ export default {
       placeholder: {
         initialValue: 'Placeholder',
       },
+    },
+  },
+
+  'with step buttons': {
+    props: {
+      label: { initialValue: 'Seats' },
+      type: { initialValue: 'number' },
+      stepButtons: { initialValue: 'end' },
+      modelValue: { initialValue: '3' },
+    },
+  },
+
+  'with split step buttons': {
+    props: {
+      label: { initialValue: 'Seats' },
+      type: { initialValue: 'number' },
+      stepButtons: { initialValue: 'split' },
+      modelValue: { initialValue: '3' },
     },
   },
 

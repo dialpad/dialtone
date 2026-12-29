@@ -1,0 +1,546 @@
+import { mount } from '@vue/test-utils';
+import { defineComponent, nextTick } from 'vue';
+import { INPUT_TYPES } from './InputConstants';
+import DtInput from './Input.vue';
+import { stepValue } from './input_step';
+
+const STEP = '.d-input__step-button';
+// Fluent wraps interpolated values in bidi isolation marks
+const fsi = (text) => `\u2068${text}\u2069`;
+
+const numberInput = (attrs = {}, value = '') => {
+  const input = document.createElement('input');
+  input.type = 'number';
+  Object.entries(attrs).forEach(([name, attr]) => input.setAttribute(name, attr));
+  input.value = value;
+  document.body.appendChild(input);
+  return input;
+};
+
+let wrapper;
+let events;
+
+// A real parent, so v-model round-trips the way an app's does
+const mountField = ({ attrs = '', data = {}, template, slots = '' } = {}) => {
+  events = [];
+  const Parent = defineComponent({
+    name: 'TestParent',
+    components: { DtInput },
+    data: () => ({ value: '3', buttons: true, type: 'number', ...data }),
+    methods: {
+      log (name, value) {
+        const input = this.$el.querySelector?.('input') ?? document.querySelector('input');
+        events.push(`${name}:${value ?? input.value}`);
+      },
+    },
+
+    template: template ?? `<dt-input
+      v-model="value" :type="type" label="Seats" :step-buttons="buttons" ${attrs}
+      @input="log('input')" @update:model-value="log('model', $event)" @change="log('change')"
+    >${slots}</dt-input>`,
+  });
+  wrapper = mount(Parent, { attachTo: document.body });
+  // Vue ignores a parent listener for an event stamped at the instant it was attached
+  vi.advanceTimersByTime(1);
+  return wrapper;
+};
+
+const input = () => wrapper.find('input').element;
+const buttons = () => wrapper.findAll(STEP).map((button) => button.element);
+const decrease = () => buttons()[0];
+const increase = () => buttons()[1];
+
+const pointer = (target, type, init = {}) => {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: 1, ...init });
+  Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
+  Object.defineProperty(event, 'pointerId', { value: init.pointerId ?? 1 });
+  target.dispatchEvent(event);
+  return event;
+};
+const press = (button, init) => pointer(button, 'pointerdown', init);
+const release = (target = window, init) => pointer(target, 'pointerup', { buttons: 0, ...init });
+const click = async (button) => {
+  press(button);
+  release(button);
+  button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  await nextTick();
+};
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = undefined;
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  document.body.innerHTML = '';
+});
+
+describe('stepValue', () => {
+  it.each([
+    [{ min: '0', max: '5', step: '2' }, '4', 1, '4'],
+    [{ step: '0.1' }, '0.2', 1, '0.3'],
+    [{ max: '10' }, '100', 1, '100'],
+    [{ step: 'any' }, '3.5', 1, '4.5'],
+    [{ step: 'any', max: '4' }, '3.5', 1, '4'],
+    [{ step: 'any', min: '0' }, '0.4', -1, '0'],
+    [{ step: 'any', max: '10' }, '50', 1, '50'],
+    [{ step: 'any' }, '1.4', -1, '0.4'],
+    [{ min: '5' }, '', -1, '5'],
+    [{ max: '-3' }, '', 1, '-3'],
+    // The limit is off the step grid, so the highest reachable value is used
+    [{ min: '-9', max: '-2', step: '2' }, '', 1, '-3'],
+    [{ min: '5', max: '3' }, '', -1, ''],
+  ])('with %o, steps %o by %i to %o', (attrs, from, direction, to) => {
+    const element = numberInput(attrs, from);
+
+    expect(stepValue(element, direction)).toBe(to !== from);
+    expect(element.value).toBe(to);
+  });
+
+  it.each(['readonly', 'disabled'])('leaves a %s field alone', (attr) => {
+    const element = numberInput({ [attr]: '' }, '3');
+
+    expect(stepValue(element, 1)).toBe(false);
+    expect(element.value).toBe('3');
+  });
+
+  it('leaves a field disabled by its fieldset alone', () => {
+    const element = numberInput({}, '3');
+    const fieldset = document.createElement('fieldset');
+    fieldset.disabled = true;
+    document.body.appendChild(fieldset).appendChild(element);
+
+    expect(stepValue(element, 1)).toBe(false);
+  });
+});
+
+describe('DtInput stepButtons', () => {
+  describe('When the buttons do not apply', () => {
+    const generated = (element) => ({
+      buttons: element.querySelectorAll('button').length,
+      step: element.querySelectorAll('[class*="step"]').length,
+      labelFor: element.querySelector('label').getAttribute('for'),
+      inputId: element.querySelector('input, textarea').getAttribute('id'),
+      labelledby: element.querySelector('input, textarea').getAttribute('aria-labelledby'),
+    });
+    const untouched = { buttons: 0, step: 0, labelFor: null, inputId: null, labelledby: null };
+
+    it.each(Object.values(INPUT_TYPES))('renders a %s field without them when the prop is unset', (type) => {
+      wrapper = mount(DtInput, { props: { type, label: 'Seats', modelValue: '' } });
+
+      expect(generated(wrapper.element)).toEqual(untouched);
+    });
+
+    it.each(Object.values(INPUT_TYPES).filter((type) => type !== 'number'))(
+      'ignores the prop on a %s field', (type) => {
+        wrapper = mount(DtInput, { props: { type, label: 'Seats', modelValue: '', stepButtons: true } });
+
+        expect(generated(wrapper.element)).toEqual(untouched);
+      });
+
+    it.each([false, null, 'false', 'start'])('renders no buttons for %o', (stepButtons) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      wrapper = mount(DtInput, { props: { type: 'number', label: 'Seats', modelValue: '', stepButtons } });
+
+      expect(generated(wrapper.element)).toEqual(untouched);
+    });
+
+    it('keeps a consumer id and aria-labelledby', () => {
+      wrapper = mount(DtInput, { props: { type: 'text', label: 'Seats' }, attrs: { id: 'mine', 'aria-labelledby': 'x' } });
+
+      expect(wrapper.find('input').attributes()).toMatchObject({ id: 'mine', 'aria-labelledby': 'x' });
+    });
+  });
+
+  describe('Validator', () => {
+    it.each([
+      [true, true], [false, true], ['end', true], ['split', true], ['start', false], ['true', false],
+    ])('accepts %o: %s', (value, expected) => {
+      expect(DtInput.props.stepButtons.validator(value)).toBe(expected);
+    });
+  });
+
+  describe('Layout', () => {
+    const order = () => [...wrapper.find('.d-input__wrapper').element.children]
+      .map((child) => (child.tagName === 'INPUT' ? 'input' : child.dataset.qa));
+
+    it.each([
+      ['step-buttons', ['dt-input-left-icon-wrapper', 'input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
+      ['step-buttons="end"', ['dt-input-left-icon-wrapper', 'input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
+      ['step-buttons="split"', [
+        'dt-input-step-start', 'dt-input-left-icon-wrapper', 'input', 'dt-input-right-icon-wrapper', 'dt-input-step-end']],
+    ])('places the buttons for %s outside the icon slots', (attribute, expected) => {
+      mountField({ template: `<dt-input type="number" label="Seats" ${attribute}><template #startIcon>a</template></dt-input>` });
+
+      expect(order()).toEqual(expected);
+      expect(buttons()).toHaveLength(2);
+      expect(wrapper.find('[data-qa="dt-input-left-icon-wrapper"]').text()).toBe('a');
+    });
+
+    it.each(['end', 'split'])('keeps the label on the field in the %s position', (position) => {
+      mountField({ data: { buttons: position } });
+
+      expect(wrapper.find('label').element.control).toBe(input());
+    });
+
+    it('keeps buttons out of the Tab order and out of form submission', () => {
+      mountField();
+
+      buttons().forEach((button) => {
+        expect(button.getAttribute('tabindex')).toBe('-1');
+        expect(button.getAttribute('type')).toBe('button');
+      });
+    });
+  });
+
+  describe('Names', () => {
+    const names = () => buttons().map((button) => button.getAttribute('aria-label'));
+
+    it('includes the label', () => {
+      mountField();
+
+      expect(names()).toEqual([`Decrease ${fsi('Seats')}`, `Increase ${fsi('Seats')}`]);
+    });
+
+    it('prefers a consumer aria-label', () => {
+      mountField({ attrs: 'aria-label="Guests"' });
+
+      expect(names()).toEqual([`Decrease ${fsi('Guests')}`, `Increase ${fsi('Guests')}`]);
+    });
+
+    it('names the field with its label and description, not the buttons', () => {
+      mountField({ attrs: 'description="Per room"' });
+
+      const ids = input().getAttribute('aria-labelledby').split(' ');
+
+      expect(ids.map((id) => document.getElementById(id).textContent.trim())).toEqual(['Seats', 'Per room']);
+    });
+
+    it('points the buttons and the field at a label slot', () => {
+      mountField({ slots: '<template #label><b>Rooms</b></template>' });
+
+      const labelId = input().getAttribute('aria-labelledby');
+      expect(document.getElementById(labelId).textContent).toBe('Rooms');
+      expect(increase().getAttribute('aria-labelledby')).toBe(`${increase().id} ${labelId}`);
+      expect(names()).toEqual(['Decrease', 'Increase']);
+    });
+
+    it('leaves an external label to name the field alone', () => {
+      mountField({ template: '<div><label for="seats">Seats</label><dt-input id="seats" type="number" step-buttons /></div>' });
+
+      expect(wrapper.find('.d-input__label').element.control).toBeNull();
+      expect(input().hasAttribute('aria-labelledby')).toBe(false);
+      expect(names()).toEqual(['Decrease', 'Increase']);
+    });
+  });
+
+  describe('Disabled states', () => {
+    const disabled = () => buttons().map((button) => button.disabled);
+
+    it.each([
+      ['0', [true, false]],
+      ['10', [false, true]],
+      ['', [false, false]],
+      ['5', [false, false]],
+    ])('with value %o and 0 to 10, disables %o', async (value, expected) => {
+      mountField({ attrs: 'min="0" max="10"', data: { value } });
+      await nextTick();
+
+      expect(disabled()).toEqual(expected);
+    });
+
+    it.each(['disabled', 'readonly'])('disables both on a %s field', async (attr) => {
+      mountField({ attrs: attr });
+      await nextTick();
+
+      expect(disabled()).toEqual([true, true]);
+    });
+
+    it('follows typing, model changes and clearing', async () => {
+      mountField({ attrs: 'max="10"', slots: '<template #endIcon="{ clear }"><i @click="clear">x</i></template>' });
+
+      input().value = '10';
+      input().dispatchEvent(new Event('input'));
+      await nextTick();
+      expect(disabled()).toEqual([false, true]);
+
+      wrapper.vm.value = '4';
+      await nextTick();
+      await nextTick();
+      expect(disabled()).toEqual([false, false]);
+
+      wrapper.vm.value = '10';
+      await nextTick();
+      await wrapper.find('i').trigger('click');
+      await nextTick();
+      expect(disabled()).toEqual([false, false]);
+    });
+
+    it('refreshes after a form reset', async () => {
+      mountField({ template: '<form><dt-input type="number" label="Seats" max="4" value="2" step-buttons /></form>' });
+      await click(increase());
+      await click(increase());
+      expect(disabled()).toEqual([false, true]);
+
+      wrapper.element.reset();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(input().value).toBe('2');
+      expect(disabled()).toEqual([false, false]);
+    });
+  });
+
+  describe('Pressing', () => {
+    it('steps once for a click, with input, model and change in that order', async () => {
+      mountField();
+
+      await click(increase());
+
+      expect(events).toEqual(['input:4', 'model:4', 'change:4']);
+      expect(document.activeElement).toBe(input());
+    });
+
+    it('steps once for a click with no pointer press behind it', async () => {
+      mountField();
+
+      increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+      await nextTick();
+
+      expect(events).toEqual(['input:4', 'model:4', 'change:4']);
+    });
+
+    it('does not step for the click that follows a release elsewhere', async () => {
+      mountField();
+
+      press(increase(), { pointerType: 'touch' });
+      pointer(window, 'pointercancel', { pointerType: 'touch' });
+      increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+      expect(events).toEqual([]);
+    });
+
+    it('repeats after 400ms, every 60ms, and fires change once on release', async () => {
+      mountField();
+      const values = [];
+
+      press(increase());
+      for (const wait of [0, 399, 1, 59, 1, 60]) {
+        await vi.advanceTimersByTimeAsync(wait);
+        values.push(input().value);
+      }
+      release();
+
+      expect(values).toEqual(['4', '4', '5', '5', '6', '7']);
+      expect(events.filter((event) => event.startsWith('change'))).toEqual(['change:7']);
+      expect(wrapper.vm.value).toBe('7');
+    });
+
+    const stops = {
+      release: () => release(),
+      cancel: () => pointer(window, 'pointercancel'),
+      leave: () => increase().dispatchEvent(new MouseEvent('pointerleave')),
+      'window blur': () => window.dispatchEvent(new Event('blur')),
+      'context menu': () => increase().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })),
+      'a move with no button held': () => pointer(window, 'pointermove', { buttons: 0 }),
+      'the field turning read-only': () => input().setAttribute('readonly', ''),
+      'a fieldset disabling it': () => {
+        const fieldset = document.createElement('fieldset');
+        wrapper.element.replaceWith(fieldset);
+        fieldset.appendChild(wrapper.element);
+        fieldset.disabled = true;
+      },
+    };
+
+    it.each(Object.keys(stops))('stops repeating on %s', async (name) => {
+      mountField();
+      press(increase());
+      await vi.advanceTimersByTimeAsync(400);
+
+      stops[name]();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(input().value).toBe('5');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('stops at the limit', async () => {
+      mountField({ attrs: 'max="5"' });
+
+      press(increase());
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(input().value).toBe('5');
+      expect(vi.getTimerCount()).toBe(0);
+      expect(events.filter((event) => event.startsWith('input'))).toHaveLength(2);
+    });
+
+    it.each([
+      ['step-buttons turns off', { buttons: false }],
+      ['the position changes', { buttons: 'split' }],
+      ['the type changes', { type: 'text' }],
+    ])('ends the press with one change when %s', async (name, change) => {
+      mountField();
+      press(increase());
+
+      Object.assign(wrapper.vm, change);
+      await nextTick();
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(events.filter((event) => event.startsWith('change'))).toEqual(['change:4']);
+      expect(input().value).toBe('4');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('emits nothing after it unmounts', async () => {
+      mountField();
+      press(increase());
+      events.length = 0;
+
+      wrapper.unmount();
+      wrapper = undefined;
+      await vi.advanceTimersByTimeAsync(1000);
+      release();
+
+      expect(events).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('leaves a second press as the only one running', async () => {
+      mountField();
+      press(increase(), { pointerId: 1 });
+      press(decrease(), { pointerId: 2 });
+
+      await vi.advanceTimersByTimeAsync(460);
+
+      expect(input().value).toBe('1');
+    });
+
+    it.each([
+      ['right button', { button: 2 }],
+      ['ctrl click', { ctrlKey: true }],
+    ])('ignores a %s', (name, init) => {
+      mountField();
+
+      press(increase(), init);
+
+      expect(input().value).toBe('3');
+    });
+  });
+
+  describe('Touch', () => {
+    const touch = { pointerType: 'touch' };
+    const over = (button) => vi.spyOn(button, 'getBoundingClientRect')
+      .mockReturnValue({ left: 0, right: 20, top: 0, bottom: 20 });
+    const inside = { ...touch, clientX: 10, clientY: 10 };
+
+    it('steps on release without focusing the field', () => {
+      mountField();
+      over(increase());
+
+      press(increase(), inside);
+      expect(input().value).toBe('3');
+      release(window, inside);
+
+      expect(input().value).toBe('4');
+      expect(document.activeElement).not.toBe(input());
+      expect(events.filter((event) => event.startsWith('change'))).toEqual(['change:4']);
+    });
+
+    it.each([
+      ['a scroll', () => pointer(window, 'pointercancel', touch)],
+      ['a finger sliding off', () => {
+        pointer(window, 'pointermove', { ...touch, clientX: 10, clientY: 90 });
+        release(window, { ...touch, clientX: 10, clientY: 90 });
+      }],
+    ])('leaves the value alone for %s', async (name, gesture) => {
+      mountField();
+      over(increase());
+      press(increase(), inside);
+
+      gesture();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(input().value).toBe('3');
+      expect(events).toEqual([]);
+    });
+  });
+
+  describe('Keeping the value', () => {
+    const lengthValidation = `:current-length="2" :validate="{ length: { description: 'Two', max: 2, warn: 1, message: 'Long' } }"`;
+
+    it('keeps a step on an uncontrolled field when focusing it re-renders', async () => {
+      mountField({ template: `<dt-input type="number" label="Seats" step-buttons ${lengthValidation} />` });
+      input().value = '4';
+
+      press(increase());
+      await nextTick();
+      release();
+      await nextTick();
+
+      expect(input().value).toBe('5');
+    });
+
+    it('still follows a controlled value set from outside', async () => {
+      mountField();
+      await click(increase());
+
+      wrapper.vm.value = '8';
+      await nextTick();
+
+      expect(input().value).toBe('8');
+    });
+
+    it('updates the model when a composition was left open', async () => {
+      mountField();
+      input().dispatchEvent(new Event('compositionstart'));
+
+      await click(increase());
+
+      expect(wrapper.vm.value).toBe('4');
+    });
+  });
+
+  describe('A typed edit followed by a press', () => {
+    const type = async (value) => {
+      input().focus();
+      input().value = value;
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+      await nextTick();
+    };
+    // What Chromium and Firefox do on blur for the edit they still consider pending
+    const nativeCommit = () => input().dispatchEvent(new Event('change', { bubbles: true }));
+    const changes = () => events.filter((event) => event.startsWith('change'));
+
+    it('fires change once', async () => {
+      mountField();
+      await type('5');
+      await click(increase());
+
+      nativeCommit();
+
+      expect(changes()).toEqual(['change:6']);
+    });
+
+    it('lets the next typed edit commit', async () => {
+      mountField();
+      await type('5');
+      await click(increase());
+
+      await type('9');
+      nativeCommit();
+
+      expect(changes()).toEqual(['change:6', 'change:9']);
+    });
+
+    it('does not swallow a change when nothing was typed', async () => {
+      mountField();
+      await click(increase());
+
+      nativeCommit();
+
+      expect(changes()).toEqual(['change:4', 'change:4']);
+    });
+  });
+});
