@@ -9,7 +9,7 @@ import { compareBlurUtilityGroups, describeBlurUtility } from './blur-utility-ou
  *   unrelated classes. Omit it when prefixes identify the intended classes.
  *   A class is kept if any of its `values[].prop` entries includes the string.
  * - compareClasses: optionally sort class names in a page-specific order.
- * - formatOutput: optionally describe a public effect instead of its CSS declarations.
+ * - formatOutput: optionally format a class name and its generated entry for the Output column.
  */
 export const UTILITY_CLASS_MAPPING = {
   // Borders

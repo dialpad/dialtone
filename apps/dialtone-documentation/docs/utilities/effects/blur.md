@@ -71,13 +71,17 @@ Filters create a stacking context and can change the containing block for fixed 
 <utility-class-table show-rendered>
   <template #content>
     <tbody>
-      <tr v-for="{ name, output, rem, px } in blurClasses" :key="name">
-        <th scope="row">
-          <dt-text as="span" variant="code-xs" class="d-docsite-code">{{ name }}</dt-text>
-        </th>
-        <td class="d-code--sm d-ws-break-spaces">{{ output }}</td>
-        <td class="d-code--sm d-fc-tertiary d-ta-right">{{ rem }}</td>
-        <td class="d-code--sm d-fc-tertiary d-ta-right">{{ px }}</td>
+      <tr v-for="{ name, output, rem } in blurClasses" :key="name">
+        <th scope="row" class="d-code--sm d-docsite-code d-ws-nowrap">.{{ name }}</th>
+        <td class="d-code--sm d-ws-break-spaces d-wmn-500">{{ output }}</td>
+        <template v-if="rem">
+          <td class="d-code--sm d-fc-tertiary d-ta-right">{{ rem }}</td>
+          <td class="d-code--sm d-fc-tertiary d-ta-right">{{ parseFloat(rem) * 10 }}</td>
+        </template>
+        <template v-else>
+          <td class="d-fc-muted d-fs-100 d-ta-center">N/A</td>
+          <td class="d-fc-muted d-fs-100 d-ta-center">N/A</td>
+        </template>
       </tr>
     </tbody>
   </template>
@@ -89,11 +93,11 @@ Filters create a stacking context and can change the containing block for fixed 
 
   const utilityClassDocs = inject('utilityClassDocs', {});
   const tokensDocs = inject('tokensDocs', {});
-  const blurClasses = Object.keys(utilityClassDocs).flatMap(name => {
-    const output = describeBlurUtility(name);
+  const blurClasses = Object.entries(utilityClassDocs).flatMap(([name, entry]) => {
+    const output = describeBlurUtility(name, entry);
     if (!output) return [];
     const stop = name.split('-').at(-1);
     const rem = tokensDocs[`--dt-blur-${stop}`]?.['base-light']?.value;
-    return [{ name, output, rem: rem ?? '—', px: rem ? parseFloat(rem) * 10 : '—' }];
+    return [{ name, output, rem }];
   }).sort((a, b) => compareBlurUtilityGroups(a.name, b.name));
 </script>

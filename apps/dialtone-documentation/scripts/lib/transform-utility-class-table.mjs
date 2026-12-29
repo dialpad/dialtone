@@ -52,7 +52,7 @@ function renderTable (entries, formatOutput) {
 
   for (const [className, entry] of entries) {
     const outputs = formatOutput
-      ? formatOutput(className)
+      ? formatOutput(className, entry)
       : entry.values.map(v => `${v.prop}: ${v.value}`).join('; ');
     if (!outputs) continue;
     lines.push(`| \`${codeCell(className)}\` | ${escapeTableCell(outputs)} |`);
