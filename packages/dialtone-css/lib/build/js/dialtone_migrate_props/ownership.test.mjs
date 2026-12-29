@@ -112,6 +112,69 @@ describe('slots are renamed only on the Dialtone component that owns them', () =
   });
 });
 
+describe('root-class merges only into two quoted strings', () => {
+  for (const [input, name] of [
+    ['<dt-input class root-class="extra" />\n<p>kept</p>\n', 'class'],
+    ['<dt-input class=base root-class="extra" />', 'class'],
+    ['<dt-input class="base" root-class />', 'class'],
+    ['<DtInput class="base" rootClass={extra} />', 'class'],
+    ['<DtInput class={styles.field} rootClass="extra" />', 'class'],
+    ['<dt-input class="base" root-class=\'say "hi"\' />', 'class'],
+  ]) {
+    it(`leaves ${input}`, () => unchanged(input, [name]));
+  }
+});
+
+describe('a collision leaves the old attribute and its value', () => {
+  it('keeps kind and its old value when tone is set', () => {
+    unchanged('<dt-link kind="danger" tone="mention" />', ['tone']);
+  });
+});
+
+describe('tags in comments and interpolations don\'t own live slots', () => {
+  for (const [input, output] of [
+    ['<dt-input><!-- <div> --><template #labelSlot>x</template></dt-input>', '<dt-input><!-- <div> --><template #label>x</template></dt-input>'],
+    ['<dt-input><!-- </dt-input> --><template #labelSlot>x</template></dt-input>', '<dt-input><!-- </dt-input> --><template #label>x</template></dt-input>'],
+    ['<dt-input>{{ "</dt-input>" }}<template #labelSlot>x</template></dt-input>', '<dt-input>{{ "</dt-input>" }}<template #label>x</template></dt-input>'],
+    ['<dt-input><!-- <template #labelSlot /> --></dt-input>', '<dt-input><!-- <template #label /> --></dt-input>'],
+  ]) {
+    it(`migrates ${input}`, () => assert.equal(migrate(input), output));
+  }
+
+  it('leaves an app component\'s slot after a commented Dialtone tag', () => {
+    unchanged('<my-card><!-- <dt-input> --><template #labelSlot>x</template></my-card>', ['my-card']);
+  });
+});
+
+describe('script code is never given new quotes', () => {
+  for (const [input, file] of [
+    ['const example = "<dt-link :kind />";', 'a.js'],
+    ['<script>\nconst example = "<dt-link :kind />";\n</script>', 'a.vue'],
+    ['export default () => <DtBanner hideClose />;', 'a.jsx'],
+  ]) {
+    it(`leaves ${input}`, () => {
+      const { transformed, warnings } = transformContent(input, file);
+      assert.equal(transformed, input);
+      assert.equal(warnings.length, 1, warnings.join('\n'));
+    });
+  }
+
+  it('still renames what needs no new quotes', () => {
+    assert.equal(transformContent('<DtLink kind="muted" />', 'a.jsx').transformed, '<DtLink tone="muted" />');
+  });
+});
+
+describe('a quote in a JSX comment or regex doesn\'t stop the tag migrating', () => {
+  for (const expression of ['() => { /* it\'s fine */ go(); }', '() => go() // it\'s fine\n', '() => go(name.replace(/\'/g, ""))']) {
+    it(`migrates after ${expression}`, () => {
+      assert.equal(
+        migrate(`<DtButton onClick={${expression}} kind="danger" />`),
+        `<DtButton onClick={${expression}} kind="critical" />`,
+      );
+    });
+  }
+});
+
 it('a second run changes nothing and repeats its warnings', () => {
   const first = transformContent('<my-card><template #headingSlot /></my-card><dt-link :kind />');
   const second = transformContent(first.transformed);

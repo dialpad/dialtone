@@ -169,7 +169,7 @@ async function scanFiles (cwd) {
 
   for (const file of files) {
     const content = await fs.readFile(file, 'utf8');
-    const { transformed, count, warnings } = transformContent(content);
+    const { transformed, count, warnings } = transformContent(content, file);
     if (count > 0) changes.push({ file, content, transformed, count });
     if (warnings.length) allWarnings.push(...warnings.map(w => `${path.relative(cwd, file)}: ${w}`));
   }

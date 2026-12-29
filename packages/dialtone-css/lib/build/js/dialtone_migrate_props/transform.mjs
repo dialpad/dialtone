@@ -173,14 +173,21 @@ const baseSpan = attr => {
   return { start, end: start + attr.base.length };
 };
 const isShorthand = attr => BOUND.has(attr.prefix) && attr.value === undefined;
-const written = attr => `${attr.name}="${attr.value}"`;
+const written = attr => attr.value === undefined ? attr.name : `${attr.name}="${attr.value}"`;
+const isQuoted = attr => attr.value !== undefined && (attr.quote === '"' || attr.quote === '\'');
+
+// Adding quotes to script code can end the string the markup sits in.
+const needsQuotes = (tag, attr, replacement) => `Left ${attr.name} on <${tag.name}> unchanged: ` +
+  `it's in script code, where rewriting it would add quotes. Change it to ${replacement} manually.`;
 
 // Rename an attribute. A shorthand such as `:kind` names the app's variable too,
 // so it keeps reading that variable: `:tone="kind"`.
-function rename (attr, newName) {
+function rename (tag, attr, newName, out) {
   const span = baseSpan(attr);
-  if (!isShorthand(attr)) return { ...span, text: newName };
-  return { start: span.start, end: attr.end, text: `${newName}${attr.suffix}="${kebabToCamel(attr.base)}"` };
+  const text = `${newName}${attr.suffix}="${kebabToCamel(attr.base)}"`;
+  if (!isShorthand(attr)) out.edits.push({ ...span, text: newName });
+  else if (tag.inScript) out.warnings.push(needsQuotes(tag, attr, `:${text}`));
+  else out.edits.push({ start: span.start, end: attr.end, text });
 }
 
 // Whether the tag already sets the prop `name`, by any spelling but `self`.
@@ -216,7 +223,7 @@ function valueEdit (attr, newName) {
 function migrateShow (tag, attr, out) {
   if (attr.base !== 'show' || !SHOW_TO_OPEN_COMPONENTS.has(tag.canonical)) return false;
   if (setsProp(tag, 'open', attr)) out.warnings.push(keep(tag, attr, 'open'));
-  else out.edits.push(rename(attr, 'open'));
+  else rename(tag, attr, 'open', out);
   return true;
 }
 
@@ -233,11 +240,13 @@ function migrateInverted (tag, attr, out) {
     // `:hide-x="false"` → remove (the new prop defaults to true)
     out.edits.push({ start: attr.start, end: attr.end, text: '' });
   } else if (BOUND.has(attr.prefix) && value === 'true') {
-    out.edits.push({ start: baseSpan(attr).start, end: attr.end, text: `${newName}="false"` });
+    out.edits.push({ start: baseSpan(attr).start, end: attr.end, text: `${newName}=${attr.quote}false${attr.quote}` });
   } else if (BOUND.has(attr.prefix)) {
     const expression = attr.value ?? kebabToCamel(attr.base);
     out.warnings.push(`Cannot auto-invert :${attr.base}="${expression}" → :${newName}. ` +
       `Replace manually with :${newName}="!(${expression})"`);
+  } else if (attr.prefix === '' && attr.value === undefined && tag.inScript) {
+    out.warnings.push(needsQuotes(tag, attr, `:${newName}="false" (${newName}={false} in JSX)`));
   } else if (attr.prefix === '' && attr.value === undefined) {
     out.edits.push({ start: attr.start, end: attr.end, text: `:${newName}="false"` });
   }
@@ -250,15 +259,19 @@ function migrateRootClass (tag, attr, out) {
   const classAttr = tag.parsed.find(other => other.kind === 'prop' && other.base === 'class' &&
     BOUND.has(other.prefix) === BOUND.has(attr.prefix));
 
-  if (BOUND.has(attr.prefix) && classAttr) {
-    out.warnings.push(`Cannot auto-merge ${written(attr)} into :class on <${tag.canonical}> — merge manually.`);
-  } else if (classAttr) {
+  // Only two quoted static strings can be joined.
+  const mergeable = classAttr && !BOUND.has(attr.prefix) && isQuoted(attr) && isQuoted(classAttr) &&
+    !attr.value.includes(classAttr.quote);
+
+  if (mergeable) {
     out.edits.push(
       { start: attr.start, end: attr.end, text: '', silent: true },
       { start: classAttr.valueEnd, end: classAttr.valueEnd, text: ` ${attr.value}` },
     );
+  } else if (classAttr) {
+    out.warnings.push(`Cannot auto-merge ${written(attr)} into ${classAttr.name} on <${tag.canonical}> — merge manually.`);
   } else {
-    out.edits.push(rename(attr, 'class'));
+    rename(tag, attr, 'class', out);
   }
   return true;
 }
@@ -268,13 +281,16 @@ function migrateProp (tag, attr, out) {
 
   const renames = COMPONENT_PROP_RENAMES[tag.canonical];
   const oldName = findName(attr.base, renames);
-  const taken = oldName && setsProp(tag, renames[oldName], attr);
-  const newName = oldName && !taken ? inStyle(attr.base, oldName, renames[oldName]) : null;
+  // A collision is settled first: the old attribute then stays exactly as written.
+  if (oldName && setsProp(tag, renames[oldName], attr)) {
+    out.warnings.push(keep(tag, attr, renames[oldName]));
+    return;
+  }
+  const newName = oldName ? inStyle(attr.base, oldName, renames[oldName]) : null;
   const value = valueEdit(attr, newName);
 
   if (value) out.edits.push(value);
-  if (newName) out.edits.push(rename(attr, newName));
-  if (taken) out.warnings.push(keep(tag, attr, renames[oldName]));
+  if (newName) rename(tag, attr, newName, out);
 }
 
 function migrateModel (tag, attr, out) {
@@ -362,11 +378,13 @@ function migrateSlots (tags, out) {
   }
 }
 
-export function transformContent (content) {
+export function transformContent (content, filePath = '') {
   const tags = scanTags(content);
   const out = { edits: [], warnings: [] };
+  const isScriptFile = /\.[cm]?[jt]sx?$/.test(filePath);
 
   for (const tag of tags) {
+    if (isScriptFile) tag.inScript = true;
     if (isDialtoneTag(tag.name)) migrateAttributes(tag, out);
   }
   migrateSlots(tags, out);

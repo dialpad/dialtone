@@ -8,8 +8,16 @@ const CLOSING_TAG = /<\/([A-Za-z][\w:.-]*)\s*>/y;
 const ATTR_NAME = /[^\s=<>/"'`{}]+/y;
 const UNQUOTED_VALUE = /[^\s>]+/y;
 const SPACE = /\s*/y;
-// Quoted markup: a tag written inside another tag's attribute value.
-const MARKUP_IN_VALUE = /<\/?[A-Za-z]/;
+// Quoted markup: a tag written inside another tag's attribute value. A `<` right
+// after a name is a comparison (`i<max`) or a generic, not a tag.
+const MARKUP_IN_VALUE = /(?<![\w$)\]])<[A-Za-z]|<\/[A-Za-z]/;
+
+/** An HTML comment, to the end of the file when it is never closed. */
+export const COMMENT = /<!--[\s\S]*?(?:-->|$)/.source;
+/** A template `{{ }}` interpolation, whose strings may themselves hold markup. */
+export const INTERPOLATION = /\{\{(?:[^'"`]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)*?\}\}/.source;
+const REGION = new RegExp(`${COMMENT}|${INTERPOLATION}`, 'y');
+const NEXT = /<|\{\{/g;
 
 export const isDialtoneTag = name => /^(?:dt-|Dt[A-Z])/.test(name ?? '');
 
@@ -21,11 +29,22 @@ function matchAt (pattern, content, index) {
 const skipSpace = (content, index) => index + matchAt(SPACE, content, index)[0].length;
 
 // The index after the `}` closing the brace at `index` (a JSX expression), or -1.
+// A quote with no partner on its line is a plain character, as in `/'/g`.
 function skipBraces (content, index) {
   let depth = 0;
   for (let at = index; at < content.length; at++) {
     const char = content[at];
-    if (char === '"' || char === '\'' || char === '`') {
+    if (content.startsWith('//', at)) {
+      const newline = content.indexOf('\n', at);
+      at = newline === -1 ? content.length : newline;
+    } else if (content.startsWith('/*', at)) {
+      const close = content.indexOf('*/', at + 2);
+      if (close === -1) return -1;
+      at = close + 1;
+    } else if (char === '"' || char === '\'') {
+      const close = content.indexOf(char, at + 1);
+      if (close !== -1 && !content.slice(at, close).includes('\n')) at = close;
+    } else if (char === '`') {
       at = content.indexOf(char, at + 1);
       if (at === -1) return -1;
     } else if (char === '{') {
@@ -85,9 +104,11 @@ function readTag (content, start, name) {
   }
 }
 
-function closeTag (stack, name, match) {
+// `floor` protects the tags opened outside a comment or interpolation from closing
+// tags written inside it.
+function closeTag (stack, name, match, floor) {
   const at = stack.map(tag => tag.name).lastIndexOf(name);
-  if (at === -1) return;
+  if (at < floor) return;
   stack[at].closeStart = match.index;
   stack[at].closeEnd = match.index + match[0].length;
   stack.length = at;
@@ -96,33 +117,43 @@ function closeTag (stack, name, match) {
 /**
  * Every opening tag in `content`, in order. Markup inside an attribute value is part
  * of that value, not a tag. Each tag carries `owner`, its nearest ancestor other than
- * `<template>`, and `closeStart`/`closeEnd` when it has a closing tag. Comments and
- * script strings are scanned too, since templates written there are still migrated.
+ * `<template>`, `closeStart`/`closeEnd` when it has a closing tag, and `inScript`.
+ * Comments, interpolations and script strings are scanned too, since templates
+ * written there are still migrated, but what they open or close stays inside them.
  */
 export function scanTags (content) {
   const tags = [];
-  const stack = [];
-  let commentEnd = -1;
-  let index = content.indexOf('<');
-  while (index !== -1) {
+  let stack = [];
+  let region = null;
+  NEXT.lastIndex = 0;
+  let match = NEXT.exec(content);
+  while (match) {
+    const index = match.index;
     let next = index + 1;
-    if (content.startsWith('<!--', index)) {
-      const close = content.indexOf('-->', index + 4);
-      commentEnd = close === -1 ? content.length : close;
+    if (region && index >= region.end) {
+      stack = region.outer;
+      region = null;
+    }
+    const inert = !region && matchAt(REGION, content, index);
+    if (inert) {
+      region = { end: index + inert[0].length, outer: stack, floor: stack.length };
+      stack = [...stack];
     }
     const closing = matchAt(CLOSING_TAG, content, index);
     const opening = !closing && matchAt(TAG_NAME, content, index);
     const tag = opening && readTag(content, index, opening[1]);
     if (closing) {
-      closeTag(stack, closing[1], closing);
+      closeTag(stack, closing[1], closing, region?.floor ?? 0);
       next = index + closing[0].length;
-    } else if (tag && !(index < commentEnd && tag.end > commentEnd)) {
+    } else if (tag && !(region && tag.end > region.end)) {
       tag.owner = stack.findLast(entry => entry.name !== 'template') ?? null;
+      tag.inScript = stack.some(entry => entry.name === 'script');
       tags.push(tag);
       if (!tag.selfClosing && !VOID_TAGS.has(tag.name)) stack.push(tag);
       next = tag.end;
     }
-    index = content.indexOf('<', next);
+    NEXT.lastIndex = next;
+    match = NEXT.exec(content);
   }
   return tags;
 }
