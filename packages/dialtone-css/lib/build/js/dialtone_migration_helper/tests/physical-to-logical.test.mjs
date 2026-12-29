@@ -6,6 +6,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import config from '../configs/physical-to-logical.mjs';
+import { applyConfigUntilStable } from '../../dialtone_migrate/config_migration.mjs';
 import { applyConfig } from './helpers.mjs';
 
 const migrate = input => applyConfig(config, input);
@@ -27,6 +28,45 @@ describe('physical-to-logical renames what Dialtone owns', () => {
       assert.equal(migrate(input), output);
       assert.equal(migrate(output), output);
     });
+  }
+});
+
+describe('a shorthand keeps naming the app\'s variable', () => {
+  it('expands to the old name\'s variable in a template', () => {
+    assert.equal(
+      migrate('<dt-item-layout :left-class /><dt-split-button :alpha-disabled />'),
+      '<dt-item-layout :start-class="leftClass" /><dt-split-button :start-disabled="alphaDisabled" />',
+    );
+  });
+
+  it('is left and reported in script code, where quotes could end a string', () => {
+    for (const [input, filePath] of [
+      ['const example = "<dt-item-layout :left-class />";', 'a.ts'],
+      ['<script>\nconst example = "<dt-item-layout :left-class />";\n</script>', 'a.vue'],
+    ]) {
+      const { data, warnings } = applyConfigUntilStable(config, input, { filePath });
+      assert.equal(data, input);
+      assert.deepEqual(warnings.length, 1);
+      assert.match(warnings[0], /:start-class="leftClass"/);
+    }
+  });
+
+  it('counts either casing as already set', () => {
+    const input = '<dt-split-button :alpha-disabled="old" :startDisabled="next" />';
+    assert.equal(migrate(input), input);
+  });
+});
+
+it('a file with only app-owned matches is not queued', () => {
+  const source = '<template>\n  <my-card>\n    <template #leftIcon />\n  </my-card>\n</template>\n';
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-p2l-dry-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'App.vue'), source);
+    const script = fileURLToPath(new URL('../../dialtone_migrate/index.mjs', import.meta.url));
+    const output = execFileSync(process.execPath, [script, '--only', 'physical-to-logical', '--dry-run', '--cwd', tmp], { encoding: 'utf8' });
+    assert.match(output, /No matches found/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 

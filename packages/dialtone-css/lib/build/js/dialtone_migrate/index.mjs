@@ -46,7 +46,7 @@ import { listCandidates as listStackWrap } from '../dialtone_migrate_stack_wrap/
 import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
-import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
+import { applyConfigUntilStable, isLikelyMinified } from './config_migration.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -883,17 +883,20 @@ async function runConfigMigration (migration, opts) {
   // Find files using the master script's own walker
   const allFiles = await findFiles(opts.cwd, extensions);
 
-  // Read and filter files that have matches
+  // Queue only the files that applying the config would change
   const matched = [];
+  const warnings = [];
   for (const file of allFiles) {
     let data;
     try {
       data = await fs.readFile(file, 'utf8');
     } catch { continue; }
-    if (fileNeedsMigration(configData, data)) {
-      matched.push({ file, data });
-    }
+    if (isLikelyMinified(data)) continue;
+    const result = applyConfigUntilStable(configData, data, { filePath: file });
+    warnings.push(...result.warnings.map(warning => `${path.relative(opts.cwd, file)}: ${warning}`));
+    if (result.data !== data) matched.push({ file, ...result });
   }
+  for (const warning of warnings) console.log(`  ⚠ ${warning}`);
 
   if (matched.length === 0) {
     console.log('  No matches found. Skipping.\n');
@@ -919,14 +922,10 @@ async function runConfigMigration (migration, opts) {
     }
   }
 
-  // Apply expressions and write files.
-  for (const entry of matched) {
-    const { data, matches } = applyConfigUntilStable(configData, entry.data);
-    if (matches > 0) {
-      await fs.writeFile(entry.file, data, 'utf8');
-      const shortname = path.relative(opts.cwd, entry.file);
-      console.log(`  >> ${shortname}, ${matches} changes`);
-    }
+  // Write the migrated files.
+  for (const { file, data, matches } of matched) {
+    await fs.writeFile(file, data, 'utf8');
+    console.log(`  >> ${path.relative(opts.cwd, file)}, ${matches} changes`);
   }
 
   console.log();

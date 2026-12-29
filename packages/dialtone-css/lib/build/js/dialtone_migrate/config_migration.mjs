@@ -6,17 +6,8 @@
  * apply loop that consumers get.
  */
 
-/**
- * Whether dialtone-migrate would queue this file for the config: it is not likely
- * minified (more than three line breaks) and at least one expression matches.
- * @param {{ expressions: { from: RegExp }[] }} config
- * @param {string} data
- * @returns {boolean}
- */
-export function fileNeedsMigration (config, data) {
-  if ((data.match(/[\n\r]/g) || []).length <= 3) return false;
-  return config.expressions.some(expr => new RegExp(expr.from.source, expr.from.flags.replace('g', '')).test(data));
-}
+// A file with three line breaks or fewer is likely minified.
+export const isLikelyMinified = data => (data.match(/[\n\r]/g) || []).length <= 3;
 
 /**
  * Applies every expression to the whole contents, repeating until nothing changes
@@ -26,11 +17,12 @@ export function fileNeedsMigration (config, data) {
  * instead of hanging the run.
  * @param {{ expressions: { from: RegExp, to: string | Function }[], singlePass?: boolean }} config
  * @param {string} data
- * @param {{ maxPasses?: number }} [options]
- * @returns {{ data: string, matches: number }} the new contents, and how many
- *   expression applications changed them
+ * @param {{ maxPasses?: number, filePath?: string }} [options]
+ * @returns {{ data: string, matches: number, warnings: string[] }} the new contents,
+ *   how many expression applications changed them, and what to change by hand
  */
-export function applyConfigUntilStable (config, data, { maxPasses = Infinity } = {}) {
+export function applyConfigUntilStable (config, data, { maxPasses = Infinity, filePath = '' } = {}) {
+  const context = { filePath, warnings: new Set() };
   let matches = 0;
   let passes = 0;
   let changed;
@@ -39,14 +31,15 @@ export function applyConfigUntilStable (config, data, { maxPasses = Infinity } =
     changed = false;
     for (const expr of config.expressions) {
       const before = data;
-      data = data.replace(expr.from, expr.to);
+      const { to } = expr;
+      data = data.replace(expr.from, typeof to === 'function' ? (...args) => to.apply(context, args) : to);
       if (data !== before) {
         matches++;
         changed = true;
       }
     }
   } while (changed && !config.singlePass);
-  return { data, matches };
+  return { data, matches, warnings: [...context.warnings] };
 }
 
 /**
@@ -54,5 +47,5 @@ export function applyConfigUntilStable (config, data, { maxPasses = Infinity } =
  * @returns {string} the migrated contents, or the input unchanged when the file is skipped
  */
 export function migrateFileContents (config, data, options) {
-  return fileNeedsMigration(config, data) ? applyConfigUntilStable(config, data, options).data : data;
+  return isLikelyMinified(data) ? data : applyConfigUntilStable(config, data, options).data;
 }

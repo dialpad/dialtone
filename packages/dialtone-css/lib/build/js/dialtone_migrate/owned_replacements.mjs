@@ -23,7 +23,9 @@ function attributeAt (content, offset) {
   return null;
 }
 
-const baseName = name => name.replace(PREFIX, '').split('.')[0];
+// In one casing, so `:startDisabled` counts as `start-disabled`.
+const baseName = name => name.replace(PREFIX, '').split('.')[0].replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+const camelCase = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const slotOwner = tag => tag.name === 'template' ? tag.owner : tag;
 
 /**
@@ -43,15 +45,27 @@ export function ownedSlot (to, owners) {
   };
 }
 
-/** A prop or event name on a Dialtone tag, unless the new name is already set there. */
+/**
+ * A prop or event name on a Dialtone tag, unless the new name is already set there.
+ * A shorthand such as `:left-class` names the app's variable too, so it keeps
+ * reading it. The runner passes the file's path and a `warnings` set as `this`.
+ */
 export function ownedName (to) {
-  return (match, ...rest) => {
+  return function (match, ...rest) {
     const [offset, content] = rest.slice(-2);
     const found = attributeAt(content, offset);
     if (!found || !isDialtoneTag(found.tag.name)) return match;
     const { tag, attr } = found;
     if (baseName(attr.name) !== baseName(match)) return match;
-    return tag.attrs.some(other => other !== attr && baseName(other.name) === baseName(to)) ? match : to;
+    if (tag.attrs.some(other => other !== attr && baseName(other.name) === baseName(to))) return match;
+    if (attr.value !== undefined || !/^(?::|v-bind:)/.test(attr.name)) return to;
+
+    const expanded = `${to}="${camelCase(match)}"`;
+    // Adding quotes to script code can end the string the markup sits in.
+    const inScript = tag.inScript || /\.[cm]?[jt]sx?$/.test(this?.filePath ?? '');
+    if (!inScript && attr.name.endsWith(match)) return expanded;
+    this?.warnings?.add(`Left ${attr.name} on <${tag.name}> unchanged. Change it to :${expanded} manually.`);
+    return match;
   };
 }
 

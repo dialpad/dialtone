@@ -167,10 +167,12 @@ export const modifyFileContents = async (content, expr) => {
           }
         } else {
           // A function `to` gets the offset and whole file, to judge what the match belongs to.
+          const context = { filePath: f.file, warnings: new Set() };
           f.data = f.data.replace(e.from, (...args) => {
             f.matches++;
-            return typeof e.to === 'function' ? e.to(...args) : args[0].replace(e.from, e.to);
+            return typeof e.to === 'function' ? e.to.apply(context, args) : args[0].replace(e.from, e.to);
           });
+          context.warnings.forEach(warning => console.log(`${chalk.yellow('⚠')} ${f.file}: ${warning}`));
         }
       });
       return f;
