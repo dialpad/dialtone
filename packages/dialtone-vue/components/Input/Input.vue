@@ -245,6 +245,9 @@ const isValidRows = (rows) => Number.isInteger(rows) && rows > 0;
  * It can have a range of options and supports single line and multi-line lengths,
  * as well as varying formats, including numbers, masked passwords, etc.
  * @property {Boolean} placeholder attribute
+ * @property {Number} min attribute
+ * @property {Number} max attribute
+ * @property {Number} step attribute
  * @see https://dialtone.dialpad.com/components/input.html
  */
 export default {

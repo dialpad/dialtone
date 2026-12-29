@@ -500,7 +500,7 @@ describe('DtInput stepButtons', () => {
     const stops = {
       release: () => release(),
       cancel: () => pointer(window, 'pointercancel'),
-      leave: () => increase().dispatchEvent(new MouseEvent('pointerleave')),
+      leave: () => pointer(increase(), 'pointerleave'),
       'window blur': () => window.dispatchEvent(new Event('blur')),
       'context menu': () => increase().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })),
       'a move with no button held': () => pointer(window, 'pointermove', { buttons: 0 }),
@@ -563,6 +563,39 @@ describe('DtInput stepButtons', () => {
       expect(vi.getTimerCount()).toBe(0);
     });
 
+    // Alt+Tab and back with the button held: the release and its click arrive long after the blur
+    it('adds no second step or change for a release after a window blur', async () => {
+      mountField();
+      press(increase());
+      window.dispatchEvent(new Event('blur'));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      release();
+      const click = (detail) => increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+      click(1);
+
+      expect(events).toEqual(['input:4', 'model:4', 'change:4']);
+
+      // Only that click is ignored
+      await vi.advanceTimersByTimeAsync(1000);
+      click(1);
+      expect(events.at(-1)).toBe('change:5');
+    });
+
+    // The release never arrives, so nothing ignores the next click
+    it('ignores no later click once another press follows a window blur with a lost release', async () => {
+      mountField();
+      press(increase());
+      window.dispatchEvent(new Event('blur'));
+      press(increase());
+      release();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+
+      expect(events.at(-1)).toBe('change:6');
+    });
+
     it('leaves a second press as the only one running', async () => {
       mountField();
       press(increase(), { pointerId: 1 });
@@ -623,6 +656,51 @@ describe('DtInput stepButtons', () => {
 
       expect(input().value).toBe('3');
       expect(events).toEqual([]);
+    });
+  });
+
+  // A second finger lands on the other button, or the same one, before the first lifts
+  describe('Overlapping taps', () => {
+    const first = { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 10 };
+    const second = { ...first, pointerId: 2 };
+    const changes = () => events.filter((event) => event.startsWith('change'));
+    const mountButtons = () => {
+      mountField();
+      buttons().forEach((button) => vi.spyOn(button, 'getBoundingClientRect')
+        .mockReturnValue({ left: 0, right: 20, top: 0, bottom: 20 }));
+    };
+    // A touch pointer also leaves its button once it lifts
+    const lift = (button, finger) => {
+      release(window, finger);
+      pointer(button, 'pointerleave', finger);
+    };
+
+    it.each([
+      ['the other button', increase, ['change:2', 'change:3']],
+      ['the same button', decrease, ['change:2', 'change:1']],
+    ])('counts both taps on %s', (name, other, expected) => {
+      mountButtons();
+      press(decrease(), first);
+      press(other(), second);
+
+      lift(decrease(), first);
+      lift(other(), second);
+
+      expect(changes()).toEqual(expected);
+    });
+
+    it.each([
+      ['scrolled', () => pointer(window, 'pointercancel', first)],
+      ['slid off', () => pointer(window, 'pointermove', { ...first, clientY: 90 })],
+    ])('does not count the first tap when that finger has already %s', (name, gesture) => {
+      mountButtons();
+      press(decrease(), first);
+      gesture();
+      press(increase(), second);
+
+      lift(increase(), second);
+
+      expect(changes()).toEqual(['change:4']);
     });
   });
 

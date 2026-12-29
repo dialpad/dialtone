@@ -87,6 +87,8 @@ export function createStepController (state) {
   let ownChange = null;
   let pointerPending = false;
   let pointerEndedAt = -Infinity;
+  // A blur ended a press: the click for that press can come at any time later
+  let blurred = false;
 
   function refresh () {
     if (!input) return;
@@ -142,12 +144,15 @@ export function createStepController (state) {
     }, delay);
   }
 
+  // Another pointer lifting off the same button leaves this press running
+  const onLeave = (event) => event.pointerId === press?.id && halt();
+
   function end () {
     const done = press;
     if (!done) return;
     halt();
     press = null;
-    done.button.removeEventListener('pointerleave', halt);
+    done.button.removeEventListener('pointerleave', onLeave);
     if (done.stepped && done.input.value !== done.start) emitChange(done.input);
   }
 
@@ -156,7 +161,12 @@ export function createStepController (state) {
     window[toggle]('pointerup', onRelease, true);
     window[toggle]('pointercancel', onRelease, true);
     window[toggle]('pointermove', onMove, true);
-    window[toggle]('blur', cancel);
+    window[toggle]('blur', onWindowBlur);
+  }
+
+  function onWindowBlur () {
+    if (press) blurred = true;
+    cancel();
   }
 
   // Ends the gesture when no release is coming
@@ -193,6 +203,7 @@ export function createStepController (state) {
   // Every pointerdown on a button group, before the button's own handler
   function pointerDown (event) {
     pointerPending = true;
+    blurred = false;
     watchPointer(true);
     pointer = event;
     // A disabled button sends no mouse events, so keep focus here. Not for an enabled one:
@@ -211,11 +222,13 @@ export function createStepController (state) {
     const mouse = pointer?.pointerType === 'mouse';
     if (mouse !== (event.type === 'mousedown')) return;
     if (!input || event.button !== 0 || event.ctrlKey) return;
+    // A tap still waiting for its release counts now: the new press takes its place
+    if (press && !press.mouse && !press.stepped) tick();
     end();
     const button = event.currentTarget;
     const current = { direction, button, input, mouse, id: pointer.pointerId, start: input.value };
     press = current;
-    button.addEventListener('pointerleave', halt);
+    button.addEventListener('pointerleave', onLeave);
     const since = Date.now();
     // Touch and pen wait, in case this is the start of a scroll
     if (mouse) tick();
@@ -225,6 +238,10 @@ export function createStepController (state) {
   // A screen reader or voice control activates a button with a click and no pointer
   function click (direction, event) {
     if (pointerPending || (event.detail > 0 && Date.now() - pointerEndedAt < COMPAT_CLICK_MS)) return;
+    if (blurred && event.detail > 0) {
+      blurred = false;
+      return;
+    }
     const element = input;
     if (!element || !stepValue(element, direction)) return;
     emitInput(element);
