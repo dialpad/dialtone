@@ -38,7 +38,7 @@ import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
  * Apply all renames to a single file's content.
  * Returns the transformed string (may be identical to input if no matches).
  */
-export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup, { attributeText: true });
 
 function transformLiveMarkup (content) {
   return content

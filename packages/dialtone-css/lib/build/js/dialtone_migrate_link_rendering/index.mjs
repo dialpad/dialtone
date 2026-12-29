@@ -788,7 +788,7 @@ function unmaskInertContent (masked, segments) {
 /**
  * Transform a file's contents. Returns { transformed, warnings, notes }.
  */
-export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup, { attributeText: true });
 
 function transformLiveMarkup (content, opts = {}) {
   const ctx = {

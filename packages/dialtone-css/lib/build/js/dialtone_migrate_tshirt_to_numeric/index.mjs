@@ -113,7 +113,7 @@ function transformModalSize (tag) {
   return { tag: newTag, count };
 }
 
-const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+const transformContent = leavingQuotedMarkup(transformLiveMarkup, { attributeText: true });
 
 function transformLiveMarkup (content) {
   let transformed = content;

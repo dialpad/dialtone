@@ -24,8 +24,25 @@ for (const [name, quoted, live, migrated] of [
 }
 
 for (const [name, input] of [
+  ['scrollbar_always', '<DtBox title=\'Use scrollbar="never" here\' />'],
+  ['tshirt_to_numeric', '<DtButton title=\'Use size="sm" here\' />'],
+  ['link_rendering', '<div title=\'Use <dt-link class="d-td-none"> here\'></div>'],
+  ['link_rendering', '<dt-link title=\'Add class="d-td-none" to hide it\'>a</dt-link>'],
   ['scrollbar_always', '<DtBox data-scrollbar="never" />'],
   ['tshirt_to_numeric', '<dt-button data-size="sm" />'],
 ]) {
   it(`${name} leaves ${input}`, async () => assert.equal(output((await load(name))(input)), input));
 }
+
+it('still lifts an href and a title that hold `=` text', async () => {
+  const transform = await load('link_rendering');
+  assert.equal(
+    output(transform('<a class="d-link" href=\'/x?q="a"\' title=\'n="1"\'>b</a>')),
+    '<dt-link title=\'n="1"\' href=\'/x?q="a"\'>b</dt-link>',
+  );
+});
+
+it('typography still flags a dynamic class that compares with `<`', async () => {
+  const { transformed } = (await load('typography'))('<p :class="i<max ? \'d-body--md\' : \'\'">a</p>');
+  assert.match(transformed, /review dynamic class/);
+});

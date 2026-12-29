@@ -165,13 +165,19 @@ export function applyEdits (content, edits) {
     .reduce((result, { start, end, text }) => result.slice(0, start) + text + result.slice(end), content);
 }
 
+// Attribute text: `name="…"` written inside a static value. `class`, `href` and
+// `to` are values the scripts read, so they are never hidden for it.
+const ATTRIBUTE_IN_VALUE = /(?:^|\s)[A-Za-z][\w-]*=["']/;
+const READ_OR_BOUND = /^(?::|@|#|v-|(?:class|href|to)$)/;
+
 /**
  * Wrap a `transformContent` so it never sees markup quoted inside an attribute.
- * The transform returns a string, or an object holding `transformed`.
+ * The transform returns a string, or an object holding `transformed`. With
+ * `attributeText`, `name="…"` text in a static value is hidden too.
  */
-export function leavingQuotedMarkup (transform) {
+export function leavingQuotedMarkup (transform, options) {
   return (content, ...args) => {
-    const guarded = protectQuotedMarkup(content);
+    const guarded = protectQuotedMarkup(content, options);
     const result = transform(guarded.content, ...args);
     return typeof result === 'string'
       ? guarded.restore(result)
@@ -184,11 +190,13 @@ export function leavingQuotedMarkup (transform) {
  * an example quoted inside an attribute. Line numbers are kept.
  * @returns {{ content: string, restore: (result: string) => string }}
  */
-export function protectQuotedMarkup (content) {
+export function protectQuotedMarkup (content, { attributeText = false } = {}) {
   const values = [];
+  const quotes = attr => MARKUP_IN_VALUE.test(attr.value) ||
+    (attributeText && !READ_OR_BOUND.test(attr.name) && ATTRIBUTE_IN_VALUE.test(attr.value));
   const edits = scanTags(content)
     .flatMap(tag => tag.attrs)
-    .filter(attr => attr.quote && attr.quote !== '{' && MARKUP_IN_VALUE.test(attr.value))
+    .filter(attr => attr.quote && attr.quote !== '{' && quotes(attr))
     .map(attr => {
       const token = `\u0001${values.push(attr.value) - 1}\u0001`;
       return { start: attr.valueStart, end: attr.valueEnd, text: token + '\n'.repeat(attr.value.split('\n').length - 1) };
