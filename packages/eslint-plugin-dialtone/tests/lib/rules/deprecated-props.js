@@ -131,6 +131,10 @@ ruleTester.run("deprecated-props", ruleFor([[UMBRELLA, CURRENT]]), {
     },
     { code: options(`${imported} module.exports = { components: { DtText: Mine } };`, "<dt-text kind=\"x\" />") },
     { code: setup("defineModel(`dtText`)", "<dt-text kind=\"x\" />") },
+    // Computed access can name anything, unlike `a.dtText`.
+    { code: options("window.registry[dtText] = Mine;", "<dt-text kind=\"x\" />") },
+    // A prop of the same name, even one typed by the Dialtone import.
+    { code: options(`${imported} export default { props: { DtText } };`, "<DtText kind=\"x\" />") },
     { code: setup("import Mine from \"./Mine.vue\"; defineOptions({ components: { DtText: Mine } });", "<dt-text kind=\"x\" />") },
     { code: setup("defineOptions({ ...shared });", "<dt-text kind=\"x\" />") },
   ],
@@ -139,6 +143,17 @@ ruleTester.run("deprecated-props", ruleFor([[UMBRELLA, CURRENT]]), {
     { code: setup("defineOptions({ name: \"Inbox\" })", "<dt-text kind=\"x\" />"), errors: [kind()] },
     { code: setup("defineOptions({ inheritAttrs: false })", "<dt-text kind=\"x\" />"), errors: [kind()] },
     { code: setup("import Mine from \"./Mine.vue\"; defineOptions({ components: { Mine } })", "<dt-text kind=\"x\" />"), errors: [kind()] },
+    // Neither a use of the Dialtone import nor a member name puts anything else behind a tag.
+    {
+      code: options(`${imported} export default { components: { DtText }, computed: { tag () { return DtText; } } };`,
+        "<dt-text kind=\"x\" />"),
+      errors: [kind()],
+    },
+    {
+      code: options(`${imported} export default { components: { DtText }, mounted () { this.$refs.dtText.focus(); } };`,
+        "<dt-text kind=\"x\" />"),
+      errors: [kind()],
+    },
     // The registration that proves a tag doesn't count against it.
     { code: options(`${imported} export default { components: { DtText } };`, "<dt-text kind=\"x\" />"), errors: [kind()] },
     // Comments don't bind anything, and don't name a tag.
@@ -243,6 +258,7 @@ ruleTester.run("deprecated-props (TypeScript)", ruleFor([[UMBRELLA, CURRENT]]), 
     { code: typed("type DtText = string; const a: DtText = \"\";"), languageOptions: typescript, errors: [kind()] },
     { code: typed("interface DtText { a: string } interface B extends DtText {}"), languageOptions: typescript, errors: [kind()] },
     { code: typed("import type { DtText } from \"./types\";"), languageOptions: typescript, errors: [kind()] },
+    { code: typed("const a: InstanceType<typeof DtText.props> = b;"), languageOptions: typescript, errors: [kind()] },
   ],
 });
 

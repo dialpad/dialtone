@@ -14,7 +14,7 @@ Static attributes, `:prop` and `v-bind:prop` bindings, the same-name shorthand (
 
 It reports a tag only when, as far as the file shows, the tag renders Dialtone's component. It finds the component the way Vue does: first the names declared or imported in a file with `<script setup>` (aliases and namespace tags such as `<Dialtone.DtText>` included), then the Options API `components` option (also read from a literal `defineOptions()` object), then global registration. A component imported from `@dialpad/dialtone/vue`, `@dialpad/dialtone/vue3` or `@dialpad/dialtone-vue` (or their `lib/*` subpaths) is checked against that package, if your project declares it as a dependency. A component imported any other way is a local component and isn't checked. **A tag the file neither imports nor registers is assumed to be Dialtone's, registered globally** (see [Limits](#limits)).
 
-A tag that isn't a Dialtone name from `<script setup>` is also skipped when the script uses its name for anything else: as an identifier, key or string, such as a prop or a `defineModel()` name. The Dialtone import and registration, comments and TypeScript type names don't count.
+A tag that isn't a Dialtone name from `<script setup>` is also skipped when the script uses its name for anything else: as an identifier, key or string, such as a prop or a `defineModel()` name. The Dialtone import and registration, other uses of that import, member names such as `this.$refs.dtButton`, comments and TypeScript types (`typeof` included) don't count.
 
 The rule finds the installed packages the way [deprecated-class-props](deprecated-class-props.md#component-metadata-resolution) does, from the dependencies the linted file's project declares. When both `@dialpad/dialtone` and `@dialpad/dialtone-vue` are declared, a globally registered component is reported only when both mark the prop deprecated. So if either release marks nothing deprecated, or its metadata can't be loaded, only components imported from the other are reported. Missing metadata is warned about once and never fails the run. Restart ESLint after installing another Dialtone version.
 
@@ -57,7 +57,7 @@ Each attribute is reported once:
 
 - A tag that isn't imported or registered in the file is assumed to be Dialtone's. If your app supplies its own component under a Dialtone name without an import in the file (`app.component('DtText', MyText)`, or an auto-import plugin such as `unplugin-vue-components`), the rule reports it.
 - Not reported: props passed through `v-bind="object"` or a dynamic argument (`:[name]`), `<component :is>`, a tag with `is="vue:…"`, render functions and JSX, components re-exported through your own module, markup under `v-pre`, and templates the parser doesn't expose, such as Pug.
-- A props type declared in another file isn't read, so a tag named after one of its props is assumed to be Dialtone's.
+- A props type that's declared in another file, or built from computed names, isn't read, so a tag named after one of its props is assumed to be Dialtone's.
 - A `SETUP` attribute in capitals is read as `<script setup>`, which Vue doesn't do.
 - In a file with an external `<script src>` or a script the parser doesn't read, only tags bound by `<script setup>` or registered inline are checked.
 - A file whose options can't be read (a spread, `mixins`, `extends`, a default export or `defineOptions()` argument that isn't an object literal or `defineComponent({})`) only has its `<script setup>` imports checked.

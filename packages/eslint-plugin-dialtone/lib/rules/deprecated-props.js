@@ -94,11 +94,13 @@ function passedProp (attribute) {
   return { written, name: camelize(written) };
 }
 
-// The name a `type` or `interface` declares, a type-only import, or a reference to a type.
-// None of them can stand behind a tag.
+// The name a `type` or `interface` declares, a type-only import, or a name a type refers to,
+// `typeof` included. None of them can stand behind a tag.
 function isTypeName (node) {
   const { parent } = node;
   switch (parent.type) {
+    case "TSTypeQuery": return parent.exprName === node;
+    case "TSQualifiedName": return parent.left === node && isTypeName(parent);
     case "TSTypeAliasDeclaration":
     case "TSInterfaceDeclaration": return parent.id === node;
     case "TSTypeReference": return parent.typeName === node;
@@ -111,7 +113,11 @@ function isTypeName (node) {
   }
 }
 
-const isWithin = ({ range }, outer) => range[0] >= outer.range[0] && range[1] <= outer.range[1];
+// The `b` of `a.b`: it names a member, not anything a tag can resolve to.
+const isMemberName = node =>
+  node.parent.type === "MemberExpression" && node.parent.property === node && !node.parent.computed;
+
+const isWithin =({ range }, outer) => range[0] >= outer.range[0] && range[1] <= outer.range[1];
 
 // `is="vue:Other"` swaps the component; any other `is` is just passed along.
 const isReplaced = element => element.startTag.attributes.some(a =>
@@ -153,6 +159,20 @@ module.exports = {
       return { indexed, props };
     }
 
+    // The names the script could be putting something else behind: all it holds, apart from the
+    // Dialtone imports and registrations and the places that only use those imports.
+    function scriptMentions (proofs) {
+      const getVariables = node => sourceCode.getDeclaredVariables?.(node) ?? context.getDeclaredVariables(node);
+      const uses = new Set(proofs
+        .filter(proof => proof.type === "ImportDeclaration")
+        .flatMap(getVariables)
+        .flatMap(variable => variable.references.map(reference => reference.identifier)));
+      // A shorthand property's key is a node of its own, so it still counts.
+      return new Set(named
+        .filter(([, node]) => !uses.has(node) && !proofs.some(proof => isWithin(node, proof)))
+        .map(([value]) => value));
+    }
+
     // Whether the tag may render something other than the component it resolves to.
     function isAmbiguous (rawName) {
       // Built-ins win over any binding of the same name.
@@ -164,11 +184,7 @@ module.exports = {
       if (bound.length) return bound.length > 1;
       // Registered or assumed global: anything else the script calls by this name, such as a prop
       // or the component's own name, could be what Vue renders.
-      if (!mentions) {
-        mentions = new Set(named
-          .filter(([, node]) => !scope.proofs.some(proof => isWithin(node, proof)))
-          .map(([value]) => value));
-      }
+      if (!mentions) mentions = scriptMentions(scope.proofs);
       if (nameForms(rawName).some(name => mentions.has(name))) return true;
       if (lookup(scope.registry, rawName).found) return false;
       if (unread === undefined) unread = hasUnreadScript(sourceCode);
@@ -230,7 +246,7 @@ module.exports = {
       },
     }, {
       Identifier (node) {
-        if (!isTypeName(node)) name(node.name, node);
+        if (!isTypeName(node) && !isMemberName(node)) name(node.name, node);
       },
       Literal: node => name(node.value, node),
       TemplateElement: node => name(node.value.cooked, node),
