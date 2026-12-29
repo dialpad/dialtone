@@ -35,9 +35,11 @@
   />
   <div
     v-if="category === 'blur'"
-    class="blurPattern d-ps-relative d-of-hidden d-h-50 d-bar-300 d-bgc-primary"
-    :class="mode === 'dark' ? 'd-bgg-pattern-slanted-stripes-light' : 'd-bgg-pattern-slanted-stripes-dark'"
-    :style="{ '--blur-radius': value }"
+    class="blurPreview d-ps-relative d-of-hidden d-h-50 d-bar-300 d-bgc-primary"
+    :style="{
+      '--blur-radius': value,
+      '--blur-image': `url(${withBase('/assets/images/puffin.jpg')})`,
+    }"
     aria-hidden="true"
   />
   <div
@@ -65,6 +67,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { withBase } from 'vuepress/client';
 import { CATEGORY_MAP } from './constants';
 
 const TYPOGRAPHY_KEY_MAP = {
@@ -218,14 +221,13 @@ const isPercentage = computed(() => props.value.endsWith('%'));
   line-height: initial;
 }
 
-.blurPattern::before {
+.blurPreview::before {
   content: '';
   position: absolute;
   inset-inline: 0;
-  // Extend the stripes past the crop so large blurs still have color to sample.
+  // Keep the same crop at every radius and extend the photo beyond the visible edges.
   inset-block: calc(-3 * var(--blur-radius));
-  // Both slanted-stripe SVGs draw in the left 12 of 20 units. Crop the transparent gutter.
-  background: var(--bgg-pattern) left center / calc(100% * 20 / 12) repeat-y;
+  background: var(--blur-image) center / 100% auto repeat-y;
   filter: blur(var(--blur-radius));
 }
 
