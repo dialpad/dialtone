@@ -180,13 +180,12 @@ export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_0
   let lastAssets: Awaited<ReturnType<typeof inspectPercyAssets>> | undefined;
   const gifs: Awaited<ReturnType<typeof freezePercyGifs>> = [];
   while (performance.now() - start < timeoutMs) {
-    // Animation completion can reveal images/fonts after the initial asset pass.
-    const assets = await inspectPercyAssets(page);
-    gifs.push(...(await freezePercyGifs(page)));
-    const clip = await percyClip(page);
-    let png: Buffer;
     try {
-      png = await page.screenshot({
+      // Animation completion can reveal images/fonts after the initial asset pass.
+      const assets = await inspectPercyAssets(page);
+      gifs.push(...(await freezePercyGifs(page)));
+      const clip = await percyClip(page);
+      const png = await page.screenshot({
         clip,
         fullPage: true,
         animations: 'disabled',
@@ -194,6 +193,14 @@ export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_0
         style: css,
         timeout: Math.max(1, timeoutMs - (performance.now() - start)),
       });
+      attempts++;
+      // Finishing an animation can change layout during screenshot preparation.
+      // Re-measure after that paint, and never accept a clipped/mismatched image.
+      if (png.readUInt32BE(20) === clip.height && previous?.equals(png))
+        return { png, clip, assets, gifs, attempts, stable: true };
+      previous = png;
+      lastClip = clip;
+      lastAssets = assets;
     } catch (error) {
       if (!previous || !lastClip) throw error;
       return {
@@ -206,14 +213,6 @@ export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_0
         error: String(error),
       };
     }
-    attempts++;
-    // Finishing an animation can change layout during screenshot preparation.
-    // Re-measure after that paint, and never accept a clipped/mismatched image.
-    if (png.readUInt32BE(20) === clip.height && previous?.equals(png))
-      return { png, clip, assets, gifs, attempts, stable: true };
-    previous = png;
-    lastClip = clip;
-    lastAssets = assets;
   }
   if (!previous || !lastClip) throw new Error('No capturable screenshot');
   return { png: previous, clip: lastClip, assets: lastAssets, gifs, attempts, stable: false };

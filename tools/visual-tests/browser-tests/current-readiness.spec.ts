@@ -131,6 +131,8 @@ test('screenshot readiness freezes infinite CSS motion and requires consecutive 
     <div id="storybook-root" style="height:1400px"><div class="spinner"></div>Real text and geometry</div>`);
   const first = await currentScreenshot(page, '');
   const second = await currentScreenshot(page, '');
+  expect(first.stable).toBe(true);
+  expect(second.stable).toBe(true);
   expect(first.attempts).toBeGreaterThanOrEqual(2);
   expect(first.clip.height).toBe(1400);
   expect(first.png.readUInt32BE(20)).toBe(1400);
@@ -154,6 +156,7 @@ test('screenshot readiness remeasures a layout changed by finishing a finite ani
     };
   });
   const result = await currentScreenshot(page, '');
+  expect(result.stable).toBe(true);
   expect(result.clip.height).toBe(1600);
   expect(result.png.readUInt32BE(20)).toBe(1600);
 });
