@@ -29,7 +29,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
-import { detectImportPath, importsComponent, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
+import { importsComponent, planImport } from '../dialtone_migrate/import_path.mjs';
 import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 //------------------------------------------------------------------------------
@@ -1238,10 +1238,6 @@ async function validateAndResolveFiles (filePaths, extensions) {
 // Import detection (ported from flex-to-stack)
 //------------------------------------------------------------------------------
 
-export function detectImportPathFor (content, packageName, filePath) {
-  return detectImportPath(content, { component: 'DtText', packageName, filePath });
-}
-
 const hasDtTextImport = content => importsComponent(content, 'DtText');
 const countDtText = content => (content.match(/<dt-text\b/g) || []).length;
 
@@ -1538,10 +1534,12 @@ async function processFile (filePath, options) {
   // Converting without an import path would leave a dt-text that renders nothing,
   // so settle the path before changing the file.
   const needsDtTextImport = !options.noImport && addedDtText && !hasDtTextImport(content);
-  const importPath = needsDtTextImport ? detectImportPathFor(content, options.package, filePath) : null;
-  if (needsDtTextImport && !importPath) {
-    console.log(log.yellow(`   ⚠ ${unresolvedImportMessage('DtText')}`));
-    return { changes: 0, needsImport: false, unresolved: true };
+  const { importPath, problem } = needsDtTextImport
+    ? planImport(content, { component: 'DtText', filePath, packageName: options.package })
+    : {};
+  if (problem) {
+    console.log(log.yellow(`   ⚠ ${problem}`));
+    return { changes: 0, needsImport: false, problem };
   }
 
   if (options.dryRun) {
@@ -1727,7 +1725,7 @@ async function main () {
       totalValidateIssues += result.validateIssues;
       filesWithIssues++;
     }
-    if (result.unresolved) unresolved.push(file);
+    if (result.problem) unresolved.push(`${file}: ${result.problem}`);
     if (result.needsImport) {
       filesNeedingImports++;
       importList.push(file);
@@ -1752,8 +1750,8 @@ async function main () {
   }
 
   if (unresolved.length > 0) {
-    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s). ${unresolvedImportMessage('DtText')}`));
-    unresolved.forEach(f => log.gray(`   [ ] ${f}`));
+    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s) left unchanged`));
+    unresolved.forEach(line => log.gray(`   [ ] ${line}`));
   }
 
   if (options.dryRun && totalChanges > 0) {

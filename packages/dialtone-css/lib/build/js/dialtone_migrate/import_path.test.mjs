@@ -120,7 +120,9 @@ describe('a file that already has the component', () => {
   it('counts only a binding the markup can use', () => {
     for (const source of [
       from('@/a', 'DtStack'), from('@/a', 'DtButton, DtStack'), 'import DtStack from \'@/Stack.vue\';',
+      `import x from 'x'; ${from('@/a', 'DtStack')}`,
     ]) assert.equal(importsComponent(script(source), 'DtStack'), true, source);
+    assert.equal(importsComponent(`<script setup>${from('@/a', 'DtStack')}</script>`, 'DtStack'), true);
     for (const source of [
       '// import { DtStack } from \'@/a\';', 'import type { DtStack } from \'@/a\';',
       from('@/a', 'type DtStack'), from('@/a', 'DtStack as Panel'), 'const doc = `\nimport { DtStack } from \'x\';\n`;',
@@ -137,6 +139,19 @@ describe('a migration that can\'t tell the import path', () => {
     const run = (root, ...flags) => execFileSync(process.execPath,
       [path.join(here, '..', `dialtone_migrate_${id}`, 'index.mjs'), '--cwd', root, '--yes', ...flags], { encoding: 'utf8' });
     const read = root => fs.readFileSync(path.join(root, 'src/Target.vue'), 'utf8');
+
+    for (const [why, seen] of [
+      ['a regex reads as a comment opener',
+        `${script('const r = /[/*]/;', from('@/a', component), 'const s = \'*/\';')}<template>\n  ${markup}\n</template>\n`],
+      ['backticks in the template and the script pair up',
+        `<template>\n  <p>press \`</p>\n  ${markup}\n</template>\n${script(from('@/a', component), '// `')}`],
+    ]) {
+      it(`${id} adds no second import when ${why}`, () => {
+        const root = app({ 'src/Target.vue': seen });
+        assert.match(run(root, '--package', '@dialpad/dialtone-vue'), /couldn't confirm/);
+        assert.equal(read(root), seen);
+      });
+    }
 
     it(`${id} leaves the file as it was and says what to do, on every run`, () => {
       const root = app({ 'src/Target.vue': source });

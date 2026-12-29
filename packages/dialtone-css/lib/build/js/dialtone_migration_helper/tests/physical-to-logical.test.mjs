@@ -57,6 +57,14 @@ describe('a shorthand keeps naming the app\'s variable', () => {
   });
 });
 
+it('leaves both attributes and their values when the new name is already set, and says so', () => {
+  const input = '<dt-split-button start-icon-position="end" alpha-icon-position="left" />';
+  const { data, warnings } = applyConfigUntilStable(config, input);
+  assert.equal(data, input);
+  assert.deepEqual(warnings.length, 1);
+  assert.match(warnings[0], /alpha-icon-position/);
+});
+
 it('a file with only app-owned matches is not queued', () => {
   const source = '<template>\n  <my-card>\n    <template #leftIcon />\n  </my-card>\n</template>\n';
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-p2l-dry-'));

@@ -386,6 +386,9 @@ export function transformContent (content, filePath = '') {
     if (isDialtoneTag(tag.name)) migrateAttributes(tag, out);
   }
   migrateSlots(tags, out);
+  for (const name of tags.unreadable.filter(isDialtoneTag)) {
+    out.warnings.push(`Left <${name}> unchanged: couldn't read its attributes. Migrate it manually.`);
+  }
 
   const count = out.edits.filter(edit => !edit.silent).length;
   return { transformed: applyEdits(content, out.edits), count, warnings: out.warnings };

@@ -14,7 +14,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   transformContent,
-  detectImportPathFor,
   removeMarkersForTest,
   validateDtTextProps,
   injectComponentImport,
@@ -759,19 +758,6 @@ describe('import detection', () => {
     const { transformed } = transformContent(content, { filePath: 'test.vue' });
     // Should not print import warning — we verify by confirming transform happened and no marker
     assert.ok(transformed.includes('<dt-text'), 'should still transform');
-  });
-
-  // Detection from the file and app is covered by dialtone_migrate/import_path.test.mjs.
-  it('uses the explicit package name when provided, overriding detection', () => {
-    const content = `<script>\nimport { DtButton } from '@/components/button';\n</script>`;
-    const path = detectImportPathFor(content, '@dialpad/dialtone-next');
-    assert.equal(path, '@dialpad/dialtone-next');
-  });
-
-  it('explicit package name applies even when no imports are present', () => {
-    const content = `<template><p class="d-headline--md">x</p></template>`;
-    const path = detectImportPathFor(content, '@dialpad/dialtone-next');
-    assert.equal(path, '@dialpad/dialtone-next');
   });
 });
 

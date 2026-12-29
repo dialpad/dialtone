@@ -43,6 +43,9 @@ export function ownedSlot (to, owners) {
   };
 }
 
+const isAlreadySet = (tag, attr, name) =>
+  tag.attrs.some(other => other !== attr && baseName(other.name) === baseName(name));
+
 /**
  * A prop or event name on a Dialtone tag, unless the new name is already set there.
  * A shorthand such as `:left-class` names the app's variable too, so it keeps
@@ -55,7 +58,10 @@ export function ownedName (to) {
     if (!found || !isDialtoneTag(found.tag.name)) return match;
     const { tag, attr } = found;
     if (baseName(attr.name) !== baseName(match)) return match;
-    if (tag.attrs.some(other => other !== attr && baseName(other.name) === baseName(to))) return match;
+    if (isAlreadySet(tag, attr, to)) {
+      this?.warnings?.add(`Left ${attr.name} on <${tag.name}> unchanged: ${to} is already set.`);
+      return match;
+    }
     if (attr.value !== undefined || !/^(?::|v-bind:)/.test(attr.name)) return to;
 
     const expanded = `${to}="${kebabToCamel(match)}"`;
@@ -73,6 +79,9 @@ export function ownedValue (prop, to) {
   return (match, ...rest) => {
     const [offset, content] = rest.slice(-2);
     const found = attributeAt(content, offset);
-    return found && isDialtoneTag(found.tag.name) && names.test(found.attr.name) ? to : match;
+    if (!found || !isDialtoneTag(found.tag.name) || !names.test(found.attr.name)) return match;
+    // A physical-named twin that kept its name, because the logical one is set, keeps its value too.
+    const logical = found.attr.name.replace(/^alpha-/, 'start-').replace(/^omega-/, 'end-');
+    return logical !== found.attr.name && isAlreadySet(found.tag, found.attr, logical) ? match : to;
   };
 }

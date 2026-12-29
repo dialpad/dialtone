@@ -175,6 +175,29 @@ describe('a quote in a JSX comment or regex doesn\'t stop the tag migrating', ()
   }
 });
 
+describe('// and /* in a JSX value don\'t stop the tag migrating', () => {
+  for (const attribute of [
+    'pattern={/\\/*$/}', 'pattern={/https?:\\/\\//}', 'pattern={/[/*]/}',
+    'icon={<span>see http://x</span>}', 'label={<span>image/*</span>}',
+  ]) {
+    it(`migrates beside ${attribute}`, () => {
+      assert.equal(
+        transformContent(`<DtLink ${attribute} kind="muted" />`, 'a.jsx').transformed,
+        `<DtLink ${attribute} tone="muted" />`,
+      );
+    });
+  }
+});
+
+it('a tag whose braces can\'t be read is left, and says so', () => {
+  unchanged('<DtLink onClick={() => { /* { */ }} kind="muted" />', ['<DtLink>']);
+});
+
+it('an unclosed <!-- in a script string doesn\'t swallow the template', () => {
+  const vue = '<script>\nconst open = \'<!--\';\n</script>\n<template><DtLink :kind /></template>';
+  assert.equal(transformContent(vue, 'a.vue').transformed, vue.replace(':kind', ':tone="kind"'));
+});
+
 it('a second run changes nothing and repeats its warnings', () => {
   const first = transformContent('<my-card><template #headingSlot /></my-card><dt-link :kind />');
   const second = transformContent(first.transformed);

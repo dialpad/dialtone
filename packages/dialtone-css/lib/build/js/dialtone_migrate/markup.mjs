@@ -12,8 +12,8 @@ const SPACE = /\s*/y;
 // after a name is a comparison (`i<max`) or a generic, not a tag.
 const MARKUP_IN_VALUE = /(?<![\w$)\]])<[A-Za-z]|<\/[A-Za-z]/;
 
-/** An HTML comment, to the end of the file when it is never closed. */
-export const COMMENT = /<!--[\s\S]*?(?:-->|$)/.source;
+// Without its `-->`, a `<!--` is plain text, such as a string in a script.
+const COMMENT = /<!--[\s\S]*?-->/.source;
 /** A template `{{ }}` interpolation, whose strings may themselves hold markup. */
 export const INTERPOLATION = /\{\{(?:[^'"`]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)*?\}\}/.source;
 const REGION = new RegExp(`${COMMENT}|${INTERPOLATION}`, 'y');
@@ -34,19 +34,13 @@ function matchAt (pattern, content, index) {
 const skipSpace = (content, index) => index + matchAt(SPACE, content, index)[0].length;
 
 // The index after the `}` closing the brace at `index` (a JSX expression), or -1.
-// A quote with no partner on its line is a plain character, as in `/'/g`.
+// A quote with no partner on its line is a plain character, as in `/'/g` or a
+// comment's `don't`. Comments aren't parsed: `//` is as likely a regex or text.
 function skipBraces (content, index) {
   let depth = 0;
   for (let at = index; at < content.length; at++) {
     const char = content[at];
-    if (content.startsWith('//', at)) {
-      const newline = content.indexOf('\n', at);
-      at = newline === -1 ? content.length : newline;
-    } else if (content.startsWith('/*', at)) {
-      const close = content.indexOf('*/', at + 2);
-      if (close === -1) return -1;
-      at = close + 1;
-    } else if (char === '"' || char === '\'') {
+    if (char === '"' || char === '\'') {
       const close = content.indexOf(char, at + 1);
       if (close !== -1 && !content.slice(at, close).includes('\n')) at = close;
     } else if (char === '`') {
@@ -125,9 +119,11 @@ function closeTag (stack, name, match, floor) {
  * `<template>`, `closeStart`/`closeEnd` when it has a closing tag, and `inScript`.
  * Comments, interpolations and script strings are scanned too, since templates
  * written there are still migrated, but what they open or close stays inside them.
+ * `unreadable` on the result names the tags whose attributes couldn't be read.
  */
 export function scanTags (content) {
   const tags = [];
+  tags.unreadable = [];
   let stack = [];
   let region = null;
   NEXT.lastIndex = 0;
@@ -147,6 +143,7 @@ export function scanTags (content) {
     const closing = matchAt(CLOSING_TAG, content, index);
     const opening = !closing && matchAt(TAG_NAME, content, index);
     const tag = opening && readTag(content, index, opening[1]);
+    if (opening && !tag) tags.unreadable.push(opening[1]);
     if (closing) {
       closeTag(stack, closing[1], closing, region?.floor ?? 0);
       next = index + closing[0].length;

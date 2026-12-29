@@ -9,7 +9,10 @@ const PACKAGES = '@dialpad/dialtone(?:-vue|-next)?';
 const SOURCE_FILE = /\.(?:vue|[cm]?[jt]sx?)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.nuxt', '.output']);
 // `import …clause… from 'specifier'`; type-only imports bind nothing at run time.
-const IMPORT = /^[ \t]*import\s+(?!type[\s{])([^'";]*?)\s*\bfrom\s*['"]([^'"]+)['"]/gm;
+// It starts a line, or follows `;` or the `>` of a one-line `<script>`.
+const IMPORT = /(?:^|(?<=[;>]))[ \t]*import\s+(?!type[\s{])([^'";]*?)\s*\bfrom\s*['"]([^'"]+)['"]/gm;
+// A comment opening its line. One opening mid-line may really be a regex or a string.
+const LINE_COMMENT = /^[ \t]*(?:\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*$)/gm;
 // Comments and template literals, which can hold lines that only look like code.
 // The captured one-line strings are matched first and kept.
 const INERT = /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*$|`(?:\\.|[^`\\])*`/gm;
@@ -39,13 +42,15 @@ function aliasesIn (manifest) {
 
 const code = source => source.replace(INERT, (match, string) => string ?? '');
 
-function parseImports (source) {
-  return [...code(source).matchAll(IMPORT)].map(([, clause, specifier]) => ({
+function readImports (source) {
+  return [...source.matchAll(IMPORT)].map(([, clause, specifier]) => ({
     specifier,
     default: /^([\w$]+)/.exec(clause)?.[1],
     named: (/\{([^}]*)\}/.exec(clause)?.[1] ?? '').split(',').map(name => name.trim()),
   }));
 }
+
+const parseImports = source => readImports(code(source));
 
 /** Whether the file imports `component` under its own name, so its markup can use it. */
 export function importsComponent (content, component) {
@@ -165,8 +170,32 @@ export function detectImportPath (content, { component, filePath, packageName })
   return null;
 }
 
-/** What to tell the author when no path could be worked out. */
-export function unresolvedImportMessage (component) {
-  return `Left unchanged: couldn't tell which path this app imports ${component} from. ` +
-    `Rerun with --package <import path>, or --no-import if ${component} is registered globally.`;
+// Whether an import statement binds `component` although importsComponent couldn't
+// confirm it, as when the text around it reads like a comment. A second import
+// would not compile.
+function hasUnconfirmedImport (content, component) {
+  return !importsComponent(content, component) && readImports(content.replace(LINE_COMMENT, ''))
+    .some(found => found.default === component || found.named.some(name => name.split(/\s+as\s+/).pop() === component));
+}
+
+/**
+ * Where to import `component` from, before the file is changed.
+ * @returns {{ importPath: string|null, problem?: string }} `problem` says why the
+ *   file has to be left as it is
+ */
+export function planImport (content, { component, filePath, packageName }) {
+  if (hasUnconfirmedImport(content, component)) {
+    return {
+      importPath: null,
+      problem: `Left unchanged: couldn't confirm the ${component} import this file already has. ` +
+        'Check it, then rerun with --no-import.',
+    };
+  }
+  const importPath = detectImportPath(content, { component, filePath, packageName });
+  if (importPath) return { importPath };
+  return {
+    importPath,
+    problem: `Left unchanged: couldn't tell which path this app imports ${component} from. ` +
+      `Rerun with --package <import path>, or --no-import if ${component} is registered globally.`,
+  };
 }

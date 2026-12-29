@@ -24,7 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
-import { detectImportPath, importsComponent, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
+import { importsComponent, planImport } from '../dialtone_migrate/import_path.mjs';
 import { scanTags } from '../dialtone_migrate/markup.mjs';
 import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
@@ -816,12 +816,12 @@ async function processFile(filePath, options) {
   // so settle the path before changing the file.
   const needsStackImport = !options.noImport && !hasStackImport(content) &&
     elements.some(element => !transformElement(element, false, content).skip);
-  const importPath = needsStackImport
-    ? detectImportPath(content, { component: 'DtStack', filePath, packageName: options.package })
-    : null;
-  if (needsStackImport && !importPath) {
-    console.log(log.yellow(`   ⚠ ${unresolvedImportMessage('DtStack')}`));
-    return { changes: 0, skipped: elements.length, needsImport: false, unresolved: true };
+  const { importPath, problem } = needsStackImport
+    ? planImport(content, { component: 'DtStack', filePath, packageName: options.package })
+    : {};
+  if (problem) {
+    console.log(log.yellow(`   ⚠ ${problem}`));
+    return { changes: 0, skipped: elements.length, needsImport: false, problem };
   }
 
   // Check for dynamic :class bindings with flex utilities (standalone, not on flex elements)
@@ -1394,7 +1394,7 @@ async function main() {
     totalSkipped += result.skipped;
     if (result.changes > 0) filesModified++;
 
-    if (result.unresolved) unresolved.push(file);
+    if (result.problem) unresolved.push(`${file}: ${result.problem}`);
 
     // Track files that need imports
     if (result.needsImport) {
@@ -1442,8 +1442,8 @@ async function main() {
   }
 
   if (unresolved.length > 0) {
-    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s). ${unresolvedImportMessage('DtStack')}`));
-    unresolved.forEach(file => console.log(log.gray(`   [ ] ${file}`)));
+    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s) left unchanged`));
+    unresolved.forEach(line => console.log(log.gray(`   [ ] ${line}`)));
   }
 
   if (options.dryRun && totalChanges > 0) {
