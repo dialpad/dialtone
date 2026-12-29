@@ -19,6 +19,7 @@
     :empty-list="$attrs.emptyList"
     :empty-state-message="$attrs.emptyStateMessage"
     :append-to="$attrs.appendTo"
+    :z-index="$attrs.zIndex"
     :transition="$attrs.transition"
     @escape="$attrs.onEscape"
     @highlight="$attrs.onHighlight"

@@ -1669,6 +1669,15 @@
       "globals": {}
     },
     {
+      "id": "components-popover--z-index",
+      "name": "Components/Popover: Z Index",
+      "importPath": "./components/Popover/Popover.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-presence--default",
       "name": "Components/Presence: Default",
       "importPath": "./components/Presence/Presence.stories.js",

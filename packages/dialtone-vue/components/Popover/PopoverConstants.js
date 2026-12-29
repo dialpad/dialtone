@@ -17,6 +17,8 @@ export const POPOVER_BOUNDARY_VALUES = ['clippingParents', 'viewport', 'document
 export const POPOVER_CONTENT_WIDTHS = ['', 'anchor'];
 export const POPOVER_INITIAL_FOCUS_STRINGS = ['none', 'dialog', 'first'];
 export const POPOVER_APPEND_TO_VALUES = ['parent', 'body', 'root'];
+// The `zIndex` prop takes the DtBox levels from `popover` up.
+export const POPOVER_Z_INDEX_VALUES = ['popover', 'tooltip', 'drawer', 'modal', 'modal-element', 'notification'];
 export const POPOVER_STICKY_VALUES = [
   ...TIPPY_STICKY_VALUES,
 ];
