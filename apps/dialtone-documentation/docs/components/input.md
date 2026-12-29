@@ -266,15 +266,7 @@ A textarea can be resized by hand. Set `:resizable="false"` to remove the handle
 
 ## Step buttons
 
-Add `step-buttons` to a `type="number"` field to show minus and plus buttons inside it, in place of the browser's arrows. `step-buttons` (or `step-buttons="end"`) puts both at the end. `step-buttons="split"` puts minus at the start and plus at the end, with the number centered. Your own `startIcon` and `endIcon` content stays where it is, next to the buttons.
-
-A press moves the value by `step`, within `min` and `max`, as the arrow keys do (by 1 when `step` is `any`). Holding a button repeats after 400ms, and stops on release, when the pointer leaves the button, or at a limit. `input` fires on every step and `change` once when the press ends. Both buttons are disabled when the field is `disabled` or `readonly`.
-
-The buttons take room from the number. To show four digits, keep the field at least this wide:
-
-| `size`        | `100` | `200` | `300` | `400` | `500` |
-| ------------- | ----- | ----- | ----- | ----- | ----- |
-| Minimum width | 80px  | 100px | 120px | 150px | 170px |
+Add `step-buttons` to a `type="number"` field to show minus and plus buttons inside it, in place of the browser's arrows. `step-buttons` (or `step-buttons="end"`) puts both at the end. `step-buttons="split"` puts minus at the start and plus at the end, with the number centered.
 
 ```vue demo
 <dt-box inline-size="100p">
