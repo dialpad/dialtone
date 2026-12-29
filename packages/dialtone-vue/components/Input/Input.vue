@@ -904,10 +904,12 @@ export default {
     },
 
     // The buttons are inside the wrapping <label>. `for` keeps it on the field when a button comes
-    // first, and a `for` that matches nothing leaves the field to an external label.
+    // first. On a field with no name of its own, a `for` that matches nothing leaves it to an external label.
     labelFor () {
       if (!this.stepPosition) return undefined;
-      return hasSlotContent(this.$slots.label) || this.label ? this.inputId : `${this.stepId}-none`;
+      const isNamed = hasSlotContent(this.$slots.label) || this.label ||
+        this.$attrs['aria-label'] || this.$attrs['aria-labelledby'];
+      return isNamed ? this.inputId : `${this.stepId}-none`;
     },
 
     // Without this the field's name would include the buttons' names

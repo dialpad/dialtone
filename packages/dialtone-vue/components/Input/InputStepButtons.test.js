@@ -261,6 +261,12 @@ describe('DtInput stepButtons', () => {
       expect(names()).toEqual([`Decrease ${fsi('Seats')}`, `Increase ${fsi('Seats')}`]);
     });
 
+    it.each(['aria-label="Guests"', 'aria-labelledby="guests"'])('keeps its description on a field named by %s', (name) => {
+      mountField({ template: `<dt-input ${name} description="Per room" type="number" step-buttons />` });
+
+      expect(wrapper.find(LABEL).element.control).toBe(input());
+    });
+
     it.each(['undefined', '\'\''])('keeps the label on the field with :id="%s"', (id) => {
       mountField({ attrs: `:id="${id}"` });
 
