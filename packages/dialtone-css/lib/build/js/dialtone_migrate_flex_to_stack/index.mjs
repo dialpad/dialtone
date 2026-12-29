@@ -283,35 +283,23 @@ const THRESHOLDS = {
 //------------------------------------------------------------------------------
 
 /**
- * Regex to match elements with d-d-flex or d-fl-center in class attribute
- * Captures: tag name (including hyphenated), attributes before class, class value, attributes after class, self-closing
- * Uses [\w-]+ to capture hyphenated tag names like 'code-well-header'
- */
-const ELEMENT_REGEX = /<([\w-]+)([^>]*?)\bclass="([^"]*\b(?:d-d-flex|d-fl-center)\b[^"]*)"([^>]*?)(\/?)>/g;
-
-/**
  * Find all elements with d-d-flex or d-fl-center in a template string
  */
 function findFlexElements(content) {
   const matches = [];
-  let match;
-  const tags = new Map(scanTags(content).map(tag => [tag.start, tag]));
 
-  while ((match = ELEMENT_REGEX.exec(content)) !== null) {
-    const [fullMatch, tagName, attrsBefore, classValue, attrsAfter, selfClosing] = match;
+  // Tags and their attributes come from the scanner, so a `class="…"` or markup
+  // written inside another attribute is never taken for an element.
+  for (const tag of scanTags(content)) {
+    const tagName = tag.name;
 
-    // Only a real tag's own class attribute counts, not markup or `class="…"`
-    // written inside another attribute. Capitalised names are app components.
-    const tag = tags.get(match.index);
-    if (tag?.end !== match.index + fullMatch.length || tagName !== tagName.toLowerCase()) continue;
-    if (!tag.attrs.some(attr => attr.name === 'class' && attr.value === classValue)) continue;
+    // Only convert native HTML elements. Custom components have their own behavior,
+    // and a capitalised name such as <Button> is one of the app's.
+    if (tagName !== tagName.toLowerCase() || !NATIVE_HTML_ELEMENTS.has(tagName)) continue;
 
-    // Skip if already dt-stack
-    if (tagName === 'dt-stack' || tagName === 'DtStack') continue;
-
-    // Skip custom Vue components - only convert native HTML elements
-    // Custom components have their own behavior and shouldn't be replaced with dt-stack
-    if (!NATIVE_HTML_ELEMENTS.has(tagName.toLowerCase())) continue;
+    const classAttr = tag.attrs.find(attr => attr.name === 'class' && attr.quote === '"');
+    if (!classAttr) continue;
+    const classValue = classAttr.value;
 
     // Skip if d-d-flex only appears with responsive prefix (e.g., lg:d-d-flex)
     // Check if there's a bare d-d-flex or d-fl-center (not preceded by breakpoint prefix)
@@ -320,14 +308,14 @@ function findFlexElements(content) {
     if (!hasBareFlexClass) continue;
 
     matches.push({
-      fullMatch,
+      fullMatch: content.slice(tag.start, tag.end),
       tagName,
-      attrsBefore: attrsBefore.trim(),
+      attrsBefore: content.slice(tag.start + tagName.length + 1, classAttr.start).trim(),
       classValue,
-      attrsAfter: attrsAfter.trim(),
-      selfClosing: selfClosing === '/',
-      index: match.index,
-      endIndex: match.index + fullMatch.length,
+      attrsAfter: content.slice(classAttr.end, tag.end - (tag.selfClosing ? 2 : 1)).trim(),
+      selfClosing: tag.selfClosing,
+      index: tag.start,
+      endIndex: tag.end,
       authored: tag.attrs.map(attr => attr.name.replace(/^(?::|v-bind:|v-model:)/, '').split('.')[0]),
       closing: tag.closeStart === undefined ? null : { index: tag.closeStart, length: tag.closeEnd - tag.closeStart },
     });
@@ -403,8 +391,7 @@ function shouldSkipElement(element, fileContent = '') {
     // Check for DOM API usage patterns with this ref
     // Common patterns: refName.value.addEventListener, refName.value?.focus(), etc.
     const refUsagePatterns = [
-      new RegExp(`${refName}\\.value\\.`),           // refName.value.something
-      new RegExp(`${refName}\\.value\\?\\.`),        // refName.value?.something (optional chaining)
+      new RegExp(`${refName}\\.value\\s*\\??\\.`),   // refName.value.something, ?.something, wrapped or not
       new RegExp(`\\$refs\\.${refName}\\.`),         // this.$refs.refName.something (Options API)
       new RegExp(`\\$refs\\['${refName}'\\]\\.`),    // this.$refs['refName'].something
       new RegExp(`\\$refs\\["${refName}"\\]\\.`),    // this.$refs["refName"].something

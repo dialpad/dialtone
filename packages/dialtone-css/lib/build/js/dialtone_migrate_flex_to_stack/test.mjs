@@ -60,6 +60,17 @@ it('closes the element it opened, past a self-closing child and quoted closing t
   assert.ok(result.includes('<dt-stack direction="row"><div /><div data-x="</div>">c</div></dt-stack>'), result);
 });
 
+it('converts an element with > inside an attribute value', () => {
+  const { result } = migrate('<li class="d-d-flex" :class="{ \'d-bt\': index > 0 }">x</li>', '10.19.0');
+  assert.ok(result.includes('<dt-stack as="li" direction="row" :class="{ \'d-bt\': index > 0 }">x</dt-stack>'), result);
+});
+
+it('keeps an element whose ref is used on the DOM node across a line break', () => {
+  const template = '<ul class="d-d-flex" ref="list">x</ul>\n<script setup>\nlist.value\n  ?.querySelector(\'li\');\n</script>';
+  const { result } = migrate(template, '10.19.0');
+  assert.equal(result, `<template>\n${template}\n</template>\n`);
+});
+
 it('suggests nothing where another flex-wrap value, a binding or the DtStack version rules the prop out', () => {
   const cases = [
 
