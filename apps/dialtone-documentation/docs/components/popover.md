@@ -391,7 +391,14 @@ Popovers declared and anchored inside its content open above it, so they don't n
     <dt-button v-bind="attrs">Open above the panel</dt-button>
   </template>
   <template #content>
-    <!-- A popover in here opens above this one without its own zIndex. -->
+    <dt-popover placement="right-start" :modal="false">
+      <template #anchor="{ attrs }">
+        <dt-button v-bind="attrs">Nested popover</dt-button>
+      </template>
+      <template #content>
+        <dt-text as="p">This one has no zIndex and still opens on top.</dt-text>
+      </template>
+    </dt-popover>
   </template>
 </dt-popover>
 <dt-box position="relative" z-index="drawer" surface="secondary" padding="500">

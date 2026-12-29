@@ -15,6 +15,7 @@ import { createTemplateFromVueFile } from '@/common/storybook_utils';
 import { action } from 'storybook/actions';
 import { POPOVER_DIRECTIONS, POPOVER_STICKY_VALUES } from './PopoverConstants';
 import { CONTENT_MODE_ARG_TYPE } from '@/common/mode_constants';
+import { DT_BOX_Z_INDEX_VALUES } from '@/components/Box/BoxConstants';
 
 // Default Props for all variations
 export const argsData = {
@@ -135,6 +136,12 @@ export const argTypesData = {
       defaultValue: {
         summary: 'body',
       },
+    },
+  },
+  zIndex: {
+    options: DT_BOX_Z_INDEX_VALUES,
+    control: {
+      type: 'select',
     },
   },
 
