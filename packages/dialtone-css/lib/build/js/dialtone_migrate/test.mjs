@@ -367,7 +367,8 @@ describe('text-variant stage', () => {
       assert.deepEqual(read(), [source, html]);
       assert.deepEqual(fs.readdirSync(tmp).sort(), ['App.vue', 'page.html']);
 
-      run('--only', 'typography', '--yes');
+      // This project imports nothing from Dialtone, so typography has to be told the path.
+      run('--only', 'typography', '--yes', '--package', '@dialpad/dialtone-vue');
       const [typography, typographyPage] = read();
       assert.match(typography, /<dt-text as="p" variant="body-md">Copy<\/dt-text>/);
       assert.match(typography, /<!-- dt-text-migrate: review --><p class="d-headline--eyebrow">/);

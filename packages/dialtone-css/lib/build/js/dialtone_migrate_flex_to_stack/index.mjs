@@ -24,6 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
+import { detectImportPath, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
 import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
@@ -867,6 +868,18 @@ async function processFile(filePath, options) {
   log.cyan(`\n📄 ${filePath}`);
   log.gray(`   Found ${elements.length} element(s) with d-d-flex\n`);
 
+  // Converting without an import path would leave a dt-stack that renders nothing,
+  // so settle the path before changing the file.
+  const needsStackImport = !options.noImport && !hasStackImport(content) &&
+    elements.some(element => !transformElement(element, false, content).skip);
+  const importPath = needsStackImport
+    ? detectImportPath(content, { component: 'DtStack', filePath, packageName: options.package })
+    : null;
+  if (needsStackImport && !importPath) {
+    console.log(log.yellow(`   ⚠ ${unresolvedImportMessage('DtStack')}`));
+    return { changes: 0, skipped: elements.length, needsImport: false, unresolved: true };
+  }
+
   // Check for dynamic :class bindings with flex utilities (standalone, not on flex elements)
   // Note: Dynamic bindings ON flex elements are handled by shouldSkipElement()
   const dynamicClassRegex = /:(class|v-bind:class)="([^"]*)"/g;
@@ -1046,7 +1059,7 @@ async function processFile(filePath, options) {
 
     // Auto-inject DtStack import before writing; fall back to manual instructions if needed.
     // Skipped entirely when --no-import is set (e.g. DtStack is globally registered).
-    const importCheck = options.noImport ? null : detectMissingStackImport(newContent, changes > 0, options.package);
+    const importCheck = options.noImport ? null : detectMissingStackImport(newContent, changes > 0, importPath);
     let finalContent = newContent;
     if (importCheck?.needsImport) {
       const injected = injectComponentImport(newContent, 'DtStack', importCheck.suggestedPath);
@@ -1114,61 +1127,23 @@ async function cleanupMarkers(filePath, options) {
   return { changes: matches.length, skipped: 0 };
 }
 
+const hasStackImport = content => /import\s+(?:\{[^}]*\bDtStack\b[^}]*\}|DtStack)\s+from/.test(content);
+
 /**
  * Check if a file needs DtStack import
  * @param {string} content - Full file content
  * @param {boolean} usesStack - Whether file has <dt-stack> in template
- * @param {string} [packageName] - Explicit package to import from (overrides detection)
+ * @param {string} importPath - Where to import it from
  * @returns {object|null} - Detection result with suggested import path, or null if import exists
  */
-function detectMissingStackImport(content, usesStack, packageName) {
-  if (!usesStack) return null;
-
-  // Check if DtStack is already imported
-  const hasImport = /import\s+(?:\{[^}]*\bDtStack\b[^}]*\}|DtStack)\s+from/.test(content);
-  if (hasImport) return null;
-
-  // Analyze existing imports to suggest appropriate path
-  const importPath = detectImportPattern(content, packageName);
+function detectMissingStackImport(content, usesStack, importPath) {
+  if (!usesStack || hasStackImport(content)) return null;
 
   return {
     needsImport: true,
     suggestedPath: importPath,
     hasComponentsObject: /components:\s*\{/.test(content),
   };
-}
-
-/**
- * Detect import pattern from existing imports in file
- * @param {string} content - File content
- * @param {string} [packageName] - Explicit package name (e.g. @dialpad/dialtone-next).
- *   When provided, it is used verbatim, overriding the heuristics below. This lets
- *   consumers running Dialtone under a custom package alias inject the correct import.
- * @returns {string} - Suggested import path
- */
-function detectImportPattern(content, packageName) {
-  // Explicit override: honor the caller-provided package name.
-  if (packageName) {
-    return packageName;
-  }
-
-  // Check for @/ alias (absolute from package root)
-  if (content.includes('from \'@/components/')) {
-    return '@/components/stack';
-  }
-
-  // Check for relative barrel imports
-  if (content.includes('from \'./\'')) {
-    return './'; // User should adjust based on context
-  }
-
-  // Check for external package imports
-  if (content.includes('from \'@dialpad/dialtone-vue') || content.includes('from \'@dialpad/dialtone-icons')) {
-    return '@dialpad/dialtone-vue';
-  }
-
-  // Default suggestion
-  return '@/components/stack';
 }
 
 /**
@@ -1294,8 +1269,8 @@ Usage: npx dialtone-migrate-flex-to-stack [options]
 
 Migrates d-d-flex utility patterns to <dt-stack> components.
 
-After migration, you'll need to add DtStack imports manually.
-The script will print detailed instructions for each file.
+A DtStack import is added the way the file, or else the app, already imports
+Dialtone. A file whose import path can't be told is left unchanged and listed.
 
 Options:
   --cwd <path>     Working directory (default: current directory)
@@ -1312,13 +1287,14 @@ Options:
   --remove-outline Remove data-migrate-outline attributes after review
   --no-import      Skip import injection (use when DtStack is globally registered)
   --package <name> Package name for injected DtStack imports
-                   (default: @dialpad/dialtone-vue when a Dialtone import is detected).
-                   Use when Dialtone runs under a custom alias, e.g. @dialpad/dialtone-next.
+                   (default: detected from the imports the app already has).
+                   Written as given, so pass the whole specifier, e.g. for Dialtone
+                   under an alias: @dialpad/dialtone-next/vue3.
   --help, -h       Show help
 
 Post-Migration Steps:
   1. Review template changes with data-migrate-outline markers
-  2. Add DtStack imports as instructed by the script (skipped with --no-import)
+  2. Add any import or registration the script couldn't (skipped with --no-import)
   3. Test your application
   4. Run with --remove-outline to clean up markers
 
@@ -1448,6 +1424,7 @@ async function main() {
   let totalValidationErrors = 0;
   let totalValidationWarnings = 0;
   const fileList = [];
+  const unresolved = [];
 
   for (const file of files) {
     let result;
@@ -1475,6 +1452,8 @@ async function main() {
     totalChanges += result.changes;
     totalSkipped += result.skipped;
     if (result.changes > 0) filesModified++;
+
+    if (result.unresolved) unresolved.push(file);
 
     // Track files that need imports
     if (result.needsImport) {
@@ -1519,6 +1498,11 @@ async function main() {
     fileList.forEach(file => {
       console.log(log.gray(`   [ ] ${file}`));
     });
+  }
+
+  if (unresolved.length > 0) {
+    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s). ${unresolvedImportMessage('DtStack')}`));
+    unresolved.forEach(file => console.log(log.gray(`   [ ] ${file}`)));
   }
 
   if (options.dryRun && totalChanges > 0) {

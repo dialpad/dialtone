@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { detectImportPath } from './import_path.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const made = [];
+after(() => made.forEach(dir => fs.rmSync(dir, { recursive: true, force: true })));
+
+function app (files) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-import-'));
+  made.push(root);
+  for (const [name, content] of Object.entries({ 'package.json': '{}', ...files })) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), typeof content === 'string' ? content : JSON.stringify(content));
+  }
+  return root;
+}
+
+// A stand-in install with the bundle's export shape.
+const installed = (name = '@dialpad/dialtone') => ({
+  [`node_modules/${name}/package.json`]: {
+    exports: {
+      './vue3': { import: './dist/vue3/index.js' },
+      './vue3/lib/*': { import: './dist/vue3/lib/*/index.js' },
+      './*': './dist/*',
+    },
+  },
+  [`node_modules/${name}/dist/vue3/index.js`]: '',
+  [`node_modules/${name}/dist/vue3/lib/stack/index.js`]: '',
+});
+
+const script = (...imports) => `<script setup>\n${imports.join('\n')}\n</script>\n`;
+const from = (specifier, name = 'DtButton') => `import { ${name} } from '${specifier}';`;
+
+function detect (files, content = script(), component = 'DtStack', packageName) {
+  const root = app({ 'src/Target.vue': content, ...files });
+  return detectImportPath(content, { component, packageName, filePath: path.join(root, 'src/Target.vue') });
+}
+
+describe('import path detection', () => {
+  it('follows this file\'s per-component imports', () => {
+    assert.equal(detect(installed(), script(from('@dialpad/dialtone/vue3/lib/button'))), '@dialpad/dialtone/vue3/lib/stack');
+  });
+
+  it('follows this file\'s barrel import', () => {
+    assert.equal(detect(installed(), script(from('@dialpad/dialtone/vue3'))), '@dialpad/dialtone/vue3');
+  });
+
+  it('follows the app when the file has no Dialtone import', () => {
+    const files = { ...installed(), 'src/Other.vue': script(from('@dialpad/dialtone/vue3/lib/button')) };
+    assert.equal(detect(files), '@dialpad/dialtone/vue3/lib/stack');
+  });
+
+  it('reuses how the app already imports the component, as Dialtone\'s own source does', () => {
+    const files = { 'src/Other.vue': script(from('@/components/Stack', 'DtStack')) };
+    assert.equal(detect(files, script(from('@/components/Button'))), '@/components/Stack');
+    assert.equal(detect(files, script(), 'DtText'), null);
+  });
+
+  it('follows an npm alias', () => {
+    const files = {
+      ...installed('dt'),
+      'package.json': { dependencies: { dt: 'npm:@dialpad/dialtone@10' } },
+    };
+    assert.equal(detect(files, script(from('dt/vue3/lib/button'))), 'dt/vue3/lib/stack');
+  });
+
+  it('uses --package verbatim', () => {
+    assert.equal(detect({}, script(), 'DtStack', '@dialpad/dialtone-next'), '@dialpad/dialtone-next');
+  });
+
+  for (const [why, files, content] of [
+    ['nothing imports Dialtone', {}, script(from('@/components/button'))],
+    ['only icons are imported', {}, script(from('@dialpad/dialtone-icons/vue', 'DtIconAdd'))],
+    ['the package the style points at is not installed', {}, script(from('@dialpad/dialtone/vue3/lib/button'))],
+    ['the installed package has no such component', installed(), script(from('@dialpad/dialtone/vue3/lib/button'))],
+    ['only a type, a comment or a relative path names it', {}, script(
+      'import type { DtStack } from \'@/types\';', '// import { DtStack } from \'@/old\';', from('../Stack', 'DtStack'),
+    )],
+    ['the app is split evenly', { 'src/A.vue': script(from('@/a', 'DtStack')), 'src/B.vue': script(from('@/b', 'DtStack')) }, script()],
+    ['only a nested package imports it', { 'sub/package.json': {}, 'sub/A.vue': script(from('@/a', 'DtStack')) }, script()],
+  ]) {
+    it(`returns null when ${why}`, () => {
+      const component = why.includes('no such component') ? 'DtText' : 'DtStack';
+      assert.equal(detect(files, content, component), null);
+    });
+  }
+});
+
+describe('a migration that can\'t tell the import path', () => {
+  for (const [id, markup, component] of [
+    ['flex_to_stack', '<div class="d-d-flex">x</div>', 'DtStack'],
+    ['typography', '<p class="d-headline--md">x</p>', 'DtText'],
+  ]) {
+    const source = `${script('import Card from \'@/Card.vue\';')}<template>\n  ${markup}\n</template>\n`;
+    const run = (root, ...flags) => execFileSync(process.execPath,
+      [path.join(here, '..', `dialtone_migrate_${id}`, 'index.mjs'), '--cwd', root, '--yes', ...flags], { encoding: 'utf8' });
+    const read = root => fs.readFileSync(path.join(root, 'src/Target.vue'), 'utf8');
+
+    it(`${id} leaves the file as it was and says what to do, on every run`, () => {
+      const root = app({ 'src/Target.vue': source });
+      for (const flags of [['--dry-run'], [], []]) {
+        const output = run(root, ...flags);
+        assert.match(output, new RegExp(`couldn't tell which path this app imports ${component}`));
+        assert.equal(read(root), source);
+      }
+    });
+
+    it(`${id} converts once --package or --no-import says how`, () => {
+      const named = app({ 'src/Target.vue': source });
+      run(named, '--package', '@dialpad/dialtone-vue');
+      assert.match(read(named), new RegExp(`import \\{ ${component} \\} from '@dialpad/dialtone-vue'`));
+      const global = app({ 'src/Target.vue': source });
+      run(global, '--no-import');
+      assert.ok(read(global).includes(`<${component === 'DtStack' ? 'dt-stack' : 'dt-text'}`));
+    });
+  }
+});

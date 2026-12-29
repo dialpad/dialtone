@@ -761,25 +761,7 @@ describe('import detection', () => {
     assert.ok(transformed.includes('<dt-text'), 'should still transform');
   });
 
-  it('uses @/components/text path when @/components/ imports exist', () => {
-    // We test the exported detectImportPathFor function
-    const content = `<script>\nimport { DtButton } from '@/components/button';\n</script>`;
-    const path = detectImportPathFor(content);
-    assert.equal(path, '@/components/text');
-  });
-
-  it('uses @dialpad/dialtone-vue path when dialtone-vue import exists', () => {
-    const content = `<script>\nimport { DtStack } from '@dialpad/dialtone-vue';\n</script>`;
-    const path = detectImportPathFor(content);
-    assert.equal(path, '@dialpad/dialtone-vue');
-  });
-
-  it('falls back to @/components/text when no imports present', () => {
-    const content = `<template><p class="d-headline--md">x</p></template>`;
-    const path = detectImportPathFor(content);
-    assert.equal(path, '@/components/text');
-  });
-
+  // Detection from the file and app is covered by dialtone_migrate/import_path.test.mjs.
   it('uses the explicit package name when provided, overriding detection', () => {
     const content = `<script>\nimport { DtButton } from '@/components/button';\n</script>`;
     const path = detectImportPathFor(content, '@dialpad/dialtone-next');

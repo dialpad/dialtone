@@ -29,6 +29,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
+import { detectImportPath, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
 
 //------------------------------------------------------------------------------
 // Class-to-Prop Mapping Tables
@@ -1234,35 +1235,18 @@ async function validateAndResolveFiles (filePaths, extensions) {
 // Import detection (ported from flex-to-stack)
 //------------------------------------------------------------------------------
 
-export function detectImportPathFor (content, packageName) {
-  return detectImportPattern(content, packageName);
+export function detectImportPathFor (content, packageName, filePath) {
+  return detectImportPath(content, { component: 'DtText', packageName, filePath });
 }
 
-/**
- * @param {string} content - File content
- * @param {string} [packageName] - Explicit package name (e.g. @dialpad/dialtone-next).
- *   When provided, it is used verbatim, overriding the heuristics below. This lets
- *   consumers running Dialtone under a custom package alias inject the correct import.
- */
-function detectImportPattern (content, packageName) {
-  // Explicit override: honor the caller-provided package name.
-  if (packageName) return packageName;
+const hasDtTextImport = content => /import\s+(?:\{[^}]*\bDtText\b[^}]*\}|DtText)\s+from/.test(content);
+const countDtText = content => (content.match(/<dt-text\b/g) || []).length;
 
-  if (content.includes('from \'@/components/')) return '@/components/text';
-  if (content.includes('from \'./\'')) return './';
-  if (content.includes('from \'@dialpad/dialtone-vue') || content.includes('from \'@dialpad/dialtone-icons')) {
-    return '@dialpad/dialtone-vue';
-  }
-  return '@/components/text';
-}
-
-function detectMissingDtTextImport (content, usesText, packageName) {
-  if (!usesText) return null;
-  const hasImport = /import\s+(?:\{[^}]*\bDtText\b[^}]*\}|DtText)\s+from/.test(content);
-  if (hasImport) return null;
+function detectMissingDtTextImport (content, usesText, importPath) {
+  if (!usesText || hasDtTextImport(content)) return null;
   return {
     needsImport: true,
-    suggestedPath: detectImportPattern(content, packageName),
+    suggestedPath: importPath,
     hasComponentsObject: /components:\s*\{/.test(content),
   };
 }
@@ -1543,6 +1527,20 @@ async function processFile (filePath, options) {
 
   log.cyan(`\n📄 ${filePath}`);
 
+  // Only warn about missing DtText import when we actually INSERTED new <dt-text> elements
+  // — review-marker-only changes (eyebrow/d-code--sm/d-fs-* flags) don't require an import.
+  // Use a count delta (not boolean presence) so partial migrations on a file that already
+  // had a <dt-text> still warn when more are added.
+  const addedDtText = countDtText(transformed) > countDtText(content);
+  // Converting without an import path would leave a dt-text that renders nothing,
+  // so settle the path before changing the file.
+  const needsDtTextImport = !options.noImport && addedDtText && !hasDtTextImport(content);
+  const importPath = needsDtTextImport ? detectImportPathFor(content, options.package, filePath) : null;
+  if (needsDtTextImport && !importPath) {
+    console.log(log.yellow(`   ⚠ ${unresolvedImportMessage('DtText')}`));
+    return { changes: 0, needsImport: false, unresolved: true };
+  }
+
   if (options.dryRun) {
     log.gray(`   Would apply changes`);
     return { changes: 1, needsImport: false };
@@ -1559,16 +1557,9 @@ async function processFile (filePath, options) {
 
   if (!shouldApply) return { changes: 0, needsImport: false };
 
-  // Only warn about missing DtText import when we actually INSERTED new <dt-text> elements
-  // — review-marker-only changes (eyebrow/d-code--sm/d-fs-* flags) don't require an import.
-  // Use a count delta (not boolean presence) so partial migrations on a file that already
-  // had a <dt-text> still warn when more are added.
-  const beforeCount = (content.match(/<dt-text\b/g) || []).length;
-  const afterCount = (transformed.match(/<dt-text\b/g) || []).length;
-  const addedDtText = afterCount > beforeCount;
   // Auto-inject DtText import before writing; fall back to manual instructions if needed.
   // Skipped entirely when --no-import is set (e.g. DtText is globally registered).
-  const importCheck = options.noImport ? null : detectMissingDtTextImport(transformed, addedDtText, options.package);
+  const importCheck = options.noImport ? null : detectMissingDtTextImport(transformed, addedDtText, importPath);
 
   let finalContent = transformed;
   if (importCheck?.needsImport) {
@@ -1638,7 +1629,8 @@ Options:
                       mixed CSS classes)
   --no-import         Skip import injection (use when DtText is globally registered)
   --package <name>    Package name for injected DtText imports
-                      (default: @dialpad/dialtone-vue when a Dialtone import is detected).
+                      (default: detected from the imports the app already has; a file
+                      whose path can't be told is left unchanged and listed).
                       Use when Dialtone runs under a custom alias, e.g. @dialpad/dialtone-next.
   --help, -h          Show help
 
@@ -1723,6 +1715,7 @@ async function main () {
   let filesWithIssues = 0;
   let filesNeedingImports = 0;
   const importList = [];
+  const unresolved = [];
 
   for (const file of files) {
     const result = await processFile(file, { ...options });
@@ -1731,6 +1724,7 @@ async function main () {
       totalValidateIssues += result.validateIssues;
       filesWithIssues++;
     }
+    if (result.unresolved) unresolved.push(file);
     if (result.needsImport) {
       filesNeedingImports++;
       importList.push(file);
@@ -1752,6 +1746,11 @@ async function main () {
   if (filesNeedingImports > 0 && !options.dryRun) {
     console.log(log.yellow(`\n⚠️  ${filesNeedingImports} file(s) need DtText import/registration`));
     importList.forEach(f => log.gray(`   [ ] ${f}`));
+  }
+
+  if (unresolved.length > 0) {
+    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s). ${unresolvedImportMessage('DtText')}`));
+    unresolved.forEach(f => log.gray(`   [ ] ${f}`));
   }
 
   if (options.dryRun && totalChanges > 0) {
