@@ -16,28 +16,39 @@ const negatives = sizes => entries(
   ([px, stop]) => [px.slice(1), stop.replace('-negative', '')],
 );
 const positives = sizes => entries(Object.entries(sizes).filter(([px]) => !px.startsWith('n')), entry => entry);
+const drifted = name => `${name} has drifted from postcss/constants.cjs: ` +
+  'update utility-class-to-token-stops.mjs to match';
+const matches = (name, expected) => assert.deepEqual(map(name), expected, drifted(name));
 
 describe('utility-class maps match postcss/constants.cjs', () => {
   it('SIZING_MAP covers every layout stop', () => {
     // A number stop is on the 64px base (stop × 64 / 100); an 'Npx' stop is that many pixels.
-    assert.deepEqual(map('SIZING_MAP'), entries(constants.LAYOUT_STOPS,
+    matches('SIZING_MAP', entries(constants.LAYOUT_STOPS,
       stop => typeof stop === 'string' ? [parseInt(stop, 10), stop] : [stop * 64 / 100, String(stop)]));
   });
 
   for (const name of ['GAP_SPACES_SPACING', 'MARGIN_SIZES_SPACING', 'PADDING_SIZES_SPACING', 'POSITION_SIZES_SPACING']) {
-    it(`SPACING_MAP matches ${name}`, () => assert.deepEqual(map('SPACING_MAP'), positives(constants[name])));
+    it(`SPACING_MAP matches ${name}`, () => matches('SPACING_MAP', positives(constants[name])));
+  }
+
+  for (const name of ['SPACING_MAP', 'NEGATIVE_SPACING_MAP']) {
+    it(`every ${name} replacement stop is a spacing stop`, () => {
+      const stops = new Set(constants.SPACING_STOPS.map(String));
+      assert.deepEqual(Object.values(map(name)).filter(stop => !stops.has(stop)), [], drifted(name));
+    });
   }
 
   for (const name of ['MARGIN_SIZES_SPACING', 'POSITION_SIZES_SPACING']) {
     it(`NEGATIVE_SPACING_MAP matches ${name}`, () => {
       // No d-*n20 class was ever generated, but the lint rules rely on the map
-      // naming d-*-n250 for it, so it stays as the one exception.
-      assert.deepEqual(map('NEGATIVE_SPACING_MAP'), { ...negatives(constants[name]), 20: '250' });
+      // naming d-*-n250 for it, so it stays as the one exception. It comes first,
+      // so a generated n20 would override it and fail here.
+      matches('NEGATIVE_SPACING_MAP', { 20: '250', ...negatives(constants[name]) });
     });
   }
 
   it('RADIUS_MAP matches the numeric radius stops', () => {
     const numeric = constants.RADIUS_STOPS.filter(({ legacyPx }) => /^\d+$/.test(legacyPx));
-    assert.deepEqual(map('RADIUS_MAP'), entries(numeric, ({ stop, legacyPx }) => [legacyPx, stop]));
+    matches('RADIUS_MAP', entries(numeric, ({ stop, legacyPx }) => [legacyPx, stop]));
   });
 });

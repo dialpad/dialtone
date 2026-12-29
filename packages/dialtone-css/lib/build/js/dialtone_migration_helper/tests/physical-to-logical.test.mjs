@@ -109,7 +109,8 @@ describe('through the runners', () => {
     }
   });
 
-  it('dialtone-merge-migrate still flags an added line in a file both branches changed', () => {
+  // What dialtone-merge-migrate says when both branches changed App.vue.
+  function mergeReport (base, source) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-p2l-merge-'));
     const git = (...args) => execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args], { cwd: tmp, stdio: 'ignore' });
     const save = (content, message) => {
@@ -119,16 +120,24 @@ describe('through the runners', () => {
     };
     try {
       git('init', '-q', '-b', 'main');
-      save(file('<span />'), 'base');
+      save(base, 'base');
       git('checkout', '-qb', 'source');
-      save(file('<template #leftIcon />'), 'source');
+      save(source, 'source');
       git('checkout', '-q', 'main');
-      save(`${file('<span />')}<!-- mine -->\n`, 'mine');
-      const output = execFileSync(process.execPath,
+      save(`${base}<!-- mine -->\n`, 'mine');
+      return execFileSync(process.execPath,
         [merge, '--config', 'physical-to-logical', '--merge-from', 'source', '--dry-run'], { cwd: tmp, encoding: 'utf8' });
-      assert.match(output, /1 source-added line\(s\) still need/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  }
+
+  it('dialtone-merge-migrate still flags an added line in a file both branches changed', () => {
+    assert.match(mergeReport(file('<span />'), file('<template #leftIcon />')), /1 source-added line\(s\) still need/);
+  });
+
+  it('dialtone-merge-migrate tells an added line from an identical one Dialtone owns', () => {
+    const app = slot => `\n\n<template>\n  <dt-button>\n    <template #leftIcon />\n  </dt-button>\n  <my-card>\n${slot}  </my-card>\n</template>\n`;
+    assert.match(mergeReport(app(''), app('    <template #leftIcon />\n')), /No pending physical-to-logical changes/);
   });
 });
