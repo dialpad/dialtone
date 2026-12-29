@@ -167,7 +167,7 @@ export function claudeRegistration(root: string): Registration {
   const servers = file?.value.mcpServers === undefined ? {} : file.value.mcpServers;
   if (!object(servers)) return { path, skip: `mcpServers is not an object. ${byHand}` };
   const found = servers.dialtone;
-  if (found !== undefined && object(found) && sameEntry(found)) return { path };
+  if (object(found) && sameEntry(found)) return { path };
   const refused = refusal(root, path, servers);
   if (refused) return { path, skip: refused };
   if (found !== undefined) {

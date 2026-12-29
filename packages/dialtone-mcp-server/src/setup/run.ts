@@ -6,7 +6,7 @@ import { installSkill, skillCopies } from '../install-skill.js';
 import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versionProblem } from './installed.js';
 import { CLI, findInstalledServer, gitRoot, ownRoot, readJson, resolveApp, SERVER, within } from './paths.js';
 import {
-  blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
+  claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
   LOOKUP_TOOLS, outsideLink, repoPath, ruleTargets, type Result,
 } from './targets.js';
 
@@ -92,12 +92,6 @@ function replaceFile(path: string, content: string) {
 
 function apply(root: string, result: Result, lines: string[]): boolean {
   if (result.write !== undefined) {
-    // Checked again at the write: a dependency install can add links after the result was computed.
-    const link = blockedLink(root, result.path);
-    if (link) {
-      lines.push(`Skipped ${result.path}: ${link}`);
-      return false;
-    }
     try {
       replaceFile(join(root, result.path), result.write);
     } catch (error) {
