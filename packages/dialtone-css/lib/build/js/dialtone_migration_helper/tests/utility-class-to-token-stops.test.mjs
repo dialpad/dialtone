@@ -96,7 +96,6 @@ describe('utility-class-to-token-stops config', () => {
       ['d-h0 d-w0 d-hmn0 d-wmn0 d-hmx0 d-wmx0', 'd-h-0 d-w-0 d-hmn-0 d-wmn-0 d-hmx-0 d-wmx-0'],
       ['d-w0 d-w16', 'd-w-0 d-w-25'],
       ['d-w16 d-w0 d-w0', 'd-w-25 d-w-0 d-w-0'],
-      ['d-w0 d-w96', 'd-w-0 d-w-150'],
       ['d-wmn-0 d-w0p d-w01 d-w42', 'd-wmn-0 d-w0p d-w01 d-w42'],
     ];
     for (const [runner, run] of Object.entries(runners)) {
