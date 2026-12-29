@@ -1,3 +1,15 @@
+## [10.23.1](https://github.com/dialpad/dialtone/compare/dialtone/v10.23.0...dialtone/v10.23.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **Visual Tests:** DLT-4177 separate Percy checkouts for Nx builds ([#1988](https://github.com/dialpad/dialtone/issues/1988)) ([46adaee](https://github.com/dialpad/dialtone/commit/46adaeefa081e288d61d71510d59056b97eb640f))
+
+
+### Documentation
+
+* **Visual Tests:** DLT-4177 plan paired rollout and record font results ([#1994](https://github.com/dialpad/dialtone/issues/1994)) ([3c4cc6b](https://github.com/dialpad/dialtone/commit/3c4cc6bd537f9c862a54b8cf4ba50dde163d470d))
+
 # [10.23.0](https://github.com/dialpad/dialtone/compare/dialtone/v10.22.0...dialtone/v10.23.0) (2026-12-24)
 
 
