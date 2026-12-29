@@ -146,14 +146,99 @@ Use the current Percy workflow's existing outputs without changing its triggers,
 labels, credentials or approval behavior. Prepare Playwright in a separate
 maintainer-run workflow with isolated build/output and concurrency; its failure
 must not block or cancel Percy. Public/fork work retains maintainer visual review
-under the existing trust policy. Neither the final current-source capture route
-nor this matched-pair reporting is implemented by this documentation change.
+under the existing trust policy. The manual current-source candidate/benchmark route is described below.
+Canonical comparison/update and matched-pair Percy detection reporting remain
+separate implementation work.
 
 Pinning means controlled upgrades, not permanent dependency versions or proof of
 complete calibration. Browser/container/font changes need reviewed captures and
 repeatability checks; ordinary component changes need visual review, and new
 states may need readiness assertions. Future comparisons use the approved
 Playwright renderer on both sides.
+
+## Current-source capture and worker benchmarks
+
+`visual_current_capture.yml` is a separate maintainer-only manual workflow. It
+accepts any full source SHA already merged into `staging`, with trusted harness
+code checked out separately. It never runs PR/fork code with the private harness,
+changes Percy, compares/updates canonical baselines or promotes candidates.
+
+After the workflow is merged and dispatchable:
+
+```sh
+gh workflow run visual_current_capture.yml --ref staging \
+  -f source_sha=<merged-full-sha> -f repetitions=2
+```
+
+The source and harness checkouts are siblings. Source-specific package setup and
+one uncached Storybook build precede discovery/capture. The build is bound to the
+exact source commit, rendering fingerprint, index and complete output hash. All
+tracked/untracked nonignored source edits are rejected before/after capture;
+failed or source-dirty builds lose their reusable stamp. Changes to the pinned
+source Percy config require selection/capture-policy review rather than silently
+applying newly effective exclusions.
+
+Discovery reconciles the built index with live resolved Storybook metadata.
+Every story is inventoried; only explicit `percy.skip: true` stories are excluded,
+with their names/IDs retained in the report. Legacy configured exclusions remain
+inactive as observed. New stories are included automatically as candidates, with
+unknown parameter options rejected. Declared and effective args/globals are
+retained. Percy-style URL coercion/dropped args are preserved, not rewritten;
+known closed Popover/EmojiPicker and composite Tooltip states remain asserted.
+These candidates still need human state/content review before baseline acceptance.
+
+The capture uses the pinned native AMD64 test-goblin browser, 1280×1024 viewport,
+normal motion, native clock, viewport-width/full-height framing, existing progress
+CSS, verified public fixtures, first-frame loaded GIFs and finite-transition/
+geometry settling. Focus is preserved. Empty content, font/image/request/console
+failures and incomplete evidence remain blocking; capturable failures retain
+candidate images and metadata for diagnosis.
+
+Two repetitions are the default; three are optional. Worker counts are fixed at
+1, 2 and 4 and interleaved by repetition, producing six or nine separate runs.
+Every run has its own output directory and fresh test-goblin browser invocation.
+The build, fixture preparation and inventory are shared unchanged inputs, not
+repeated work within the capture timing. This is a benchmark campaign, so its
+combined runtime is longer than a future single visual check. The 90-minute job
+limit bounds it; no existing workflow, concurrency group or check is changed.
+
+Download `visual-current-<source-sha>-<attempt>` and open
+`current-capture/index.html`. The adjacent `summary.json`, inventory, Playwright
+HTML/JSON reports and candidate PNG/JSON pairs retain source/harness provenance,
+renderer/hardware metadata, per-story stage timings and per-run wall times.
+The HTML report shows candidate images side by side. Missing/failed/retried/skipped
+cases, observed-state differences or PNG byte differences across repetitions and
+worker counts fail the benchmark and suppress speedup values. This validates
+capture stability only: there are no expected/actual baseline comparisons, pixel
+diff generation, Percy detection agreement or baseline approvals in this route.
+
+Per-run wall time includes browser startup/capture/reporting. Build and inventory
+have separate timings; source audits and report aggregation remain outside that
+per-run number. Use GitHub's completed job timing for the complete CI duration,
+including setup and cleanup, and keep queue time separate. The campaign reuses
+prepared assets and a warmed renderer image; do not present it as a cold-cache
+benchmark or compare its timing to a different Percy timing boundary.
+
+On an exclusive maintainer native AMD64 host, after the isolated install and with
+a clean dependency-installed source checkout outside the harness:
+
+```sh
+export VISUAL_CURRENT_SOURCE_ROOT=/absolute/path/to/reviewed-source
+export VISUAL_CURRENT_SOURCE_SHA=<merged-full-sha>
+pnpm --dir tools/visual-tests current:build
+pnpm --dir tools/visual-tests percy:assets
+pnpm --dir tools/visual-tests renderer:check
+pnpm --dir tools/visual-tests percy:check-browser
+pnpm --dir tools/visual-tests current:benchmark
+```
+
+`current:benchmark --list` prints the fixed run plan without launching browsers.
+Update flags, config overrides and arbitrary worker/repetition counts are rejected.
+Only ignored `test-output/current-capture/` holds candidates/reports. Private
+packages use an uncached temporary store on CI; always-run checks verify tracked
+inputs, remove surviving job browser containers, retain evidence for seven days
+and remove private dependencies. A surviving container is removed and fails the
+cleanup step. All workflow guards/cleanup must pass before trusting the evidence.
 
 ## Maintainer setup
 

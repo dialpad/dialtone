@@ -574,6 +574,34 @@ pairs and story states. Resolve missed changes and unexplained additional failur
 before cutover. Percy remains authoritative, and neither its workflow nor any
 canonical/reference PNG was changed by this run or evidence update.
 
+## Current-source benchmark preparation
+
+The separate manual `visual_current_capture.yml` route prepares current-source
+candidate evidence without changing Percy, existing PNGs or exported originals.
+It accepts reviewed merged source revisions rather than requiring the historical
+export commit. One uncached build and live inventory feed two or three repetitions
+of fixed 1/2/4-worker runs. Each keeps candidates, observed state, source/renderer
+metadata and timings. The report requires complete healthy captures with byte/
+state stability before presenting capture-scaling ratios; source/error/cleanup
+failures remain blocking. There is no canonical comparison, baseline update or
+paired Percy detection claim.
+
+Author checks passed 141 helper tests, typecheck, workflow actionlint, script lint,
+formatting and instruction contracts. Host browser contracts (18) passed. A host
+functional inventory of approved source `9aa6e9eb4` reconciled 296 entries and 287
+selected IDs, matching the archived source selection. Six representative stories
+passed twice at each worker count (36/36 captures); their PNGs and observed states
+were stable across the six host runs. This subset includes a GIF, closed Popover,
+composite Tooltips and a tall layout. A known broken Datepicker negative case
+failed while retaining its PNG/state and suppressing speedup values. Source-drift,
+missing/retried/failed capture, wrong-worker, output-symlink and report-escaping
+negative tests passed. No host timings are presented as native scaling evidence.
+
+Native execution of this new workflow remains a post-merge gate. Host functional
+checks and helper tests validate preparation logic only; they cannot establish
+native AMD64 image repeatability or a production speed improvement. The historical
+Percy-reference and 69-case pilot evidence retains its original source/policy scope.
+
 ## Source and coverage
 
 The Storybook source revision is

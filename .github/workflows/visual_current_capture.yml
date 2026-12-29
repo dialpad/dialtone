@@ -1,0 +1,163 @@
+name: Current-source Visual Capture (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full reviewed source SHA already merged into staging
+        required: true
+        type: string
+      repetitions:
+        description: Repetitions of each 1/2/4-worker capture (all candidates retained)
+        required: false
+        default: '2'
+        type: choice
+        options:
+          - '2'
+          - '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-current-capture-${{ inputs.source_sha }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+  NX_DAEMON: 'false'
+  pnpm_config_verify_deps_before_run: 'false'
+  VISUAL_CURRENT_SOURCE_ROOT: ${{ github.workspace }}/.visual-current-source
+  VISUAL_CURRENT_SOURCE_SHA: ${{ inputs.source_sha }}
+  VISUAL_CURRENT_REPETITIONS: ${{ inputs.repetitions || '2' }}
+
+jobs:
+  current-capture:
+    if: github.ref == 'refs/heads/staging'
+    name: Native AMD64 current-source benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read # Private package authority lasts for this trusted job.
+    steps:
+      - name: Validate bounded inputs
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          REPETITIONS: ${{ inputs.repetitions || '2' }}
+        shell: bash
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ "$REPETITIONS" == 2 || "$REPETITIONS" == 3 ]] || exit 1
+
+      - name: Check out reviewed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: .visual-current-source
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify merged source before repository execution
+        working-directory: .visual-current-source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/staging
+
+      # Keep the source outside the harness so Nx does not find duplicate projects.
+      - name: Check out trusted capture harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .visual-current-harness
+          persist-credentials: false
+
+      - name: Setup source pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          package_json_file: .visual-current-source/package.json
+
+      - name: Setup source Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .visual-current-source/.nvmrc
+          cache: pnpm
+          cache-dependency-path: .visual-current-source/pnpm-lock.yaml
+
+      - name: Install source dependencies
+        working-directory: .visual-current-source
+        run: pnpm install --frozen-lockfile
+
+      - name: Install isolated capture dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/visual-current.npmrc
+        shell: bash
+        run: |
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          # shellcheck disable=SC2016
+          printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm --dir .visual-current-harness/tools/visual-tests install --frozen-lockfile --ignore-scripts \
+            --store-dir "${RUNNER_TEMP:?}/visual-current-store"
+
+      - name: Test and type-check capture helpers
+        run: |
+          pnpm --dir .visual-current-harness/tools/visual-tests test
+          pnpm --dir .visual-current-harness/tools/visual-tests typecheck
+
+      - name: Verify native renderer and browser contracts
+        run: |
+          pnpm --dir .visual-current-harness/tools/visual-tests renderer:check
+          pnpm --dir .visual-current-harness/tools/visual-tests percy:check-browser
+
+      - name: Build and fingerprint the selected source once
+        run: pnpm --dir .visual-current-harness/tools/visual-tests current:build
+
+      - name: Prepare verified public fixtures
+        run: pnpm --dir .visual-current-harness/tools/visual-tests percy:assets
+
+      - name: Capture all current stories at 1, 2 and 4 workers
+        run: pnpm --dir .visual-current-harness/tools/visual-tests current:benchmark
+
+      - name: Verify protected inputs and tracked sources remain unchanged
+        if: always()
+        shell: bash
+        run: |
+          git -C .visual-current-source diff --exit-code HEAD --
+          git -C .visual-current-harness diff --exit-code HEAD --
+          test -z "$(git -C .visual-current-source status --porcelain --untracked-files=normal)"
+          test -z "$(git -C .visual-current-harness status --porcelain --untracked-files=normal)"
+
+      - name: Remove any surviving job browser containers
+        if: always()
+        shell: bash
+        run: |
+          capture_ids="$(docker ps -aq --filter 'name=^/test-goblin-visual-')"
+          if [[ -n "$capture_ids" ]]; then
+            mapfile -t capture_containers <<< "$capture_ids"
+            docker rm -f "${capture_containers[@]}"
+            echo 'Unexpected surviving browser containers were removed' >&2
+            exit 1
+          fi
+
+      - name: Preserve current-source evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-current-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: |
+            .visual-current-harness/tools/visual-tests/test-output/current-capture/
+            .visual-current-harness/tools/visual-tests/test-output/renderer-check/amd64/
+            .visual-current-harness/tools/visual-tests/test-output/percy-helper-check/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: true
+
+      - name: Remove private capture dependency files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- .visual-current-harness/tools/visual-tests/node_modules "${RUNNER_TEMP:?}/visual-current-store"

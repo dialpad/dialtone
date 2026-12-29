@@ -225,6 +225,42 @@ diagnostic control changes initial focus; normal captures preserve it. Existing
 Percy, 69 pilot baselines and 287 exported originals remain unchanged. See
 `tools/visual-tests/PERCY-PARITY.md` for commands, limitations and remaining gates.
 
+### `visual_current_capture.yml`
+
+**Trigger:** Maintainer-only `workflow_dispatch` from trusted `staging`, with a
+full source SHA already merged into `staging` and two or three repetitions. The
+source and capture harness use separate sibling checkouts. There are no PR, fork
+or push triggers, new required checks or changes to Percy.
+
+**What it does:** Builds/fingerprints the selected source once, verifies native
+AMD64 rendering and existing browser contracts, prepares integrity-checked public
+fixtures, then reconciles the live Storybook index/metadata. Explicit story-level
+Percy skips are retained as exclusions; legacy configured exclusions remain
+inactive. It captures every other story with Percy-style initial URL states in
+separate runs at 1, 2 and 4 workers, interleaved over the requested repetitions.
+
+Candidates use the pinned test-goblin renderer with 1280×1024 framing, normal
+motion/native time, first-frame GIF handling and existing readiness/asset/error
+checks. Declared/effective args, state and PNG hashes, per-story stage timings,
+per-run wall timings and separate build/inventory timing are retained in HTML/JSON
+reports. Missing, failed, skipped or retried captures, observed-state drift and
+byte instability fail the benchmark and suppress speedup claims. Capturable errors
+retain images; they are not converted into passes or approved baselines.
+
+Per-run timing includes browser startup/capture/reporting and excludes shared
+preparation and source audits. Use completed GitHub job timing for complete CI
+duration. This is a six- or nine-run warm-session benchmark, not the runtime of a
+future single visual check. It does not compare/update canonical snapshots or
+prove paired Percy change detection. Report quality/stability is only one gate;
+source/protected-input and cleanup steps must also pass.
+
+The isolated private installation uses an uncached temporary store. Always-run
+steps verify tracked source/harness inputs, detect/remove surviving job browser
+containers, upload only selected ignored report directories with seven-day
+retention, and remove private dependencies. The workflow has its own concurrency
+group and never cancels or blocks Percy. See `tools/visual-tests/README.md` for
+commands, report contents and the remaining acceptance gates.
+
 ### `visual_goblin_regression.yml`
 
 **Trigger:** Separate maintainer-run `workflow_dispatch`, restricted to the
