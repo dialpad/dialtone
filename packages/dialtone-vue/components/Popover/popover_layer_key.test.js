@@ -63,6 +63,34 @@ describe('popover layer lookup', () => {
     expect(popoverLevelAt(anchor)).toBe('500');
   });
 
+  it('registers in a copy on another Vue without touching this copy\'s refs', async () => {
+    // Another Vue minor throws when asked to trigger a ref it did not make.
+    vi.resetModules();
+    vi.doMock('vue', async () => {
+      const vue = await vi.importActual('vue');
+      const own = new WeakSet();
+      return {
+        ...vue,
+        shallowRef: (value) => {
+          const made = vue.shallowRef(value);
+          own.add(made);
+          return made;
+        },
+        triggerRef: (ref) => {
+          if (!own.has(ref)) throw new TypeError('ref from another Vue');
+          vue.triggerRef(ref);
+        },
+      };
+    });
+    const otherCopy = await import('./popover_layer_key');
+    vi.doUnmock('vue');
+    const content = document.createElement('div');
+    expect(() => {
+      otherCopy.registerPopoverContent(content, () => '500');
+      otherCopy.unregisterPopoverContent(content);
+    }).not.toThrow();
+  });
+
   it('finds the popover around an anchor in a shadow root', () => {
     const content = document.createElement('div');
     const root = content.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
