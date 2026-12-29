@@ -70,7 +70,7 @@ import {
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
-import { popoverLevelAt } from '../Popover/popover_layer_key';
+import { levelAbove, popoverLevelAt } from '../Popover/popover_layer_key';
 import { flushPromises, getUniqueString, hasSlotContent, warnIfUnmounted, returnFirstEl } from '@/common/utils';
 import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import {
@@ -599,7 +599,7 @@ export default {
       }
       // A raised popover's tooltips open above it, and never below their own level.
       const floor = popoverLevelAt(this.anchor);
-      return floor ? `max(${level}, calc(${floor} + 1))` : level;
+      return floor ? levelAbove(level, floor) : level;
     },
 
     hasVisibleFocus () {

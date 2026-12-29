@@ -162,7 +162,7 @@ import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
 import { isFocusInRoot } from '@/common/focus_context';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
-import { POPOVER_LAYER_KEY, registerPopoverContent, unregisterPopoverContent } from './popover_layer_key';
+import { levelAbove, POPOVER_LAYER_KEY, registerPopoverContent, unregisterPopoverContent } from './popover_layer_key';
 import { DT_BOX_Z_INDEX_VALUES } from '@/components/Box/BoxConstants';
 import { zIndexValidator } from '@/components/Box/Validators';
 
@@ -784,7 +784,7 @@ export default {
     // The wrapper's level, before any drop under a modal descendant's overlay.
     ownLevel () {
       if (this.tokenLevel) return this.tokenLevel;
-      return this.inheritedLevel ? this.levelAbove(this.automaticLevel, this.inheritedLevel) : this.automaticLevel;
+      return this.inheritedLevel ? levelAbove(this.automaticLevel, this.inheritedLevel) : this.automaticLevel;
     },
 
     // Null unless this popover or one around it sets zIndex. Popovers inside this one stack above it.
@@ -1155,10 +1155,6 @@ export default {
       } else {
         return 300;
       }
-    },
-
-    levelAbove (level, floor) {
-      return `max(${level}, calc(${floor} + 1))`;
     },
 
     refreshAutomaticLevel () {
