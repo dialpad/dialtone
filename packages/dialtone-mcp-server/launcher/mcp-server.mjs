@@ -9,11 +9,25 @@ const APP = '.';
 
 // The checkout this file was found in, not the one a link to it points into.
 const root = realpathSync(dirname(dirname(globalThis.dialtoneLauncher ?? resolve(process.argv[1]))));
-const app = join(root, APP);
 const within = (path) => {
   const rest = relative(root, path);
   return rest === '' || (!isAbsolute(rest) && rest !== '..' && !rest.startsWith(`..${sep}`));
 };
+
+// The app's real folder; null when it is missing, leads out of this checkout or is in another one.
+function appFolder () {
+  let folder;
+  try { folder = realpathSync(join(root, APP)); } catch { return null; }
+  for (let dir = folder; dir !== root; dir = dirname(dir)) {
+    if (!within(dir) || existsSync(join(dir, '.git'))) return null;
+  }
+  return folder;
+}
+const app = appFolder();
+if (!app) {
+  console.error(`Dialtone's app folder "${APP}" is missing or isn't part of this checkout.`);
+  process.exit(1);
+}
 
 // The server from the app up to the checkout root, never above; null until a usable one is there.
 function installed () {

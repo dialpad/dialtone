@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { installedProblems, waitForInstalled } from '../src/setup/installed.ts';
+import { installedProblems, packageProblem, waitForInstalled } from '../src/setup/installed.ts';
 import { findInstalledServer, resolveApp } from '../src/setup/paths.ts';
 import { FIND, launcherSource } from '../src/setup/launcher.ts';
 import { iconsFiles, manifest, tempRepo, umbrellaFiles, vueFiles, cssFiles, write } from './setup-fixtures.mjs';
@@ -160,8 +160,13 @@ test('the hand-off finds only a setup-capable server inside the repository', (t)
   const found = findInstalledServer(join(root, 'apps/web'), root);
   assert.equal(found.version, '2.0.0');
   assert.equal(found.capable, true);
-  const old = tempRepo(t, { 'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '1.24.0' } });
+  const old = tempRepo(t, {
+    'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '1.24.0' },
+    'node_modules/@dialpad/dialtone-mcp-server/build/index.js': '//\n',
+  });
   assert.equal(findInstalledServer(old, old).capable, false);
+  write(join(old, 'node_modules/@dialpad/dialtone-mcp-server/build/index.js'), '');
+  assert.equal(findInstalledServer(old, old), null);
   const linked = tempRepo(t, {});
   mkdirSync(join(linked, 'node_modules/@dialpad'), { recursive: true });
   symlinkSync(join(root, 'node_modules/@dialpad/dialtone-mcp-server'), join(linked, 'node_modules/@dialpad/dialtone-mcp-server'));
@@ -202,4 +207,27 @@ test('the launcher refuses a flag it does not know instead of starting the serve
   const result = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs', '--chek'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.equal(result.stdout, '');
+});
+
+test('installed check: every domain of a package must be the one declared version', () => {
+  const at = (version) => ({ selection: 'installed', version });
+  const domains = { utilityClasses: at('8.0.0'), tokens: at('9.0.0') };
+  assert.match(packageProblem('@dialpad/dialtone-css', '8.0.0', domains), /8\.0\.0, 9\.0\.0/);
+  assert.match(packageProblem('@dialpad/dialtone-css', 'catalog:', domains), /8\.0\.0, 9\.0\.0/);
+});
+
+test('the launcher refuses an app folder that leads out of the checkout', (t) => {
+  const other = tempRepo(t, { 'package.json': app('10.0.0') });
+  const root = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('apps/web'), ...stubServer });
+  mkdirSync(join(root, 'apps'));
+  symlinkSync(other, join(root, 'apps/web'));
+  const linked = runFind(root);
+  assert.equal(linked.status, 1, linked.stdout);
+  assert.equal(linked.stdout, '');
+  rmSync(join(root, 'apps/web'));
+  write(join(root, 'apps/web/package.json'), app('10.0.0'));
+  mkdirSync(join(root, 'apps/web/.git'));
+  write(join(root, '.dialtone/mcp-server.mjs'), launcherSource('apps/web'));
+  const nested = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs'], { cwd: root, encoding: 'utf8' });
+  assert.equal(nested.status, 1, nested.stdout);
 });

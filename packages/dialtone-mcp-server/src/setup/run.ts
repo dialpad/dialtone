@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import semver from 'semver';
@@ -8,7 +8,7 @@ import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versi
 import { findInstalledServer, gitRoot, readJson, resolveApp, SERVER, within } from './paths.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
-  LOOKUP_TOOLS, repoPath, ruleTargets, type Result,
+  LOOKUP_TOOLS, outsideLink, repoPath, ruleTargets, type Result,
 } from './targets.js';
 
 const CLI = '@dialpad/dialtone-cli';
@@ -17,24 +17,23 @@ const LOCKFILES: Record<string, string> = {
   'bun.lock': 'bun', 'bun.lockb': 'bun',
 };
 
-const HELP = `Usage: npx -y ${SERVER}@latest setup [--app <folder>] [--force] [--no-install] [--check]
+const HELP = `Usage: npx -y ${SERVER}@latest setup [--app <folder>] [--no-install] [--check]
 
 Run at the repository root. Adds the Dialtone MCP server and CLI to the app, registers the server for
 Claude Code (.mcp.json) and Codex (.codex/config.toml), adds the use-dialtone skill and Dialtone's rule,
-and approves the lookup tools. Commit what it writes.
+and approves the lookup tools. Commit what it writes. A launcher, "dialtone" server or skill copy that
+differs is left alone: delete it and run setup again to replace it.
 
   --app <folder>  the app in a monorepo, such as apps/web
   --check         change nothing; exit 1 if any piece is missing or stale
-  --force         replace a launcher, "dialtone" server or skill copy you have edited
   --no-install    print the install command instead of running it`;
 
-interface Options { app?: string, check: boolean, force: boolean, install: boolean }
+interface Options { app?: string, check: boolean, install: boolean }
 
 function parse(args: string[]): Options {
-  const options: Options = { check: false, force: false, install: true };
+  const options: Options = { check: false, install: true };
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--check') options.check = true;
-    else if (args[i] === '--force') options.force = true;
     else if (args[i] === '--no-install') options.install = false;
     else if (args[i] === '--app' && args[i + 1]) options.app = args[i += 1];
     else throw new Error(`Unknown option: ${args[i]}\n\n${HELP}`);
@@ -81,18 +80,30 @@ function packageManager(root: string, app: string): Manager {
 
 const ownRoot = () => realpathSync(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? '../..' : '..', import.meta.url)));
 
-function apply(context: { root: string, force: boolean }, result: Result, lines: string[]): boolean {
+// Writes a temporary file beside the target and renames it over, so a failed write leaves the old one whole.
+function replaceFile(path: string, content: string) {
+  mkdirSync(dirname(path), { recursive: true });
+  const mode = statSync(path, { throwIfNoEntry: false })?.mode;
+  const temp = `${path}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temp, content);
+    if (mode !== undefined) chmodSync(temp, mode);
+    renameSync(temp, path);
+  } finally {
+    rmSync(temp, { force: true });
+  }
+}
+
+function apply(root: string, result: Result, lines: string[]): boolean {
   if (result.write !== undefined) {
     // Checked again at the write: a dependency install can add links after the result was computed.
-    const link = blockedLink(context, result.path);
+    const link = blockedLink(root, result.path);
     if (link) {
       lines.push(`Skipped ${result.path}: ${link}`);
       return false;
     }
     try {
-      const path = join(context.root, result.path);
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, result.write);
+      replaceFile(join(root, result.path), result.write);
     } catch (error) {
       lines.push(`Skipped ${result.path}: couldn't write it (${(error as Error).message}).`);
       return false;
@@ -105,16 +116,18 @@ function apply(context: { root: string, force: boolean }, result: Result, lines:
 }
 
 // Every file the team has to receive. `setup` warns about these and `--check` fails on them.
-const committedPaths = (context: { root: string, force: boolean }, appPath: string, version: string) => [
+const committedPaths = (context: { root: string }, appPath: string, version: string) => [
   LAUNCHER, '.mcp.json', '.codex/config.toml',
   ...ruleTargets(context, appPath).map((rule) => rule.path),
   ...skillCopies(version, context.root).flatMap((copy) => copy.files),
 ];
 
-// git refuses to look through a linked folder, so the file a path leads to is checked too.
+// git refuses to look through a linked folder, so each folder on the way and the file a path leads to are
+// checked too.
 const ignored = (root: string, paths: string[]) => paths.filter((path) => {
-  const real = existsSync(join(root, path)) ? repoPath(root, realpathSync(join(root, path))) : path;
-  return [path, real].some((name) => spawnSync('git', ['check-ignore', '-q', name], { cwd: root }).status === 0);
+  const prefixes = path.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/'));
+  const real = existsSync(join(root, path)) ? [repoPath(root, realpathSync(join(root, path)))] : [];
+  return [...prefixes, ...real].some((name) => spawnSync('git', ['check-ignore', '-q', name], { cwd: root }).status === 0);
 });
 
 function check(root: string, app: string, appPath: string, version: string): number {
@@ -125,7 +138,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   if (server && needed && /^\d+\.\d+\.\d+$/.test(needed) && !semver.satisfies(server.version, `>=${needed}`)) {
     failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
-  const context = { root, force: false };
+  const context = { root };
   const claude = claudeRegistration(context);
   const codex = codexRegistration(context);
   const files = [launcherTarget(context, appPath), claude, codex, ...ruleTargets(context, appPath)];
@@ -144,7 +157,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   notes.push(...installed.notes);
   const committed = committedPaths(context, appPath, version);
   for (const path of committed) {
-    const outside = blockedLink({ root, force: true }, path);
+    const outside = outsideLink(root, path);
     if (outside) failures.push(`${path}: ${outside}`);
   }
   failures.push(...ignored(root, committed).map((path) => `${path} is git-ignored.`));
@@ -155,7 +168,7 @@ function check(root: string, app: string, appPath: string, version: string): num
 }
 
 function setup(root: string, app: string, appPath: string, version: string, options: Options): number {
-  const context = { root, force: options.force };
+  const context = { root };
   const manager = packageManager(root, app);
   const preflight = launcherTarget(context, appPath);
   if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
@@ -183,12 +196,12 @@ function setup(root: string, app: string, appPath: string, version: string, opti
     }
   }
 
-  // With --no-install and something still to install, there's nothing to judge yet.
-  const judged = options.install || !missing.length;
-  const problems = judged ? installedProblems(app).problems : [];
-  const tools = judged ? toolProblems(app, root) : [];
+  // --no-install may run before anything is installed: a missing server means there is nothing to judge yet,
+  // and a missing CLI leaves only the tools unjudged.
+  const problems = options.install || declaredSpec(manifest, SERVER) !== null ? installedProblems(app).problems : [];
+  const tools = options.install || !missing.length ? toolProblems(app, root) : [];
   // Computed again: the install may have changed what is at the path.
-  const verified = apply(context, launcherTarget(context, appPath), lines);
+  const verified = apply(root, launcherTarget(context, appPath), lines);
   let ok = verified && !tools.length;
   lines.push(...tools.map((problem) => `Not ready: ${problem}`));
   let approved = false;
@@ -197,36 +210,40 @@ function setup(root: string, app: string, appPath: string, version: string, opti
     lines.push(...problems.map((problem) => `Not registered: ${problem}`));
   } else {
     const claude = claudeRegistration(context);
-    const added = apply(context, claude, lines) && !!claude.added;
-    ok = (claude.write === undefined ? !claude.skip : added || !claude.added) && ok;
+    const claudeOk = apply(root, claude, lines);
+    const added = claudeOk && !!claude.added;
+    ok = claudeOk && ok;
     // Claude's approvals follow its registration at once: a later failure must not leave them unwritten.
     const approvals = claudeApprovals(context, added);
     if (!claude.added && !claude.skip && approvals.notes?.some((note) => note.includes('not approved'))) {
       lines.push('Note: "dialtone" was already in .mcp.json, so no approvals were added.');
     }
-    const approvalsOk = apply(context, approvals, lines);
+    const approvalsOk = apply(root, approvals, lines);
     if (added && !approvalsOk) {
       lines.push('Note: setup won\'t add Claude Code\'s approvals later. In .claude/settings.json, add "dialtone" to ' +
         `enabledMcpjsonServers and these to permissions.allow: ${LOOKUP_TOOLS.map((tool) => `mcp__dialtone__${tool}`).join(', ')}`);
     }
     const codex = codexRegistration(context);
-    const codexOk = apply(context, codex, lines);
+    const codexOk = apply(root, codex, lines);
     ok = approvalsOk && codexOk && ok;
     approved = (approvalsOk && approvals.write !== undefined) || (codexOk && !!codex.added);
   }
-  for (const rule of ruleTargets(context, appPath)) ok = apply(context, rule, lines) && ok;
+  for (const rule of ruleTargets(context, appPath)) ok = apply(root, rule, lines) && ok;
   for (const problem of codexRuleProblems(root)) {
     ok = false;
     lines.push(`Not read by Codex: ${problem}`);
+  }
+  for (const path of committedPaths(context, appPath, version)) {
+    const outside = outsideLink(root, path);
+    if (!outside) continue;
+    ok = false;
+    lines.push(`Not shared: ${path}: ${outside}`);
   }
   for (const line of lines) console.log(line);
 
   const stale = skillCopies(version, root).filter((skill) => !skill.current);
   if (stale.length) {
-    // --force writes through links, so it's withheld when one leaves the checkout.
-    const outside = stale.some((skill) => blockedLink({ root, force: true }, skill.path));
-    const targets = stale.map((skill) => dirname(skill.path));
-    ok = installSkill(options.force && !outside ? ['--force'] : [], version, root, targets) === 0 && ok;
+    ok = installSkill([], version, root, stale.map((skill) => dirname(skill.path)), true) === 0 && ok;
   }
 
   const shared = [...committedPaths(context, appPath, version), '.claude/settings.json'];
@@ -263,7 +280,7 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     const spec = declaredSpec(manifest, SERVER);
     if (spec !== null) {
       const server = findInstalledServer(app, root);
-      if (!server) throw new Error(`${SERVER} is declared but isn't installed; install dependencies first.`);
+      if (!server) throw new Error(`${SERVER} is declared but isn't installed, or its install is incomplete; install dependencies first.`);
       const mismatch = versionProblem(SERVER, server.version, spec);
       if (mismatch) throw new Error(`${mismatch} Install dependencies, then run again.`);
       if (!server.capable) {

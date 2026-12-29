@@ -87,22 +87,25 @@ function sameFiles(a: string, b: string): boolean {
 }
 
 // Whether an existing copy may be replaced without --force, and the message when it may not.
-function check(destination: string, source: string, version: string): { ok: true, note: string } | { ok: false, why: string } {
-  if (!lstatSync(destination).isDirectory()) return { ok: false, why: 'is a file, not a folder. --force replaces it.' };
-  const keep = 'Move app notes to CLAUDE.md or AGENTS.md and rerun; --force replaces the folder and drops';
+function check(destination: string, source: string, version: string, byHand: boolean): { ok: true, note: string } | { ok: false, why: string } {
+  const replace = byHand ? 'To replace it, delete it and run setup again.' : '--force replaces it.';
+  if (!lstatSync(destination).isDirectory()) return { ok: false, why: `is a file, not a folder. ${replace}` };
+  const move = 'Move app notes to CLAUDE.md or AGENTS.md';
+  const keep = (what: string) => (byHand ? `${move}, delete the folder and run setup again.`
+    : `${move} and rerun; --force replaces the folder and drops ${what}.`);
   try {
     const skillFile = join(destination, 'SKILL.md');
     const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
     if (stamped) {
       // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
       const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(destination, stamped.text) !== stamped.digest;
-      if (edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep} the edits.` };
+      if (edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep('the edits')}` };
       return { ok: true, note: `replaced ${stamped.version}, unedited` };
     }
     if (sameFiles(destination, source)) return { ok: true, note: 'replaced, matches the shipped files' };
-    return { ok: false, why: `not made by install-skill and different from the shipped files. ${keep} its contents.` };
+    return { ok: false, why: `not made by install-skill and different from the shipped files. ${keep('its contents')}` };
   } catch (error) {
-    return { ok: false, why: `could not be checked (${(error as Error).message}). --force replaces it.` };
+    return { ok: false, why: `could not be checked (${(error as Error).message}). ${replace}` };
   }
 }
 
@@ -151,7 +154,7 @@ export function skillCopies(version: string, cwd: string): { path: string, files
 }
 
 /** Runs `install-skill`; returns the process exit code (1 when a copy was left alone or nothing could be copied). */
-export function installSkill(args: string[], version: string, cwd = process.cwd(), targets = TARGETS): number {
+export function installSkill(args: string[], version: string, cwd = process.cwd(), targets = TARGETS, byHand = false): number {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(HELP);
     return 0;
@@ -194,7 +197,8 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       const steps = [...target.split('/').map((_, i, parts) => join(cwd, ...parts.slice(0, i + 1))), destination];
       const link = steps.find((path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink());
       if (link && !force) {
-        const what = link === destination ? '--force replaces the link with a local copy and leaves what it points to alone' : '--force writes through it';
+        const what = byHand ? 'Remove the link and run setup again'
+          : link === destination ? '--force replaces the link with a local copy and leaves what it points to alone' : '--force writes through it';
         console.log(`Skipped ${shown}: ${relative(cwd, link)} is a link. ${what}.`);
         skipped += 1;
         continue;
@@ -202,7 +206,7 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       let note = 'new';
       const there = lstatSync(destination, { throwIfNoEntry: false });
       if (there) {
-        const result = there.isSymbolicLink() ? { ok: false as const, why: '' } : check(destination, source, version);
+        const result = there.isSymbolicLink() ? { ok: false as const, why: '' } : check(destination, source, version, byHand);
         if (!result.ok && !force) {
           console.log(`Skipped ${shown}: ${result.why}`);
           skipped += 1;

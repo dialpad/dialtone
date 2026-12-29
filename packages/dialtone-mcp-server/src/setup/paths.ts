@@ -74,7 +74,7 @@ export function findInstalledServer(app: string, root: string): InstalledServer 
   if (!candidate) return null;
   const real = realpathSync(candidate);
   const version = readJson(join(real, 'package.json'))?.version;
-  if (!within(root, real) || typeof version !== 'string') return null;
   const entry = join(real, 'build/index.js');
+  if (!within(root, real) || typeof version !== 'string' || !hasContent(entry)) return null;
   return { dir: real, version, entry, capable: existsSync(join(real, 'launcher/mcp-server.mjs')) };
 }

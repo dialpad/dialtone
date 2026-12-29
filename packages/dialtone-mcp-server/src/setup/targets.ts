@@ -30,10 +30,10 @@ export interface Result {
   notes?: string[];
 }
 
-interface Context { root: string, force: boolean }
+interface Context { root: string }
 
-/** The reason a path must not be written through, or null. */
-export function blockedLink({ root, force }: Context, path: string): string | null {
+// The first link on the way to `path` that `refuse` turns down.
+function linkOn(root: string, path: string, refuse: (inside: boolean) => boolean): { step: string, inside: boolean } | null {
   const parts = path.split('/');
   for (let i = 1; i <= parts.length; i += 1) {
     const step = join(root, ...parts.slice(0, i));
@@ -42,10 +42,22 @@ export function blockedLink({ root, force }: Context, path: string): string | nu
     if (!isLink) continue;
     let real: string | null = null;
     try { real = realpathSync(step); } catch { /* a dangling link */ }
-    if (!real || !within(root, real)) return `${relative(root, step)} links outside this repository.`;
-    if (!force) return `${relative(root, step)} is a link; --force writes through it.`;
+    const inside = !!real && within(root, real);
+    if (refuse(inside)) return { step: relative(root, step), inside };
   }
   return null;
+}
+
+/** Why a path leads out of the checkout, so the team would not get the file, or null. */
+export function outsideLink(root: string, path: string): string | null {
+  const link = linkOn(root, path, (inside) => !inside);
+  return link && `${link.step} links outside this repository.`;
+}
+
+/** Why a path must not be written through: setup never writes through a link. */
+export function blockedLink(root: string, path: string): string | null {
+  const link = linkOn(root, path, () => true);
+  return link && (link.inside ? `${link.step} is a link; setup doesn't write through it.` : outsideLink(root, path));
 }
 
 const readText = (root: string, path: string): string | null =>
@@ -65,15 +77,15 @@ export function launcherTarget(context: Context, app: string): Result {
   const wanted = `// setup stamp ${digest(source)}; edit nothing here, run setup again.\n${source}`;
   const current = readText(context.root, path)?.replace(/\r\n/g, '\n') ?? null;
   // Refused even when the content matches: the file it points to isn't this team's.
-  const outside = blockedLink({ ...context, force: true }, path);
+  const outside = outsideLink(context.root, path);
   if (outside) return { path, skip: outside };
-  const link = blockedLink(context, path);
+  const link = blockedLink(context.root, path);
   if (current === wanted) return { path };
   if (link) return { path, skip: link };
   const stamp = current?.match(STAMP);
   const ours = stamp && digest(current!.replace(STAMP, '')) === stamp[1];
-  if (current !== null && !ours && !context.force) {
-    return { path, skip: "it isn't the launcher setup wrote, or was edited. --force replaces it." };
+  if (current !== null && !ours) {
+    return { path, skip: "it isn't the launcher setup wrote, or was edited. To replace it, delete it and run setup again." };
   }
   return { path, write: wanted };
 }
@@ -154,15 +166,15 @@ export function claudeRegistration(context: Context): Registration {
   if (!object(servers)) return { path, skip: `mcpServers is not an object. ${byHand}` };
   const found = servers.dialtone;
   if (found !== undefined && object(found) && sameEntry(found)) return { path };
-  const link = blockedLink(context, path);
+  const link = blockedLink(context.root, path);
   if (link) return { path, skip: link };
   const other = otherName(servers);
   if (other) return { path, skip: `"${other}" already runs the Dialtone server; remove it or rename it to "dialtone".` };
-  if (found !== undefined && !context.force) {
-    return { path, skip: `it has a different "dialtone" server; --force replaces it with ${JSON.stringify(entry)}` };
+  if (found !== undefined) {
+    return { path, skip: `it has a different "dialtone" server; to replace it, delete that entry and run setup again, which adds ${JSON.stringify(entry)}` };
   }
   const write = !file ? newJson({ mcpServers: { dialtone: entry } }) : setJson(file.text, ['mcpServers', 'dialtone'], entry);
-  return { path, write, added: found === undefined };
+  return { path, write, added: true };
 }
 
 const glob = (rule: string) => new RegExp(`^${rule.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
@@ -193,7 +205,7 @@ export function claudeApprovals(context: Context, add: boolean): Result {
     const what = [...(approveServer ? ['the dialtone server'] : []), ...missing];
     return { path, notes: [...notes, `Claude Code: not approved, so it asks each time: ${what.join(', ')}.`] };
   }
-  const link = blockedLink(context, path);
+  const link = blockedLink(context.root, path);
   if (link) return { path, skip: link, notes };
   const wrong = (settings.permissions !== undefined && !object(settings.permissions)) ||
     (permissions.allow !== undefined && !Array.isArray(permissions.allow)) ||
@@ -232,8 +244,6 @@ const codexTable = [
   `args = ["-e", ${JSON.stringify(FIND)}]`,
   'startup_timeout_sec = 60',
 ];
-// The settings `--force` rewrites; every other line of the table is the team's.
-const OWNED = new Set(['command', 'args', 'cwd', 'url', 'enabled', 'startup_timeout_sec']);
 
 export function codexRegistration(context: Context): Registration {
   const path = CODEX;
@@ -248,34 +258,24 @@ export function codexRegistration(context: Context): Registration {
     const unapproved = LOOKUP_TOOLS.filter((tool) => found.tools?.[tool]?.approval_mode !== 'approve');
     return { path, notes: unapproved.length ? [`Codex: not approved by this project: ${unapproved.join(', ')}.`] : [] };
   }
-  const link = blockedLink(context, path);
+  const link = blockedLink(context.root, path);
   if (link) return { path, skip: link };
   const other = otherName(servers);
   if (other) return { path, skip: `"${other}" already runs the Dialtone server; remove it or rename it to "dialtone".` };
-  const eol = eolOf(text ?? '');
-  // The result must parse, hold our entry and leave every other value as it was.
-  const safe = (next: string) => {
-    const parsed = tryToml(next.replace(/^\uFEFF/, ''));
-    return parsed && sameEntry(parsed.mcp_servers?.dialtone ?? {}) && isDeepStrictEqual(without(parsed), without(config));
-  };
-  if (found === undefined) {
-    const header = '# Dialtone MCP server. Codex reads this only in a trusted project.';
-    const approvals = LOOKUP_TOOLS.flatMap((tool) =>
-      ['', `[mcp_servers.dialtone.tools.${tool}]`, 'approval_mode = "approve"']);
-    const block = [header, ...codexTable, ...approvals, ''].join(eol);
-    const before = !text ? '' : `${text}${text.endsWith('\n') ? '' : eol}${eol}`;
-    if (!safe(before + block)) return { path, skip: `the entry can't be appended to it. Add:\n${snippet}` };
-    return { path, write: before + block, added: true };
+  if (found !== undefined) {
+    return { path, skip: `it has a different "dialtone" server; to replace it, delete its tables and run setup again, which adds:\n${snippet}` };
   }
-  const skip = `it has a different "dialtone" server; ${context.force ? 'edit it to' : '--force replaces it with'}:\n${snippet}`;
-  if (!context.force || Object.keys(found).some((key) => key !== 'tools' && object(found[key]))) return { path, skip };
-  // Rewrites only a plain table: one `key = value` per line, no dotted or inline tool settings.
-  const table = text!.match(/^\[mcp_servers\.dialtone\][ \t]*(?:#.*)?\r?\n((?:(?![ \t]*\[).*(?:\r?\n|$))*)/m);
-  const lines = table?.[1].split(/(?<=\n)/) ?? [];
-  if (!table || !lines.every((line) => /^\s*(#|$)|^\s*(?!tools\b)[\w-]+\s*=/.test(line))) return { path, skip };
-  const kept = lines.filter((line) => !OWNED.has(line.match(/^\s*([\w-]+)\s*=/)?.[1] ?? ''));
-  const next = text!.replace(table[0], () => `${codexTable.join(eol)}${eol}${kept.join('')}`);
-  return safe(next) ? { path, write: next } : { path, skip };
+  const eol = eolOf(text ?? '');
+  const header = '# Dialtone MCP server. Codex reads this only in a trusted project.';
+  const approvals = LOOKUP_TOOLS.flatMap((tool) =>
+    ['', `[mcp_servers.dialtone.tools.${tool}]`, 'approval_mode = "approve"']);
+  const block = [header, ...codexTable, ...approvals, ''].join(eol);
+  const before = !text ? '' : `${text}${text.endsWith('\n') ? '' : eol}${eol}`;
+  // The result must parse, hold our entry and leave every other value as it was.
+  const parsed = tryToml((before + block).replace(/^\uFEFF/, ''));
+  const safe = parsed && sameEntry(parsed.mcp_servers?.dialtone ?? {}) && isDeepStrictEqual(without(parsed), without(config));
+  if (!safe) return { path, skip: `the entry can't be appended to it. Add:\n${snippet}` };
+  return { path, write: before + block, added: true };
 }
 
 // ---------- rule files ----------
@@ -311,7 +311,7 @@ export function ruleTargets(context: Context, app: string): Result[] {
       if (!text.includes(rule)) notes.push(`${path} already mentions use-dialtone; its wording is kept.`);
       return { path, notes };
     }
-    const link = blockedLink(context, path);
+    const link = blockedLink(context.root, path);
     if (link) return { path, skip: link };
     const eol = eolOf(text ?? '');
     const before = !text ? '' : `${text}${text.endsWith('\n') ? '' : eol}${eol}`;
@@ -319,7 +319,7 @@ export function ruleTargets(context: Context, app: string): Result[] {
   });
   // A CLAUDE.md of its own would stop Claude Code reading AGENTS.md, so a new one imports it.
   if (claudeText === null) {
-    const link = blockedLink(context, claude);
+    const link = blockedLink(context.root, claude);
     results.push(link ? { path: claude, skip: link } : { path: claude, write: '@AGENTS.md\n' });
   } else if (files.length === 1) {
     // The file that imports or links to the shared one is still a piece the team needs.

@@ -176,22 +176,18 @@ test('a team deny or disabled server is reported, never overridden', (t) => {
   assert.equal(json(join(all, '.claude/settings.json')).permissions.allow, undefined);
 });
 
-test('a different dialtone entry is left alone until --force', (t) => {
-  const root = readyRepo(t, {
-    '.mcp.json': { mcpServers: { dialtone: { command: 'mine' } } },
-    '.codex/config.toml': '[mcp_servers.dialtone]\ncommand = "mine"\n\n[mcp_servers.other]\ncommand = "o"\n',
-  });
+test('a different dialtone entry is left alone, with how to replace it', (t) => {
+  const json0 = '{"mcpServers":{"dialtone":{"command":"mine"}}}';
+  const toml0 = '[mcp_servers.dialtone]\ncommand = "mine" # keep\n';
+  const root = readyRepo(t, { '.mcp.json': json0, '.codex/config.toml': toml0 });
   const skipped = run(root);
   assert.equal(skipped.code, 1);
-  assert.equal(json(join(root, '.mcp.json')).mcpServers.dialtone.command, 'mine');
-  assert.match(skipped.out, /Skipped \.mcp\.json/);
-  assert.match(skipped.out, /Skipped \.codex\/config\.toml/);
+  same(root, '.mcp.json', json0);
+  same(root, '.codex/config.toml', toml0);
+  assert.match(skipped.out, /Skipped \.mcp\.json.*delete/);
+  assert.match(skipped.out, /Skipped \.codex\/config\.toml.*delete/);
   assert.equal(run(root, ['--check']).code, 1);
-  const forced = run(root, ['--force']);
-  assert.equal(forced.code, 0, forced.out);
-  assert.equal(json(join(root, '.mcp.json')).mcpServers.dialtone.command, 'node');
-  const codex = toml(join(root, '.codex/config.toml')).mcp_servers;
-  assert.deepEqual([codex.dialtone.command, codex.other.command], ['node', 'o']);
+  assert.match(run(root, ['--force']).out, /Unknown option: --force/);
 });
 
 test('an unreadable or unmergeable config is skipped as it was', (t) => {
@@ -219,16 +215,18 @@ test('an edited launcher is kept and nothing is registered to run it', (t) => {
   assert.equal(read(join(root, '.dialtone/mcp-server.mjs')), 'console.log(1);\n');
   assert.ok(!existsSync(join(root, '.mcp.json')));
   assert.ok(!existsSync(join(root, '.codex/config.toml')));
-  assert.equal(run(root, ['--force']).code, 0);
+  assert.match(result.out, /delete it and run setup again/);
+  rmSync(join(root, '.dialtone/mcp-server.mjs'));
+  assert.equal(run(root).code, 0);
   assert.ok(existsSync(join(root, '.mcp.json')));
 });
 
-test('links are not written through, even with --force, when they leave the checkout', (t) => {
+test('links that leave the checkout are not written through', (t) => {
   const outside = tempRepo(t, { 'settings.json': '{}' });
   const root = readyRepo(t);
   mkdirSync(join(root, '.claude'));
   symlinkSync(join(outside, 'settings.json'), join(root, '.claude/settings.json'));
-  const result = run(root, ['--force']);
+  const result = run(root);
   assert.equal(result.code, 1);
   assert.equal(read(join(outside, 'settings.json')), '{}');
 });
@@ -386,7 +384,11 @@ test('each preflight stop writes nothing', (t) => {
     'more than one lockfile': [{ 'package.json': app, 'yarn.lock': '', 'package-lock.json': '{}' }, []],
     'package manager': [{ 'package.json': app }, []],
     'isn\'t installed': [{ 'package.json': declared(), 'package-lock.json': '{}' }, []],
-    'too old': [{ 'package.json': declared(), 'package-lock.json': '{}', 'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '1.24.0' } }, []],
+    'too old': [{
+      'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': '1.0.0' }), 'package-lock.json': '{}',
+      'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '1.0.0' },
+      'node_modules/@dialpad/dialtone-mcp-server/build/index.js': '//\n',
+    }, []],
     'Unknown option': [{ 'package.json': app }, ['--nope']],
   };
   for (const [message, [files, args, sub]] of Object.entries(cases)) {
@@ -430,7 +432,7 @@ test('a JSON config that cannot be edited safely is left alone and fails the che
   for (const text of ['{"mcpServers": null}', '{"mcpServers": {"dialtone": {}}, "mcpServers": {}}',
     '{\n  // ours\n  "mcpServers": {}\n}', '{"mcpServers": {},}']) {
     const root = readyRepo(t, { '.mcp.json': text });
-    const result = run(root, ['--force']);
+    const result = run(root);
     assert.equal(result.code, 1, result.out);
     same(root, '.mcp.json', text);
     assert.ok(!existsSync(join(root, '.claude/settings.json')));
@@ -438,27 +440,11 @@ test('a JSON config that cannot be edited safely is left alone and fails the che
   }
 });
 
-test('--force keeps the comments after a Codex table and refuses one with its own tool settings', (t) => {
-  const next = '\n# about other\n[mcp_servers.other]\ncommand = "o"\n';
-  const plain = readyRepo(t, { '.codex/config.toml': `[mcp_servers.dialtone]\n# why\ncommand = "mine"\n${next}` });
-  assert.equal(run(plain, ['--force']).code, 0);
-  const written = read(join(plain, '.codex/config.toml'));
-  assert.ok(written.endsWith(next) && written.includes('# why'), written);
-
-  for (const setting of ['tools.search_icons.approval_mode = "prompt"', 'tools = { search_icons = { approval_mode = "prompt" } }']) {
-    const text = `[mcp_servers.dialtone]\ncommand = "mine"\n${setting}\n`;
-    const root = readyRepo(t, { '.codex/config.toml': text });
-    const result = run(root, ['--force']);
-    assert.equal(result.code, 1, result.out);
-    same(root, '.codex/config.toml', text);
-  }
-});
-
 test('a link made while dependencies install is not written through', (t) => {
   const outside = tempRepo(t);
   const root = tempRepo(t, { 'package.json': manifest({ '@dialpad/dialtone': '10.0.0' }), 'package-lock.json': '{}' });
   const manager = stubManager(t, 'npm', { then: `fs.symlinkSync(${JSON.stringify(outside)}, '.dialtone');` });
-  const result = run(root, ['--force'], manager.env);
+  const result = run(root, [], manager.env);
   assert.equal(result.code, 1, result.out);
   assert.deepEqual(readdirSync(outside), ['.git']);
   assert.ok(!existsSync(join(root, '.mcp.json')));
@@ -568,4 +554,65 @@ test('setup will not hand off to a server the app does not pin', (t) => {
   assert.equal(result.code, 1, result.out);
   assert.match(result.out, /99\.0\.0 is installed/);
   assert.deepEqual(snapshot(root), before);
+});
+
+test('a skill copy that differs is left alone, with how to replace it', (t) => {
+  const root = readyRepo(t);
+  run(root);
+  write(join(root, '.agents/skills/use-dialtone/SKILL.md'), 'mine');
+  const result = run(root);
+  assert.match(result.out, /delete the folder and run setup again/);
+  assert.doesNotMatch(result.out, /--force/);
+});
+
+test('a pinned server of another version with an empty entry is not handed the check', (t) => {
+  const root = readyRepo(t, {
+    'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': '99.0.0' }),
+    'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '99.0.0' },
+    'node_modules/@dialpad/dialtone-mcp-server/build/index.js': '',
+  });
+  failsCheck(root, /incomplete/);
+});
+
+test('setup fails too when a committed file links outside the checkout', (t) => {
+  const outside = tempRepo(t);
+  const root = readyRepo(t);
+  run(root);
+  write(join(outside, '.mcp.json'), read(join(root, '.mcp.json')));
+  rmSync(join(root, '.mcp.json'));
+  symlinkSync(join(outside, '.mcp.json'), join(root, '.mcp.json'));
+  const result = run(root);
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, /links outside/);
+});
+
+test('a config is replaced whole, keeping its permissions', (t) => {
+  const root = readyRepo(t, { '.mcp.json': '{"mcpServers":{}}' });
+  chmodSync(join(root, '.mcp.json'), 0o600);
+  const before = lstatSync(join(root, '.mcp.json')).ino;
+  assert.equal(run(root).code, 0);
+  const after = lstatSync(join(root, '.mcp.json'));
+  assert.notEqual(after.ino, before);
+  assert.equal(after.mode & 0o777, 0o600);
+  assert.deepEqual(readdirSync(root).filter((name) => name.endsWith('.tmp')), []);
+});
+
+test('--no-install still judges installed Dialtone when only the CLI is missing', (t) => {
+  const root = readyRepo(t, { 'package.json': manifest({ '@dialpad/dialtone': '10.0.0', '@dialpad/dialtone-mcp-server': version }) });
+  rmSync(join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json'));
+  const result = run(root, ['--no-install']);
+  assert.match(result.out, /Not registered/);
+  assert.ok(!existsSync(join(root, '.mcp.json')));
+});
+
+test('the check fails when git ignores a link the committed files sit behind', (t) => {
+  const root = readyRepo(t);
+  rmSync(join(root, '.git'), { recursive: true });
+  spawnSync('git', ['init', '-q'], { cwd: root });
+  run(root);
+  rmSync(join(root, '.agents'), { recursive: true });
+  symlinkSync('.claude', join(root, '.agents'));
+  assert.equal(run(root, ['--check']).code, 0);
+  write(join(root, '.gitignore'), '.agents\n');
+  failsCheck(root, /is git-ignored/);
 });

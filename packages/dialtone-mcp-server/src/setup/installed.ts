@@ -32,6 +32,16 @@ export function versionProblem(name: string, version: string | undefined, spec: 
   return `${name} ${version} is installed, but ${by} ${spec}.`;
 }
 
+/** Why a package's installed data isn't one whole copy of the declared version, or null. */
+export function packageProblem(name: string, spec: string, domains: Record<string, { selection?: string, version?: string | null }>): string | null {
+  // The umbrella's icons come from its own icons dependency, which has its own version.
+  const own = REQUIRED[name].filter((domain) => (name !== UMBRELLA || domain !== 'icons') && domains[domain]?.selection === 'installed');
+  const versions = [...new Set(own.map((domain) => domains[domain].version ?? ''))].sort();
+  // An install that is still replacing files can leave two versions side by side.
+  if (versions.length > 1) return `${name} data comes from more than one version (${versions.join(', ')}); finish the install.`;
+  return versionProblem(name, versions[0], spec);
+}
+
 /** The installed umbrella's manifest, when the app declares the umbrella. */
 export function installedUmbrella(app: string, root: string): { dependencies?: Record<string, string> } | null {
   if (declaredSpec(readJson(join(app, 'package.json')), UMBRELLA) === null) return null;
@@ -70,10 +80,8 @@ export function installedProblems(app: string): Installation {
     if (missing.length) {
       problems.push(`${name} is declared, but its installed ${missing.join(', ')} data is missing or unreadable.`);
     }
-    // The umbrella's icons come from its own icons dependency, which has its own version.
-    const first = REQUIRED[name].find((domain) => !missing.includes(domain));
     if (!semver.validRange(spec)) notes.push(`${name} is declared as "${spec}", so its installed version isn't checked.`);
-    else judge(versionProblem(name, (first && domains[first].version) || undefined, spec));
+    judge(packageProblem(name, spec, domains));
     if (name === UMBRELLA && !missing.includes('icons')) {
       judge(versionProblem(ICONS, domains.icons.version ?? undefined,
         installedUmbrella(app, root)?.dependencies?.[ICONS], `${UMBRELLA} depends on`));

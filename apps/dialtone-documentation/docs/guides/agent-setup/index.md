@@ -34,7 +34,6 @@ The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/d
 | --- | --- |
 | `--app <folder>` | The app in a monorepo. One app per repository |
 | `--check` | Changes nothing. Exits 1 if any piece is missing or stale |
-| `--force` | Replaces a launcher, `dialtone` server or skill copy you have edited. A Codex table with its own tool settings is never replaced |
 | `--no-install` | Prints the install command instead of running it |
 
 ## What it writes
@@ -49,7 +48,7 @@ The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/d
 | `.claude/skills/use-dialtone/` and `.agents/skills/use-dialtone/` | The [`use-dialtone` skill](/guides/mcp-server/) |
 | `.claude/settings.json` | Approval for the `dialtone` server and its lookup tools |
 
-Existing content is kept. A file or entry you have edited is left alone, and setup prints what it skipped and why. A second run changes nothing. A config that can't be edited safely, such as an `.mcp.json` with comments or a repeated key, is left as it is, with the entry to add by hand. Claude Code loads no servers from an `.mcp.json` that isn't plain JSON.
+Existing content is kept. A launcher, `dialtone` server or skill copy that differs from what setup writes is left alone, and setup prints what it skipped and why. To replace it, delete that file, entry or folder and run setup again. A second run changes nothing. A config that can't be edited safely, such as an `.mcp.json` with comments or a repeated key, is left as it is, with the entry to add by hand. Claude Code loads no servers from an `.mcp.json` that isn't plain JSON.
 
 ## Approvals
 
