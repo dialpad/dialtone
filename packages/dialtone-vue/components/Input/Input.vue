@@ -953,8 +953,14 @@ export default {
     inputAttrs () {
       const attrs = removeClassStyleAttrs(this.$attrs);
       delete attrs.value;
-      // `inputId` already holds a consumer's id
-      if (this.stepPosition) delete attrs.id;
+      if (this.stepPosition) {
+        // `inputId` already holds a consumer's id
+        delete attrs.id;
+        // An empty one would replace the generated value, and the buttons' names would join the field's
+        ['aria-label', 'aria-labelledby', 'aria-describedby'].forEach((name) => {
+          if (!attrs[name]) delete attrs[name];
+        });
+      }
       return attrs;
     },
 

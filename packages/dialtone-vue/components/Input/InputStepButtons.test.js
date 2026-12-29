@@ -261,6 +261,19 @@ describe('DtInput stepButtons', () => {
       expect(names()).toEqual([`Decrease ${fsi('Seats')}`, `Increase ${fsi('Seats')}`]);
     });
 
+    it.each(['undefined', '\'\''])('keeps its own references when a wrapper forwards %s', (empty) => {
+      const text = (attr) => document.getElementById(input().getAttribute(attr))?.textContent.trim();
+      const forwarded = `:aria-label="${empty}" :aria-labelledby="${empty}" :aria-describedby="${empty}"`;
+
+      mountField({ attrs: forwarded });
+      expect(text('aria-labelledby')).toBe('Seats');
+      wrapper.unmount();
+
+      mountField({ attrs: `${forwarded} :show-label="false" description="Per room"` });
+      expect(input().getAttribute('aria-label')).toBe('Seats');
+      expect(text('aria-describedby')).toBe('Per room');
+    });
+
     it.each(['aria-label="Guests"', 'aria-labelledby="guests"'])('keeps its description on a field named by %s', (name) => {
       mountField({ template: `<dt-input ${name} description="Per room" type="number" step-buttons />` });
 
