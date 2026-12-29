@@ -126,6 +126,27 @@ function insideAgentFolder(cwd: string): boolean {
   return !worktree && between.some(agent);
 }
 
+const shippedSkill = () => fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
+
+/** Where `install-skill` writes, and whether each copy is exactly what it would write now. */
+export function skillCopies(version: string, cwd: string): { path: string, current: boolean }[] {
+  const source = shippedSkill();
+  const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
+  const stamped = addStamp(shipped, version, hashFolder(source, shipped));
+  return TARGETS.map((target) => {
+    const path = `${target}/use-dialtone`;
+    const destination = join(cwd, path);
+    try {
+      const files = filesUnder(destination);
+      const current = files.join() === filesUnder(source).join() && files.every((file) => contentOf(destination, file)
+        .equals(file === 'SKILL.md' ? lf(Buffer.from(stamped)) : contentOf(source, file)));
+      return { path, current };
+    } catch {
+      return { path, current: false };
+    }
+  });
+}
+
 /** Runs `install-skill`; returns the process exit code (1 when a copy was left alone or nothing could be copied). */
 export function installSkill(args: string[], version: string, cwd = process.cwd()): number {
   if (args.includes('--help') || args.includes('-h')) {

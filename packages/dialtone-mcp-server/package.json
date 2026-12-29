@@ -20,6 +20,7 @@
     "test:startup": "node --test tests/startup.test.mjs",
     "test:release-paths": "node --test tests/release-paths.test.mjs",
     "test:skills": "node --test tests/skills.test.mjs",
+    "test:setup": "node --import tsx --test tests/setup.test.mjs tests/setup-launch.test.mjs",
     "test:acceptance": "node scripts/run-acceptance-scenarios.mjs",
     "interactive": "tsx interactive-search.ts",
     "inspect": "npx @modelcontextprotocol/inspector npm run start",

@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { registerQueryTools, ROUTING_INSTRUCTIONS } from "./query-tools.js";
 import { installSkill } from "./install-skill.js";
 import { DEFAULT_WAIT_MS, waitForInstalled } from "./setup/installed.js";
+import { runSetup } from "./setup/run.js";
 import pkg from '../package.json' with { type: 'json' };
 import clientRules from '../client-rules.json' with { type: 'json' };
 
@@ -233,9 +234,12 @@ async function main() {
   process.once('SIGTERM', shutdown);
 }
 
-// `install-skill` copies the shipped skill into the current project instead of starting the server.
+// `install-skill` copies the shipped skill into the current project, and `setup` wires up the whole app,
+// instead of starting the server.
 if (process.argv[2] === 'install-skill') {
   process.exitCode = installSkill(process.argv.slice(3), pkg.version);
+} else if (process.argv[2] === 'setup') {
+  process.exitCode = runSetup(process.argv.slice(3), pkg.version);
 } else {
   main().catch(console.error);
 }
