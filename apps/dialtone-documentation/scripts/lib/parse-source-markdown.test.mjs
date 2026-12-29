@@ -81,7 +81,14 @@ test('exports blur declarations and distinguishes blur-only resets from full fil
       { prop: '--d-filter-blur', value: 'initial !important' },
       { prop: 'filter', value: 'none !important' },
     ] },
-    'd-filter-pill': { values: [] },
+    // These pass the table's prefix check, so the blur formatter must exclude them.
+    'd-blur-50-extra': { values: [{ prop: 'filter', value: 'blur(4px)' }] },
+    'd-bd-filter-none-extra': { values: [{ prop: 'backdrop-filter', value: 'none' }] },
+    'd-bd-blur-0': { values: [
+      { prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-0)) !important' },
+      { prop: '-webkit-backdrop-filter', value: 'var(--d-backdrop-filter-blur,revert-rule) !important' },
+      { prop: 'backdrop-filter', value: 'var(--d-backdrop-filter-blur,revert-rule) !important' },
+    ] },
     'd-bd-blur-50': { values: [
       { prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-50)) !important' },
       { prop: 'backdrop-filter', value: 'var(--d-backdrop-filter-blur,revert-rule) !important' },
@@ -101,6 +108,7 @@ test('exports blur declarations and distinguishes blur-only resets from full fil
     assert.match(markdown, /src="\/assets\/images\/puffin\.jpg"/);
     assert.match(markdown, /d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50"/);
     assert.deepEqual(markdown.split('\n').filter(line => line.startsWith('| `d-')), [
+      '| `d-bd-blur-0` | --d-backdrop-filter-blur: blur(var(--dt-blur-0)) !important; backdrop-filter: var(--d-backdrop-filter-blur,revert-rule) !important; |',
       '| `d-bd-blur-50` | --d-backdrop-filter-blur: blur(var(--dt-blur-50)) !important; backdrop-filter: var(--d-backdrop-filter-blur,revert-rule) !important; |',
       '| `d-bd-blur-100` | --d-backdrop-filter-blur: blur(var(--dt-blur-100)) !important; backdrop-filter: var(--d-backdrop-filter-blur,revert-rule) !important; |',
       '| `d-bd-blur-none` | --d-backdrop-filter-blur: initial !important; |',
