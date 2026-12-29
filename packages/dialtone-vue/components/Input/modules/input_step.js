@@ -79,6 +79,8 @@ export function createStepController (state) {
   let root = null;
   let layout = null;
   let press = null;
+  // The last pointerdown on a button group: the mouse events after it don't say what made them
+  let pointer = null;
   // The value of the last change fired from here, until the next input
   let reported = null;
   let ownChange = null;
@@ -185,20 +187,26 @@ export function createStepController (state) {
   function pointerDown (event) {
     pointerPending = true;
     watchPointer(true);
-    // Touch and pen leave focus alone, so the on-screen keyboard stays closed
-    if (event.pointerType === 'mouse' && event.button === 0 && !input?.matches(':disabled')) {
-      // Also keeps a button that this press disables from taking focus off the field
-      event.preventDefault();
-      input?.focus();
-    }
+    pointer = event;
+    // A disabled button sends no mouse events, so keep focus here. Not for an enabled one:
+    // cancelling pointerdown hides the press from mousedown click-outside listeners.
+    if (event.target.closest('button')?.disabled) mouseDown(event);
   }
 
+  // Keeps focus on the field. Touch and pen leave it alone, so the on-screen keyboard stays closed.
+  function mouseDown (event) {
+    event.preventDefault();
+    if (pointer?.pointerType === 'mouse' && event.button === 0 && !input?.matches(':disabled')) input?.focus();
+  }
+
+  // Called for pointerdown and mousedown: a mouse press starts on the second, touch and pen on the first
   function start (direction, event) {
+    const mouse = pointer?.pointerType === 'mouse';
+    if (mouse !== (event.type === 'mousedown')) return;
     if (!input || event.button !== 0 || event.ctrlKey) return;
     end();
     const button = event.currentTarget;
-    const mouse = event.pointerType === 'mouse';
-    const current = { direction, button, input, mouse, id: event.pointerId, start: input.value };
+    const current = { direction, button, input, mouse, id: pointer.pointerId, start: input.value };
     press = current;
     button.addEventListener('pointerleave', halt);
     const since = Date.now();
@@ -231,6 +239,7 @@ export function createStepController (state) {
     start,
     click,
     pointerDown,
+    mouseDown,
     refresh,
     destroy: release,
     get attached () {

@@ -5,7 +5,7 @@
     role="presentation"
     :data-qa="`dt-input-step-${edge}`"
     @pointerdown.capture="controller.pointerDown($event)"
-    @mousedown.prevent
+    @mousedown.capture="controller.mouseDown($event)"
     @click.prevent
     @contextmenu.prevent="controller.contextMenu()"
     @focusout="$emit('focusout', $event)"
@@ -24,6 +24,7 @@
       :aria-label="button.label"
       :aria-labelledby="button.labelledby"
       @pointerdown="controller.start(button.direction, $event)"
+      @mousedown="controller.start(button.direction, $event)"
       @click="controller.click(button.direction, $event)"
     >
       <template #startIcon>

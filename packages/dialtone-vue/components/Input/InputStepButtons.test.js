@@ -57,7 +57,12 @@ const pointer = (target, type, init = {}) => {
   target.dispatchEvent(event);
   return event;
 };
-const press = (button, init) => pointer(button, 'pointerdown', init);
+// As browsers do: a mouse press also sends mousedown, unless it was cancelled or the button is disabled
+const press = (button, init) => {
+  const event = pointer(button, 'pointerdown', init);
+  if (event.pointerType === 'mouse' && !event.defaultPrevented && !button.disabled) pointer(button, 'mousedown', init);
+  return event;
+};
 const release = (target = window, init) => pointer(target, 'pointerup', { buttons: 0, ...init });
 const click = async (button) => {
   press(button);
@@ -327,11 +332,25 @@ describe('DtInput stepButtons', () => {
       expect(document.activeElement).toBe(input());
     });
 
-    it('cancels the mouse press, so a button disabled by it cannot take focus', () => {
+    it('cancels mousedown, not pointerdown, so click-outside listeners still hear the press', () => {
       mountField();
+      const heard = vi.fn();
+      document.addEventListener('mousedown', heard, { once: true });
+
+      const down = press(increase());
+
+      expect(down.defaultPrevented).toBe(false);
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(heard.mock.calls[0][0].defaultPrevented).toBe(true);
+    });
+
+    // A disabled button sends no mouse events, so pointerdown is the only chance to keep focus
+    it('cancels a mouse press on a disabled button and focuses the field', async () => {
+      mountField({ attrs: 'max="3"' });
+      await nextTick();
 
       expect(press(increase()).defaultPrevented).toBe(true);
-      expect(press(increase(), { pointerType: 'touch' }).defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(input());
     });
 
     it.each([
@@ -515,6 +534,8 @@ describe('DtInput stepButtons', () => {
       press(increase(), inside);
       expect(input().value).toBe('3');
       release(window, inside);
+      // The mouse event a tap sends after it
+      pointer(increase(), 'mousedown');
 
       expect(input().value).toBe('4');
       expect(document.activeElement).not.toBe(input());
