@@ -166,9 +166,10 @@ export const modifyFileContents = async (content, expr) => {
             f.data = next;
           }
         } else {
-          f.data = f.data.replace(e.from, (match) => {
+          // A function `to` gets the offset and whole file, to judge what the match belongs to.
+          f.data = f.data.replace(e.from, (...args) => {
             f.matches++;
-            return match.replace(e.from, e.to);
+            return typeof e.to === 'function' ? e.to(...args) : args[0].replace(e.from, e.to);
           });
         }
       });

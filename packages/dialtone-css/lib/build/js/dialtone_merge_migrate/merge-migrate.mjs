@@ -53,6 +53,14 @@ function lineNeedsMigration (line, expressions) {
   });
 }
 
+// The lines of a whole file that the migration would change. Some expressions judge a
+// match by the tags around it, which a single added line doesn't show.
+function linesChangedInFile (content, expressions) {
+  const lines = content.split('\n');
+  const migrated = expressions.reduce((result, { from, to }) => result.replace(from, to), content).split('\n');
+  return new Set(lines.filter((line, index) => line !== migrated[index]));
+}
+
 function confirm (question) {
   return new Promise(resolve => {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -115,7 +123,9 @@ async function migrateSafeFiles ({
 
 function reportOverlapFile ({ file, mergeBase, sourceBranch, cwd, config, configLabel, verbose }) {
   const addedLines = getStagingAddedLines(mergeBase, sourceBranch, file, cwd);
-  const flaggedLines = addedLines.filter(line => lineNeedsMigration(line, config.expressions));
+  const source = git(['show', `${sourceBranch}:${file}`], cwd, { allowFailure: true });
+  const changed = linesChangedInFile(source, config.expressions);
+  const flaggedLines = addedLines.filter(line => changed.has(line) || lineNeedsMigration(line, config.expressions));
 
   if (flaggedLines.length > 0) {
     console.log(`\n  ${file}`);
