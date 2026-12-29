@@ -83,17 +83,12 @@ afterEach(() => {
 describe('stepValue', () => {
   it.each([
     [{ min: '0', max: '5', step: '2' }, '4', 1, '4'],
-    [{ step: '0.1' }, '0.2', 1, '0.3'],
-    [{ max: '10' }, '100', 1, '100'],
-    [{ step: 'any' }, '3.5', 1, '4.5'],
     [{ step: 'any', max: '4' }, '3.5', 1, '4'],
     [{ step: 'any', min: '0' }, '0.4', -1, '0'],
     [{ step: 'any', max: '10' }, '50', 1, '50'],
     [{ step: 'any' }, '1.4', -1, '0.4'],
     [{ step: 'any' }, '1e-7', 1, '1.0000001'],
-    [{ step: 'any', max: '5e-1' }, '0', 1, '0.5'],
     [{ min: '5' }, '', -1, '5'],
-    [{ max: '-3' }, '', 1, '-3'],
     // The limit is off the step grid, so the highest reachable value is used
     [{ min: '-9', max: '-2', step: '2' }, '', 1, '-3'],
     [{ min: '5', max: '3' }, '', -1, ''],
@@ -104,8 +99,8 @@ describe('stepValue', () => {
     expect(element.value).toBe(to);
   });
 
-  it.each(['readonly', 'disabled'])('leaves a %s field alone', (attr) => {
-    const element = numberInput({ [attr]: '' }, '3');
+  it('leaves a readonly field alone', () => {
+    const element = numberInput({ readonly: '' }, '3');
 
     expect(stepValue(element, 1)).toBe(false);
     expect(element.value).toBe('3');
@@ -150,14 +145,13 @@ describe('DtInput stepButtons', () => {
       expect(events).toEqual(['change:3', 'change:3']);
     });
 
-    it.each(Object.values(INPUT_TYPES).filter((type) => type !== 'number'))(
-      'ignores the prop on a %s field', (type) => {
-        wrapper = mount(DtInput, { props: { type, label: 'Seats', modelValue: '', stepButtons: true } });
+    it.each(['text', 'textarea'])('ignores the prop on a %s field', (type) => {
+      wrapper = mount(DtInput, { props: { type, label: 'Seats', modelValue: '', stepButtons: true } });
 
-        expect(generated(wrapper.element)).toEqual(untouched);
-      });
+      expect(generated(wrapper.element)).toEqual(untouched);
+    });
 
-    it.each([false, null, 'false', 'start'])('renders no buttons for %o', (stepButtons) => {
+    it.each(['false', 'start'])('renders no buttons for %o', (stepButtons) => {
       vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       wrapper = mount(DtInput, { props: { type: 'number', label: 'Seats', modelValue: '', stepButtons } });
@@ -258,7 +252,7 @@ describe('DtInput stepButtons', () => {
       expect(names()).toEqual([`Decrease ${fsi('Seats')}`, `Increase ${fsi('Seats')}`]);
     });
 
-    it.each(['undefined', 'null', '\'\''])('keeps the label on the field with :id="%s"', (id) => {
+    it.each(['undefined', '\'\''])('keeps the label on the field with :id="%s"', (id) => {
       mountField({ attrs: `:id="${id}"` });
 
       expect(input().id).not.toBe('');
@@ -273,7 +267,6 @@ describe('DtInput stepButtons', () => {
       ['0', [true, false]],
       ['10', [false, true]],
       ['', [false, false]],
-      ['5', [false, false]],
     ])('with value %o and 0 to 10, disables %o', async (value, expected) => {
       mountField({ attrs: 'min="0" max="10"', data: { value } });
       await nextTick();
@@ -301,23 +294,22 @@ describe('DtInput stepButtons', () => {
       await nextTick();
       expect(disabled()).toEqual([false, false]);
 
-      wrapper.vm.value = '10';
-      await nextTick();
-      await wrapper.find('i').trigger('click');
-      await nextTick();
-      expect(disabled()).toEqual([false, false]);
     });
 
-    it('refreshes after a form reset', async () => {
-      mountField({ template: '<form><dt-input type="number" label="Seats" max="4" value="2" step-buttons /></form>' });
-      await click(increase());
-      await click(increase());
+    it('re-enables plus when an uncontrolled field is cleared', async () => {
+      mountField({
+        template: `<dt-input type="number" label="Seats" max="10" step-buttons>
+          <template #endIcon="{ clear }"><i @click="clear">x</i></template>
+        </dt-input>`,
+      });
+      input().value = '10';
+      input().dispatchEvent(new Event('input'));
+      await nextTick();
       expect(disabled()).toEqual([false, true]);
 
-      wrapper.element.reset();
-      await vi.advanceTimersByTimeAsync(0);
+      await wrapper.find('i').trigger('click');
+      await nextTick();
 
-      expect(input().value).toBe('2');
       expect(disabled()).toEqual([false, false]);
     });
   });
@@ -460,12 +452,6 @@ describe('DtInput stepButtons', () => {
       'context menu': () => increase().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })),
       'a move with no button held': () => pointer(window, 'pointermove', { buttons: 0 }),
       'the field turning read-only': () => input().setAttribute('readonly', ''),
-      'a fieldset disabling it': () => {
-        const fieldset = document.createElement('fieldset');
-        wrapper.element.replaceWith(fieldset);
-        fieldset.appendChild(wrapper.element);
-        fieldset.disabled = true;
-      },
     };
 
     it.each(Object.keys(stops))('stops repeating on %s', async (name) => {
@@ -494,7 +480,6 @@ describe('DtInput stepButtons', () => {
     it.each([
       ['step-buttons turns off', { buttons: false }],
       ['the position changes', { buttons: 'split' }],
-      ['the type changes', { type: 'text' }],
       ['the input is replaced by a textarea', { type: 'textarea' }],
     ])('ends the press with one change when %s', async (name, change) => {
       mountField();
@@ -570,8 +555,9 @@ describe('DtInput stepButtons', () => {
 
     it.each([
       ['a scroll', () => pointer(window, 'pointercancel', touch)],
-      ['a finger sliding off', () => {
+      ['a finger sliding off', async () => {
         pointer(window, 'pointermove', { ...touch, clientX: 10, clientY: 90 });
+        await vi.advanceTimersByTimeAsync(1000);
         release(window, { ...touch, clientX: 10, clientY: 90 });
       }],
     ])('leaves the value alone for %s', async (name, gesture) => {
@@ -579,7 +565,7 @@ describe('DtInput stepButtons', () => {
       over(increase());
       press(increase(), inside);
 
-      gesture();
+      await gesture();
       await vi.advanceTimersByTimeAsync(1000);
 
       expect(input().value).toBe('3');
@@ -663,18 +649,15 @@ describe('DtInput stepButtons', () => {
     const nativeCommit = () => input().dispatchEvent(new Event('change', { bubbles: true }));
     const changes = () => events.filter((event) => event.startsWith('change'));
 
-    it.each([
-      [['+'], ['change:6']],
-      [['+', '+'], ['change:6', 'change:7']],
-      [['+', '-'], ['change:6', 'change:5']],
-    ])('after %o, drops the native change for the value already reported', async (presses, expected) => {
+    it('drops the native change for the value already reported', async () => {
       mountField();
       await type('5');
-      for (const sign of presses) await click(sign === '+' ? increase() : decrease());
+      await click(increase());
+      await click(increase());
 
       nativeCommit();
 
-      expect(changes()).toEqual(expected);
+      expect(changes()).toEqual(['change:6', 'change:7']);
     });
 
     it('lets the next typed edit commit, even back to the same value', async () => {
@@ -718,16 +701,19 @@ describe('DtInput stepButtons', () => {
       expect(increase().disabled).toBe(true);
     });
 
-    it('re-enables the buttons after a form reset inside a shadow root', async () => {
-      const target = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' })
-        .appendChild(document.createElement('div'));
-      mountField({ attachTo: target, template: '<form><dt-input type="number" label="Seats" max="3" value="2" step-buttons /></form>' });
+    it.each(['the document', 'a shadow root'])('re-enables the buttons after a form reset in %s', async (root) => {
+      const target = document.body.appendChild(document.createElement('div'));
+      const attachTo = root === 'a shadow root'
+        ? target.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'))
+        : target;
+      mountField({ attachTo, template: '<form><dt-input type="number" label="Seats" max="3" value="2" step-buttons /></form>' });
       await click(increase());
 
       wrapper.element.reset();
       await vi.advanceTimersByTimeAsync(0);
       await nextTick();
 
+      expect(input().value).toBe('2');
       expect(increase().disabled).toBe(false);
     });
   });

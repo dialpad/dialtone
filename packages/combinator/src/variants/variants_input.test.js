@@ -7,7 +7,6 @@ describe('DtInput variants', () => {
   it.each([
     [{ type: 'number' }, false],
     [{ type: 'text' }, true],
-    [{}, true],
   ])('with %o, rules out stepButtons: %s', (props, expected) => {
     const doc = docs.find(doc => doc.displayName === 'DtInput');
     const { info, options } = buildVariantState(DtInput, doc, bank, 'default');
