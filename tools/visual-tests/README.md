@@ -322,10 +322,11 @@ current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
-story added with `descriptionPosition` and the Tabs overflow arrows story are
-recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 288 selected stories: 41 pilot and
-247 pending. Ten stories are excluded, including two Tabs overflow interaction
+story added with `descriptionPosition`, two Input stories added with
+`stepButtons` and the Tabs overflow arrows story are recorded as explicit
+includes in `intentionalDifferences`.
+The current inventory therefore accounts for 290 selected stories: 41 pilot and
+249 pending. Ten stories are excluded, including two Tabs overflow interaction
 checks and the Popover Z Index story added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -531,7 +532,7 @@ sizing; Pinned matches Default at the initial scroll position. These observation
 do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 247 pending and ten excluded. Regression validation rejects focused
+41 pilot, 249 pending and ten excluded. Regression validation rejects focused
 batches and restores all 69 references. The complete suite
 [passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
 (207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)

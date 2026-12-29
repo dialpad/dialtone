@@ -8,6 +8,7 @@
     :min-rows="$attrs.minRows"
     :max-rows="$attrs.maxRows"
     :resizable="$attrs.resizable"
+    :step-buttons="$attrs.stepButtons"
     :messages="$attrs.messages"
     :size="$attrs.size"
     :label="$attrs.label"

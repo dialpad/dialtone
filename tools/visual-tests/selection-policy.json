@@ -338,6 +338,16 @@
       "name": "Components/Input: With Description Below",
       "action": "include",
       "reason": "Input story added with descriptionPosition after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Input: With Step Buttons",
+      "action": "include",
+      "reason": "Input story added with stepButtons after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Input: With Split Step Buttons",
+      "action": "include",
+      "reason": "Input story added with stepButtons after the observed capture run; keep visible as pending migration coverage."
     }
   ]
 }

@@ -86,6 +86,9 @@ export const DESCRIPTION_SIZE_CLASSES = {
   xl: 'd-description--xl',
 };
 
+// `true` and 'end' put both buttons at the end
+export const INPUT_STEP_BUTTONS = [true, false, 'end', 'split'];
+
 export default {
   INPUT_TYPES,
   INPUT_SIZES,
