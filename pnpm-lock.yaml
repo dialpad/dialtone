@@ -759,6 +759,9 @@ importers:
       '@modelcontextprotocol/inspector':
         specifier: 0.16.7
         version: 0.16.7(@swc/core@1.15.21)(@types/node@24.3.1)(@types/react@19.2.14)(supports-color@8.1.1)(typescript@5.9.3)
+      '@rollup/plugin-commonjs':
+        specifier: ^28.0.0
+        version: 28.0.9(rollup@4.60.1)
       '@rollup/plugin-json':
         specifier: ^6.0.0
         version: 6.1.0(rollup@4.60.1)
@@ -771,9 +774,18 @@ importers:
       '@types/node':
         specifier: 24.3.1
         version: 24.3.1
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       rollup:
         specifier: ^4.0.0
         version: 4.60.1
+      semver:
+        specifier: ^7.7.4
+        version: 7.7.4
+      smol-toml:
+        specifier: ^1.6.1
+        version: 1.6.1
       ts-node:
         specifier: 10.9.2
         version: 10.9.2(@swc/core@1.15.21)(@types/node@24.3.1)(typescript@5.9.3)

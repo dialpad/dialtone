@@ -1,0 +1,169 @@
+// The pieces that decide which Dialtone answers: the installed-data check, the launcher and finder
+// that the two registrations run, the --app path rules and the hand-off to the pinned version.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { installedProblems } from '../src/setup/installed.ts';
+import { findInstalledServer, resolveApp } from '../src/setup/paths.ts';
+import { FIND, launcherSource } from '../src/setup/launcher.ts';
+import { iconsFiles, manifest, tempRepo, umbrellaFiles, vueFiles, cssFiles, write } from './setup-fixtures.mjs';
+
+const server = fileURLToPath(new URL('../build/index.js', import.meta.url));
+
+const app = (spec) => manifest({ '@dialpad/dialtone': spec });
+
+test('installed check: a complete umbrella passes', (t) => {
+  const root = tempRepo(t, { 'package.json': app('10.0.0'), ...umbrellaFiles('10.0.0') });
+  assert.deepEqual(installedProblems(root).problems, []);
+});
+
+test('installed check: a half install and a wrong version are named', (t) => {
+  const root = tempRepo(t, { 'package.json': app('10.1.0'), ...umbrellaFiles('10.0.0') });
+  assert.match(installedProblems(root).problems.join('\n'), /@dialpad\/dialtone 10\.0\.0 .*10\.1\.0/);
+  const half = umbrellaFiles('10.1.0');
+  delete half['node_modules/@dialpad/dialtone/dist/css/tokens-docs.json'];
+  const partial = tempRepo(t, { 'package.json': app('^10.0.0'), ...half });
+  assert.match(installedProblems(partial).problems.join('\n'), /tokens/);
+});
+
+test('installed check: required domains follow the declarations', (t) => {
+  const vueOnly = tempRepo(t, { 'package.json': manifest({ '@dialpad/dialtone-vue': '^3.0.0' }), ...vueFiles('3.1.0') });
+  assert.deepEqual(installedProblems(vueOnly).problems, []);
+  const cssOnly = tempRepo(t, { 'package.json': manifest({ '@dialpad/dialtone-css': '8.0.0' }), ...cssFiles('8.0.0') });
+  assert.deepEqual(installedProblems(cssOnly).problems, []);
+  const icons = manifest({ '@dialpad/dialtone-icons': '^9.0.0' });
+  const noIcons = tempRepo(t, { 'package.json': icons, ...iconsFiles('8.0.0') });
+  assert.match(installedProblems(noIcons).problems.join('\n'), /dialtone-icons 8\.0\.0/);
+});
+
+test('installed check: catalog and workspace ranges are noted, not failed', (t) => {
+  const root = tempRepo(t, { 'package.json': app('catalog:'), ...umbrellaFiles('10.0.0') });
+  const result = installedProblems(root);
+  assert.deepEqual(result.problems, []);
+  assert.match(result.notes.join('\n'), /catalog:/);
+});
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function startServer (cwd, waitMs) {
+  const child = spawn(process.execPath, [server, '--installed', '--require-installed'], {
+    cwd,
+    env: { ...process.env, DIALTONE_WAIT_UNTIL: String(Date.now() + waitMs) },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  let stderr = '';
+  child.stderr.on('data', (chunk) => { stderr += chunk; });
+  return { child, stderr: () => stderr, closed: once(child, 'close') };
+}
+
+test('--require-installed exits non-zero, saying why, when the install never completes', async (t) => {
+  const root = tempRepo(t, { 'package.json': app('10.0.0') });
+  const run = startServer(root, 500);
+  const [code] = await run.closed;
+  assert.equal(code, 1);
+  assert.match(run.stderr(), /install dependencies, then reconnect/);
+  assert.doesNotMatch(run.stderr(), /running on stdio/);
+});
+
+test('--require-installed starts once an install finishes while it waits', async (t) => {
+  const files = umbrellaFiles('10.0.0');
+  const late = 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json';
+  const { [late]: tokens, ...first } = files;
+  const root = tempRepo(t, { 'package.json': app('10.0.0'), ...first });
+  const run = startServer(root, 20000);
+  t.after(() => run.child.kill('SIGKILL'));
+  await pause(1500);
+  assert.doesNotMatch(run.stderr(), /running on stdio/);
+  write(join(root, late), tokens);
+  for (let i = 0; i < 100 && !/running on stdio/.test(run.stderr()); i += 1) await pause(100);
+  assert.match(run.stderr(), /running on stdio/);
+  run.child.stdin.end();
+  await run.closed;
+});
+
+// A stand-in for the installed server: reports how it was started.
+const stubServer = {
+  'node_modules/@dialpad/dialtone-mcp-server/package.json':
+    { name: '@dialpad/dialtone-mcp-server', version: '2.0.0', type: 'module' },
+  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': 'const { DIALTONE_PROJECT_ROOT: roots = null } = process.env;\n' +
+    'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), roots }));\n',
+  'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '',
+};
+const within = (prefix, files) =>
+  Object.fromEntries(Object.entries(files).map(([path, content]) => [prefix + path, content]));
+const runFind = (cwd, env = {}) => spawnSync(process.execPath, ['-e', FIND], {
+  cwd, encoding: 'utf8', env: { ...process.env, DIALTONE_WAIT_UNTIL: String(Date.now() + 500), ...env },
+});
+
+test('the registered command starts the installed server in the app, from the root and a subfolder', (t) => {
+  const root = tempRepo(t, {
+    '.dialtone/mcp-server.mjs': launcherSource('apps/web'),
+    ...within('apps/web/', { 'package.json': app('10.0.0') }),
+    ...stubServer,
+  });
+  mkdirSync(join(root, 'apps/web/src'));
+  for (const cwd of [root, join(root, 'apps/web/src')]) {
+    const result = runFind(cwd, { DIALTONE_PROJECT_ROOT: '/elsewhere' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), {
+      argv: ['--installed', '--require-installed'], cwd: join(root, 'apps/web'), roots: null,
+    });
+  }
+});
+
+test('the registered command never uses a launcher or server from outside its checkout', (t) => {
+  const outer = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), 'package.json': app('10.0.0'), ...stubServer });
+  const bare = join(outer, 'nested');
+  mkdirSync(join(bare, '.git'), { recursive: true });
+  const fromBare = runFind(bare);
+  assert.notEqual(fromBare.status, 0);
+  assert.equal(fromBare.stdout, '');
+
+  write(join(bare, '.dialtone/mcp-server.mjs'), launcherSource('.'));
+  write(join(bare, 'package.json'), app('10.0.0'));
+  const noServer = runFind(bare);
+  assert.equal(noServer.status, 1);
+  assert.equal(noServer.stdout, '');
+  assert.match(noServer.stderr, /install dependencies, then reconnect/);
+});
+
+test('a nested launcher does not replace the checkout root launcher', (t) => {
+  const root = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), 'package.json': app('10.0.0'), ...stubServer });
+  write(join(root, 'sub/.dialtone/mcp-server.mjs'), 'process.stdout.write("nested");\n');
+  const result = runFind(join(root, 'sub'));
+  assert.equal(JSON.parse(result.stdout).cwd, root);
+});
+
+test('outside git the first folder holding the launcher is used', (t) => {
+  const root = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), 'package.json': app('10.0.0'), ...stubServer }, { git: false });
+  mkdirSync(join(root, 'a/b'), { recursive: true });
+  assert.equal(JSON.parse(runFind(join(root, 'a/b')).stdout).cwd, root);
+});
+
+test('--app must stay inside the repository and cross no other checkout', (t) => {
+  const root = tempRepo(t, { 'apps/web/package.json': app('10.0.0'), 'vendored/.git/HEAD': '', 'vendored/app/package.json': '{}' });
+  const other = tempRepo(t, { 'package.json': '{}' });
+  symlinkSync(other, join(root, 'linked'));
+  assert.equal(resolveApp(root, 'apps/web'), join(root, 'apps/web'));
+  assert.equal(resolveApp(root, undefined), root);
+  for (const bad of ['..', other, 'linked', 'vendored/app', 'vendored', 'missing']) {
+    assert.throws(() => resolveApp(root, bad), undefined, bad);
+  }
+});
+
+test('the hand-off finds only a setup-capable server inside the repository', (t) => {
+  const root = tempRepo(t, { 'apps/web/package.json': app('10.0.0'), ...stubServer });
+  const found = findInstalledServer(join(root, 'apps/web'), root);
+  assert.equal(found.version, '2.0.0');
+  assert.equal(found.capable, true);
+  const old = tempRepo(t, { 'node_modules/@dialpad/dialtone-mcp-server/package.json': { name: '@dialpad/dialtone-mcp-server', version: '1.24.0' } });
+  assert.equal(findInstalledServer(old, old).capable, false);
+  const linked = tempRepo(t, {});
+  mkdirSync(join(linked, 'node_modules/@dialpad'), { recursive: true });
+  symlinkSync(join(root, 'node_modules/@dialpad/dialtone-mcp-server'), join(linked, 'node_modules/@dialpad/dialtone-mcp-server'));
+  assert.equal(findInstalledServer(linked, linked), null);
+});
