@@ -675,6 +675,23 @@ describe('DtInput stepButtons', () => {
       pointer(button, 'pointerleave', finger);
     };
 
+    it('stops quietly when the first tap\'s input event removes the field', () => {
+      mountButtons();
+      const [minus, plus] = buttons();
+      const errorHandler = vi.fn();
+      wrapper.vm.$.appContext.config.errorHandler = errorHandler;
+      input().addEventListener('input', () => {
+        wrapper.unmount();
+        wrapper = undefined;
+      });
+
+      press(minus, first);
+      press(plus, second);
+
+      expect(wrapper).toBeUndefined();
+      expect(errorHandler).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['the other button', increase, ['change:2', 'change:3']],
       ['the same button', decrease, ['change:2', 'change:1']],

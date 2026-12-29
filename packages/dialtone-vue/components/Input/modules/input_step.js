@@ -225,6 +225,8 @@ export function createStepController (state) {
     // A tap still waiting for its release counts now: the new press takes its place
     if (press && !press.mouse && !press.stepped) tick();
     end();
+    // Consumer code ran in those, and may have removed the field
+    if (!input || !pointer) return;
     const button = event.currentTarget;
     const current = { direction, button, input, mouse, id: pointer.pointerId, start: input.value };
     press = current;
