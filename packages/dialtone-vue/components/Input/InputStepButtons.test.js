@@ -141,6 +141,15 @@ describe('DtInput stepButtons', () => {
       expect(generated(wrapper.element)).toEqual(untouched);
     });
 
+    it('logs no Vue warning when the prop is unset', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      wrapper = mount(DtInput, { props: { label: 'Seats', modelValue: '1' } });
+      await wrapper.setProps({ modelValue: '2' });
+
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
     it('leaves the markup and events of an unset number field alone', () => {
       mountField({ data: { buttons: false } });
 

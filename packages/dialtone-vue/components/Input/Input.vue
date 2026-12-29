@@ -849,6 +849,11 @@ export default {
     },
   },
 
+  created () {
+    // Read while rendering, so it has to exist on every field. Not in data: it must not be reactive.
+    this.stepController = null;
+  },
+
   mounted () {
     this.syncStepButtons();
     // An external <label> that follows the field isn't in the DOM yet
