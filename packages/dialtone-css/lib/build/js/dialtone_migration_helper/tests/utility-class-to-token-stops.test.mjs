@@ -107,6 +107,11 @@ describe('utility-class-to-token-stops config', () => {
         });
       }
     }
+
+    // Zero has its own expression. Nonzero sizes keep the helper's one-match-per-separator first pass.
+    it('leaves the first helper pass over adjacent nonzero names as it was', () => {
+      assert.equal(apply('<div class="d-w16 d-w24" />'), '<div class="d-w-25 d-w24" />');
+    });
   });
 
   // ─── Large spacing values (≥ 96px) pass through unchanged ────────────

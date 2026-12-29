@@ -167,7 +167,8 @@ const MIGRATIONS = [
     type: 'config',
     configName: 'utility-class-to-token-stops',
     detectPatterns: [
-      /(?<=["'\s]|^)d-(?:h|w|hmn|hmx|wmn|wmx)(?:0|16|32|48|64|96|128)(?=["'\s]|$)/m,
+      /(?<=["'\s]|^)d-(?:h|w|hmn|hmx|wmn|wmx)0(?=["'\s]|$)/m,
+      /(?:["'\s])d-(?:h|w|hmn|hmx|wmn|wmx)(?:16|32|48|64|96|128)(?:["'\s])/,
       /(?:["'\s])d-(?:m|mt|mr|mb|ml|mx|my|p|pt|pr|pb|pl|px|py)(?:4|8|12|16|24|32|48|64)(?:["'\s])/,
       /(?:["'\s])d-(?:g|rg|cg)(?:4|8|12|16|24|32)(?:["'\s])/,
     ],

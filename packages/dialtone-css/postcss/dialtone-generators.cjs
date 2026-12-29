@@ -106,6 +106,7 @@ const generatedRules = {
   paddingLeft: [],
   // Token-stop-based classes (d-h-{stop}, d-w-{stop}, d-size-{stop})
   // Multi-axis shorthand (tokenSize) must precede single-axis so d-h-*/d-w-* win over d-size-*.
+  // Except d-{prefix}-0: it sits beside d-{prefix}0 in the legacy groups, and must stay if those are removed.
   tokenSize: [],
   tokenFixedHeight: [],
   tokenMaxHeight: [],

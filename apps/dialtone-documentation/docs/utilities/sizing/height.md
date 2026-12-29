@@ -6,7 +6,7 @@ keywords: ["size", "tall", "vh", "viewport height", "block size", "block-size"]
 
 ## Layout stops
 
-Use `d-h-{stop}` to set a fixed height for an element using layout token stops. The hyphen before the number indicates a layout token reference, e.g. `d-h-100` outputs `block-size: var(--dt-layout-100)` (64px). `d-h-0` is the exception: it sets `block-size: 0`.
+Use `d-h-{stop}` to set a fixed height for an element using layout token stops. The hyphen before the number indicates a layout token reference, e.g. `d-h-100` outputs `block-size: var(--dt-layout-100)` (64px). `d-h-0` is the exception: it sets `block-size: 0`. Like `d-h0`, it does not override `d-size-*`.
 
 > [!INFO] Scale-indexed vs pixel-indexed stops
 > Bare integer stops (`25`, `50`, `100`, …) are scale-indexed on the 64px base — `value_in_px = stop × 64 / 100`, so `25` = 16px and `100` = 64px. Stops with a `px` suffix (`1px`, `2px`, `8px`, `20px`, `24px`) are off-scale exceptions that encode the literal pixel value.

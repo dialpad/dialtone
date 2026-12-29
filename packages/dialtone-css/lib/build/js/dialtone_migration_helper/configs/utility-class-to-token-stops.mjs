@@ -61,8 +61,11 @@ const RADIUS_PAIR_PREFIX_MAP = {
 // Class-name boundary: preceded by space, quote, or start; followed by space, quote, or end.
 const CLASS_BOUNDARY_LEFT = `((?:^|["'\\s]))`;
 const CLASS_BOUNDARY_RIGHT = `((?:["'\\s]|$))`;
-// Leaves the separator for the next match, so `d-w0 d-w16` finishes in one pass.
+// Zero sizing leaves the separator for the next match, so `d-w0 d-w16` finishes in one pass.
 const CLASS_BOUNDARY_AHEAD = `(?=["'\\s]|$)`;
+
+// Zero has its own expression: the nonzero sizing ones must not gain its separator handling.
+const { 0: ZERO_STOP, ...NONZERO_SIZING_MAP } = SIZING_MAP;
 
 // Build regex that matches class names ending in any key from `map`, with boundaries.
 // Keys sorted by descending length to avoid partial matches (d-h1024 before d-h102).
@@ -126,10 +129,15 @@ export default {
   expressions: [
     // ── Sizing: d-h{px} → d-h-{layout-stop} ──────────────────────────────
     ...['h', 'w', 'hmn', 'hmx', 'wmn', 'wmx'].flatMap(prefix => [
+      // Zero, ahead of the other sizes
+      {
+        from: buildClassRegex(`d-${prefix}`, { 0: ZERO_STOP }, CLASS_BOUNDARY_AHEAD),
+        to: (match, pre) => `${pre}d-${prefix}-${ZERO_STOP}`,
+      },
       // Layout sizes (16px+)
       {
-        from: buildClassRegex(`d-${prefix}`, SIZING_MAP, CLASS_BOUNDARY_AHEAD),
-        to: (match, pre, px) => `${pre}d-${prefix}-${SIZING_MAP[px]}`,
+        from: buildClassRegex(`d-${prefix}`, NONZERO_SIZING_MAP),
+        to: (match, pre, px, post) => `${pre}d-${prefix}-${NONZERO_SIZING_MAP[px]}${post}`,
       },
       // Layout sizes for 96/128 (margin/padding also uses these for sizing)
       {
