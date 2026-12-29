@@ -922,7 +922,6 @@ async function runConfigMigration (migration, opts) {
     }
   }
 
-  // Write the migrated files.
   for (const { file, data, matches } of matched) {
     await fs.writeFile(file, data, 'utf8');
     console.log(`  >> ${path.relative(opts.cwd, file)}, ${matches} changes`);
