@@ -34,7 +34,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
 </dt-stack>
 ```
 
-Check text and control contrast against the backgrounds users will see. When `prefers-reduced-transparency: reduce` matches, keep `d-bgc-overlay` and remove `d-bgo85` and the backdrop blur class to make the surface opaque.
+Check text and control contrast against the backgrounds users will see. Consider providing an opaque background without backdrop blur for users who prefer reduced transparency (`prefers-reduced-transparency: reduce`).
 
 ## Element blur
 
