@@ -883,7 +883,9 @@ export default {
       if (el?.composing) return el.value;
       // A step must survive a re-render when nothing outside holds the value, including the
       // render that removes the buttons
-      if (el && (this.stepPosition || this.stepController?.attached) && this.isValueUncontrolled()) return el.value;
+      // A file input accepts no value but ''
+      const keepsValue = this.stepPosition || (this.stepController?.attached && this.type !== INPUT_TYPES.FILE);
+      if (el && keepsValue && this.isValueUncontrolled()) return el.value;
       return 'value' in this.$attrs ? this.$attrs.value : this.modelValue;
     },
 

@@ -147,7 +147,7 @@ export function createStepController (state) {
     halt();
     press = null;
     done.button.removeEventListener('pointerleave', halt);
-    if (done.stepped && done.input.value !== done.start && done.input.isConnected) emitChange(done.input);
+    if (done.stepped && done.input.value !== done.start) emitChange(done.input);
   }
 
   function watchPointer (on) {
@@ -160,6 +160,7 @@ export function createStepController (state) {
 
   // Ends the gesture when no release is coming
   function cancel () {
+    pointer = null;
     pointerPending = false;
     watchPointer(false);
     end();
@@ -171,6 +172,7 @@ export function createStepController (state) {
       end();
     }
     pointerEndedAt = Date.now();
+    if (event.pointerId === pointer?.pointerId) pointer = null;
     // The click that belongs to this pointer is dispatched before this runs
     setTimeout(() => { pointerPending = false; });
     if (!press) watchPointer(false);
@@ -179,7 +181,11 @@ export function createStepController (state) {
   // Touch keeps the pointer captured, so pointerleave doesn't fire until the finger lifts
   function onMove (event) {
     if (event.pointerId !== press?.id) return;
-    if (press.mouse && event.buttons === 0) return end();
+    // With another button still held, lifting the primary one sends no pointerup, and a click follows
+    if (press.mouse && !(event.buttons & 1)) {
+      pointerEndedAt = Date.now();
+      return cancel();
+    }
     if (!press.mouse && isOutside(press.button, event)) halt();
   }
 

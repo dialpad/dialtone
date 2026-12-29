@@ -29,14 +29,14 @@ const mountField = ({ attrs = '', data = {}, template, slots = '', attachTo = do
     data: () => ({ value: '3', buttons: true, type: 'number', ...data }),
     methods: {
       log (name, value) {
-        const input = this.$el.querySelector?.('input') ?? document.querySelector('input');
+        const input = this.$el.querySelector?.('input, textarea') ?? document.querySelector('input, textarea');
         events.push(`${name}:${value ?? input.value}`);
       },
     },
 
     template: template ?? `<dt-input
       v-model="value" :type="type" label="Seats" :step-buttons="buttons" ${attrs}
-      @input="log('input')" @update:model-value="log('model', $event)" @change="log('change')"
+      @input="log('input')" @update:model-value="log('model', $event)" @change="log('change', $event.target.value)"
     >${slots}</dt-input>`,
   });
   wrapper = mount(Parent, { attachTo });
@@ -355,6 +355,7 @@ describe('DtInput stepButtons', () => {
 
     it.each([
       ['a window blur', () => window.dispatchEvent(new Event('blur'))],
+      ['a lost release', () => pointer(window, 'pointermove', { buttons: 0 })],
       ['the prop turning off and on', async () => {
         wrapper.vm.buttons = false;
         await nextTick();
@@ -369,6 +370,29 @@ describe('DtInput stepButtons', () => {
       increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
 
       expect(input().value).toBe('5');
+    });
+
+    // Releasing one of two held buttons sends a move and no pointerup
+    it('ends a mouse press when the primary button lifts while another is held', async () => {
+      mountField();
+      press(increase());
+
+      pointer(window, 'pointermove', { buttons: 4 });
+      increase().dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(input().value).toBe('4');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not start on a mousedown with no pointerdown of its own', async () => {
+      mountField();
+      await click(increase());
+
+      pointer(increase(), 'mousedown');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(input().value).toBe('4');
     });
 
     it('stops repeating after a listener blocks the page', async () => {
@@ -471,6 +495,7 @@ describe('DtInput stepButtons', () => {
       ['step-buttons turns off', { buttons: false }],
       ['the position changes', { buttons: 'split' }],
       ['the type changes', { type: 'text' }],
+      ['the input is replaced by a textarea', { type: 'textarea' }],
     ])('ends the press with one change when %s', async (name, change) => {
       mountField();
       press(increase());
@@ -481,7 +506,8 @@ describe('DtInput stepButtons', () => {
       await vi.advanceTimersByTimeAsync(1000);
 
       expect(events.filter((event) => event.startsWith('change'))).toEqual(['change:4']);
-      expect(input().value).toBe('4');
+      // The model, since a textarea swapped in after mount shows no value with or without buttons
+      expect(wrapper.vm.value).toBe('4');
       expect(vi.getTimerCount()).toBe(0);
     });
 
@@ -590,6 +616,20 @@ describe('DtInput stepButtons', () => {
 
       expect(input().value).toBe('4');
       expect(events).toEqual(['change:4']);
+    });
+
+    // A file input throws when given any value but ''
+    it('drops an uncontrolled value when the type turns to file', async () => {
+      mountField({ data: { value: undefined }, template: '<dt-input :type="type" step-buttons />' });
+      await click(increase());
+
+      wrapper.vm.type = 'file';
+      await nextTick();
+      await nextTick();
+
+      expect(input().type).toBe('file');
+      expect(input().value).toBe('');
+      expect(buttons()).toHaveLength(0);
     });
 
     it('still follows a controlled value set from outside', async () => {
