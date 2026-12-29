@@ -162,18 +162,17 @@ function definedProps (node) {
   return (type?.members ?? []).map(member => member.key?.name);
 }
 
-// Whether the tag could be bound by something `createResolver` can't see: an external or
-// unparsed script, a prop, or `defineOptions()` behind a TypeScript wrapper.
-function mayBeHiddenBinding (sourceCode, rawName) {
+// Returns a test for whether a tag could be bound by something `createResolver` can't see: an
+// external or unparsed script, a prop, or `defineOptions()` behind a TypeScript wrapper.
+function hiddenBindings (sourceCode) {
   const blocks = scriptBlocks(sourceCode.parserServices);
-  if (!blocks) return true;
   const { body } = sourceCode.ast;
-  if (blocks.some(node => hasAttribute(node, "src"))) return true;
-  if (!body.length && blocks.some(node => !isEmpty(node))) return true;
   const expressions = body.flatMap(node => node.declarations?.map(d => d.init) ?? node.expression ?? []);
-  if (expressions.some(node => unwrap(node) !== node && isCall(unwrap(node), "defineOptions"))) return true;
+  const unreadable = !blocks || blocks.some(node => hasAttribute(node, "src")) ||
+    (!body.length && blocks.some(node => !isEmpty(node))) ||
+    expressions.some(node => unwrap(node) !== node && isCall(unwrap(node), "defineOptions"));
   const props = new Map(expressions.flatMap(definedProps).filter(Boolean).map(name => [name, true]));
-  return lookup(props, rawName).found;
+  return rawName => unreadable || lookup(props, rawName).found;
 }
 
 // `is` makes Vue render something other than the written tag.
@@ -184,8 +183,10 @@ function hasIsAttribute (element) {
 }
 
 // Vue looks a tag up as written, camelized, then capitalized.
+const nameForms = rawName => [rawName, camelize(rawName), pascalize(rawName)];
+
 function lookup (map, rawName) {
-  for (const name of [rawName, camelize(rawName), pascalize(rawName)]) {
+  for (const name of nameForms(rawName)) {
     if (map.has(name)) return { found: true, value: map.get(name) };
   }
   return { found: false };
@@ -199,7 +200,8 @@ function lookup (map, rawName) {
 // `<script setup>` as Vue does.
 function createResolver (sourceCode, { rejectsOwnName = () => false, followCompiler = false } = {}) {
   let scope;
-  function resolveComponent (rawName) {
+  // What the script binds and names, or null when the parser hides the blocks.
+  function getScope () {
     if (scope === undefined) {
       const setup = hasScriptSetup(sourceCode.parserServices, followCompiler);
       const bindings = scriptBindings(sourceCode.ast);
@@ -209,7 +211,10 @@ function createResolver (sourceCode, { rejectsOwnName = () => false, followCompi
         ...componentRegistry(sourceCode.ast, bindings, rejectsOwnName, followCompiler),
       };
     }
-    if (!scope) return null;
+    return scope;
+  }
+  function resolveComponent (rawName) {
+    if (!getScope()) return null;
     const dot = rawName.indexOf(".");
     if (dot > 0) {
       const namespace = lookup(scope.templateBindings, rawName.slice(0, dot)).value;
@@ -224,11 +229,7 @@ function createResolver (sourceCode, { rejectsOwnName = () => false, followCompi
     if (registered.found) return registered.value?.namespace ? null : registered.value;
     return { component: pascalize(rawName), packageName: null };
   }
-  // What the script binds and names, or null when the parser hides the blocks.
-  resolveComponent.scope = () => {
-    resolveComponent("x");
-    return scope;
-  };
+  resolveComponent.scope = getScope;
   return resolveComponent;
 }
 
@@ -249,8 +250,9 @@ module.exports = {
   createResolver,
   hasIsAttribute,
   hyphenate,
+  hiddenBindings,
   lookup,
-  mayBeHiddenBinding,
+  nameForms,
   pascalize,
   writtenPropName,
 };

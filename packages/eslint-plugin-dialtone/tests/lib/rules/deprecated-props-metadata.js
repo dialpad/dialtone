@@ -12,6 +12,7 @@ const { dirname, join, resolve } = require("node:path");
 const { Linter } = require("eslint");
 const parser = require("vue-eslint-parser");
 const plugin = require("../../../lib");
+const { hyphenate } = require("../../../lib/util/component-resolution");
 
 const REPO = resolve(__dirname, "../../../../..");
 const UMBRELLA = "@dialpad/dialtone";
@@ -39,8 +40,6 @@ function lint (root, source, rules = ["deprecated-props"]) {
     rules: Object.fromEntries(rules.map(name => [`dialtone/${name}`, "warn"])),
   }], join(root, "src/consumer.vue"));
 }
-
-const hyphenate = name => name.replace(/\B([A-Z])/g, "-$1").toLowerCase();
 
 describe("deprecated-props against this checkout's component metadata", () => {
   const roots = [];

@@ -6,7 +6,7 @@
 const { basename } = require("path");
 const { declaredPackages } = require("../util/consumer-component-data");
 const {
-  camelize, createResolver, lookup, mayBeHiddenBinding, pascalize,
+  camelize, createResolver, hiddenBindings, lookup, nameForms, pascalize,
 } = require("../util/component-resolution");
 const { openRecord, closeRecord } = require("../util/reported-attributes");
 const { isUnderVPre } = require("../util/vue-attribute-helpers");
@@ -120,22 +120,32 @@ module.exports = {
     const resolveComponent = createResolver(sourceCode, { followCompiler: true });
     const ownFile = pascalize(basename(context.filename ?? context.getFilename(), ".vue"));
     const found = new Map();
-    let packages;
+    let metadata;
+    let isHidden;
+
+    // Each declared package's deprecated props, and every name among them.
+    function loadMetadata () {
+      const indexed = new Map([...declaredPackages(context, RULE_NAME)].map(([name, components]) =>
+        [name, components && deprecatedByComponent(components)]));
+      const props = new Set([...indexed.values()].flatMap(index => [...index?.props ?? []]));
+      return { indexed, props };
+    }
 
     // Whether the tag may render something other than the component it resolves to.
     function isAmbiguous (rawName) {
-      // Native elements and built-ins win over any binding of the same name.
-      if (NATIVE_TAGS.has(rawName) || BUILT_INS.has(rawName)) return true;
+      // Built-ins win over any binding of the same name.
+      if (BUILT_INS.has(rawName)) return true;
       const scope = resolveComponent.scope();
       if (!scope) return true;
-      const names = new Set([rawName, camelize(rawName), pascalize(rawName)]);
-      const bound = [...names].filter(name => scope.templateBindings.has(name));
+      const bound = [...new Set(nameForms(rawName))].filter(name => scope.templateBindings.has(name));
       // Two bindings could be this tag, and which one Vue takes depends on how each was declared.
       if (bound.length) return bound.length > 1;
       // A component's own name, written or taken from its file, wins over registrations.
-      if (scope.ownName && lookup(new Map([[scope.ownName, true]]), rawName).found) return true;
+      if (nameForms(rawName).includes(scope.ownName)) return true;
       if (lookup(scope.registry, rawName).found) return false;
-      return pascalize(rawName) === ownFile || mayBeHiddenBinding(sourceCode, rawName);
+      if (pascalize(rawName) === ownFile) return true;
+      if (!isHidden) isHidden = hiddenBindings(sourceCode);
+      return isHidden(rawName);
     }
 
     function deprecatedAttributes (element) {
@@ -145,22 +155,20 @@ module.exports = {
       const { rawName, startTag } = element;
       if (!startTag.attributes.length || NATIVE_TAGS.has(rawName)) return reports;
 
-      if (!packages) packages = declaredPackages(context, RULE_NAME);
-      const indexed = new Map([...packages].map(([name, components]) =>
-        [name, components && deprecatedByComponent(components)]));
+      if (!metadata) metadata = loadMetadata();
       const passed = startTag.attributes
         .map(attribute => ({ attribute, prop: passedProp(attribute) }))
-        .filter(({ prop }) => prop && [...indexed.values()].some(index => index?.props.has(prop.name)));
+        .filter(({ prop }) => prop && metadata.props.has(prop.name));
       if (!passed.length || isReplaced(element) || isUnderVPre(element) || isAmbiguous(rawName)) return reports;
 
       const resolved = resolveComponent(rawName);
       if (!resolved) return reports;
       // A global registration could come from any declared package, so every one has to agree.
-      const packageNames = resolved.packageName ? [resolved.packageName] : [...indexed.keys()];
+      const packageNames = resolved.packageName ? [resolved.packageName] : [...metadata.indexed.keys()];
       if (!packageNames.length) return reports;
 
       for (const { attribute, prop } of passed) {
-        const declared = packageNames.map(name => indexed.get(name)?.components.get(resolved.component)?.get(prop.name));
+        const declared = packageNames.map(name => metadata.indexed.get(name)?.components.get(resolved.component)?.get(prop.name));
         if (!declared.every(Boolean)) continue;
         reports.push({
           node: attribute,
@@ -179,16 +187,15 @@ module.exports = {
     // prop, so its report gives way to this one.
     const record = openRecord(sourceCode, attribute =>
       deprecatedAttributes(attribute.parent.parent).some(report => report.node === attribute));
-    const candidates = [];
 
     return sourceCode.parserServices.defineTemplateBodyVisitor({
       VElement (node) {
-        candidates.push(...deprecatedAttributes(node));
+        deprecatedAttributes(node);
       },
       "VElement:exit" (node) {
         if (node !== sourceCode.ast.templateBody) return;
         // Every rule has seen every element by now.
-        for (const report of candidates) {
+        for (const report of [...found.values()].flat()) {
           if (!record.reported.has(report.node)) context.report(report);
         }
         closeRecord(sourceCode);
