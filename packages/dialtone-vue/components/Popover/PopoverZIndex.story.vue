@@ -119,7 +119,8 @@
 
 <script>
 import { DtPopover } from './';
-import { DtBox, DT_BOX_Z_INDEX_VALUES } from '../Box';
+import { POPOVER_Z_INDEX_VALUES } from './PopoverConstants';
+import { DtBox } from '../Box';
 import { DtButton } from '../Button';
 import { DtDropdown } from '../Dropdown';
 import { DtListItem } from '../ListItem';
@@ -145,7 +146,7 @@ export default {
   data () {
     return {
       level: 'unset',
-      levelOptions: ['unset', ...DT_BOX_Z_INDEX_VALUES].map(value => ({ value, label: value })),
+      levelOptions: ['unset', ...POPOVER_Z_INDEX_VALUES].map(value => ({ value, label: value })),
     };
   },
 

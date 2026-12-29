@@ -148,6 +148,7 @@ import {
   POPOVER_PADDING_CLASSES,
   POPOVER_ROLES,
   POPOVER_STICKY_VALUES,
+  POPOVER_Z_INDEX_VALUES,
 } from './PopoverConstants';
 import { getUniqueString, hasSlotContent, isOutOfViewPort, warnIfUnmounted, disableRootScrolling, enableRootScrolling, returnFirstEl } from '@/common/utils';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
@@ -163,8 +164,7 @@ import { isFocusInRoot } from '@/common/focus_context';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
 import { levelAbove, POPOVER_LAYER_KEY, registerPopoverContent, unregisterPopoverContent } from './popover_layer_key';
-import { DT_BOX_Z_INDEX_VALUES } from '@/components/Box/BoxConstants';
-import { zIndexValidator } from '@/components/Box/Validators';
+import { listValidator } from '@/components/Box/Validators';
 
 // Apps already told that the scrollbar prop is missing something, so the note appears once per app.
 const scrollbarNotified = new WeakSet();
@@ -615,13 +615,13 @@ export default {
      * under that popover's overlay. Popovers declared and anchored in its content open above it unless
      * they set their own. Tooltips on its content, `v-dt-tooltip` included, open above it. A modal popover
      * below `modal-element` can end up under its overlay. Inside a `<dialog>`, such as DtModal, it orders only within
-     * that dialog.
-     * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
+     * that dialog. Takes `popover` and the levels above it.
+     * @values popover, tooltip, drawer, modal, modal-element, notification
      */
     zIndex: {
       type: String,
       default: undefined,
-      validator: zIndexValidator,
+      validator: listValidator(POPOVER_Z_INDEX_VALUES, [], 'DtPopover'),
     },
 
     /**
@@ -771,7 +771,7 @@ export default {
   computed: {
     // The level the zIndex prop asks for. An invalid value counts as unset.
     tokenLevel () {
-      return DT_BOX_Z_INDEX_VALUES.includes(this.zIndex) ? `var(--zi-${this.zIndex})` : null;
+      return POPOVER_Z_INDEX_VALUES.includes(this.zIndex) ? `var(--zi-${this.zIndex})` : null;
     },
 
     // The level of the raised popover this one is anchored in, which it has to clear.
@@ -888,7 +888,8 @@ export default {
   watch: {
     modalValidationState: { handler: 'validateProps', immediate: true },
 
-    zIndex: 'refreshAutomaticLevel',
+    // Not the raw prop: a change between two invalid values is no change.
+    tokenLevel: 'refreshAutomaticLevel',
 
     raisedLevel: {
       immediate: true,

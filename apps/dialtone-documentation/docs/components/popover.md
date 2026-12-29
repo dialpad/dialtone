@@ -66,7 +66,7 @@ Vue batches prop updates: a same-flush rewrite back to the prior value is unchan
 - Focus the first interactive element within the dialog after it is opened.
 - Close the dialog when ESC is pressed.
 - Close non-modal dialogs if they are scrolled out of visibility.
-- Leave the stacking level automatic unless the popover has to sit above or below something else. See [Z-index](#z-index).
+- Leave the stacking level automatic unless the popover has to sit above something else. See [Z-index](#z-index).
 
 ## Opening and closing a popover
 
@@ -360,7 +360,7 @@ Padding options for the popover content are provided via size classes "small", "
 
 ### Z-index
 
-A popover sets its own stacking level: `popover`, or `modal-element` when it's modal, when a modal is open, or when its anchor is inside an element with the `d-zi-drawer` class. A [DtBox](/components/box.md) with `zIndex="drawer"` doesn't raise popovers on its own. Set `zIndex` when it has to sit above or below something else. It takes the same names as [DtBox](/components/box.md) `zIndex`.
+A popover sets its own stacking level: `popover`, or `modal-element` when it's modal, when a modal is open, or when its anchor is inside an element with the `d-zi-drawer` class. A [DtBox](/components/box.md) with `zIndex="drawer"` doesn't raise popovers on its own. Set `zIndex` when it has to sit above something else. It takes the [DtBox](/components/box.md) `zIndex` names from `popover` up: `popover`, `tooltip`, `drawer`, `modal`, `modal-element` and `notification`.
 
 Popovers declared and anchored inside its content open above it, so they don't need the prop. Tooltips on its content, `v-dt-tooltip` included, open above it. A modal popover below `modal-element` can end up under its own overlay. While a modal popover inside a raised one is open, the raised one drops just under that popover's overlay. A rich text editor's suggestion lists don't follow `zIndex`; they stay at `modal-element`. Inside a modal or other `<dialog>`, the level only orders it within that dialog.
 

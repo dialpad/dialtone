@@ -151,22 +151,34 @@ describe('DtPopover zIndex', () => {
   });
 
   it('keeps the set level when modal is toggled and when reopened', async () => {
-    const wrapper = mountTemplate(SINGLE, { open: true, modal: false, zIndex: 'base' });
+    const wrapper = mountTemplate(SINGLE, { open: true, modal: false, zIndex: 'drawer' });
     await flushPromises();
     await set(wrapper, { modal: true });
-    expect(level('solo')).toBe('var(--zi-base)');
+    expect(level('solo')).toBe('var(--zi-drawer)');
     await set(wrapper, { open: false });
     await set(wrapper, { open: true });
-    expect(level('solo')).toBe('var(--zi-base)');
+    expect(level('solo')).toBe('var(--zi-drawer)');
   });
 
   it('warns on an invalid value and uses the automatic level', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const wrapper = mountTemplate(SINGLE, { open: true, modal: false, zIndex: 'drawer' });
     await flushPromises();
-    await set(wrapper, { zIndex: 'highest' });
+    // A DtBox level below `popover`, which this prop doesn't take.
+    await set(wrapper, { zIndex: 'dropdown' });
     expect(level('solo')).toBe('300');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Invalid prop value: "highest"'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[DtPopover] Invalid prop value: "dropdown"'));
+  });
+
+  it('does not rework the automatic level between two invalid values, as when unset', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const wrapper = mountTemplate(SINGLE, { open: true, modal: false, zIndex: 'notification' });
+    await flushPromises();
+    // Once raised, the popover writes its level on every change.
+    await set(wrapper, { zIndex: 'base' });
+    addToBody('<div class="d-modal" aria-hidden="false"></div>');
+    await set(wrapper, { zIndex: 'dropdown' });
+    expect(level('solo')).toBe('300');
   });
 
   describe.each([
@@ -443,8 +455,8 @@ describe('DtPopover zIndex', () => {
       [false, '400'],
       [true, '651'],
     ])('opens above a raised popover, never below its own level (modal: %s)', async (modal, today) => {
-      const wrapper = await mountWithTip({ modal, zIndex: 'base' });
-      expect(tooltipLevel(wrapper)).toBe(`max(${today}, calc(var(--zi-base) + 1))`);
+      const wrapper = await mountWithTip({ modal, zIndex: 'popover' });
+      expect(tooltipLevel(wrapper)).toBe(`max(${today}, calc(var(--zi-popover) + 1))`);
     });
 
     it('follows the popover level while visible, and back to unset', async () => {

@@ -73,7 +73,8 @@
 import { markRaw } from 'vue';
 import KeyboardNavigation from '@/common/mixins/keyboard_list_navigation';
 import { DtPopover, POPOVER_APPEND_TO_VALUES } from '@/components/Popover';
-import { zIndexValidator } from '@/components/Box/Validators';
+import { POPOVER_Z_INDEX_VALUES } from '@/components/Popover/PopoverConstants';
+import { listValidator } from '@/components/Box/Validators';
 import { LIST_ITEM_NAVIGATION_TYPES } from '@/components/ListItem';
 import { DROPDOWN_PADDING_CLASSES, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from './DropdownConstants';
 import { getUniqueString } from '@/common/utils';
@@ -325,13 +326,13 @@ export default {
     },
 
     /**
-     * Stacking level of the popover's floating wrapper, replacing the automatic one, as DtPopover's `zIndex` does. A modal popover below `modal-element` can end up under its overlay.
-     * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
+     * Stacking level of the popover's floating wrapper, replacing the automatic one, as DtPopover's `zIndex` does. A modal popover below `modal-element` can end up under its overlay. Takes `popover` and the levels above it.
+     * @values popover, tooltip, drawer, modal, modal-element, notification
      */
     zIndex: {
       type: String,
       default: undefined,
-      validator: zIndexValidator,
+      validator: listValidator(POPOVER_Z_INDEX_VALUES, [], 'DtDropdown'),
     },
 
     /**

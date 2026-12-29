@@ -63,7 +63,8 @@ import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { POPOVER_APPEND_TO_VALUES, POPOVER_PADDING_CLASSES, DtPopover } from '@/components/Popover/index.js';
 import { TOOLTIP_DIRECTIONS, TOOLTIP_DELAY_MS } from '@/components/Tooltip/index.js';
 import { getUniqueString } from '@/common/utils';
-import { zIndexValidator } from '@/components/Box/Validators';
+import { POPOVER_Z_INDEX_VALUES } from '@/components/Popover/PopoverConstants';
+import { listValidator } from '@/components/Box/Validators';
 import { HTML_ELEMENT_TYPE } from '@/common/constants';
 import { CONTENT_MODE_PROP } from '@/common/mode_constants';
 
@@ -199,13 +200,13 @@ const props = defineProps({
   },
 
   /**
-   * Stacking level of the popover's floating wrapper, replacing the automatic one, as DtPopover's `zIndex` does.
-   * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
+   * Stacking level of the popover's floating wrapper, replacing the automatic one, as DtPopover's `zIndex` does. Takes `popover` and the levels above it.
+   * @values popover, tooltip, drawer, modal, modal-element, notification
    */
   zIndex: {
     type: String,
     default: undefined,
-    validator: zIndexValidator,
+    validator: listValidator(POPOVER_Z_INDEX_VALUES, [], 'DtHovercard'),
   },
 
   /**

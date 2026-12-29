@@ -18,7 +18,7 @@ import {
 
 // Vue's default validator warning omits the invalid value and allowed list.
 // This factory adds a dev-only console.warn to fill that gap.
-function listValidator (list, extras = []) {
+export function listValidator (list, extras = [], component = 'DtBox') {
   return (value) => {
     if (extras.includes(value)) return true;
     if (list.includes(String(value))) return true;
@@ -26,7 +26,7 @@ function listValidator (list, extras = []) {
       const allValid = [...extras.map(String), ...list].join(', ');
        
       console.warn(
-        `[DtBox] Invalid prop value: "${value}". Valid values: ${allValid}`,
+        `[${component}] Invalid prop value: "${value}". Valid values: ${allValid}`,
       );
     }
     return false;
