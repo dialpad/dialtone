@@ -47,7 +47,7 @@ import { closeSync, existsSync, openSync, statSync, writeFileSync } from 'node:f
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { parseColor, colorApproximatelyEqual } from './color.js';
 import { resolveModes, ResolvedToken } from './resolve_tokens.js';
-import { classify, FigmaType } from './variable_policy.js';
+import { classify, figmaFloat, FigmaType } from './variable_policy.js';
 import { toNumber as toNumberWithUnits } from './utils.js';
 import { staleOverrides } from './stale_overrides.js';
 import { collectionTarget } from './utils.js';
@@ -83,13 +83,13 @@ async function resolveAll (extraSets?: string[]): Promise<ResolvedToken[]> {
 const toNumber = (value: unknown): number | null => toNumberWithUnits(value, 'px|rem|em');
 
 /** The same conversion the main sync applies, for the value being overridden. */
-function figmaValue (figmaType: FigmaType, resolved: unknown): unknown | null {
+function figmaValue (name: string, figmaType: FigmaType, resolved: unknown): unknown | null {
   if (figmaType === 'COLOR') {
     try { return parseColor(String(resolved)); } catch { return null; }
   }
   if (figmaType === 'STRING') return String(resolved);
   if (figmaType === 'BOOLEAN') return resolved === true || resolved === 'true';
-  return toNumber(resolved);
+  return figmaFloat(name, toNumber(resolved));
 }
 
 /**
@@ -153,7 +153,7 @@ function overridesFor (
       if (was.alias !== null && was.alias === now.alias) continue;
       if (String(was.resolved) === String(now.resolved)) continue;
 
-      const value = figmaValue(figmaType, now.resolved);
+      const value = figmaValue(token.name, figmaType, now.resolved);
       if (value === null) { unconvertible.push(`${token.name} [${mode}]`); continue; }
       out.push({ name: token.name, mode, value });
     }
