@@ -13,6 +13,7 @@
     padding="none"
     role="menu"
     :append-to="appendTo"
+    :z-index="zIndex"
     :modal="modal"
     :max-height="maxHeight"
     :max-width="maxWidth"
@@ -72,6 +73,7 @@
 import { markRaw } from 'vue';
 import KeyboardNavigation from '@/common/mixins/keyboard_list_navigation';
 import { DtPopover, POPOVER_APPEND_TO_VALUES } from '@/components/Popover';
+import { zIndexValidator } from '@/components/Box/Validators';
 import { LIST_ITEM_NAVIGATION_TYPES } from '@/components/ListItem';
 import { DROPDOWN_PADDING_CLASSES, DROPDOWN_SCROLLBAR_DEFAULT_KEY } from './DropdownConstants';
 import { getUniqueString } from '@/common/utils';
@@ -320,6 +322,16 @@ export default {
     footerClass: {
       type: [String, Array, Object],
       default: '',
+    },
+
+    /**
+     * Stacking level of the popover's floating wrapper, replacing the automatic one, as DtPopover's `zIndex` does. A modal popover below `modal-element` can end up under its overlay.
+     * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
+     */
+    zIndex: {
+      type: String,
+      default: undefined,
+      validator: zIndexValidator,
     },
 
     /**

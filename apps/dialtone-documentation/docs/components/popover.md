@@ -358,6 +358,44 @@ Padding options for the popover content are provided via size classes "small", "
 </dt-popover>
 ```
 
+### Z-index
+
+A popover sets its own stacking level: `popover`, or `modal-element` when it's modal, when a modal is open, or when its anchor is in a drawer. Set `zIndex` when it has to sit above or below something else. It takes the same names as [DtBox](/components/box.md) `zIndex`.
+
+Popovers declared and anchored inside its content open above it, so they don't need the prop. A tooltip on its content can be hidden behind it above the `tooltip` level, and a modal popover below `modal-element` can end up under its own overlay. Inside a modal or other `<dialog>`, the level only orders it within that dialog.
+
+```vue demo
+<dt-stack gap="100" align="start">
+  <dt-popover z-index="notification" placement="bottom-start" :modal="false">
+    <template #anchor="{ attrs }">
+      <dt-button v-bind="attrs" importance="outlined">Open above the panel</dt-button>
+    </template>
+    <template #content>
+      <dt-popover placement="right-start" :modal="false">
+        <template #anchor="{ attrs }">
+          <dt-button v-bind="attrs">Nested popover</dt-button>
+        </template>
+        <template #content>
+          <dt-text as="p">This one has no <code>zIndex</code> and still opens on top.</dt-text>
+        </template>
+      </dt-popover>
+    </template>
+  </dt-popover>
+  <dt-box position="relative" z-index="drawer" surface="secondary" padding="500">
+    <dt-text as="p">This panel is at the <code>drawer</code> level.</dt-text>
+  </dt-box>
+</dt-stack>
+<!-- @code -->
+<dt-popover z-index="notification" :modal="false">
+  <template #anchor="{ attrs }">
+    <dt-button v-bind="attrs">Open above the panel</dt-button>
+  </template>
+  <template #content>
+    <!-- A popover in here opens above this one without its own zIndex. -->
+  </template>
+</dt-popover>
+```
+
 ### Force close all opened instances
 
 When the popover is open, it will attach an event listener into the window object, so you can close the instances dispatching the `dt-popover-close` event in the window object:

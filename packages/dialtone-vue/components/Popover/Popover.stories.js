@@ -9,6 +9,7 @@ import PopoverDefault from './PopoverDefault.story.vue';
 import PopoverVariants from './PopoverVariants.story.vue';
 import PopoverIframe from './PopoverIframe.story.vue';
 import PopoverInsideDialog from './PopoverInsideDialog.story.vue';
+import PopoverZIndex from './PopoverZIndex.story.vue';
 import { createTemplateFromVueFile } from '@/common/storybook_utils';
 
 import { action } from 'storybook/actions';
@@ -172,6 +173,7 @@ const Template = (args, { argTypes }) => createTemplateFromVueFile(args, argType
 const TemplateVariants = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, PopoverVariants);
 const TemplateIFrame = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, PopoverIframe);
 const TemplateInsideDialog = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, PopoverInsideDialog);
+const TemplateZIndex = (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, PopoverZIndex);
 
 export const Default = {
   render: Template,
@@ -251,6 +253,22 @@ export const InsideDialog = {
         popoverOpen: true,
         tooltipOpen: true,
       },
+    },
+  },
+};
+
+export const ZIndex = {
+  render: TemplateZIndex,
+  args: {},
+
+  parameters: {
+    options: {
+      showPanel: false,
+    },
+
+    // Every popover starts closed, so there is nothing to compare.
+    percy: {
+      skip: true,
     },
   },
 };

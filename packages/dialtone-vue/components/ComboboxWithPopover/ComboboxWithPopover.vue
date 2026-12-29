@@ -55,6 +55,7 @@
         :modal="false"
         :auto-focus="false"
         :append-to="appendTo"
+        :z-index="zIndex"
         :dialog-class="dialogClass"
         :transition="transition"
         @opened="opened"
@@ -121,6 +122,7 @@ import ComboboxLoadingList from '@/components/Combobox/ComboboxLoadingList.vue';
 import ComboboxEmptyList from '@/components/Combobox/ComboboxEmptyList.vue';
 import { DtCombobox, COMBOBOX_LABEL_SIZES } from '@/components/Combobox';
 import { DtPopover, POPOVER_APPEND_TO_VALUES, POPOVER_CONTENT_WIDTHS } from '@/components/Popover';
+import { zIndexValidator } from '@/components/Box/Validators';
 import { getUniqueString, hasSlotContent } from '@/common/utils';
 import { COMPONENT_SIZES, HTML_ELEMENT_TYPE } from '@/common/constants';
 import { ordinalSizeValidator } from '@/common/validators';
@@ -346,6 +348,16 @@ export default {
     emptyStateMessage: {
       type: String,
       default: '',
+    },
+
+    /**
+     * Stacking level of the popover's floating wrapper, replacing the automatic one, as DtPopover's `zIndex` does.
+     * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
+     */
+    zIndex: {
+      type: String,
+      default: undefined,
+      validator: zIndexValidator,
     },
 
     /**

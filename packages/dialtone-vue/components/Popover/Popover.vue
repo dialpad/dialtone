@@ -162,6 +162,9 @@ import { addOwnedClass, removeOwnedClass } from '@/common/owned_classes';
 import { isFocusInRoot } from '@/common/focus_context';
 import { SCROLLBAR_ADAPTER_KEY } from '@/directives/scrollbar_directive/scrollbar_adapter_key';
 import { popoverScrollbar } from './popover_scrollbar';
+import { POPOVER_LAYER_KEY } from './popover_layer_key';
+import { DT_BOX_Z_INDEX_VALUES } from '@/components/Box/BoxConstants';
+import { zIndexValidator } from '@/components/Box/Validators';
 
 // Apps already told that the scrollbar prop is missing something, so the note appears once per app.
 const scrollbarNotified = new WeakSet();
@@ -191,6 +194,16 @@ export default {
   // Provided by DtScrollbarDirective's install; null when the app never installed it.
   inject: {
     scrollbarAdapter: { from: SCROLLBAR_ADAPTER_KEY, default: null },
+    // The DtPopover this one is declared in, if any.
+    parentLayer: { from: POPOVER_LAYER_KEY, default: null },
+  },
+
+  // The return type keeps the key out of every wrapper's generated declaration (TS9006).
+  /** @returns {Record<string, unknown>} */
+  provide () {
+    return {
+      [POPOVER_LAYER_KEY]: { levelFor: this.levelFor, lower: this.lower, release: this.release },
+    };
   },
 
   props: {
@@ -597,6 +610,20 @@ export default {
     },
 
     /**
+     * Stacking level of the floating wrapper around the popover, replacing the automatic one, including for modal
+     * popovers and popovers in a modal or drawer. Popovers declared and anchored in its content open above it unless
+     * they set their own. A modal popover below `modal-element` can end up under its overlay. A DtTooltip on its
+     * content can be hidden behind it above `tooltip`. Inside a `<dialog>`, such as DtModal, it orders only within
+     * that dialog.
+     * @values hide, base, base1, selected, active, navigation, navigation-fixed, dropdown, popover, tooltip, drawer, modal, modal-element, notification
+     */
+    zIndex: {
+      type: String,
+      default: undefined,
+      validator: zIndexValidator,
+    },
+
+    /**
      * The element that is focused when the popover is opened. This can be an
      * HTMLElement within the popover, a string starting with '#' which will
      * find the element by ID. 'first' which will automatically focus
@@ -712,6 +739,8 @@ export default {
       // Set in mounted(), so the server render and hydration agree.
       scrollbarSupported: false,
       scrollbarCreated: false,
+      // Open modal popovers declared somewhere in this one's content.
+      modalDescendants: new Set(),
       // From the end of the enter transition until the leave transition starts.
       scrollbarEntered: false,
       // The stylesheet was missing when the scrollbar looked for it. Cleared when the content has hidden (a close and
@@ -735,6 +764,28 @@ export default {
   },
 
   computed: {
+    // The level the zIndex prop asks for. An invalid value counts as unset.
+    tokenLevel () {
+      return DT_BOX_Z_INDEX_VALUES.includes(this.zIndex) ? `var(--zi-${this.zIndex})` : null;
+    },
+
+    // The level of the raised popover this one is anchored in, which it has to clear.
+    inheritedLevel () {
+      if (this.tokenLevel) return null;
+      return this.parentLayer?.levelFor(this.anchorEl) ?? null;
+    },
+
+    // Null unless this popover or one around it sets zIndex. Popovers inside this one stack above it.
+    raisedLevel () {
+      if (this.tokenLevel) return this.tokenLevel;
+      return this.inheritedLevel && this.levelAbove(this.modal ? 650 : 300, this.inheritedLevel);
+    },
+
+    // A raised popover has to drop under a modal descendant's overlay.
+    lowered () {
+      return Boolean(this.raisedLevel) && this.modalDescendants.size > 0;
+    },
+
     // The prop is on, the app installed DtScrollbarDirective and the browser has scroll-driven animations. While it
     // is, the content carries `data-overlayscrollbars-initialize`: OverlayScrollbars 2.10's stylesheet hides the
     // native scrollbar on it, so no classic gutter disappears when the Dialtone bar is created. Dropped while the
@@ -816,11 +867,15 @@ export default {
   watch: {
     modalValidationState: { handler: 'validateProps', immediate: true },
 
+    // After the render, so a popover that is closing in this same update is left alone.
+    raisedLevel: { handler: 'updateZIndex', flush: 'post' },
+    lowered: { handler: 'updateZIndex', flush: 'post' },
+
     modal: {
       immediate: true,
       handler (modal) {
         this.tip?.setProps({
-          zIndex: modal ? 650 : this.calculateAnchorZindex(),
+          zIndex: this.resolveZIndex(),
         });
         if (!modal) this.enableScrolling();
         else if (this.isOpen) this.preventScrolling();
@@ -1050,6 +1105,45 @@ export default {
       }
     },
 
+    levelAbove (level, floor) {
+      return `max(${level}, calc(${floor} + 1))`;
+    },
+
+    resolveZIndex () {
+      let level = this.tokenLevel;
+      if (!level) {
+        level = this.modal ? 650 : this.calculateAnchorZindex();
+        if (this.inheritedLevel) level = this.levelAbove(level, this.inheritedLevel);
+      }
+      return this.lowered ? `min(var(--zi-popover), ${level})` : level;
+    },
+
+    // Tippy's setProps turns pointer events back on, so a closing popover is not updated.
+    updateZIndex () {
+      if (!this.isOpen) return;
+      this.tip?.setProps({ zIndex: this.resolveZIndex() });
+    },
+
+    levelFor (el) {
+      if (this.popoverContentEl?.contains(el)) return this.raisedLevel;
+      return this.parentLayer?.levelFor(el) ?? null;
+    },
+
+    // Records a modal popover on every popover around it, so those that are raised can drop under its overlay.
+    lower (el, owner) {
+      if (!this.popoverContentEl?.contains(el)) {
+        this.parentLayer?.lower(el, owner);
+        return;
+      }
+      this.modalDescendants.add(owner);
+      this.parentLayer?.lower(this.anchorEl, owner);
+    },
+
+    release (owner) {
+      this.modalDescendants.delete(owner);
+      this.parentLayer?.release(owner);
+    },
+
     defaultToggleOpen (e) {
       if (this.openOnContext) { return; }
 
@@ -1146,6 +1240,7 @@ export default {
         this.tip?.setProps({ offset: this.offset });
       } else {
         addOwnedClass(element, 'd-zi-popover', this);
+        this.parentLayer?.lower(this.anchorEl, this.$.uid);
         this._scrollLock = { parentPopoverBox: element };
       }
     },
@@ -1160,6 +1255,7 @@ export default {
       this._scrollLock = null;
       if (lock.parentPopoverBox) {
         removeOwnedClass(lock.parentPopoverBox, this);
+        this.parentLayer?.release(this.$.uid);
         return;
       }
       lock.dialog?.removeEventListener('close', this.onContainingDialogClose);
@@ -1487,7 +1583,7 @@ export default {
         // We have to manage hideOnClick functionality manually to handle
         // popover within popover situations.
         hideOnClick: false,
-        zIndex: this.modal ? 650 : this.calculateAnchorZindex(),
+        zIndex: this.resolveZIndex(),
         onClickOutside: this.onClickOutside,
         onShow: this.onShow,
       });
