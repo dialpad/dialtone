@@ -133,8 +133,8 @@ export default {
       },
       // Layout sizes for 96/128 (margin/padding also uses these for sizing)
       {
-        from: buildClassRegex(`d-${prefix}`, SPACING_LAYOUT_MAP, CLASS_BOUNDARY_AHEAD),
-        to: (match, pre, px) => `${pre}d-${prefix}-${SPACING_LAYOUT_MAP[px]}`,
+        from: buildClassRegex(`d-${prefix}`, SPACING_LAYOUT_MAP),
+        to: (match, pre, px, post) => `${pre}d-${prefix}-${SPACING_LAYOUT_MAP[px]}${post}`,
       },
     ]),
 
