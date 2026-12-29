@@ -1,4 +1,5 @@
 import { shallowRef, triggerRef } from 'vue';
+import { getShadowHost } from '../../common/shadow_host';
 
 // What a DtPopover provides to the popovers declared inside it, so they stack with it.
 // `Symbol.for`, so the key matches across the package's ES and CJS builds.
@@ -30,7 +31,7 @@ export const unregisterPopoverContent = (el) => {
 export function popoverLevelAt (el) {
   // Read for the dependency only.
   registrations.value;
-  for (let node = el; node; node = node.parentElement ?? node.parentNode?.host) {
+  for (let node = el; node; node = node.parentElement ?? getShadowHost(node.parentNode)) {
     const level = node[LEVEL]?.();
     if (level) return level;
   }

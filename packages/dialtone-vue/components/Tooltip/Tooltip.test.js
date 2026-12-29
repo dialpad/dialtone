@@ -1879,6 +1879,30 @@ describe('DtTooltip when its external anchor changes', () => {
     outerHost.remove();
   });
 
+  // As browsers do for a form or image named "host"; jsdom doesn't name elements on `document`.
+  it('should open and close on its anchor\'s removal when the page has an element named "host"', async () => {
+    let reads = 0;
+    Object.defineProperty(document, 'host', {
+      configurable: true,
+      get: () => {
+        if (++reads > 3) throw new Error('the walk restarted from document.host');
+        return document.body;
+      },
+    });
+    try {
+      await mountTooltip({ externalAnchorElement: first });
+      await hover(first);
+      expect(tippyRoots()).toBe(1);
+
+      first.remove();
+      await flushPromises();
+
+      expect(tippyRoots()).toBe(0);
+    } finally {
+      delete document.host;
+    }
+  });
+
   it('should close a controlled tooltip when its anchor prop becomes null', async () => {
     const wrapper = await mountTooltip({ externalAnchorElement: first, open: true });
 

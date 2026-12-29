@@ -100,6 +100,26 @@ describe('popover layer lookup', () => {
     expect(popoverLevelAt(anchor)).toBe('500');
   });
 
+  // A form or image named "host" becomes `document.host` in browsers. jsdom doesn't name elements on `document`,
+  // so define it. The getter gives up after a few reads, so an endless walk fails instead of hanging the runner.
+  it('stops at the document when the page has an element named "host"', () => {
+    const anchor = document.body.appendChild(document.createElement('button'));
+    let reads = 0;
+    Object.defineProperty(document, 'host', {
+      configurable: true,
+      get: () => {
+        if (++reads > 3) throw new Error('the walk restarted from document.host');
+        return document.body;
+      },
+    });
+    try {
+      expect(popoverLevelAt(anchor)).toBeNull();
+    } finally {
+      delete document.host;
+      anchor.remove();
+    }
+  });
+
   it('finds the popover around an anchor in a shadow root', () => {
     const content = document.createElement('div');
     const root = content.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
