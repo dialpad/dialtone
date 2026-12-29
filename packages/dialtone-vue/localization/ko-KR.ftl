@@ -1,12 +1,6 @@
 # Dialtone
 DIALTONE_CLOSE_BUTTON = 클릭하여 닫기
 DIALTONE_BREADCRUMBS_ARIA_LABEL = 탐색 경로
-DIALTONE_INPUT_STEP_DECREASE = 줄이기
-DIALTONE_INPUT_STEP_INCREASE = 늘리기
-# Screen-reader names of the step buttons on a number field. $label is the field's label.
-DIALTONE_INPUT_STEP_DECREASE_FIELD = { $label } 줄이기
-DIALTONE_INPUT_STEP_INCREASE_FIELD = { $label } 늘리기
-
 DIALTONE_LOADING = 불러오는 중
 DIALTONE_UNREAD_MESSAGE_COUNT_TEXT =
     { $unreadCount ->

@@ -1,12 +1,6 @@
 # Dialtone
 DIALTONE_CLOSE_BUTTON = クリックして閉じる
 DIALTONE_BREADCRUMBS_ARIA_LABEL = ブレッドクラム
-DIALTONE_INPUT_STEP_DECREASE = 減らす
-DIALTONE_INPUT_STEP_INCREASE = 増やす
-# Screen-reader names of the step buttons on a number field. $label is the field's label.
-DIALTONE_INPUT_STEP_DECREASE_FIELD = { $label }を減らす
-DIALTONE_INPUT_STEP_INCREASE_FIELD = { $label }を増やす
-
 DIALTONE_LOADING = 読み込んでいます
 DIALTONE_UNREAD_MESSAGE_COUNT_TEXT =
     { $unreadCount ->

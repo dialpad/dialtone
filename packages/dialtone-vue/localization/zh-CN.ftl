@@ -1,12 +1,6 @@
 # Dialtone
 DIALTONE_CLOSE_BUTTON = 点击关闭
 DIALTONE_BREADCRUMBS_ARIA_LABEL = 面包屑导航
-DIALTONE_INPUT_STEP_DECREASE = 减少
-DIALTONE_INPUT_STEP_INCREASE = 增加
-# Screen-reader names of the step buttons on a number field. $label is the field's label.
-DIALTONE_INPUT_STEP_DECREASE_FIELD = 减少{ $label }
-DIALTONE_INPUT_STEP_INCREASE_FIELD = 增加{ $label }
-
 DIALTONE_LOADING = 正在加载
 DIALTONE_UNREAD_MESSAGE_COUNT_TEXT =
     { $unreadCount ->

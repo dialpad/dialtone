@@ -1,12 +1,6 @@
 # Dialtone
 DIALTONE_CLOSE_BUTTON = Нажмите, чтобы закрыть
 DIALTONE_BREADCRUMBS_ARIA_LABEL = Навигационная цепочка
-DIALTONE_INPUT_STEP_DECREASE = Уменьшить
-DIALTONE_INPUT_STEP_INCREASE = Увеличить
-# Screen-reader names of the step buttons on a number field. $label is the field's label.
-DIALTONE_INPUT_STEP_DECREASE_FIELD = Уменьшить: { $label }
-DIALTONE_INPUT_STEP_INCREASE_FIELD = Увеличить: { $label }
-
 DIALTONE_LOADING = Идет загрузка
 DIALTONE_UNREAD_MESSAGE_COUNT_TEXT =
     { $unreadCount ->
