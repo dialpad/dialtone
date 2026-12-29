@@ -36,10 +36,7 @@
   <div
     v-if="category === 'blur'"
     class="blurPreview d-ps-relative d-of-hidden d-h-50 d-bar-300 d-bgc-primary"
-    :style="{
-      '--blur-radius': value,
-      '--blur-image': `url(${withBase('/assets/images/puffin.jpg')})`,
-    }"
+    :style="getBlurStyle"
     aria-hidden="true"
   />
   <div
@@ -179,6 +176,13 @@ const getShadowStyle = computed(() => {
     return { 'box-shadow': props.value };
   }
   return null;
+});
+
+const getBlurStyle = computed(() => {
+  return {
+    '--blur-radius': props.value,
+    '--blur-image': `url(${withBase('/assets/images/puffin.jpg')})`,
+  };
 });
 
 const getSizeStyle = computed(() => {
