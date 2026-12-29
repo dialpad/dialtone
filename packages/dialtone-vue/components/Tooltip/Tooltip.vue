@@ -73,6 +73,7 @@ import {
 import { levelAbove, popoverLevelAt } from '../Popover/popover_layer_key';
 import { flushPromises, getUniqueString, hasSlotContent, warnIfUnmounted, returnFirstEl } from '@/common/utils';
 import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
+import { getShadowHost } from '@/common/shadow_host';
 import {
   createTippy,
   getAnchor,
@@ -1014,7 +1015,7 @@ export default {
       // A removal shows up only in the records of the root it happens in: watch each shadow root
       // the anchor sits in, and the document.
       const roots = [anchor.ownerDocument];
-      for (let root = anchor.getRootNode(); root.host; root = root.host.getRootNode()) roots.push(root);
+      for (let root = anchor.getRootNode(); getShadowHost(root); root = root.host.getRootNode()) roots.push(root);
       roots.forEach(root => this.anchorObserver.observe(root, { childList: true, subtree: true }));
     },
 
