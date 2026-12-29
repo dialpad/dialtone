@@ -57,7 +57,8 @@ Each attribute is reported once:
 
 - A tag that isn't imported or registered in the file is assumed to be Dialtone's. If your app supplies its own component under a Dialtone name without an import in the file (`app.component('DtText', MyText)`, or an auto-import plugin such as `unplugin-vue-components`), the rule reports it.
 - Not reported: props passed through `v-bind="object"` or a dynamic argument (`:[name]`), `<component :is>`, a tag with `is="vue:…"`, render functions and JSX, components re-exported through your own module, markup under `v-pre`, and templates the parser doesn't expose, such as Pug.
-- A props type that's declared in another file, or built from computed names, isn't read, so a tag named after one of its props is assumed to be Dialtone's.
+- A props type or props object that's declared in another file, or built from computed names, isn't read, so a tag named after one of its props is assumed to be Dialtone's.
+- A component swapped at runtime, such as `this.$options.components.DtText = Mine`, isn't noticed.
 - A `SETUP` attribute in capitals is read as `<script setup>`, which Vue doesn't do.
 - In a file with an external `<script src>` or a script the parser doesn't read, only tags bound by `<script setup>` or registered inline are checked.
 - A file whose options can't be read (a spread, `mixins`, `extends`, a default export or `defineOptions()` argument that isn't an object literal or `defineComponent({})`) only has its `<script setup>` imports checked.

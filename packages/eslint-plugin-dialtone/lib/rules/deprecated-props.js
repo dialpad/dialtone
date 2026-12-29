@@ -117,7 +117,7 @@ function isTypeName (node) {
 const isMemberName = node =>
   node.parent.type === "MemberExpression" && node.parent.property === node && !node.parent.computed;
 
-const isWithin =({ range }, outer) => range[0] >= outer.range[0] && range[1] <= outer.range[1];
+const isWithin = ({ range }, outer) => range[0] >= outer.range[0] && range[1] <= outer.range[1];
 
 // `is="vue:Other"` swaps the component; any other `is` is just passed along.
 const isReplaced = element => element.startTag.attributes.some(a =>
