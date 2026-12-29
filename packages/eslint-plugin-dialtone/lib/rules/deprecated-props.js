@@ -132,6 +132,7 @@ module.exports = {
       recommended: false,
       url: "https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-props.md",
     },
+    fixable: null,
     schema: [],
     messages: {
       deprecatedProp: "'{{written}}' on {{component}} is deprecated. {{advice}}",

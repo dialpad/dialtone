@@ -83,4 +83,4 @@ export default [
 ];
 ```
 
-The rule requires `vue-eslint-parser` as the template parser. If you already use `eslint-plugin-vue`, the parser is already configured. Otherwise, follow the [ESLint plugin guide](https://dialtone.dialpad.com/guides/eslint/). Expect many warnings when you first turn it on in a large app.
+The rule requires `vue-eslint-parser` as the template parser. An `eslint-plugin-vue` config such as `flat/recommended` sets it; registering the plugin alone doesn't. Otherwise, follow the [ESLint plugin guide](https://dialtone.dialpad.com/guides/eslint/). Expect many warnings when you first turn it on in a large app.
