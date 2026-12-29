@@ -286,6 +286,7 @@ const THRESHOLDS = {
  * Find all elements with d-d-flex or d-fl-center in a template string
  */
 function findFlexElements(content) {
+  if (!/d-d-flex|d-fl-center/.test(content)) return [];
   const matches = [];
 
   // Tags and their attributes come from the scanner, so a `class="…"` or markup
@@ -867,7 +868,7 @@ async function processFile(filePath, options) {
     }
 
     // The matching closing tag position (in original content)
-    const closingTag = element.selfClosing ? null : element.closing;
+    const closingTag = element.closing;
 
     // Show before/after
     console.log(log.red('   - ') + transformation.original);

@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import { existsSync } from 'fs';
 import { createInterface } from 'readline';
 import path from 'path';
+import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
 
 const RELEVANT_EXTENSIONS = new Set([
   '.css', '.less', '.html', '.vue', '.md',
@@ -63,9 +64,9 @@ function lineNeedsMigration (line, expressions) {
 
 // The positions of the lines the migration would change in a whole file. Some
 // expressions judge a match by the tags around it, which a single added line doesn't show.
-function linesChangedInFile (content, expressions) {
+function linesChangedInFile (content, config) {
   const lines = content.split('\n');
-  const migrated = expressions.reduce((result, { from, to }) => result.replace(from, to), content).split('\n');
+  const migrated = applyConfigUntilStable({ ...config, singlePass: true }, content).data.split('\n');
   return new Set(lines.flatMap((line, index) => line === migrated[index] ? [] : [index]));
 }
 
@@ -133,7 +134,7 @@ function reportOverlapFile ({ file, mergeBase, sourceBranch, cwd, config, config
   const addedLines = getStagingAddedLines(mergeBase, sourceBranch, file, cwd);
   // Untrimmed, so line positions match the diff's.
   const source = git(['show', `${sourceBranch}:${file}`], cwd, { allowFailure: true, trim: false });
-  const changed = linesChangedInFile(source, config.expressions);
+  const changed = linesChangedInFile(source, config);
   const flaggedLines = addedLines
     .filter(({ text, index }) => changed.has(index) || lineNeedsMigration(text, config.expressions))
     .map(({ text }) => text);

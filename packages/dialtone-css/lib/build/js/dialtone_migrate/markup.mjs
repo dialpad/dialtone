@@ -20,6 +20,11 @@ const REGION = new RegExp(`${COMMENT}|${INTERPOLATION}`, 'y');
 const NEXT = /<|\{\{/g;
 
 export const isDialtoneTag = name => /^(?:dt-|Dt[A-Z])/.test(name ?? '');
+export const isScriptFile = filePath => /\.[cm]?[jt]sx?$/.test(filePath);
+export const kebabToCamel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+export const camelToKebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+/** The component a tag's slot attribute belongs to: a `<template>` fills its parent's slot. */
+export const slotOwner = tag => tag.name === 'template' ? tag.owner : tag;
 
 function matchAt (pattern, content, index) {
   pattern.lastIndex = index;
@@ -107,7 +112,7 @@ function readTag (content, start, name) {
 // `floor` protects the tags opened outside a comment or interpolation from closing
 // tags written inside it.
 function closeTag (stack, name, match, floor) {
-  const at = stack.map(tag => tag.name).lastIndexOf(name);
+  const at = stack.findLastIndex(tag => tag.name === name);
   if (at < floor) return;
   stack[at].closeStart = match.index;
   stack[at].closeEnd = match.index + match[0].length;

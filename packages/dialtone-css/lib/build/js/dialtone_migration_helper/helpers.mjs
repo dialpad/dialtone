@@ -1,5 +1,6 @@
 import path from 'path';
 import fs from 'fs';
+import { replacerContext } from '../dialtone_migrate/config_migration.mjs';
 import { assertOptionalPeerDeps } from './optional-peer-deps.mjs';
 const { readdir, readFile, writeFile } = fs.promises;
 
@@ -167,7 +168,7 @@ export const modifyFileContents = async (content, expr) => {
           }
         } else {
           // A function `to` gets the offset and whole file, to judge what the match belongs to.
-          const context = { filePath: f.file, warnings: new Set() };
+          const context = replacerContext(f.file);
           f.data = f.data.replace(e.from, (...args) => {
             f.matches++;
             return typeof e.to === 'function' ? e.to.apply(context, args) : args[0].replace(e.from, e.to);

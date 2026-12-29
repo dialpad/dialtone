@@ -9,6 +9,9 @@
 // A file with three line breaks or fewer is likely minified.
 export const isLikelyMinified = data => (data.match(/[\n\r]/g) || []).length <= 3;
 
+/** What a function `to` gets as `this`: the file's path, and a set for what to change by hand. */
+export const replacerContext = filePath => ({ filePath, warnings: new Set() });
+
 /**
  * Applies every expression to the whole contents, repeating until nothing changes
  * unless the config sets singlePass. Each expression replaces the whole contents
@@ -22,7 +25,7 @@ export const isLikelyMinified = data => (data.match(/[\n\r]/g) || []).length <= 
  *   how many expression applications changed them, and what to change by hand
  */
 export function applyConfigUntilStable (config, data, { maxPasses = Infinity, filePath = '' } = {}) {
-  const context = { filePath, warnings: new Set() };
+  const context = replacerContext(filePath);
   let matches = 0;
   let passes = 0;
   let changed;

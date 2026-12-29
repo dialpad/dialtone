@@ -2,7 +2,9 @@
 // exact literal values of those attributes, and the slots that tag owns. Anything
 // else inside an attribute value is the app's own code and is never touched.
 
-import { applyEdits, isDialtoneTag, scanTags } from '../dialtone_migrate/markup.mjs';
+import {
+  applyEdits, camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner,
+} from '../dialtone_migrate/markup.mjs';
 
 // Components where `show` → `open` and `update:show` → `update:open`
 const SHOW_TO_OPEN_COMPONENTS = new Set(['dt-modal', 'dt-toast', 'dt-tooltip']);
@@ -141,10 +143,6 @@ const BOUND = new Set([':', 'v-bind:']);
 // A bound value that is one string literal, in either quote style.
 const BOUND_LITERAL = /^(\s*(['"]))([^'"\\]*)\2\s*$/;
 
-function kebabToCamel (str) {
-  return str.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-}
-
 // Whether `written` is the kebab-case `name`, in either casing.
 const isName = (written, name) => written === name || written === kebabToCamel(name);
 const findName = (written, map = {}) => Object.keys(map).find(name => isName(written, name));
@@ -215,7 +213,7 @@ function valueEdit (attr, newName) {
   const literal = literalSpan(attr);
   if (!literal) return null;
   const rule = [attr.base, newName].filter(Boolean)
-    .map(name => PROP_VALUE_RENAMES.find(({ prop, oldValue }) => isName(name, prop) && oldValue === literal.value))
+    .map(name => PROP_VALUE_RENAMES.find(({ prop, oldValue }) => oldValue === literal.value && isName(name, prop)))
     .find(Boolean);
   return rule ? { start: literal.start, end: literal.end, text: rule.newValue } : null;
 }
@@ -306,7 +304,7 @@ function migrateModel (tag, attr, out) {
 }
 
 // `update:modelValue` and `update:model-value` are one listener.
-const eventKey = (name, suffix) => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase() + suffix;
+const eventKey = (name, suffix) => camelToKebab(name) + suffix;
 
 function eventTarget (tag, base) {
   if (base === 'update:show' && SHOW_TO_OPEN_COMPONENTS.has(tag.canonical)) return 'update:open';
@@ -353,7 +351,7 @@ function migrateAttributes (tag, out) {
 function slotFill (tag, attr) {
   const parsed = parseAttr(attr);
   if (parsed.kind === 'slot') {
-    return { owner: tag.name === 'template' ? tag.owner : tag, name: parsed.base, written: `#${parsed.base}`, span: baseSpan(parsed) };
+    return { owner: slotOwner(tag), name: parsed.base,written: `#${parsed.base}`, span: baseSpan(parsed) };
   }
   if (attr.name !== 'slot' || attr.value === undefined) return null;
   return { owner: tag.owner, name: attr.value, written: `slot="${attr.value}"`, span: { start: attr.valueStart, end: attr.valueEnd } };
@@ -381,10 +379,10 @@ function migrateSlots (tags, out) {
 export function transformContent (content, filePath = '') {
   const tags = scanTags(content);
   const out = { edits: [], warnings: [] };
-  const isScriptFile = /\.[cm]?[jt]sx?$/.test(filePath);
+  const script = isScriptFile(filePath);
 
   for (const tag of tags) {
-    if (isScriptFile) tag.inScript = true;
+    if (script) tag.inScript = true;
     if (isDialtoneTag(tag.name)) migrateAttributes(tag, out);
   }
   migrateSlots(tags, out);

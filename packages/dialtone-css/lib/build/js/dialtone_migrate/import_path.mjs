@@ -149,7 +149,14 @@ export function detectImportPath (content, { component, filePath, packageName })
     .filter(({ specifier, named }) => named.includes(component) && !specifier.startsWith('.'))
     .map(({ specifier }) => specifier);
   const styles = imports => imports.map(({ specifier }) => sameStyle(specifier, component, aliases)).filter(Boolean);
-  const usable = candidate => explicit.includes(candidate) || (dir && resolves(candidate, component, dir));
+  // Candidates repeat once per import statement, and resolving one reads the package.
+  const resolved = new Map();
+  const usable = candidate => {
+    if (!resolved.has(candidate)) {
+      resolved.set(candidate, explicit.includes(candidate) || Boolean(dir && resolves(candidate, component, dir)));
+    }
+    return resolved.get(candidate);
+  };
 
   for (const candidates of [styles(parseImports(content)), explicit, styles(app)]) {
     const choice = preferred(candidates.filter(usable));

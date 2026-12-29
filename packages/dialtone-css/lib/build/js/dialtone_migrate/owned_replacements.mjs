@@ -3,7 +3,7 @@
 // file that String.replace passes last, and returns the match untouched when that
 // text isn't Dialtone's. Expressions using one must have no capture groups.
 
-import { isDialtoneTag, scanTags } from './markup.mjs';
+import { camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner } from './markup.mjs';
 
 const PREFIX = /^(?::|v-bind:|@|v-on:)?/;
 
@@ -24,9 +24,7 @@ function attributeAt (content, offset) {
 }
 
 // In one casing, so `:startDisabled` counts as `start-disabled`.
-const baseName = name => name.replace(PREFIX, '').split('.')[0].replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
-const camelCase = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-const slotOwner = tag => tag.name === 'template' ? tag.owner : tag;
+const baseName = name => camelToKebab(name.replace(PREFIX, '').split('.')[0]);
 
 /**
  * A slot: `#old` → `#new` on a Dialtone tag, limited to `owners` when given. Left
@@ -60,9 +58,9 @@ export function ownedName (to) {
     if (tag.attrs.some(other => other !== attr && baseName(other.name) === baseName(to))) return match;
     if (attr.value !== undefined || !/^(?::|v-bind:)/.test(attr.name)) return to;
 
-    const expanded = `${to}="${camelCase(match)}"`;
+    const expanded = `${to}="${kebabToCamel(match)}"`;
     // Adding quotes to script code can end the string the markup sits in.
-    const inScript = tag.inScript || /\.[cm]?[jt]sx?$/.test(this?.filePath ?? '');
+    const inScript = tag.inScript || isScriptFile(this?.filePath ?? '');
     if (!inScript && attr.name.endsWith(match)) return expanded;
     this?.warnings?.add(`Left ${attr.name} on <${tag.name}> unchanged. Change it to :${expanded} manually.`);
     return match;
