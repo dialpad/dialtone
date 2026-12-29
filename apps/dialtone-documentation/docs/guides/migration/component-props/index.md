@@ -523,7 +523,7 @@ The migration script handles the following components automatically:
 > Four components are not in the auto-migration table: [DtAvatar](/components/avatar.html), [DtFilterPill](/components/filter-pill.html), [DtModeIsland](/components/mode-island.html), and [DtMotionText](/components/motion-text.html). The script warns for these. Move the class to the component tag manually.
 
 > [!WARNING]
-> If you have both `:root-class="expr"` and `:class="…"` on the same component, the script cannot safely merge the two dynamic bindings. It warns and leaves the tag unchanged. Merge manually.
+> The script merges `root-class` into `class` only when both are quoted strings, as in `root-class="a" class="b"`. For a binding, a bare or unquoted attribute or a JSX expression, it warns and leaves both as written. Merge them manually.
 
 ## Slot renames
 
@@ -595,6 +595,14 @@ It leaves these as written and lists them for you:
 - A slot on a component of your own, even one nested inside a Dialtone component. Rename it yourself if your component passes it on to Dialtone.
 - A tag or component that already sets the new name, such as `title` beside `header-text`.
 - A second event handler that would take the same name, such as `@change` beside `@input` on `dt-select-menu`. Merge the two handlers.
+- A shorthand or bare attribute in a `.js` or `.ts` file, a `.jsx` or `.tsx` file, or a `<script>` block, where rewriting it would add quotes.
+
+It doesn't list these, so search for them after the run:
+
+- A prop set through an object, as in `v-bind="{ title: heading }"`, or computed in a binding, as in `:kind="ok ? 'success' : 'error'"`.
+- A `<component :is="DtButton">`.
+
+A `v-bind="attrs"` spread may already set the new prop. The script can't see into it and renames the other attributes anyway, so check tags that have one.
 
 ### Dry run (preview changes)
 
@@ -670,4 +678,4 @@ npx dialtone-migrate --only component-props --cwd ./src --yes
 
 - **`:hide-*="someExpression"`**: cannot safely invert a dynamic expression. The script warns with the file and prop. Replace with `:show-*="!(someExpression)"`.
 - **`rootClass` on unknown components**: `dt-avatar`, `dt-filter-pill`, `dt-mode-island`, `dt-motion-text` are not in the auto-migration table. The script warns; move the class to the component tag manually.
-- **`:root-class="expr"` + `:class="…"` on the same tag**: the script cannot merge two dynamic bindings. It warns and leaves the tag unchanged; merge manually.
+- **`root-class` beside a `class` that isn't a quoted string**, such as `:root-class="expr"` + `:class="…"`: the script warns and leaves both; merge manually.

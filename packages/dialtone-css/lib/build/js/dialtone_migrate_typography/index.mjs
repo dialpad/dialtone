@@ -1631,10 +1631,10 @@ Options:
                       (object syntax, invalid values, size without a variant or kind,
                       mixed CSS classes)
   --no-import         Skip import injection (use when DtText is globally registered)
-  --package <name>    Package name for injected DtText imports
+  --package <path>    Import path for injected DtText imports, written as given
                       (default: detected from the imports the app already has; a file
                       whose path can't be told is left unchanged and listed).
-                      Use when Dialtone runs under a custom alias, e.g. @dialpad/dialtone-next.
+                      Under a custom alias, e.g. @dialpad/dialtone-next/vue.
   --help, -h          Show help
 
 Examples (installed script path: lib/dist/js/dialtone_migrate_typography/index.mjs in
@@ -1671,7 +1671,7 @@ Post-Migration Steps:
       // `--package --yes`) so an invalid alias is never recorded.
       const value = args[i + 1];
       if (!value || value.startsWith('-')) {
-        console.error('\n  --package requires a package name (e.g. --package @dialpad/dialtone-next)\n');
+        console.error('\n  --package requires an import path (e.g. --package @dialpad/dialtone-next/vue)\n');
         process.exit(1);
       }
       options.package = args[++i];

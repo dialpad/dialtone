@@ -20,7 +20,7 @@
  *   --all              Run all required migrations without selection prompt
  *   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
  *   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
- *   --package <name>   Package name to use for injected component imports
+ *   --package <path>   Import path for injected component imports, written as given
  *                      (default: the path the app already imports from). Useful under
  *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
  *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
@@ -501,7 +501,7 @@ function parseArgs (args) {
     includeOptIn: args.includes('--include-opt-in'),
     cwd: cwd ? path.resolve(cwd) : process.cwd(),
     only: only ? only.split(',').map(s => s.trim()) : null,
-    packageName: optionValue(args, '--package', 'a package name (e.g. --package @dialpad/dialtone-next)'),
+    packageName: optionValue(args, '--package', 'an import path (e.g. --package @dialpad/dialtone-next/vue)'),
     // Named apart from --only, which already selects migration ids here.
     linkTransforms: linkTransformsValue(args),
     includeMarkdown: args.includes('--include-markdown'),
@@ -523,7 +523,7 @@ Options:
   --all              Run all required migrations without selection prompt
   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
-  --package <name>   Package name to use for injected component imports
+  --package <path>   Import path for injected component imports, written as given
                      (default: the path the app already imports from). Useful under
                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
   --link-transforms <list>

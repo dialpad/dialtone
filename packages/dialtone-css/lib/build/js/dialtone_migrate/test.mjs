@@ -79,19 +79,19 @@ describe('--package validation', () => {
   it('rejects --package with no value', () => {
     const { status, stderr } = run(['--all', '--package']);
     assert.equal(status, 1);
-    assert.match(stderr, /--package requires a package name/);
+    assert.match(stderr, /--package requires an import path/);
   });
 
   it('rejects --package followed by another option (--package --all)', () => {
     const { status, stderr } = run(['--package', '--all']);
     assert.equal(status, 1);
-    assert.match(stderr, /--package requires a package name/);
+    assert.match(stderr, /--package requires an import path/);
   });
 
   it('rejects --package=-bad before a migration runs, as it does --package -bad', () => {
     const { status, stderr } = run(['--only', 'border-radius', '--package=-bad']);
     assert.equal(status, 1);
-    assert.match(stderr, /--package requires a package name/);
+    assert.match(stderr, /--package requires an import path/);
   });
 
   it('accepts a valid package name', () => {

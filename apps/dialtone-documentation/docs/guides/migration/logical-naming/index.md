@@ -257,4 +257,6 @@ npx dialtone-migration-helper --cwd ./src --force
 
 **The script handles:** slot directives, prop names, prop values, and event listeners for all affected components.
 
-**Skipped:** The `#icon` slot on `dt-button` (ambiguous), dynamic bindings, script-block references, and anything on a component of your own, including one nested inside a Dialtone component. A name is also left alone where the new one is already set.
+**Skipped:** The `#icon` slot on `dt-button` (ambiguous), bound prop values such as `:icon-position="'left'"`, names in script code outside a tag, and anything on a component of your own, including one nested inside a Dialtone component. A name is also left alone where the new one is already set. None of these are listed, so search for them after the run.
+
+A shorthand binding keeps reading the same variable: `<dt-item-layout :left-class />` becomes `:start-class="leftClass"`. In a `.js`, `.ts`, `.jsx` or `.tsx` file, or a `<script>` block, the script leaves a shorthand as written and lists it. A `v-bind="attrs"` spread may already set the new name; the script can't see into it, so check tags that have one.

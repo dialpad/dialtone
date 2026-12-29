@@ -1226,7 +1226,7 @@ Options:
   --show-outline   Add data-migrate-outline attribute for visual debugging
   --remove-outline Remove data-migrate-outline attributes after review
   --no-import      Skip import injection (use when DtStack is globally registered)
-  --package <name> Package name for injected DtStack imports
+  --package <path> Import path for injected DtStack imports
                    (default: detected from the imports the app already has).
                    Written as given, so pass the whole specifier, e.g. for Dialtone
                    under an alias: @dialpad/dialtone-next/vue.
@@ -1283,7 +1283,7 @@ Examples:
       // `--package --yes`) so an invalid alias is never recorded.
       const value = args[i + 1];
       if (!value || value.startsWith('-')) {
-        console.error('\n  --package requires a package name (e.g. --package @dialpad/dialtone-next)\n');
+        console.error('\n  --package requires an import path (e.g. --package @dialpad/dialtone-next/vue)\n');
         process.exit(1);
       }
       options.package = args[++i];

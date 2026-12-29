@@ -347,7 +347,8 @@ Strips all `<!-- dt-text-migrate: review … -->` comments after you have review
 | `--yes`, `-y` | Apply all changes without prompting |
 | `--remove-markers` | Strip all `dt-text-migrate` review comments |
 | `--validate` | Read-only: scan existing `<dt-text>` for prop bugs |
-| `--package <name>` | Import path for injected `DtText` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection |
+| `--no-import` | Add no `DtText` import, for apps that register it globally |
+| `--package <path>` | Import path for injected `DtText` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection |
 | `--help`, `-h` | Show help |
 
 Files processed: `.vue` and `.html`.
@@ -363,7 +364,7 @@ Where it can't add the import or registration itself (for example, an Options AP
 **Options API (registered globally in your app):**
 
 ```js
-import { DtText } from '@dialpad/dialtone-vue';
+import { DtText } from '@dialpad/dialtone/vue';
 
 export default {
   components: { DtText },
@@ -375,7 +376,7 @@ export default {
 
 ```vue
 <script setup>
-import { DtText } from '@dialpad/dialtone-vue';
+import { DtText } from '@dialpad/dialtone/vue';
 </script>
 ```
 

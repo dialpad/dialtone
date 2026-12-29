@@ -347,7 +347,7 @@ Options:
 - `--show-outline`: Add attribute for visual debugging
 - `--remove-outline`: Remove attributes after review
 - `--no-import`: Skip import injection (use when `DtStack` is globally registered)
-- `--package <name>`: Import path for injected `DtStack` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection
+- `--package <path>`: Import path for injected `DtStack` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection
 - `--help` or `-h`: Show help
 
 **Process specific file extensions:**

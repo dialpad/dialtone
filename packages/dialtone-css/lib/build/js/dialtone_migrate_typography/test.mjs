@@ -832,7 +832,7 @@ describe('--package end-to-end', () => {
       assert.throws(
         () => execFileSync(process.execPath, [typographyCli, '--cwd', tmp, '--package', '--yes'],
           { stdio: ['ignore', 'ignore', 'pipe'] }),
-        err => err.status === 1 && /--package requires a package name/.test(String(err.stderr)),
+        err => err.status === 1 && /--package requires an import path/.test(String(err.stderr)),
       );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
