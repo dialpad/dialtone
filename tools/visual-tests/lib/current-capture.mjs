@@ -9,7 +9,7 @@ export const currentOutput = fileURLToPath(
 );
 export const currentInventoryFile = path.join(currentOutput, 'inventory.json');
 export const currentPolicy = Object.freeze({
-  version: 2,
+  version: 3,
   viewport: { width: 1280, height: 1024 },
   reducedMotion: 'no-preference',
   clock: 'native',
@@ -22,7 +22,7 @@ export const currentPolicy = Object.freeze({
   jumpyUpload: 'complete-sequence',
   pixels: 'consecutive-identical-paints',
   random: 'focusgroup-avatar-seed-4177-during-first-mount',
-  compositing: 'guarded-avatar-filter-and-mask-layers',
+  compositing: 'guarded-avatar-button-and-tabs-layers',
   invalidCustomEmoji: 'assert-source-fallback-and-exact-404',
 });
 export function ensureCurrentOutput(root = currentOutput) {

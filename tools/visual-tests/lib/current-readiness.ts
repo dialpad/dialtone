@@ -218,68 +218,111 @@ export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_0
   return { png: previous, clip: lastClip, assets: lastAssets, gifs, attempts, stable: false };
 }
 
-/** Keep existing avatar filters/masks on consistently composited layers. */
+/** Keep the reviewed raster targets on consistent compositor layers. */
 export async function prepareCurrentPaint(page: Page, id: string) {
-  const target = {
+  const target:
+    | {
+        selector: string;
+        count: number;
+        filter: string;
+        masked: boolean;
+        willChange: string;
+        raster?: boolean;
+        icons?: string[];
+      }
+    | undefined = {
     'components-avatar-group--custom-avatar': {
       selector: '#storybook-root .d-avatar--deactivated .d-avatar__canvas',
+      count: 1,
       filter: 'saturate(0)',
       masked: false,
+      willChange: 'filter',
     },
     'components-hovercard--with-input': {
       selector: '#storybook-root [data-qa="dt-avatar"]',
+      count: 1,
       filter: 'none',
       masked: true,
+      willChange: 'filter',
+    },
+    'components-emoji-text-wrapper--variants': {
+      selector:
+        '#storybook-root button.d-btn--primary.d-btn--critical:has([data-qa="emoji-text-wrapper"])',
+      count: 1,
+      filter: 'none',
+      masked: false,
+      willChange: 'transform',
+      raster: true,
+    },
+    'components-tabs--overflow-menu-clipped': {
+      selector: '#storybook-root [data-qa="dt-tab-overflow"] .d-tablist__more-chevron',
+      count: 3,
+      filter: 'none',
+      masked: false,
+      willChange: 'transform',
+      raster: true,
+      icons: ['Chevron Down', 'Chevron Down', 'Chevron Right'],
     },
   }[id];
   if (!target) return [];
   const { selector } = target;
-  const canvas = page.locator(selector);
-  await expect(canvas).toHaveCount(1);
-  const before = await canvas.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return {
-      filter: style.filter,
-      maskImage: style.maskImage,
-      contentMask: element.querySelector('.d-avatar__canvas')
-        ? getComputedStyle(element.querySelector('.d-avatar__canvas')!).maskImage
-        : null,
-      willChange: style.willChange,
-      rect: { x, y, width, height },
-    };
-  });
-  expect(before.filter, 'Review changed avatar filter').toBe(target.filter);
-  if (target.masked) {
-    expect(typeof before.contentMask, 'Review changed avatar mask').toBe('string');
-    expect(before.contentMask, 'Review changed avatar mask').not.toBe('none');
+  const elements = page.locator(selector);
+  await expect(elements, 'Review changed compositing targets').toHaveCount(target.count);
+  const inspect = () =>
+    elements.evaluateAll((nodes) =>
+      nodes.map((element) => {
+        const style = getComputedStyle(element);
+        const rect = (node: Element) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        const trigger = element.closest('[data-qa="dt-tab-overflow"]');
+        return {
+          filter: style.filter,
+          maskImage: style.maskImage,
+          contentMask: element.querySelector('.d-avatar__canvas')
+            ? getComputedStyle(element.querySelector('.d-avatar__canvas')!).maskImage
+            : null,
+          willChange: style.willChange,
+          transform: style.transform,
+          borderRadius: style.borderRadius,
+          backgroundColor: style.backgroundColor,
+          color: style.color,
+          rect: rect(element),
+          children: [...element.querySelectorAll('*')].map(rect),
+          content: element.innerHTML,
+          icon: element.getAttribute('data-name'),
+          expanded: trigger?.getAttribute('aria-expanded') ?? null,
+          focused:
+            element === document.activeElement ||
+            element.closest('button') === document.activeElement,
+        };
+      }),
+    );
+  const before = await inspect();
+  for (const item of before) {
+    expect(
+      item.filter,
+      target.raster ? 'Review changed raster filter' : 'Review changed avatar filter',
+    ).toBe(target.filter);
+    if (target.masked) {
+      expect(typeof item.contentMask, 'Review changed avatar mask').toBe('string');
+      expect(item.contentMask, 'Review changed avatar mask').not.toBe('none');
+    }
+    expect(item.willChange, 'Review changed source compositing').toBe('auto');
+    if (target.raster) expect(item.transform, 'Review changed raster transform').toBe('none');
+    if (target.icons) expect(item.expanded, 'Review changed Tabs menu state').toBe('false');
   }
-  expect(before.willChange, 'Review changed avatar compositing').toBe('auto');
-  await canvas.evaluate((element) => {
-    (element as HTMLElement).style.willChange = 'filter';
-  });
-  const after = await canvas.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return {
-      filter: style.filter,
-      maskImage: style.maskImage,
-      contentMask: element.querySelector('.d-avatar__canvas')
-        ? getComputedStyle(element.querySelector('.d-avatar__canvas')!).maskImage
-        : null,
-      willChange: style.willChange,
-      rect: { x, y, width, height },
-    };
-  });
-  expect(after).toEqual({ ...before, willChange: 'filter' });
-  return [
-    {
-      selector,
-      filter: before.filter,
-      maskImage: before.maskImage,
-      contentMask: before.contentMask,
-      willChange: after.willChange,
-      rect: before.rect,
-    },
-  ];
+  if (target.icons)
+    expect(
+      before.map((item) => item.icon),
+      'Review changed Tabs chevrons',
+    ).toEqual(target.icons);
+  await elements.evaluateAll((nodes, value) => {
+    for (const node of nodes) (node as HTMLElement | SVGElement).style.willChange = value;
+  }, target.willChange);
+  const after = await inspect();
+  // Layer hints cannot move targets/descendants, replace content or change focus/state/styles.
+  expect(after).toEqual(before.map((item) => ({ ...item, willChange: target.willChange })));
+  return after.map((item) => ({ selector, ...item }));
 }

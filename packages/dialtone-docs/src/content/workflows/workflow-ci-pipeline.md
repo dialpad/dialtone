@@ -240,7 +240,7 @@ inactive. It captures every other story with Percy-style initial URL states in
 separate runs at 1, 2 and 4 workers, interleaved over the requested repetitions.
 
 Candidates use the pinned test-goblin renderer with 1280×1024 framing, normal-motion
-media preference, native time and first-frame GIF handling. Policy version 2 loads
+media preference, native time and first-frame GIF handling. Policy version 3 loads
 metadata without mounting the target story, records guarded Datepicker Date and
 Banner null-background repairs, seeds Focusgroup Recipes' initial avatar colors,
 settles looping Motion Text at its public resting state, and waits for Jumpy
@@ -249,7 +249,10 @@ finishes finite CSS motion, resets infinite CSS motion to its first frame, and
 requires consecutive identical paints with a remeasured full-height clip and
 renewed asset readiness. Custom Avatar and Hovercard With Input keep their
 existing avatar filter/mask on consistent compositor layers with assertions for
-filter, mask and geometry.
+filter, mask and geometry. Emoji Text Wrapper Variants' critical rounded button
+and Tabs Overflow Menu Clipped's three chevrons use guarded compositor hints;
+target counts, styles, content, descendant geometry, closed menus and focus must
+remain unchanged. Byte comparisons stay exact.
 
 Custom Emoji's unregistered shortcode remains an explicit known source issue:
 its exact invalid-image fallback and 404 are asserted. Other asset, console and
