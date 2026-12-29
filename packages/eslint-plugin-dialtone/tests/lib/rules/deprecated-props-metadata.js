@@ -5,8 +5,7 @@
 "use strict";
 
 const assert = require("assert").strict;
-const { execFileSync } = require("node:child_process");
-const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require("node:fs");
+const { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { dirname, join, resolve } = require("node:path");
 const { Linter } = require("eslint");
@@ -16,6 +15,10 @@ const { hyphenate } = require("../../../lib/util/component-resolution");
 
 const REPO = resolve(__dirname, "../../../../..");
 const UMBRELLA = "@dialpad/dialtone";
+// CI builds it first; locally, run `pnpm nx run dialtone-vue:build`.
+const BUILT = join(REPO, "packages/dialtone-vue/dist/component-documentation.json");
+const REPORTERS = ["deprecated-props", "deprecated-accessible-name-props", "deprecated-physical-naming"]
+  .map(name => `dialtone/${name}`);
 
 function write (file, contents) {
   mkdirSync(dirname(file), { recursive: true });
@@ -48,16 +51,9 @@ describe("deprecated-props against this checkout's component metadata", () => {
   let warnings;
   let originalWarn;
 
-  before(function () {
-    this.timeout(60000);
-    // Generated every run, since a stale build would agree with a stale rule, and into a
-    // scratch file so the Vue package's own output is left alone.
-    const scratch = mkdtempSync(join(tmpdir(), "dialtone-eslint-metadata-"));
-    roots.push(scratch);
-    const output = join(scratch, "component-documentation.json");
-    execFileSync(process.execPath, [join(REPO, "scripts/build-dialtone-vue-docs.mjs")],
-      { stdio: "pipe", env: { ...process.env, DIALTONE_VUE_DOCS_OUTPUT: output } });
-    metadata = readFileSync(output, "utf8");
+  before(() => {
+    assert.ok(existsSync(BUILT), `${BUILT} is missing. Build it with pnpm nx run dialtone-vue:build before this test.`);
+    metadata = readFileSync(BUILT, "utf8");
     deprecatedProps = JSON.parse(metadata).flatMap(component => (component.props ?? [])
       .filter(prop => prop.tags?.deprecated)
       .map(prop => ({ component: component.displayName, prop: prop.name })));
@@ -94,7 +90,7 @@ describe("deprecated-props against this checkout's component metadata", () => {
       const alone = lint(root, source);
       const onTheAttribute = lint(root, source, Object.keys(plugin.rules)).filter(m => m.line === 3);
       if (alone.length !== 1 || !alone[0].message.startsWith(`'${attribute}' on ${component} `) ||
-        alone[0].fix || onTheAttribute.length !== 1) {
+        alone[0].fix || onTheAttribute.length !== 1 || !REPORTERS.includes(onTheAttribute[0].ruleId)) {
         missed.push({ component, prop, alone: alone.length, all: onTheAttribute.map(m => m.ruleId) });
       }
     }
