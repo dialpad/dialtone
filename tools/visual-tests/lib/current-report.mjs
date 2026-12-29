@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { assertCurrentHealth } from './current-health.mjs';
 import { currentSelection, currentRunDirectory, sha256 } from './current-capture.mjs';
 
 function specs(suites) {
@@ -17,7 +18,13 @@ function assertCaptureEvidence(state, png, inventory, entry, plan, browserVersio
       source: state.source,
       policy: state.policy,
     },
-    { id: entry.id, name: entry.name, ...plan, source: inventory.source, policy: inventory.policy },
+    {
+      id: entry.id,
+      name: entry.name,
+      ...plan,
+      source: inventory.source,
+      policy: inventory.policy,
+    },
     'Capture identity/provenance mismatch',
   );
   assert.equal(state.browserVersion, browserVersion, 'Browser version changed');
@@ -31,14 +38,7 @@ function assertCaptureEvidence(state, png, inventory, entry, plan, browserVersio
     { sha256: sha256(png), width: 1280, height: state.clip.height },
     'Changed PNG bytes',
   );
-  assert.equal(state.root.attached, true, 'Missing story root');
-  assert.ok(state.root.visibleElements > 0 || state.root.visibleText, 'Empty story root');
-  assert.deepEqual(state.assets.broken, [], 'Broken images');
-  assert.deepEqual(state.assets.fonts, [], 'Failed fonts');
-  assert.deepEqual(state.externalFailures, [], 'Unfixtured external requests');
-  assert.deepEqual(state.requests.httpErrors, [], 'HTTP failures');
-  assert.deepEqual(state.requests.requestFailures, [], 'Failed requests');
-  assert.deepEqual(state.errors, [], 'Capture preparation errors');
+  assertCurrentHealth(state);
   assert.equal(typeof state.effectiveState.args, 'object', 'Missing effective args');
   assert.equal(typeof state.effectiveState.globals, 'object', 'Missing effective globals');
   assert.ok(state.timings && Object.keys(state.timings).length > 0, 'Missing timings');
@@ -164,6 +164,7 @@ export function summarizeCurrentRuns(inventory, runs, expectedRuns, fatalError =
     return {
       id: entry.id,
       name: entry.name,
+      sourceIssue: entry.sourceIssue,
       stable:
         Boolean(initial) &&
         runs.length === expectedRuns &&
@@ -229,6 +230,7 @@ function observationHTML(capture, name) {
 }
 function storyHTML(story) {
   return `<details><summary>${html(story.id)} — ${story.stable ? 'byte/state-stable' : 'missing/different'}</summary>
+    ${story.sourceIssue ? `<p>Known source issue: ${html(story.sourceIssue)}</p>` : ''}
     <div class="images">${story.observations.map((capture) => observationHTML(capture, story.name)).join('')}</div></details>`;
 }
 export function currentReportHTML(report) {
@@ -239,6 +241,7 @@ export function currentReportHTML(report) {
     selected: 0,
     qualityPassed: false,
   };
+  const sourceIssues = summary.images.filter((story) => story.sourceIssue);
   const runs = (report.runs ?? [])
     .map(
       (run) =>
@@ -252,7 +255,8 @@ table{border-collapse:collapse}.images{display:flex;gap:1rem;overflow:auto}
 summary{padding:.5rem;cursor:pointer}pre{white-space:pre-wrap}</style>
 <h1>Current-source capture benchmark</h1>
 <p>Candidate captures only. No baseline approvals, Percy comparisons or validated regression-detection speedup.</p>
-<p>Source: ${html(report.source?.sourceCommit ?? 'unavailable')}. Healthy and byte/state-stable: ${summary.qualityPassed && !report.fatalError}.</p>
+<p>Source: ${html(report.source?.sourceCommit ?? 'unavailable')}. Capture contracts and byte/state stability passed: ${summary.qualityPassed && !report.fatalError}.</p>
+<p>Known source issues: ${sourceIssues.length}. ${sourceIssues.map((story) => `${html(story.id)}: ${html(story.sourceIssue)}`).join('; ')}</p>
 <p><a href="summary.json">Complete JSON evidence and preparation timings</a>.
 Each run includes browser startup and capture/reporting; excludes shared build, inventory and source audits.
 Full CI time, queue and cleanup are separate.</p><pre>${html(report.fatalError ?? '')}</pre>

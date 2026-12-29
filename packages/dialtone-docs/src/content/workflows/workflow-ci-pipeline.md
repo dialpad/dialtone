@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -239,13 +239,27 @@ Percy skips are retained as exclusions; legacy configured exclusions remain
 inactive. It captures every other story with Percy-style initial URL states in
 separate runs at 1, 2 and 4 workers, interleaved over the requested repetitions.
 
-Candidates use the pinned test-goblin renderer with 1280×1024 framing, normal
-motion/native time, first-frame GIF handling and existing readiness/asset/error
-checks. Declared/effective args, state and PNG hashes, per-story stage timings,
-per-run wall timings and separate build/inventory timing are retained in HTML/JSON
-reports. Missing, failed, skipped or retried captures, observed-state drift and
-byte instability fail the benchmark and suppress speedup claims. Capturable errors
-retain images; they are not converted into passes or approved baselines.
+Candidates use the pinned test-goblin renderer with 1280×1024 framing, normal-motion
+media preference, native time and first-frame GIF handling. Policy version 2 loads
+metadata without mounting the target story, records guarded Datepicker Date and
+Banner null-background repairs, seeds Focusgroup Recipes' initial avatar colors,
+settles looping Motion Text at its public resting state, and waits for Jumpy
+Upload's completed sequence. Screenshot preparation
+finishes finite CSS motion, resets infinite CSS motion to its first frame, and
+requires consecutive identical paints with a remeasured full-height clip and
+renewed asset readiness. Custom Avatar and Hovercard With Input keep their
+existing avatar filter/mask on consistent compositor layers with assertions for
+filter, mask and geometry.
+
+Custom Emoji's unregistered shortcode remains an explicit known source issue:
+its exact invalid-image fallback and 404 are asserted. Other asset, console and
+runtime failures remain blocking. The report does not claim that custom emoji
+rendering is healthy. Declared/effective args, state and PNG hashes, per-story
+stage timings, per-run wall timings and separate build/inventory timing are
+retained in HTML/JSON reports. Missing, failed, skipped or retried captures,
+observed-state drift and byte instability fail the benchmark and suppress speedup
+claims. An unstable last image remains failure evidence. No candidates are
+approved as baselines by this workflow.
 
 Per-run timing includes browser startup/capture/reporting and excludes shared
 preparation and source audits. Use completed GitHub job timing for complete CI

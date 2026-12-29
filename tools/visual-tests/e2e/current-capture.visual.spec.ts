@@ -14,13 +14,19 @@ import {
   inspectPercyTypography,
 } from '../lib/percy-capture.js';
 import {
-  openPercyStory,
   checkPercyState,
-  percyClip,
   inspectPercyAssets,
   inspectPercyRoot,
   observePercyRequests,
 } from '../lib/percy-story.js';
+
+import {
+  openCurrentStory,
+  prepareCurrentMotion,
+  prepareCurrentPaint,
+  currentScreenshot,
+} from '../lib/current-readiness.js';
+import { assertCurrentHealth, invalidEmojiConsole } from '../lib/current-health.mjs';
 
 const inventory = readCurrentInventory();
 const directory = currentRunDirectory(
@@ -28,7 +34,7 @@ const directory = currentRunDirectory(
   process.env.VISUAL_CURRENT_REPETITION,
 );
 for (const entry of currentSelection(inventory)) {
-  test(entry.id, async ({ page, browser }, testInfo) => {
+  test(entry.id, async ({ page, browser, allowConsole }, testInfo) => {
     const started = performance.now();
     const timings: Record<string, number> = {};
     const errors: string[] = [];
@@ -42,30 +48,39 @@ for (const entry of currentSelection(inventory)) {
         timings[name] = performance.now() - start;
       }
     };
+    if (entry.id === 'components-emoji--custom-emoji') allowConsole([invalidEmojiConsole]);
     const requests = observePercyRequests(page);
     let external: string[] = [];
     await time('fixturesMs', async () => {
       external = await fixtureAssets(page, undefined, 'percy');
     });
-    const story = await time('navigationMs', () => openPercyStory(page, entry));
+    const story = await time('navigationMs', () => openCurrentStory(page, entry));
     await time('stateMs', () => checkPercyState(page, entry.stateCheck));
     await time('initialAssetsMs', () => inspectPercyAssets(page));
     const gifs = await time('gifsMs', () => freezePercyGifs(page));
+    const motion = await time('motionMs', () => prepareCurrentMotion(page, entry.id));
+    const compositing = await time('compositingMs', () => prepareCurrentPaint(page, entry.id));
     const settling = await time('settlingMs', () => settlePercyCapture(page));
-    const assets = await time('assetsMs', () => inspectPercyAssets(page));
+    const preparedAssets = await time('assetsMs', () => inspectPercyAssets(page));
+    const screenshot = await time('screenshotMs', () =>
+      currentScreenshot(page, inventory.percyCSS),
+    );
+    const clip = screenshot?.clip;
+    const assets = screenshot?.assets ?? preparedAssets;
     const root = await time('rootMs', () => inspectPercyRoot(page));
-    const clip = await time('clipMs', () => percyClip(page));
-    const actual = clip
-      ? await time('screenshotMs', () =>
-          page.screenshot({
-            clip,
-            fullPage: true,
-            animations: 'allow',
-            caret: 'hide',
-            style: inventory.percyCSS,
-          }),
-        )
-      : undefined;
+    const actual = screenshot?.png;
+    if (screenshot && !screenshot.stable)
+      errors.push(`Current capture pixels did not settle after ${screenshot.attempts} paints`);
+    let expectedInvalidEmoji = false;
+    if (entry.id === 'components-emoji--custom-emoji') {
+      await time('invalidEmojiMs', async () => {
+        await expect(page.locator('[data-qa="dt-emoji-image"]')).toHaveAttribute(
+          'aria-label',
+          'Invalid Emoji',
+        );
+        expectedInvalidEmoji = true;
+      });
+    }
     const typography = await time('typographyMs', () => inspectPercyTypography(page));
     const effectiveState = await time('effectiveStateMs', () =>
       page.evaluate(
@@ -106,8 +121,14 @@ for (const entry of currentSelection(inventory)) {
       story,
       effectiveState,
       clip,
-      gifs,
+      gifs: [...(gifs ?? []), ...(screenshot?.gifs ?? [])],
       settling,
+      motion,
+      compositing,
+      pixelStability: screenshot
+        ? { matched: screenshot.stable, attempts: screenshot.attempts }
+        : null,
+      expectedInvalidEmoji,
       assets,
       root,
       typography,
@@ -126,19 +147,16 @@ for (const entry of currentSelection(inventory)) {
     };
     const metadata = path.join(candidates, entry.id + '.json');
     writeFileSync(metadata, JSON.stringify(state, null, 2) + '\n');
-    await testInfo.attach('capture-state', { path: metadata, contentType: 'application/json' });
+    await testInfo.attach('capture-state', {
+      path: metadata,
+      contentType: 'application/json',
+    });
     expect(errors, 'Capture preparation errors are blocking').toEqual([]);
     expect(
       effectiveState,
       'Effective state must be retained for cross-run comparison',
     ).toBeDefined();
-    expect(root?.attached).toBe(true);
-    expect(Boolean(root && (root.visibleElements > 0 || root.visibleText))).toBe(true);
-    expect(assets?.broken).toEqual([]);
-    expect(assets?.fonts).toEqual([]);
-    expect(external).toEqual([]);
-    expect(requests.httpErrors).toEqual([]);
-    expect(requests.requestFailures).toEqual([]);
+    assertCurrentHealth(state);
     expect(state.png?.width).toBe(1280);
     expect(state.png?.height).toBe(clip?.height);
   });

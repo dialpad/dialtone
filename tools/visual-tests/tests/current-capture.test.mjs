@@ -55,6 +55,7 @@ function fixture(t) {
     browserVersion: '1.2.3.4',
     clip: { height: 1024 },
     png: { sha256: sha256(png), width: 1280, height: 1024 },
+    pixelStability: { matched: true, attempts: 2 },
     root: { attached: true, visibleElements: 1 },
     assets: { broken: [], fonts: [] },
     requests: { httpErrors: [], requestFailures: [] },
@@ -67,7 +68,10 @@ function fixture(t) {
     suites: [
       {
         specs: [
-          { title: 'alpha', tests: [{ results: [{ status: 'passed', retry: 0, duration: 2 }] }] },
+          {
+            title: 'alpha',
+            tests: [{ results: [{ status: 'passed', retry: 0, duration: 2 }] }],
+          },
         ],
       },
     ],
@@ -141,7 +145,10 @@ test('healthy evidence requires a single passed attempt, PNG integrity and captu
   f.save();
   assert.equal(f.read().healthy, false);
   f.state.png.sha256 = sha256(f.png);
-  f.report.suites[0].specs[0].tests[0].results.push({ status: 'passed', retry: 1 });
+  f.report.suites[0].specs[0].tests[0].results.push({
+    status: 'passed',
+    retry: 1,
+  });
   f.save();
   assert.equal(f.read().healthy, false);
 });
@@ -159,7 +166,11 @@ test('missing, skipped, duplicate and failed capture results cannot become healt
 });
 test('byte stability and complete healthy runs gate speedup values independently of capture success', (t) => {
   const f = fixture(t),
-    runs = benchmarkPlan().map((p) => ({ ...f.read(), ...p, wallMs: 120 / p.workers }));
+    runs = benchmarkPlan().map((p) => ({
+      ...f.read(),
+      ...p,
+      wallMs: 120 / p.workers,
+    }));
   const good = summarizeCurrentRuns(inventory(), runs, 6);
   assert.equal(good.qualityPassed, true);
   assert.equal(good.timing[2].speedup, 4);
@@ -175,7 +186,10 @@ test('byte stability and complete healthy runs gate speedup values independently
   assert.ok(bad.timing.every((t) => t.speedup === null));
   assert.equal(summarizeCurrentRuns(inventory(), runs.slice(0, 5), 6).qualityPassed, false);
   runs[5].cases = [
-    { ...runs[0].cases[0], effectiveState: { args: { seed: 'changed' }, globals: {} } },
+    {
+      ...runs[0].cases[0],
+      effectiveState: { args: { seed: 'changed' }, globals: {} },
+    },
   ];
   assert.equal(summarizeCurrentRuns(inventory(), runs, 6).qualityPassed, false);
   runs[5].cases = runs[0].cases;
@@ -186,8 +200,14 @@ test('report escapes story metadata and retains candidate/state links without ba
   const f = fixture(t),
     result = summarizeCurrentRuns(inventory(), [f.read()], 1);
   result.images[0].name = '<script>bad</script>';
-  const rendered = currentReportHTML({ source, comparison: result, fatalError: '<error>' });
+  result.images[0].sourceIssue = '<img src=x onerror=bad>';
+  const rendered = currentReportHTML({
+    source,
+    comparison: result,
+    fatalError: '<error>',
+  });
   assert.ok(!rendered.includes('<script>bad'));
+  assert.ok(!rendered.includes('<img src=x'));
   assert.ok(rendered.includes('&lt;error&gt;') && rendered.includes('candidates/alpha.png'));
   assert.ok(rendered.includes('No baseline approvals'));
 });
