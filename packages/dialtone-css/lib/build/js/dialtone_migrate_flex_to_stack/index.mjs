@@ -1242,7 +1242,7 @@ Options:
   --package <name> Package name for injected DtStack imports
                    (default: detected from the imports the app already has).
                    Written as given, so pass the whole specifier, e.g. for Dialtone
-                   under an alias: @dialpad/dialtone-next/vue3.
+                   under an alias: @dialpad/dialtone-next/vue.
   --help, -h       Show help
 
 Post-Migration Steps:

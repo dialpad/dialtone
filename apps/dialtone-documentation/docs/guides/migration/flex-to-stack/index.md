@@ -113,6 +113,14 @@ The tool is ideal for projects with many flex containers. For small, one-off cha
 
 The migration tool will log warnings for dynamic class bindings that contain flex utilities.
 
+It also skips an element that already sets a prop it would add (such as `:gap` or `as`), and one with no matching closing tag.
+
+### Where the `DtStack` import comes from
+
+The tool imports `DtStack` the way the file, or else your app, already imports Dialtone, for example `@dialpad/dialtone/vue3/lib/stack` beside `@dialpad/dialtone/vue3/lib/button`. It only writes a path your app already uses for `DtStack` or one the installed package has.
+
+When it can't tell, it leaves the whole file unchanged and lists it. Rerun with `--package <import path>`, or with `--no-import` if `DtStack` is registered globally.
+
 ### How the tool works
 
 #### Direction handling
@@ -339,7 +347,7 @@ Options:
 - `--show-outline`: Add attribute for visual debugging
 - `--remove-outline`: Remove attributes after review
 - `--no-import`: Skip import injection (use when `DtStack` is globally registered)
-- `--package <name>`: Package name for injected `DtStack` imports (e.g. `@dialpad/dialtone-next`). Overrides import-path detection
+- `--package <name>`: Import path for injected `DtStack` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection
 - `--help` or `-h`: Show help
 
 **Process specific file extensions:**

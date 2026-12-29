@@ -588,6 +588,14 @@ Three slots are renamed to drop the `Override` and `Slot` suffixes from an older
 
 `dialtone-migrate --only component-props` automates most of these changes across `.vue`, `.js`, `.ts`, `.html`, `.md`, `.jsx`, and `.tsx` files.
 
+It changes only attribute names and exact literal values on `dt-*` and `Dt*` tags, and the slots those tags own. Your own code inside a binding, such as `v-if="node.kind === 'link'"` or `:header-text="title ?? fallback"`, is never rewritten. A shorthand binding keeps reading the same variable: `<dt-link :kind />` becomes `<dt-link :tone="kind" />`.
+
+It leaves these as written and lists them for you:
+
+- A slot on a component of your own, even one nested inside a Dialtone component. Rename it yourself if your component passes it on to Dialtone.
+- A tag or component that already sets the new name, such as `title` beside `header-text`.
+- A second event handler that would take the same name, such as `@change` beside `@input` on `dt-select-menu`. Merge the two handlers.
+
 ### Dry run (preview changes)
 
 ```bash

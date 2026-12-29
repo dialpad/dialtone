@@ -257,4 +257,4 @@ npx dialtone-migration-helper --cwd ./src --force
 
 **The script handles:** slot directives, prop names, prop values, and event listeners for all affected components.
 
-**Skipped:** The `#icon` slot on `dt-button` (ambiguous), dynamic bindings, and script-block references.
+**Skipped:** The `#icon` slot on `dt-button` (ambiguous), dynamic bindings, script-block references, and anything on a component of your own, including one nested inside a Dialtone component. A name is also left alone where the new one is already set.

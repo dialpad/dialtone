@@ -87,6 +87,7 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 **Config rules.**
 
 - Anchor every regex, with a comment on each boundary (`configs/success-to-positive.mjs`).
+- A config that renames a slot, prop, value or event must only touch Dialtone's own: use the `to` builders in `dialtone_migrate/owned_replacements.mjs`, with a capture-free `from`. A function `to` gets the offset and whole file in every runner.
 - The master tool replaces across the whole file and repeats until nothing changes. Each `from` must not match its own replacement, or the rename applies twice or never stops; otherwise set `singlePass: true` (`color-stops`).
 - `runConfigMigration` reads `description` (it fails without one), `singlePass`, `from`, `to` and the `{ext,...}` part of `patterns`. It never applies `globbyConfig.ignore` or the folder part of `patterns`; it walks files itself, skipping its fixed `DEFAULT_IGNORE` folders, nested repositories and anything `git check-ignore` reports. Config-declared exclusions work only through `dialtone-migration-helper`. An expression with a `transform` (helper only) throws in the master tool, so a config that uses one cannot be registered as `type: 'config'`.
 - It skips whole files with three or fewer line-break characters (`\n` or `\r`, so a CRLF counts twice) as minified, so such files are never migrated.

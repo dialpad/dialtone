@@ -21,8 +21,8 @@
  *   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
  *   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
  *   --package <name>   Package name to use for injected component imports
- *                      (default: @dialpad/dialtone-vue). Useful when running
- *                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+ *                      (default: the path the app already imports from). Useful under
+ *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
  *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
  *                      (button-nav, link-nav, underline; default: all)
  *   --include-markdown link-rendering only: also walk .md files
@@ -524,8 +524,8 @@ Options:
   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
   --package <name>   Package name to use for injected component imports
-                     (default: @dialpad/dialtone-vue). Useful when running
-                     Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+                     (default: the path the app already imports from). Useful under
+                     a custom package alias (e.g. @dialpad/dialtone-next/vue).
   --link-transforms <list>
                      link-rendering only: comma-separated transforms to run
                      (${LINK_TRANSFORMS.join(', ')}; default: all)
