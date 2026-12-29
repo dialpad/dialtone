@@ -9,13 +9,21 @@ export const currentOutput = fileURLToPath(
 );
 export const currentInventoryFile = path.join(currentOutput, 'inventory.json');
 export const currentPolicy = Object.freeze({
-  version: 1,
+  version: 2,
   viewport: { width: 1280, height: 1024 },
   reducedMotion: 'no-preference',
   clock: 'native',
   gifs: 'loaded-first-frame',
   framing: 'full-height-viewport-width',
   focus: 'preserve',
+  animations: 'finite-finish-infinite-first-frame',
+  storySetup: 'unmounted-metadata-with-guarded-date-and-banner-repairs',
+  motionText: 'looped-public-skip-to-end',
+  jumpyUpload: 'complete-sequence',
+  pixels: 'consecutive-identical-paints',
+  random: 'focusgroup-avatar-seed-4177-during-first-mount',
+  compositing: 'guarded-avatar-filter-and-mask-layers',
+  invalidCustomEmoji: 'assert-source-fallback-and-exact-404',
 });
 export function ensureCurrentOutput(root = currentOutput) {
   const output = path.resolve(root);
@@ -28,7 +36,9 @@ export function ensureCurrentOutput(root = currentOutput) {
       );
     else mkdirSync(directory, { recursive: true });
   }
-  const build = lstatSync(path.join(output, 'build.json'), { throwIfNoEntry: false });
+  const build = lstatSync(path.join(output, 'build.json'), {
+    throwIfNoEntry: false,
+  });
   if (build)
     assert.ok(build.isFile() && !build.isSymbolicLink(), 'Build metadata must be a regular file');
 }
@@ -100,6 +110,10 @@ export function createCurrentInventory(index, extracted, source, percyCSS) {
         percy,
         stateCheck: currentStateCheck(story.id),
         excluded: percy.skip === true,
+        sourceIssue:
+          story.id === 'components-emoji--custom-emoji'
+            ? 'Unregistered :shipit: shortcode; capture asserts the existing Invalid Emoji fallback and exact /invalid image 404.'
+            : null,
       };
     });
   assert.ok(

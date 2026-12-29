@@ -1,0 +1,286 @@
+import { expect, type Page } from '@playwright/test';
+import { percyClip, serializePercyArgs, inspectPercyAssets } from './percy-story.js';
+import { prepareCaptureArgs } from './capture-readiness.js';
+import { freezePercyGifs } from './percy-capture.js';
+
+/** Load metadata without mounting a throwaway copy of the target story. */
+export async function openCurrentStory(
+  page: Page,
+  entry: { id: string; percy: Record<string, any> },
+) {
+  await page.goto('/iframe.html');
+  await page.waitForFunction(() => (globalThis as any).__STORYBOOK_PREVIEW__?.ready);
+  const details = await page.evaluate(async (id) => {
+    const preview = (globalThis as any).__STORYBOOK_PREVIEW__;
+    await preview.ready();
+    const story = await preview.loadStory({ storyId: id });
+    const percy = story.parameters.percy ?? {};
+    const context = preview.getStoryContext(story);
+    return {
+      percy: JSON.parse(JSON.stringify(percy)),
+      args: Object.entries(percy.args ?? {}).map(([key, value]) => [
+        key,
+        value instanceof Date ? { date: value.toISOString() } : { value },
+      ]),
+      globals: percy.globals ?? {},
+      sourceValues: {
+        backgroundImage: context.args.backgroundImage,
+        code: context.args.code,
+      },
+    };
+  }, entry.id);
+  expect(details.percy, 'Source capture parameters changed').toEqual(entry.percy);
+  const args = Object.fromEntries(
+    details.args.map(([key, value]: any) => [key, value.date ? new Date(value.date) : value.value]),
+  );
+  const normalizeBackgroundImage = [
+    'default',
+    'critical',
+    'info',
+    'positive',
+    'warning',
+    'pinned',
+  ].some((name) => entry.id === `components-banner--${name}`);
+  const applied = await prepareCaptureArgs(page, { id: entry.id, normalizeBackgroundImage }, args);
+  const typedDate = [
+    'components-datepicker--default',
+    'components-datepicker--with-popover',
+  ].includes(entry.id);
+  const seededContacts = entry.id === 'directives-focusgroup--recipes';
+  if (typedDate || seededContacts) {
+    // Storybook's URL control coercion converts this Date to a numeric value.
+    // Apply the declared Date before the story copies it into local component state.
+    if (typedDate) expect(args.date).toBeInstanceOf(Date);
+    expect(Object.keys(args).sort()).toEqual(
+      seededContacts ? [] : entry.id.endsWith('--with-popover') ? ['date', 'opened'] : ['date'],
+    );
+    expect(details.globals).toEqual({});
+    await page.evaluate(
+      async ({ id, iso, opened, seed }) => {
+        const preview = (globalThis as any).__STORYBOOK_PREVIEW__;
+        if (seed !== null) {
+          const original = Math.random;
+          let value = seed;
+          Math.random = () => {
+            value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+            return value / 0x100000000;
+          };
+          (globalThis as any).__visualCurrentRestoreRandom = () => {
+            Math.random = original;
+            delete (globalThis as any).__visualCurrentRestoreRandom;
+          };
+        }
+        if (iso !== null)
+          await preview.onUpdateArgs({
+            storyId: id,
+            updatedArgs: {
+              date: new Date(iso),
+              ...(opened === undefined ? {} : { opened }),
+            },
+          });
+        await preview.onSetCurrentStory({ storyId: id, viewMode: 'story' });
+      },
+      {
+        id: entry.id,
+        iso: typedDate ? args.date.toISOString() : null,
+        opened: args.opened,
+        seed: seededContacts ? 4177 : null,
+      },
+    );
+  } else {
+    const query = serializePercyArgs(applied),
+      globals = serializePercyArgs(details.globals);
+    await page.goto(
+      `/iframe.html?id=${entry.id}${query ? '&args=' + query : ''}${globals ? '&globals=' + globals : ''}`,
+    );
+  }
+  await page.waitForFunction((id) => {
+    const render = (globalThis as any).__STORYBOOK_PREVIEW__?.currentRender;
+    return render?.id === id && render.phase === 'finished';
+  }, entry.id);
+  if (seededContacts) {
+    await page.evaluate(() => (globalThis as any).__visualCurrentRestoreRandom());
+    await expect(page.locator('[aria-label="Contacts"] [data-qa="dt-avatar"]')).toHaveCount(3);
+  }
+  await expect(page.locator('#storybook-root')).toBeAttached();
+  await expect(page.locator('#storybook-root')).not.toContainText('Error loading story');
+  await page.mouse.move(-1, -1);
+  return {
+    url: page.url(),
+    declaredPercy: details.percy,
+    sourceValues: details.sourceValues,
+    normalizations: [
+      ...(normalizeBackgroundImage ? ['banner-null-background'] : []),
+      ...(typedDate ? ['typed-date-before-mount'] : []),
+      ...(seededContacts ? ['focusgroup-avatar-random-seed-4177'] : []),
+    ],
+  };
+}
+
+/** Use the component's public resting state for looping Motion Text examples. */
+export async function prepareCurrentMotion(page: Page, id: string) {
+  let motionText = 0;
+  if (id.startsWith('components-motion-text--')) {
+    motionText = await page.evaluate(() => {
+      const instances = new Set<any>();
+      // Production Vue omits DOM __vueParentComponent links. The root VNode is
+      // retained by render(); traverse it to call the component's public API.
+      const visited = new Set<any>();
+      const visit = (node: any) => {
+        if (!node || typeof node !== 'object' || visited.has(node)) return;
+        visited.add(node);
+        const component = node.component;
+        if (component?.type?.name === 'DtMotionText') {
+          if (typeof component.proxy?.skipToEnd !== 'function')
+            throw new Error('Review changed Motion Text public capture API');
+          instances.add(component.proxy);
+        }
+        visit(component?.subTree);
+        if (Array.isArray(node.children)) node.children.forEach(visit);
+        visit(node.suspense?.activeBranch);
+      };
+      visit((document.querySelector('#storybook-root') as any)?._vnode);
+      if (!instances.size) throw new Error('Missing Motion Text capture targets');
+      const looping = [...instances].filter((instance) => instance.$props.loop === true);
+      for (const instance of looping) instance.skipToEnd();
+      return looping.length;
+    });
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('[data-qa="dt-motion-text"]')].every(
+        (element) =>
+          !element.classList.contains('d-motion-text--looped') ||
+          !element.classList.contains('d-motion-text--animating'),
+      ),
+    );
+  }
+  if (id === 'components-progress-bar--jumpy-upload') {
+    // This finite demo updates JS state; finishing CSS transitions cannot stop it.
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100', {
+      timeout: 15_000,
+    });
+    await expect(
+      page.getByText('steps: 0 → 3 → 4 → 31 → 33 → 68 → 69 → 70 → 100', {
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
+  return {
+    motionText,
+    progress: id === 'components-progress-bar--jumpy-upload' ? 'complete' : null,
+  };
+}
+
+/** Require consecutive identical paints without thresholds, masks or baseline writes. */
+export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_000) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid screenshot timeout');
+  const start = performance.now();
+  let previous: Buffer | undefined,
+    attempts = 0;
+  let lastClip: Awaited<ReturnType<typeof percyClip>> | undefined;
+  let lastAssets: Awaited<ReturnType<typeof inspectPercyAssets>> | undefined;
+  const gifs: Awaited<ReturnType<typeof freezePercyGifs>> = [];
+  while (performance.now() - start < timeoutMs) {
+    // Animation completion can reveal images/fonts after the initial asset pass.
+    const assets = await inspectPercyAssets(page);
+    gifs.push(...(await freezePercyGifs(page)));
+    const clip = await percyClip(page);
+    let png: Buffer;
+    try {
+      png = await page.screenshot({
+        clip,
+        fullPage: true,
+        animations: 'disabled',
+        caret: 'hide',
+        style: css,
+        timeout: Math.max(1, timeoutMs - (performance.now() - start)),
+      });
+    } catch (error) {
+      if (!previous || !lastClip) throw error;
+      return {
+        png: previous,
+        clip: lastClip,
+        assets: lastAssets,
+        gifs,
+        attempts,
+        stable: false,
+        error: String(error),
+      };
+    }
+    attempts++;
+    // Finishing an animation can change layout during screenshot preparation.
+    // Re-measure after that paint, and never accept a clipped/mismatched image.
+    if (png.readUInt32BE(20) === clip.height && previous?.equals(png))
+      return { png, clip, assets, gifs, attempts, stable: true };
+    previous = png;
+    lastClip = clip;
+    lastAssets = assets;
+  }
+  if (!previous || !lastClip) throw new Error('No capturable screenshot');
+  return { png: previous, clip: lastClip, assets: lastAssets, gifs, attempts, stable: false };
+}
+
+/** Keep existing avatar filters/masks on consistently composited layers. */
+export async function prepareCurrentPaint(page: Page, id: string) {
+  const target = {
+    'components-avatar-group--custom-avatar': {
+      selector: '#storybook-root .d-avatar--deactivated .d-avatar__canvas',
+      filter: 'saturate(0)',
+      masked: false,
+    },
+    'components-hovercard--with-input': {
+      selector: '#storybook-root [data-qa="dt-avatar"]',
+      filter: 'none',
+      masked: true,
+    },
+  }[id];
+  if (!target) return [];
+  const { selector } = target;
+  const canvas = page.locator(selector);
+  await expect(canvas).toHaveCount(1);
+  const before = await canvas.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return {
+      filter: style.filter,
+      maskImage: style.maskImage,
+      contentMask: element.querySelector('.d-avatar__canvas')
+        ? getComputedStyle(element.querySelector('.d-avatar__canvas')!).maskImage
+        : null,
+      willChange: style.willChange,
+      rect: { x, y, width, height },
+    };
+  });
+  expect(before.filter, 'Review changed avatar filter').toBe(target.filter);
+  if (target.masked) {
+    expect(typeof before.contentMask, 'Review changed avatar mask').toBe('string');
+    expect(before.contentMask, 'Review changed avatar mask').not.toBe('none');
+  }
+  expect(before.willChange, 'Review changed avatar compositing').toBe('auto');
+  await canvas.evaluate((element) => {
+    (element as HTMLElement).style.willChange = 'filter';
+  });
+  const after = await canvas.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return {
+      filter: style.filter,
+      maskImage: style.maskImage,
+      contentMask: element.querySelector('.d-avatar__canvas')
+        ? getComputedStyle(element.querySelector('.d-avatar__canvas')!).maskImage
+        : null,
+      willChange: style.willChange,
+      rect: { x, y, width, height },
+    };
+  });
+  expect(after).toEqual({ ...before, willChange: 'filter' });
+  return [
+    {
+      selector,
+      filter: before.filter,
+      maskImage: before.maskImage,
+      contentMask: before.contentMask,
+      willChange: after.willChange,
+      rect: before.rect,
+    },
+  ];
+}

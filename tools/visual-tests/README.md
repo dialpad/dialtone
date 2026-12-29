@@ -183,16 +183,39 @@ Every story is inventoried; only explicit `percy.skip: true` stories are exclude
 with their names/IDs retained in the report. Legacy configured exclusions remain
 inactive as observed. New stories are included automatically as candidates, with
 unknown parameter options rejected. Declared and effective args/globals are
-retained. Percy-style URL coercion/dropped args are preserved, not rewritten;
+retained. Metadata is loaded with no selected story, so a throwaway render cannot
+pollute the capture's error evidence. Ordinary URL coercion/dropped args and the
 known closed Popover/EmojiPicker and composite Tooltip states remain asserted.
+Two guarded repairs are recorded: Datepicker's declared Date is applied before
+its first mount, and the six no-background Banners normalize the source's null
+background to an empty string. Focusgroup Recipes seeds its three unseeded avatar
+colors during first mount and restores normal randomness after rendering.
+Unexpected source/parameter changes fail the repair.
 These candidates still need human state/content review before baseline acceptance.
 
-The capture uses the pinned native AMD64 test-goblin browser, 1280×1024 viewport,
-normal motion, native clock, viewport-width/full-height framing, existing progress
-CSS, verified public fixtures, first-frame loaded GIFs and finite-transition/
-geometry settling. Focus is preserved. Empty content, font/image/request/console
-failures and incomplete evidence remain blocking; capturable failures retain
-candidate images and metadata for diagnosis.
+Capture policy version 2 uses the pinned native AMD64 test-goblin browser,
+1280×1024 viewport, normal-motion media preference, native clock, full-height
+framing, existing progress CSS, verified public fixtures and first-frame loaded
+GIFs. Looping Motion Text demos use their public `skipToEnd()` method; finite
+and manual/non-started examples retain their state. Jumpy Upload waits for its
+complete declared sequence. Finite transitions settle before capture. Playwright
+finishes finite CSS animations and captures infinite CSS motion at its first
+frame, then the harness requires two consecutive byte-identical paints. The
+full-height clip is remeasured after animation-driven layout changes; asset/GIF
+readiness is rechecked between paints. Custom Avatar and Hovercard With Input
+promote their existing avatar filter/mask to consistent compositor layers with
+`will-change: filter`, asserting unchanged filter, mask and geometry. Focus is preserved. No masks, pixel tolerances or new font/renderer flags are introduced.
+An unstable last PNG remains diagnostic evidence and cannot pass the quality gate.
+
+Custom Emoji's source currently uses an unregistered `:shipit:` shortcode. Its
+existing Invalid Emoji fallback is preserved and listed as a known source issue
+in inventory/reports. Only that story can accept its exact same-origin `/invalid`
+image 404, broken image and matching resource-console message, with the source
+code and visible fallback asserted. A changed source value, missing failure path,
+extra HTTP failure, failed request, font error or other console/runtime error
+still fails. This contract does not verify a functioning custom emoji. All other
+empty content, asset/request/console failures and incomplete evidence remain
+blocking. Capturable failures retain candidate images and metadata for diagnosis.
 
 Two repetitions are the default; three are optional. Worker counts are fixed at
 1, 2 and 4 and interleaved by repetition, producing six or nine separate runs.
