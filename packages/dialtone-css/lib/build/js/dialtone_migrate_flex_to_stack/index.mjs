@@ -24,7 +24,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
-import { detectImportPath, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
+import { detectImportPath, importsComponent, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
 import { scanTags } from '../dialtone_migrate/markup.mjs';
 import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
@@ -1067,7 +1067,7 @@ async function cleanupMarkers(filePath, options) {
   return { changes: matches.length, skipped: 0 };
 }
 
-const hasStackImport = content => /import\s+(?:\{[^}]*\bDtStack\b[^}]*\}|DtStack)\s+from/.test(content);
+const hasStackImport = content => importsComponent(content, 'DtStack');
 
 /**
  * Check if a file needs DtStack import
@@ -1098,7 +1098,7 @@ function detectMissingStackImport(content, usesStack, importPath) {
  *   - Options API without a components object: returns null (manual step required).
  */
 function injectComponentImport(content, componentName, importPath) {
-  if (new RegExp(`import\\s+(?:\\{[^}]*\\b${componentName}\\b[^}]*\\}|${componentName})\\s+from`).test(content)) {
+  if (importsComponent(content, componentName)) {
     return null; // already imported
   }
 

@@ -29,7 +29,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
-import { detectImportPath, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
+import { detectImportPath, importsComponent, unresolvedImportMessage } from '../dialtone_migrate/import_path.mjs';
 import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 //------------------------------------------------------------------------------
@@ -1242,7 +1242,7 @@ export function detectImportPathFor (content, packageName, filePath) {
   return detectImportPath(content, { component: 'DtText', packageName, filePath });
 }
 
-const hasDtTextImport = content => /import\s+(?:\{[^}]*\bDtText\b[^}]*\}|DtText)\s+from/.test(content);
+const hasDtTextImport = content => importsComponent(content, 'DtText');
 const countDtText = content => (content.match(/<dt-text\b/g) || []).length;
 
 function detectMissingDtTextImport (content, usesText, importPath) {
@@ -1266,7 +1266,7 @@ function detectMissingDtTextImport (content, usesText, importPath) {
  *   - Options API without a components object: returns null (manual step required).
  */
 export function injectComponentImport (content, componentName, importPath) {
-  if (new RegExp(`import\\s+(?:\\{[^}]*\\b${componentName}\\b[^}]*\\}|${componentName})\\s+from`).test(content)) {
+  if (importsComponent(content, componentName)) {
     return null; // already imported
   }
 

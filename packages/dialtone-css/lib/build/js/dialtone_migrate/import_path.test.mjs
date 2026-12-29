@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { detectImportPath } from './import_path.mjs';
+import { detectImportPath, importsComponent } from './import_path.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const made = [];
@@ -30,8 +30,14 @@ const installed = (name = '@dialpad/dialtone') => ({
       './*': './dist/*',
     },
   },
-  [`node_modules/${name}/dist/vue3/index.js`]: '',
-  [`node_modules/${name}/dist/vue3/lib/stack/index.js`]: '',
+  [`node_modules/${name}/dist/vue3/index.js`]: 'export { b as DtButton, s as DtStack };',
+  [`node_modules/${name}/dist/vue3/lib/stack/index.js`]: 'export { r as DtStack };',
+});
+
+// The umbrella's bare entry, which exists and exports nothing.
+const umbrellaRoot = name => ({
+  [`node_modules/${name}/package.json`]: { exports: { '.': { import: './dist/index.mjs' } } },
+  [`node_modules/${name}/dist/index.mjs`]: '// Intentional no-op.\nexport {};',
 });
 
 const script = (...imports) => `<script setup>\n${imports.join('\n')}\n</script>\n`;
@@ -70,6 +76,18 @@ describe('import path detection', () => {
     assert.equal(detect(files, script(from('dt/vue3/lib/button'))), 'dt/vue3/lib/stack');
   });
 
+  it('breaks a tie the same way whichever file is read first', () => {
+    for (const [first, second] of [['@/a', '@/b'], ['@/b', '@/a']]) {
+      const files = { 'src/A.vue': script(from(first, 'DtStack')), 'src/B.vue': script(from(second, 'DtStack')) };
+      assert.equal(detect(files), '@/a');
+    }
+  });
+
+  it('reads through a barrel that re-exports everything', () => {
+    const files = { ...installed(), 'node_modules/@dialpad/dialtone/dist/vue3/index.js': 'export * from "./all.js";' };
+    assert.equal(detect(files, script(from('@dialpad/dialtone/vue3'))), '@dialpad/dialtone/vue3');
+  });
+
   it('uses --package verbatim', () => {
     assert.equal(detect({}, script(), 'DtStack', '@dialpad/dialtone-next'), '@dialpad/dialtone-next');
   });
@@ -82,7 +100,13 @@ describe('import path detection', () => {
     ['only a type, a comment or a relative path names it', {}, script(
       'import type { DtStack } from \'@/types\';', '// import { DtStack } from \'@/old\';', from('../Stack', 'DtStack'),
     )],
-    ['the app is split evenly', { 'src/A.vue': script(from('@/a', 'DtStack')), 'src/B.vue': script(from('@/b', 'DtStack')) }, script()],
+    ['a barrel doesn\'t export it', { ...installed(), 'node_modules/@dialpad/dialtone/dist/vue3/index.js': '' },
+      script(from('@dialpad/dialtone/vue3'))],
+    ['an alias points at the umbrella\'s empty root', {
+      ...umbrellaRoot('dt'), 'package.json': { dependencies: { dt: 'npm:@dialpad/dialtone@10' } },
+    }, script('import * as Dialtone from \'dt\';')],
+    ['only text in a template literal imports it',
+      { 'src/Doc.ts': 'const example = `\nimport { DtStack } from \'@/docs\';\n`;\n' }, script()],
     ['only a nested package imports it', { 'sub/package.json': {}, 'sub/A.vue': script(from('@/a', 'DtStack')) }, script()],
   ]) {
     it(`returns null when ${why}`, () => {
@@ -90,6 +114,18 @@ describe('import path detection', () => {
       assert.equal(detect(files, content, component), null);
     });
   }
+});
+
+describe('a file that already has the component', () => {
+  it('counts only a binding the markup can use', () => {
+    for (const source of [
+      from('@/a', 'DtStack'), from('@/a', 'DtButton, DtStack'), 'import DtStack from \'@/Stack.vue\';',
+    ]) assert.equal(importsComponent(script(source), 'DtStack'), true, source);
+    for (const source of [
+      '// import { DtStack } from \'@/a\';', 'import type { DtStack } from \'@/a\';',
+      from('@/a', 'type DtStack'), from('@/a', 'DtStack as Panel'), 'const doc = `\nimport { DtStack } from \'x\';\n`;',
+    ]) assert.equal(importsComponent(script(source), 'DtStack'), false, source);
+  });
 });
 
 describe('a migration that can\'t tell the import path', () => {

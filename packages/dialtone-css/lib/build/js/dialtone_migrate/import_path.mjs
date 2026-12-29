@@ -10,7 +10,9 @@ const SOURCE_FILE = /\.(?:vue|[cm]?[jt]sx?)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.nuxt', '.output']);
 // `import …clause… from 'specifier'`; type-only imports bind nothing at run time.
 const IMPORT = /^[ \t]*import\s+(?!type[\s{])([^'";]*?)\s*\bfrom\s*['"]([^'"]+)['"]/gm;
-const COMMENTS = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|^[ \t]*\/\/.*$/gm;
+// Comments and template literals, which can hold lines that only look like code.
+// The captured one-line strings are matched first and kept.
+const INERT = /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*$|`(?:\\.|[^`\\])*`/gm;
 
 const evidenceByRoot = new Map();
 
@@ -35,11 +37,19 @@ function aliasesIn (manifest) {
     .map(([name]) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 }
 
+const code = source => source.replace(INERT, (match, string) => string ?? '');
+
 function parseImports (source) {
-  return [...source.replace(COMMENTS, '').matchAll(IMPORT)].map(([, clause, specifier]) => ({
+  return [...code(source).matchAll(IMPORT)].map(([, clause, specifier]) => ({
     specifier,
+    default: /^([\w$]+)/.exec(clause)?.[1],
     named: (/\{([^}]*)\}/.exec(clause)?.[1] ?? '').split(',').map(name => name.trim()),
   }));
+}
+
+/** Whether the file imports `component` under its own name, so its markup can use it. */
+export function importsComponent (content, component) {
+  return parseImports(content).some(found => found.default === component || found.named.includes(component));
 }
 
 // The same Dialtone entry point, pointed at `component`, or null for other imports.
@@ -89,8 +99,18 @@ function exportTarget (exports, subpath) {
   return target.replace('*', subpath.slice(before.length, subpath.length - after.length));
 }
 
-// Whether the installed package a file in `dir` would reach has this entry point.
-function resolves (specifier, dir) {
+// Whether an entry file names `component`, or re-exports everything from another.
+function offers (file, component) {
+  try {
+    return new RegExp(`\\b${component}\\b|export\\s*\\*`).test(code(fs.readFileSync(file, 'utf8')));
+  } catch {
+    return false;
+  }
+}
+
+// Whether the installed package a file in `dir` would reach has this entry point,
+// and the entry point has `component`.
+function resolves (specifier, component, dir) {
   const parts = specifier.split('/');
   const name = parts.splice(0, specifier.startsWith('@') ? 2 : 1).join('/');
   for (const current of ancestors(dir)) {
@@ -99,17 +119,18 @@ function resolves (specifier, dir) {
     if (!manifest) continue;
     if (!manifest.exports) return false;
     const target = exportTarget(manifest.exports, parts.length ? `./${parts.join('/')}` : '.');
-    return Boolean(target) && fs.existsSync(path.join(home, target));
+    return Boolean(target) && offers(path.join(home, target), component);
   }
   return false;
 }
 
-// The one most frequent candidate, or null on a tie or when there are none.
-function majority (candidates) {
+// The most frequent candidate, or null when there are none. Every candidate
+// works, so a tie goes to the first by name, whatever order files are read in.
+function preferred (candidates) {
   const counts = new Map();
   for (const candidate of candidates) counts.set(candidate, (counts.get(candidate) ?? 0) + 1);
-  const [first, second] = [...counts].sort((a, b) => b[1] - a[1]);
-  return first && first[1] !== second?.[1] ? first[0] : null;
+  const [first] = [...counts].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1));
+  return first?.[0] ?? null;
 }
 
 /**
@@ -128,10 +149,10 @@ export function detectImportPath (content, { component, filePath, packageName })
     .filter(({ specifier, named }) => named.includes(component) && !specifier.startsWith('.'))
     .map(({ specifier }) => specifier);
   const styles = imports => imports.map(({ specifier }) => sameStyle(specifier, component, aliases)).filter(Boolean);
-  const usable = candidate => explicit.includes(candidate) || (dir && resolves(candidate, dir));
+  const usable = candidate => explicit.includes(candidate) || (dir && resolves(candidate, component, dir));
 
   for (const candidates of [styles(parseImports(content)), explicit, styles(app)]) {
-    const choice = majority(candidates.filter(usable));
+    const choice = preferred(candidates.filter(usable));
     if (choice) return choice;
   }
   return null;
