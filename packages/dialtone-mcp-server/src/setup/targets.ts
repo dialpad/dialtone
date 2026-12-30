@@ -250,7 +250,7 @@ const codexTable = [
   'startup_timeout_sec = 60',
 ];
 
-export function codexRegistration(root: string): Registration {
+export function codexRegistration(root: string, approve = true): Registration {
   const path = CODEX;
   const text = readText(root, path);
   const config = tryToml((text ?? '').replace(/^\uFEFF/, ''));
@@ -270,7 +270,7 @@ export function codexRegistration(root: string): Registration {
   }
   const eol = eolOf(text ?? '');
   const header = '# Dialtone MCP server. Codex reads this only in a trusted project.';
-  const approvals = LOOKUP_TOOLS.flatMap((tool) =>
+  const approvals = (approve ? LOOKUP_TOOLS : []).flatMap((tool) =>
     ['', `[mcp_servers.dialtone.tools.${tool}]`, 'approval_mode = "approve"']);
   const block = [header, ...codexTable, ...approvals, ''].join(eol);
   const before = !text ? '' : `${text}${text.endsWith('\n') ? '' : eol}${eol}`;

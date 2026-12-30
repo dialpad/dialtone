@@ -143,6 +143,20 @@ test('approvals are never added back, and the check only notes them', (t) => {
   assert.match(check.out, /not approved.*search_components/);
 });
 
+test('deleting an entry to replace it brings back no approvals', (t) => {
+  const root = readyRepo(t);
+  run(root);
+  write(join(root, '.claude/settings.json'), {});
+  rmSync(join(root, '.mcp.json'));
+  rmSync(join(root, '.codex/config.toml'));
+  const result = run(root);
+  assert.equal(result.code, 0, result.out);
+  assert.deepEqual(json(join(root, '.claude/settings.json')), {});
+  assert.equal(toml(join(root, '.codex/config.toml')).mcp_servers.dialtone.tools, undefined);
+  assert.match(result.out, /launcher was already there.*no approvals[\s\S]*agent-setup\/#approvals/);
+  assert.doesNotMatch(result.out, /approves the Dialtone lookups/);
+});
+
 test('a registration that was already there gets no approvals, and setup says so', (t) => {
   const root = readyRepo(t, { '.mcp.json': { mcpServers: { dialtone: { command: 'node', args: ['-e', FIND] } } } });
   const setup = run(root);

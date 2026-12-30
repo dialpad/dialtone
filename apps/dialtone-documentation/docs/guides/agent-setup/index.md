@@ -54,7 +54,37 @@ Existing content is kept. An edited launcher or skill copy, or a different `dial
 
 The first time setup registers the server, it also approves the server and its seven lookup tools, each by name: in `.claude/settings.json` for Claude Code and in `.codex/config.toml` for Codex. It approves nothing else.
 
-**Committing these files approves the Dialtone lookups for everyone who trusts the folder.** To leave approvals out, delete these entries before you commit. Running setup again won't add them back. A deny rule or a disabled server that your team already has is left as it is.
+**Committing these files approves the Dialtone lookups for everyone who trusts the folder.** To leave approvals out, delete these entries before you commit. A deny rule or a disabled server that your team already has is left as it is.
+
+Claude Code reads `.claude/settings.json` from the folder a session starts in. Start it at the repository root, or a session started in an app folder won't get these approvals.
+
+Once `.dialtone/mcp-server.mjs` exists, setup never adds approvals, so removing them sticks. That also applies if the first run couldn't register the server, or you add the second assistant later. To add them by hand, put this in `.claude/settings.json`, merged with what's there:
+
+```json
+{
+  "enabledMcpjsonServers": ["dialtone"],
+  "permissions": {
+    "allow": [
+      "mcp__dialtone__search_components",
+      "mcp__dialtone__search_tokens",
+      "mcp__dialtone__search_utility_classes",
+      "mcp__dialtone__search_icons",
+      "mcp__dialtone__search_documentation",
+      "mcp__dialtone__get_component",
+      "mcp__dialtone__get_documentation"
+    ]
+  }
+}
+```
+
+For Codex, add one table per tool to `.codex/config.toml`:
+
+```toml
+[mcp_servers.dialtone.tools.search_components]
+approval_mode = "approve"
+```
+
+Repeat it for `search_tokens`, `search_utility_classes`, `search_icons`, `search_documentation`, `get_component` and `get_documentation`.
 
 ## What each person does
 
@@ -96,6 +126,7 @@ Remove only what setup added; its commit shows what that was. That can be `.dial
 
 - One app per repository. Setup won't move the launcher to another app until you delete it.
 - A `catalog:` or `workspace:` version can't be checked, so the server starts on whatever is installed.
+- With `--no-install`, before the server is a dependency, setup doesn't check the installed Dialtone data. The server and `--check` still do.
 - The CI check runs the launcher itself, so a launcher emptied by a bad merge passes it.
 - A formatter that rewrites `.dialtone/mcp-server.mjs` or the skill copies makes them count as edited. Add those paths to its ignore list.
 - In a workspace, a hoisted Dialtone that satisfies the app's version range but belongs to another app can't be told apart.

@@ -19,7 +19,7 @@ const HELP = `Usage: npx -y ${SERVER}@latest setup [--app <folder>] [--no-instal
 
 Run at the repository root. Adds the Dialtone MCP server and CLI to the app, registers the server for
 Claude Code (.mcp.json) and Codex (.codex/config.toml), adds the use-dialtone skill and Dialtone's rule,
-and approves the lookup tools. Commit what it writes. An edited launcher or skill copy, or a different
+and, on the first run, approves the lookup tools. Commit what it writes. An edited launcher or skill copy, or a different
 "dialtone" server, is left alone: delete it and run setup again to replace it.
 
   --app <folder>  the app in a monorepo, such as apps/web
@@ -187,6 +187,8 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   // and a missing CLI leaves only the tools unjudged.
   const problems = options.install || declaredSpec(manifest, SERVER) !== null ? installedProblems(app).problems : [];
   const tools = options.install || !missing.length ? toolProblems(app, root) : [];
+  // A launcher from an earlier run means approvals may have been removed on purpose.
+  const repeat = existsSync(join(root, LAUNCHER));
   // Computed again: the install may have changed what is at the path.
   const verified = apply(root, launcherTarget(root, appPath), lines);
   let ok = verified && !tools.length;
@@ -198,7 +200,7 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   } else {
     const claude = claudeRegistration(root);
     const claudeOk = apply(root, claude, lines);
-    const added = claudeOk && !!claude.added;
+    const added = claudeOk && !!claude.added && !repeat;
     ok = claudeOk && ok;
     // Claude's approvals follow its registration at once: a later failure must not leave them unwritten.
     const approvals = claudeApprovals(root, added);
@@ -210,10 +212,14 @@ function setup(root: string, app: string, appPath: string, version: string, opti
       lines.push('Note: setup won\'t add Claude Code\'s approvals later. In .claude/settings.json, add "dialtone" to ' +
         `enabledMcpjsonServers and these to permissions.allow: ${LOOKUP_TOOLS.map((tool) => `mcp__dialtone__${tool}`).join(', ')}`);
     }
-    const codex = codexRegistration(root);
+    const codex = codexRegistration(root, !repeat);
     const codexOk = apply(root, codex, lines);
     ok = approvalsOk && codexOk && ok;
-    approved = (approvalsOk && approvals.write !== undefined) || (codexOk && !!codex.added);
+    approved = (approvalsOk && approvals.write !== undefined) || (codexOk && !!codex.added && !repeat);
+    if (repeat && ((claudeOk && claude.added) || (codexOk && codex.added))) {
+      lines.push(`Note: ${LAUNCHER} launcher was already there, so setup added no approvals. To add them by hand, see ` +
+        'https://dialtone.dialpad.com/guides/agent-setup/#approvals');
+    }
   }
   for (const rule of ruleTargets(root, appPath)) ok = apply(root, rule, lines) && ok;
   for (const problem of codexRuleProblems(root)) {
