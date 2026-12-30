@@ -31,6 +31,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
+import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -94,7 +95,9 @@ function insertInteractiveProp (attrs) {
  * Transform a single file's content.
  * Returns { transformed, warnings } where warnings are strings.
  */
-export function transformContent (content, opts = {}) {
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+
+function transformLiveMarkup (content, opts = {}) {
   const filePath = opts.filePath || '<input>';
   const warnings = [];
 

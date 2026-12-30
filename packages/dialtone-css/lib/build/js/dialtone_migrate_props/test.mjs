@@ -575,34 +575,32 @@ describe('validation-state value renames', () => {
 // ---------------------------------------------------------------------------
 
 describe('slot renames', () => {
+  // A slot is renamed on the Dialtone component that owns it (ownership.test.mjs
+  // covers the owners that are left alone).
+  const inBanner = slot => transformContent(`<dt-banner>${slot}</dt-banner>`).transformed;
+
   it('renames #titleOverride → #header', () => {
-    const { transformed } = transformContent('<template #titleOverride>Custom</template>');
-    assert.equal(transformed, '<template #header>Custom</template>');
+    assert.equal(inBanner('<template #titleOverride>Custom</template>'), '<dt-banner><template #header>Custom</template></dt-banner>');
   });
 
   it('renames v-slot:titleOverride → v-slot:header', () => {
-    const { transformed } = transformContent('<template v-slot:titleOverride>Custom</template>');
-    assert.equal(transformed, '<template v-slot:header>Custom</template>');
+    assert.equal(inBanner('<template v-slot:titleOverride>Custom</template>'), '<dt-banner><template v-slot:header>Custom</template></dt-banner>');
   });
 
   it('renames slot="titleOverride" → slot="header"', () => {
-    const { transformed } = transformContent('<span slot="titleOverride">Custom</span>');
-    assert.equal(transformed, '<span slot="header">Custom</span>');
+    assert.equal(inBanner('<span slot="titleOverride">Custom</span>'), '<dt-banner><span slot="header">Custom</span></dt-banner>');
   });
 
   it('renames #labelSlot → #label', () => {
-    const { transformed } = transformContent('<template #labelSlot>Label text</template>');
-    assert.equal(transformed, '<template #label>Label text</template>');
+    assert.equal(inBanner('<template #labelSlot>Label text</template>'), '<dt-banner><template #label>Label text</template></dt-banner>');
   });
 
   it('renames v-slot:labelSlot → v-slot:label', () => {
-    const { transformed } = transformContent('<template v-slot:labelSlot>Label</template>');
-    assert.equal(transformed, '<template v-slot:label>Label</template>');
+    assert.equal(inBanner('<template v-slot:labelSlot>Label</template>'), '<dt-banner><template v-slot:label>Label</template></dt-banner>');
   });
 
   it('renames #headingSlot → #heading', () => {
-    const { transformed } = transformContent('<template #headingSlot>Group name</template>');
-    assert.equal(transformed, '<template #heading>Group name</template>');
+    assert.equal(inBanner('<template #headingSlot>Group name</template>'), '<dt-banner><template #heading>Group name</template></dt-banner>');
   });
 });
 
@@ -802,11 +800,12 @@ describe('@change → @update:model-value on toggle and select-menu', () => {
     assert.equal(transformed, '<dt-select-menu @update:model-value="onSelect" />');
   });
 
-  it('renames both @input and @change on dt-select-menu', () => {
+  it('renames @input and keeps @change for the author to merge on dt-select-menu', () => {
     const input = '<dt-select-menu @input="onInput" @change="onChange" />';
-    const { transformed, count } = transformContent(input);
-    assert.equal(transformed, '<dt-select-menu @update:model-value="onInput" />');
+    const { transformed, count, warnings } = transformContent(input);
+    assert.equal(transformed, '<dt-select-menu @update:model-value="onInput" @change="onChange" />');
     assert.equal(count, 1);
+    assert.ok(warnings[0].includes('@change'));
   });
 
   it('does not rename @change on components not in the map', () => {

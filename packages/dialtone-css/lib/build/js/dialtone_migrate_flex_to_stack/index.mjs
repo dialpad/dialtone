@@ -24,6 +24,8 @@
 import fs from 'fs/promises';
 import path from 'path';
 import readline from 'readline';
+import { importsComponent, planImport } from '../dialtone_migrate/import_path.mjs';
+import { scanTags } from '../dialtone_migrate/markup.mjs';
 import { parseAttributes, stackWrapSupport, wrapConflict } from '../dialtone_migrate/stack_wrap_support.mjs';
 
 /**
@@ -281,28 +283,24 @@ const THRESHOLDS = {
 //------------------------------------------------------------------------------
 
 /**
- * Regex to match elements with d-d-flex or d-fl-center in class attribute
- * Captures: tag name (including hyphenated), attributes before class, class value, attributes after class, self-closing
- * Uses [\w-]+ to capture hyphenated tag names like 'code-well-header'
- */
-const ELEMENT_REGEX = /<([\w-]+)([^>]*?)\bclass="([^"]*\b(?:d-d-flex|d-fl-center)\b[^"]*)"([^>]*?)(\/?)>/g;
-
-/**
  * Find all elements with d-d-flex or d-fl-center in a template string
  */
 function findFlexElements(content) {
+  if (!/d-d-flex|d-fl-center/.test(content)) return [];
   const matches = [];
-  let match;
 
-  while ((match = ELEMENT_REGEX.exec(content)) !== null) {
-    const [fullMatch, tagName, attrsBefore, classValue, attrsAfter, selfClosing] = match;
+  // Tags and their attributes come from the scanner, so a `class="…"` or markup
+  // written inside another attribute is never taken for an element.
+  for (const tag of scanTags(content)) {
+    const tagName = tag.name;
 
-    // Skip if already dt-stack
-    if (tagName === 'dt-stack' || tagName === 'DtStack') continue;
+    // Only convert native HTML elements. Custom components have their own behavior,
+    // and a capitalised name such as <Button> is one of the app's.
+    if (tagName !== tagName.toLowerCase() || !NATIVE_HTML_ELEMENTS.has(tagName)) continue;
 
-    // Skip custom Vue components - only convert native HTML elements
-    // Custom components have their own behavior and shouldn't be replaced with dt-stack
-    if (!NATIVE_HTML_ELEMENTS.has(tagName.toLowerCase())) continue;
+    const classAttr = tag.attrs.find(attr => attr.name === 'class' && attr.quote === '"');
+    if (!classAttr) continue;
+    const classValue = classAttr.value;
 
     // Skip if d-d-flex only appears with responsive prefix (e.g., lg:d-d-flex)
     // Check if there's a bare d-d-flex or d-fl-center (not preceded by breakpoint prefix)
@@ -311,80 +309,20 @@ function findFlexElements(content) {
     if (!hasBareFlexClass) continue;
 
     matches.push({
-      fullMatch,
+      fullMatch: content.slice(tag.start, tag.end),
       tagName,
-      attrsBefore: attrsBefore.trim(),
+      attrsBefore: content.slice(tag.start + tagName.length + 1, classAttr.start).trim(),
       classValue,
-      attrsAfter: attrsAfter.trim(),
-      selfClosing: selfClosing === '/',
-      index: match.index,
-      endIndex: match.index + fullMatch.length,
+      attrsAfter: content.slice(classAttr.end, tag.end - (tag.selfClosing ? 2 : 1)).trim(),
+      selfClosing: tag.selfClosing,
+      index: tag.start,
+      endIndex: tag.end,
+      authored: tag.attrs.map(attr => attr.name.replace(/^(?::|v-bind:|v-model:)/, '').split('.')[0]),
+      closing: tag.closeStart === undefined ? null : { index: tag.closeStart, length: tag.closeEnd - tag.closeStart },
     });
   }
 
   return matches;
-}
-
-/**
- * Find the matching closing tag for an element, accounting for nesting
- * @param {string} content - The file content
- * @param {number} startPos - Position after the opening tag ends
- * @param {string} tagName - The tag name to find closing tag for
- * @returns {object|null} - { index, length } of the closing tag, or null if not found
- */
-function findMatchingClosingTag(content, startPos, tagName) {
-  let depth = 1;
-  let pos = startPos;
-
-  // Compile regex patterns once (performance optimization)
-  // Opening tag: <tagName followed by whitespace, >, or />
-  const openPattern = new RegExp(`<${tagName}(?:\\s[^>]*?)?>`);
-  const selfClosePattern = new RegExp(`<${tagName}(?:\\s[^>]*?)?/>`);
-  const closePattern = new RegExp(`</${tagName}>`);
-
-  while (depth > 0 && pos < content.length) {
-    const slice = content.slice(pos);
-
-    // Find next opening tag (non-self-closing)
-    const openMatch = slice.match(openPattern);
-    // Find next self-closing tag (doesn't affect depth)
-    const selfCloseMatch = slice.match(selfClosePattern);
-    // Find next closing tag
-    const closeMatch = slice.match(closePattern);
-
-    if (!closeMatch) {
-      // No closing tag found - malformed HTML
-      return null;
-    }
-
-    const closePos = pos + closeMatch.index;
-
-    // Check if there's an opening tag before this closing tag
-    let openPos = openMatch ? pos + openMatch.index : Infinity;
-
-    // If the opening tag is actually a self-closing tag, it doesn't count
-    if (selfCloseMatch && openMatch && selfCloseMatch.index === openMatch.index) {
-      openPos = Infinity; // Treat as no opening tag
-    }
-
-    if (openPos < closePos) {
-      // Found an opening tag before the closing tag - increase depth
-      depth++;
-      pos = openPos + openMatch[0].length;
-    } else {
-      // Found a closing tag
-      depth--;
-      if (depth === 0) {
-        return {
-          index: closePos,
-          length: closeMatch[0].length,
-        };
-      }
-      pos = closePos + closeMatch[0].length;
-    }
-  }
-
-  return null; // No matching closing tag found
 }
 
 //------------------------------------------------------------------------------
@@ -446,6 +384,15 @@ function shouldSkipElement(element, fileContent = '') {
     };
   }
 
+  // A bound ref can be a callback that uses the DOM node, so it's never converted.
+  if (/\s(?:v-bind)?:ref(?=[\s=/>])/.test(element.fullMatch)) {
+    return {
+      reason: 'Bound :ref',
+      severity: 'warning',
+      message: `Skipping <${element.tagName}> - a bound :ref may use the DOM node, which a component ref isn't. Convert it manually.`,
+    };
+  }
+
   // Skip elements with ref attributes used for DOM manipulation
   // When converted to a component, refs return component instances instead of DOM elements
   const refMatch = element.fullMatch.match(/\bref="([^"]+)"/);
@@ -454,8 +401,7 @@ function shouldSkipElement(element, fileContent = '') {
     // Check for DOM API usage patterns with this ref
     // Common patterns: refName.value.addEventListener, refName.value?.focus(), etc.
     const refUsagePatterns = [
-      new RegExp(`${refName}\\.value\\.`),           // refName.value.something
-      new RegExp(`${refName}\\.value\\?\\.`),        // refName.value?.something (optional chaining)
+      new RegExp(`${refName}\\.value\\s*\\??\\.`),   // refName.value.something, ?.something, wrapped or not
       new RegExp(`\\$refs\\.${refName}\\.`),         // this.$refs.refName.something (Options API)
       new RegExp(`\\$refs\\['${refName}'\\]\\.`),    // this.$refs['refName'].something
       new RegExp(`\\$refs\\["${refName}"\\]\\.`),    // this.$refs["refName"].something
@@ -600,6 +546,14 @@ function transformElement(element, showOutline = false, fileContent = '') {
   if (directionCount === 0 || directionCount > 1) {
     props.unshift({ prop: 'direction', value: 'row' });
   }
+
+  // Renaming only the opening tag would leave the file broken.
+  if (!element.selfClosing && !element.closing) return { skip: true, reason: 'No matching closing tag found' };
+
+  // A generated prop must not repeat one the author already set.
+  const generated = [...props.map(({ prop }) => prop), ...(element.tagName === 'div' ? [] : ['as'])];
+  const clash = generated.find(prop => element.authored.includes(prop));
+  if (clash) return { skip: true, reason: `The element already sets ${clash}` };
 
   // Build the new element
   let newElement = '<dt-stack';
@@ -867,6 +821,18 @@ async function processFile(filePath, options) {
   log.cyan(`\n📄 ${filePath}`);
   log.gray(`   Found ${elements.length} element(s) with d-d-flex\n`);
 
+  // Converting without an import path would leave a dt-stack that renders nothing,
+  // so settle the path before changing the file.
+  const needsStackImport = !options.noImport && !hasStackImport(content) &&
+    elements.some(element => !transformElement(element, false, content).skip);
+  const { importPath, problem } = needsStackImport
+    ? planImport(content, { component: 'DtStack', filePath, packageName: options.package })
+    : {};
+  if (problem) {
+    console.log(log.yellow(`   ⚠ ${problem}`));
+    return { changes: 0, skipped: elements.length, needsImport: false, problem };
+  }
+
   // Check for dynamic :class bindings with flex utilities (standalone, not on flex elements)
   // Note: Dynamic bindings ON flex elements are handled by shouldSkipElement()
   const dynamicClassRegex = /:(class|v-bind:class)="([^"]*)"/g;
@@ -910,11 +876,8 @@ async function processFile(filePath, options) {
       continue;
     }
 
-    // Find the matching closing tag position (in original content)
-    let closingTag = null;
-    if (!element.selfClosing) {
-      closingTag = findMatchingClosingTag(content, element.endIndex, element.tagName);
-    }
+    // The matching closing tag position (in original content)
+    const closingTag = element.closing;
 
     // Show before/after
     console.log(log.red('   - ') + transformation.original);
@@ -1046,7 +1009,7 @@ async function processFile(filePath, options) {
 
     // Auto-inject DtStack import before writing; fall back to manual instructions if needed.
     // Skipped entirely when --no-import is set (e.g. DtStack is globally registered).
-    const importCheck = options.noImport ? null : detectMissingStackImport(newContent, changes > 0, options.package);
+    const importCheck = options.noImport ? null : detectMissingStackImport(newContent, changes > 0, importPath);
     let finalContent = newContent;
     if (importCheck?.needsImport) {
       const injected = injectComponentImport(newContent, 'DtStack', importCheck.suggestedPath);
@@ -1114,61 +1077,23 @@ async function cleanupMarkers(filePath, options) {
   return { changes: matches.length, skipped: 0 };
 }
 
+const hasStackImport = content => importsComponent(content, 'DtStack');
+
 /**
  * Check if a file needs DtStack import
  * @param {string} content - Full file content
  * @param {boolean} usesStack - Whether file has <dt-stack> in template
- * @param {string} [packageName] - Explicit package to import from (overrides detection)
+ * @param {string} importPath - Where to import it from
  * @returns {object|null} - Detection result with suggested import path, or null if import exists
  */
-function detectMissingStackImport(content, usesStack, packageName) {
-  if (!usesStack) return null;
-
-  // Check if DtStack is already imported
-  const hasImport = /import\s+(?:\{[^}]*\bDtStack\b[^}]*\}|DtStack)\s+from/.test(content);
-  if (hasImport) return null;
-
-  // Analyze existing imports to suggest appropriate path
-  const importPath = detectImportPattern(content, packageName);
+function detectMissingStackImport(content, usesStack, importPath) {
+  if (!usesStack || hasStackImport(content)) return null;
 
   return {
     needsImport: true,
     suggestedPath: importPath,
     hasComponentsObject: /components:\s*\{/.test(content),
   };
-}
-
-/**
- * Detect import pattern from existing imports in file
- * @param {string} content - File content
- * @param {string} [packageName] - Explicit package name (e.g. @dialpad/dialtone-next).
- *   When provided, it is used verbatim, overriding the heuristics below. This lets
- *   consumers running Dialtone under a custom package alias inject the correct import.
- * @returns {string} - Suggested import path
- */
-function detectImportPattern(content, packageName) {
-  // Explicit override: honor the caller-provided package name.
-  if (packageName) {
-    return packageName;
-  }
-
-  // Check for @/ alias (absolute from package root)
-  if (content.includes('from \'@/components/')) {
-    return '@/components/stack';
-  }
-
-  // Check for relative barrel imports
-  if (content.includes('from \'./\'')) {
-    return './'; // User should adjust based on context
-  }
-
-  // Check for external package imports
-  if (content.includes('from \'@dialpad/dialtone-vue') || content.includes('from \'@dialpad/dialtone-icons')) {
-    return '@dialpad/dialtone-vue';
-  }
-
-  // Default suggestion
-  return '@/components/stack';
 }
 
 /**
@@ -1183,7 +1108,7 @@ function detectImportPattern(content, packageName) {
  *   - Options API without a components object: returns null (manual step required).
  */
 function injectComponentImport(content, componentName, importPath) {
-  if (new RegExp(`import\\s+(?:\\{[^}]*\\b${componentName}\\b[^}]*\\}|${componentName})\\s+from`).test(content)) {
+  if (importsComponent(content, componentName)) {
     return null; // already imported
   }
 
@@ -1294,8 +1219,8 @@ Usage: npx dialtone-migrate-flex-to-stack [options]
 
 Migrates d-d-flex utility patterns to <dt-stack> components.
 
-After migration, you'll need to add DtStack imports manually.
-The script will print detailed instructions for each file.
+A DtStack import is added the way the file, or else the app, already imports
+Dialtone. A file whose import path can't be told is left unchanged and listed.
 
 Options:
   --cwd <path>     Working directory (default: current directory)
@@ -1311,14 +1236,15 @@ Options:
   --show-outline   Add data-migrate-outline attribute for visual debugging
   --remove-outline Remove data-migrate-outline attributes after review
   --no-import      Skip import injection (use when DtStack is globally registered)
-  --package <name> Package name for injected DtStack imports
-                   (default: @dialpad/dialtone-vue when a Dialtone import is detected).
-                   Use when Dialtone runs under a custom alias, e.g. @dialpad/dialtone-next.
+  --package <path> Import path for injected DtStack imports
+                   (default: detected from the imports the app already has).
+                   Written as given, so pass the whole specifier, e.g. for Dialtone
+                   under an alias: @dialpad/dialtone-next/vue.
   --help, -h       Show help
 
 Post-Migration Steps:
   1. Review template changes with data-migrate-outline markers
-  2. Add DtStack imports as instructed by the script (skipped with --no-import)
+  2. Add any import or registration the script couldn't (skipped with --no-import)
   3. Test your application
   4. Run with --remove-outline to clean up markers
 
@@ -1367,7 +1293,7 @@ Examples:
       // `--package --yes`) so an invalid alias is never recorded.
       const value = args[i + 1];
       if (!value || value.startsWith('-')) {
-        console.error('\n  --package requires a package name (e.g. --package @dialpad/dialtone-next)\n');
+        console.error('\n  --package requires an import path (e.g. --package @dialpad/dialtone-next/vue)\n');
         process.exit(1);
       }
       options.package = args[++i];
@@ -1448,6 +1374,7 @@ async function main() {
   let totalValidationErrors = 0;
   let totalValidationWarnings = 0;
   const fileList = [];
+  const unresolved = [];
 
   for (const file of files) {
     let result;
@@ -1475,6 +1402,8 @@ async function main() {
     totalChanges += result.changes;
     totalSkipped += result.skipped;
     if (result.changes > 0) filesModified++;
+
+    if (result.problem) unresolved.push(`${file}: ${result.problem}`);
 
     // Track files that need imports
     if (result.needsImport) {
@@ -1519,6 +1448,11 @@ async function main() {
     fileList.forEach(file => {
       console.log(log.gray(`   [ ] ${file}`));
     });
+  }
+
+  if (unresolved.length > 0) {
+    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s) left unchanged`));
+    unresolved.forEach(line => console.log(log.gray(`   [ ] ${line}`)));
   }
 
   if (options.dryRun && totalChanges > 0) {

@@ -279,6 +279,7 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
+              - 'packages/dialtone-css/postcss/constants.cjs'
               - 'packages/dialtone-query-core/src/migration-commands.json'
               - 'packages/dialtone-tokens/tokens/**'
               - 'scripts/generate-migration-guidance.mjs'

@@ -83,11 +83,11 @@ npx dialtone-migrate --only color-stops,border-radius --cwd ./src
 npx dialtone-migrate --only color-stops,border-radius --dry-run --cwd ./src
 
 # Run Dialtone under a custom package alias (injected component imports use it)
-npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone-next --cwd ./src
+npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone-next/vue --cwd ./src
 ```
 
 > [!INFO] Custom package name
-> Some teams run multiple versions of Dialtone side by side during an incremental migration by installing the new version under an alias such as `@dialpad/dialtone-next`. Pass `--package <name>` so migrations that inject component imports (Flex to Stack, Typography) reference that alias instead of `@dialpad/dialtone-vue`.
+> Some teams run multiple versions of Dialtone side by side during an incremental migration by installing the new version under an alias such as `@dialpad/dialtone-next`. Pass `--package <path>` so migrations that inject component imports (Flex to Stack, Typography) use it. The value is written as the import path, so pass one that exports the components, such as `@dialpad/dialtone-next/vue`. Without it, they follow the imports your app already has and leave a file unchanged when they can't tell.
 >
 > Both import-injecting migrations are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
 

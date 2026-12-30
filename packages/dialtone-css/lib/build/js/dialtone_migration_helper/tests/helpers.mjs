@@ -11,8 +11,8 @@ export function applyConfig (config, input, filepath = 'test.txt') {
     if (typeof expr.transform === 'function') {
       result = expr.transform(result, filepath);
     } else {
-      result = result.replace(expr.from, (match) => {
-        return match.replace(expr.from, expr.to);
+      result = result.replace(expr.from, (...args) => {
+        return typeof expr.to === 'function' ? expr.to(...args) : args[0].replace(expr.from, expr.to);
       });
     }
   }

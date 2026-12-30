@@ -20,9 +20,9 @@
  *   --all              Run all required migrations without selection prompt
  *   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
  *   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
- *   --package <name>   Package name to use for injected component imports
- *                      (default: @dialpad/dialtone-vue). Useful when running
- *                      Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+ *   --package <path>   Import path for injected component imports, written as given
+ *                      (default: the path the app already imports from). Useful under
+ *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
  *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
  *                      (button-nav, link-nav, underline; default: all)
  *   --include-markdown link-rendering only: also walk .md files
@@ -46,7 +46,7 @@ import { listCandidates as listStackWrap } from '../dialtone_migrate_stack_wrap/
 import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
-import { applyConfigUntilStable, fileNeedsMigration } from './config_migration.mjs';
+import { applyConfigUntilStable, isLikelyMinified } from './config_migration.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -502,7 +502,7 @@ function parseArgs (args) {
     includeOptIn: args.includes('--include-opt-in'),
     cwd: cwd ? path.resolve(cwd) : process.cwd(),
     only: only ? only.split(',').map(s => s.trim()) : null,
-    packageName: optionValue(args, '--package', 'a package name (e.g. --package @dialpad/dialtone-next)'),
+    packageName: optionValue(args, '--package', 'an import path (e.g. --package @dialpad/dialtone-next/vue)'),
     // Named apart from --only, which already selects migration ids here.
     linkTransforms: linkTransformsValue(args),
     includeMarkdown: args.includes('--include-markdown'),
@@ -524,9 +524,9 @@ Options:
   --all              Run all required migrations without selection prompt
   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
-  --package <name>   Package name to use for injected component imports
-                     (default: @dialpad/dialtone-vue). Useful when running
-                     Dialtone under a custom package alias (e.g. @dialpad/dialtone-next).
+  --package <path>   Import path for injected component imports, written as given
+                     (default: the path the app already imports from). Useful under
+                     a custom package alias (e.g. @dialpad/dialtone-next/vue).
   --link-transforms <list>
                      link-rendering only: comma-separated transforms to run
                      (${LINK_TRANSFORMS.join(', ')}; default: all)
@@ -884,17 +884,20 @@ async function runConfigMigration (migration, opts) {
   // Find files using the master script's own walker
   const allFiles = await findFiles(opts.cwd, extensions);
 
-  // Read and filter files that have matches
+  // Queue only the files that applying the config would change
   const matched = [];
+  const warnings = [];
   for (const file of allFiles) {
     let data;
     try {
       data = await fs.readFile(file, 'utf8');
     } catch { continue; }
-    if (fileNeedsMigration(configData, data)) {
-      matched.push({ file, data });
-    }
+    if (isLikelyMinified(data)) continue;
+    const result = applyConfigUntilStable(configData, data, { filePath: file });
+    warnings.push(...result.warnings.map(warning => `${path.relative(opts.cwd, file)}: ${warning}`));
+    if (result.data !== data) matched.push({ file, ...result });
   }
+  for (const warning of warnings) console.log(`  ⚠ ${warning}`);
 
   if (matched.length === 0) {
     console.log('  No matches found. Skipping.\n');
@@ -920,14 +923,9 @@ async function runConfigMigration (migration, opts) {
     }
   }
 
-  // Apply expressions and write files.
-  for (const entry of matched) {
-    const { data, matches } = applyConfigUntilStable(configData, entry.data);
-    if (matches > 0) {
-      await fs.writeFile(entry.file, data, 'utf8');
-      const shortname = path.relative(opts.cwd, entry.file);
-      console.log(`  >> ${shortname}, ${matches} changes`);
-    }
+  for (const { file, data, matches } of matched) {
+    await fs.writeFile(file, data, 'utf8');
+    console.log(`  >> ${path.relative(opts.cwd, file)}, ${matches} changes`);
   }
 
   console.log();

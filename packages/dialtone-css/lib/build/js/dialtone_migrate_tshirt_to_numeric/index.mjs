@@ -27,6 +27,7 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
+import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 // ---------------------------------------------------------------------------
 // Mapping
@@ -112,7 +113,9 @@ function transformModalSize (tag) {
   return { tag: newTag, count };
 }
 
-function transformContent (content) {
+const transformContent = leavingQuotedMarkup(transformLiveMarkup, { attributeText: true });
+
+function transformLiveMarkup (content) {
   let transformed = content;
   let count = 0;
 
@@ -122,8 +125,8 @@ function transformContent (content) {
     return tag.replace(PROP_REGEX, (match, propName, tshirt, offset, fullTag) => {
       // Skip if preceded by ':' (already a v-bind expression)
       if (offset > 0 && fullTag[offset - 1] === ':') return match;
-      // Skip excluded prop names (not component scale sizes)
-      if (EXCLUDED_PROPS.includes(propName)) return match;
+      // Skip excluded prop names (not component scale sizes) and the app's data-* attributes
+      if (EXCLUDED_PROPS.includes(propName) || propName.startsWith('data-')) return match;
       if (SIZE_MAP[tshirt]) {
         count++;
         return `:${propName}="${SIZE_MAP[tshirt]}"`;
