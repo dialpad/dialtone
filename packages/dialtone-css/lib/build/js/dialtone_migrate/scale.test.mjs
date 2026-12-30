@@ -342,6 +342,16 @@ describe('after a folder is recorded', () => {
     run(dir, ...flags, '--from-9');
     assert.match(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), /<dt-stack [^>]*gap="100"/);
   });
+
+  it('records them too when flex-to-stack fails after writing a file', { skip: process.getuid?.() === 0 }, (t) => {
+    const flex = vue('<div class="d-d-flex d-g8">x</div>');
+    const dir = project(t, { 'a.vue': flex, 'b.vue': flex });
+    fs.chmodSync(path.join(dir, 'b.vue'), 0o444);
+    assert.equal(run(dir, '--only', 'flex-to-stack', '--yes', '--no-import').status, 1);
+    fs.chmodSync(path.join(dir, 'b.vue'), 0o644);
+    run(dir, '--only', 'stack-gap-to-spacing', '--yes', '--from-9');
+    assert.match(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), /<dt-stack [^>]*gap="100"/);
+  });
 });
 
 describe('refusals and messages', () => {

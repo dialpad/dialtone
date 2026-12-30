@@ -1073,16 +1073,19 @@ async function runWritingGaps (migration, opts) {
   const gaps = { scale: migration.writesScale, fileExtensions: [...extensions, ...evidenceOnly] };
   if (opts.dryRun) return runStandaloneMigration(migration, opts);
   const before = await scanScale(gaps, opts);
-  const result = await runStandaloneMigration(migration, opts);
   const none = ['old', 'shared', 'newOnly', 'bound', 'warnings', 'unreadable', 'unfinished']
     .every(list => !before[list].length);
-  if (before.record.done.some(dir => covers(dir, before.record.dir)) || !before.record.inRepo || !none) return result;
-  const after = await scanScale(gaps, opts);
-  if (after.shared.length + after.newOnly.length) {
-    applyScalePlan({ writes: [], record: after.record });
-    console.log(`  Recorded in ${after.record.file}: these gaps are new-scale. Commit this file with your changes.\n`);
+  const recorded = before.record.done.some(dir => covers(dir, before.record.dir));
+  try {
+    return await runStandaloneMigration(migration, opts);
+  } finally {
+    // A failed run can have written some files too.
+    const after = none && !recorded && before.record.inRepo ? await scanScale(gaps, opts) : null;
+    if (after && after.shared.length + after.newOnly.length) {
+      applyScalePlan({ writes: [], record: after.record });
+      console.log(`  Recorded in ${after.record.file}: these gaps are new-scale. Commit this file with your changes.\n`);
+    }
   }
-  return result;
 }
 
 async function runMigration (migration, opts) {
