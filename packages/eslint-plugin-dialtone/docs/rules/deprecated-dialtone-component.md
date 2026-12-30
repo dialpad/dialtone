@@ -8,6 +8,8 @@ This informs developers of deprecated Dialtone components and suggests what to u
 
 `DtIcon` is a generic wrapper component that renders an icon by `name` prop. Import specific icon components directly from `@dialpad/dialtone-icons/vue3` instead — this avoids loading the entire icon registry and makes icon usage statically analyzable.
 
+To convert your static `<dt-icon name="x">` tags, run `npx dialtone-migrate --only icon-components --cwd ./src`. The [DtIcon to icon components guide](https://dialtone.dialpad.com/guides/migration/icon-components/) covers what it leaves for you.
+
 ### DtRecipe* components
 
 All `DtRecipe*` components have been moved to standalone UI-Kit packages and will no longer receive updates in Dialtone.

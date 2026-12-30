@@ -118,6 +118,10 @@
               "link": "/guides/migration/component-sizes/"
             },
             {
+              "text": "DtIcon to icon components",
+              "link": "/guides/migration/icon-components/"
+            },
+            {
               "text": "Avatar updates",
               "link": "/guides/migration/avatar-updates/"
             },

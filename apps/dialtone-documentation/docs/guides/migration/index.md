@@ -43,13 +43,14 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 17 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
 | 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
+| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. Every other `DtIcon` use is listed for you. |
 
 ### Framework
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
-| 20 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
-| 21 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
+| 21 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
+| 22 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
 
 ## Quick start
 
@@ -90,6 +91,8 @@ npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone
 > Some teams run multiple versions of Dialtone side by side during an incremental migration by installing the new version under an alias such as `@dialpad/dialtone-next`. Pass `--package <path>` so migrations that inject component imports (Flex to Stack, Typography) use it. The value is written as the import path, so pass one that exports the components, such as `@dialpad/dialtone-next/vue`. Without it, they follow the imports your app already has and leave a file unchanged when they can't tell.
 >
 > Both import-injecting migrations are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
+>
+> [DtIcon to icon components](./icon-components/) also adds imports, but ignores `--package`: it picks the icon import path from your installed packages.
 
 ### Individual scripts
 
@@ -153,7 +156,10 @@ npx dialtone-migrate --only scrollbar-always --cwd ./src
 # 17. Typography utilities to DtText
 npx dialtone-migrate --only typography --cwd ./src
 
-# 18. ESLint auto-fix pass
+# 18. DtIcon to icon components (static <dt-icon> tags; lists the rest)
+npx dialtone-migrate --only icon-components --cwd ./src
+
+# 19. ESLint auto-fix pass
 npx eslint --fix "src/**/*.vue"
 ```
 
