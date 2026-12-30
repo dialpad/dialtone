@@ -1,3 +1,22 @@
+# [1.23.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.22.0...dialtone-cli/v1.23.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Css:** DLT-4241 convert color stops and stack gaps only with --from-9 ([#2007](https://github.com/dialpad/dialtone/issues/2007)) ([cb3ed89](https://github.com/dialpad/dialtone/commit/cb3ed8965238bbacf574fc84ee88c89ceab4f631))
+
+
+### Documentation
+
+* NO-JIRA call it Dialtone 10 in the migration guide ([#2008](https://github.com/dialpad/dialtone/issues/2008)) ([effc223](https://github.com/dialpad/dialtone/commit/effc223f31ead13a794a986c9a66d96d030fc915))
+* NO-JIRA use step buttons for number fields in component examples ([#2009](https://github.com/dialpad/dialtone/issues/2009)) ([383fca8](https://github.com/dialpad/dialtone/commit/383fca8669993b027048f855ed47ded154c68c43))
+
+
+### Features
+
+* **Combinator:** DLT-4235 step buttons on number controls ([#2004](https://github.com/dialpad/dialtone/issues/2004)) ([9afce5c](https://github.com/dialpad/dialtone/commit/9afce5ca7bdeb8fc4c892ffe92967a3e82200db5))
+* **Css:** DLT-4240 add a migration from DtIcon names to icon components ([#2005](https://github.com/dialpad/dialtone/issues/2005)) ([3141dd1](https://github.com/dialpad/dialtone/commit/3141dd1c5ee8e8db85e1f931748f9edd61058a8d))
+
 # [1.22.0](https://github.com/dialpad/dialtone/compare/dialtone-cli/v1.21.0...dialtone-cli/v1.22.0) (2026-12-30)
 
 
