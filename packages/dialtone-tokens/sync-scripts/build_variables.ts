@@ -349,6 +349,23 @@ function countPayload (payload: Record<string, unknown[]>): string {
     .join(', ') || 'nothing';
 }
 
+export async function resolveCollectionTokens (): Promise<ResolvedToken[]> {
+  const all: ResolvedToken[] = [];
+  for (const group of GROUPS) {
+    const { tokens, missing } = await resolveModes(group, Object.keys(MODES));
+    if (Object.keys(missing).length) {
+      console.warn(`${group}: ${Object.keys(missing).length} tokens absent from a mode, skipped`);
+    }
+    all.push(...tokens);
+  }
+
+  // Each group is sorted on its own, so the union has to be sorted again.
+  // Ordering is not cosmetic here: Figma has no ordering field, so a variable's
+  // position in the panel is the order its CREATE arrived in.
+  const valueOf = valueOfToken(all);
+  return all.sort((a, b) => compareTokenNames(a.name, b.name, valueOf));
+}
+
 async function main (target: CollectionTarget): Promise<void> {
   const COLLECTION = target.name;
   const args = process.argv.slice(2);
@@ -368,21 +385,7 @@ async function main (target: CollectionTarget): Promise<void> {
 
   resetGamutLog();
 
-  const all = [];
-  for (const group of GROUPS) {
-    const { tokens, missing } = await resolveModes(group, Object.keys(MODES));
-    if (Object.keys(missing).length) {
-      console.warn(`${group}: ${Object.keys(missing).length} tokens absent from a mode, skipped`);
-    }
-    all.push(...tokens);
-  }
-
-  // Each group is sorted on its own, so the union has to be sorted again.
-  // Ordering is not cosmetic here: Figma has no ordering field, so a variable's
-  // position in the panel is the order its CREATE arrived in.
-  const valueOf = valueOfToken(all);
-  all.sort((a, b) => compareTokenNames(a.name, b.name, valueOf));
-
+  const all = await resolveCollectionTokens();
   const { emit, excluded, unscoped, violations } = classify(all);
 
   // Refuse before the network call. Figma rejects the whole payload on the
