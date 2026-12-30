@@ -412,51 +412,34 @@ The defaults need no setup. To tune a menu, a sidebar or one element, set these 
 
 ```vue demo-only
 <dt-stack gap="100">
-  <dt-stack direction="row" gap="200" justify="space-between" align="center">
+  <dt-stack direction="row" gap="200" justify="space-between" align="center" wrap>
     <dt-text variant="headline-xl" as="h3" tone="secondary">Demo</dt-text>
-    <dt-stack direction="row" gap="200" align="center">
+    <dt-stack direction="row" gap="200" align="center" wrap>
       <dt-text v-if="state.isApplied" as="code" variant="code-sm" tone="tertiary">
         max-lines="<dt-text tone="info">{{ state.value }}</dt-text>"
       </dt-text>
-      <dt-stack direction="row" gap="25" align="center">
-        <dt-stack direction="row">
-          <dt-button
-            class="d-as-stretch d-bier-0 d-brw0"
-            :size="200"
-            importance="outlined"
-            kind="muted"
-            @click="toggleMaxLines"
-          >
-            Toggle
-          </dt-button>
-          <dt-button
-            v-dt-tooltip="`Decrement`"
-            class="d-as-stretch d-g-0 d-bisr-0 d-bier-0 d-brw0"
-            :size="200"
-            importance="outlined"
-            kind="muted"
-            :disabled="!canDecreaseMaxLines"
-            @click="decrementMaxLines"
-          >
-            <template #startIcon="{ iconSize }">
-              <dt-icon-minus :size="iconSize" />
-            </template>
-          </dt-button>
-          <dt-button
-            v-dt-tooltip="`Increment`"
-            class="d-as-stretch d-g-0 d-bisr-0"
-            :size="200"
-            importance="outlined"
-            kind="muted"
-            :disabled="!canIncreaseMaxLines"
-            @click="incrementMaxLines"
-          >
-            <template #startIcon="{ iconSize }">
-              <dt-icon-plus :size="iconSize" />
-            </template>
-          </dt-button>
-        </dt-stack>
-      </dt-stack>
+      <dt-button
+        :size="200"
+        importance="outlined"
+        kind="muted"
+        @click="toggleMaxLines"
+      >
+        Toggle
+      </dt-button>
+      <dt-input
+        class="d-w-150"
+        label="Max lines"
+        :show-label="false"
+        type="number"
+        step-buttons
+        size="200"
+        :min="BOUNDS.min"
+        :max="BOUNDS.max"
+        :disabled="!state.isApplied"
+        :model-value="state.draft"
+        @update:model-value="setMaxLines"
+        @blur="resetDraft"
+      />
     </dt-stack>
   </dt-stack>
   <dt-stack justify="start" gap="500">
@@ -621,7 +604,7 @@ Text box trim will only affect elements with block or inline-block styled contex
 <component-class-table component-name="text"></component-class-table>
 
 <script setup>
-import { DtIconMinus, DtIconPlus, DtIconPhoneOutgoing } from '@dialpad/dialtone-icons/vue';
+import { DtIconPhoneOutgoing } from '@dialpad/dialtone-icons/vue';
 import { computed, reactive } from 'vue';
 import ExampleProfileCard from '@exampleComponents/ExampleProfileCard.vue';
 import { fontSize } from '@data/type.json';
@@ -632,41 +615,27 @@ const textSizeScale = fontSize.product.map(({ stop, size }) => ({
 }));
 
 const BOUNDS = Object.freeze({ min: 2, max: 10, default: 4 });
-const clampToBounds = (value) => Math.min(Math.max(value ?? BOUNDS.default, BOUNDS.min), BOUNDS.max);
 
 const state = reactive({
-  value: clampToBounds(BOUNDS.default),
-  lastApplied: clampToBounds(BOUNDS.default),
+  value: BOUNDS.default,
+  // What the field holds, which can be empty or out of range while someone types
+  draft: String(BOUNDS.default),
   isApplied: true,
 });
 
 const maxLinesBinding = computed(() => (state.isApplied ? state.value : undefined));
 
-const canDecreaseMaxLines = computed(() => state.isApplied && state.value > BOUNDS.min);
-const canIncreaseMaxLines = computed(() => state.isApplied && state.value < BOUNDS.max);
-
-const adjustMaxLines = (delta) => {
-  if (!state.isApplied) return;
-  const nextValue = clampToBounds(state.value + delta);
-  if (nextValue === state.value) return;
-
-  state.value = nextValue;
-  state.lastApplied = nextValue;
+const setMaxLines = (draft) => {
+  state.draft = draft;
+  const value = Number(draft);
+  if (Number.isInteger(value) && value >= BOUNDS.min && value <= BOUNDS.max) state.value = value;
 };
 
-const decrementMaxLines = () => adjustMaxLines(-1);
-const incrementMaxLines = () => adjustMaxLines(1);
+const resetDraft = () => {
+  state.draft = String(state.value);
+};
 
 const toggleMaxLines = () => {
-  if (state.isApplied) {
-    state.lastApplied = state.value;
-    state.isApplied = false;
-    return;
-  }
-
-  const restoredValue = clampToBounds(state.lastApplied);
-  state.value = restoredValue;
-  state.lastApplied = restoredValue;
-  state.isApplied = true;
+  state.isApplied = !state.isApplied;
 };
 </script>
