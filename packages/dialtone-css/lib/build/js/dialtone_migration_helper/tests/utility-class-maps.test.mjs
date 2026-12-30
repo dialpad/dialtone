@@ -21,10 +21,14 @@ const drifted = name => `${name} has drifted from postcss/constants.cjs: ` +
 const matches = (name, expected) => assert.deepEqual(map(name), expected, drifted(name));
 
 describe('utility-class maps match postcss/constants.cjs', () => {
-  it('SIZING_MAP covers every layout stop', () => {
+  it('SIZING_MAP covers every layout stop, plus zero', () => {
     // A number stop is on the 64px base (stop × 64 / 100); an 'Npx' stop is that many pixels.
-    matches('SIZING_MAP', entries(constants.LAYOUT_STOPS,
-      stop => typeof stop === 'string' ? [parseInt(stop, 10), stop] : [stop * 64 / 100, String(stop)]));
+    // 0 is not a layout stop: d-{prefix}-0 is generated beside the legacy d-{prefix}0.
+    matches('SIZING_MAP', {
+      0: '0',
+      ...entries(constants.LAYOUT_STOPS,
+        stop => typeof stop === 'string' ? [parseInt(stop, 10), stop] : [stop * 64 / 100, String(stop)]),
+    });
   });
 
   for (const name of ['GAP_SPACES_SPACING', 'MARGIN_SIZES_SPACING', 'PADDING_SIZES_SPACING', 'POSITION_SIZES_SPACING']) {
