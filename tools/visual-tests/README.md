@@ -193,7 +193,7 @@ colors during first mount and restores normal randomness after rendering.
 Unexpected source/parameter changes fail the repair.
 These candidates still need human state/content review before baseline acceptance.
 
-Capture policy version 2 uses the pinned native AMD64 test-goblin browser,
+Capture policy version 3 uses the pinned native AMD64 test-goblin browser,
 1280×1024 viewport, normal-motion media preference, native clock, full-height
 framing, existing progress CSS, verified public fixtures and first-frame loaded
 GIFs. Looping Motion Text demos use their public `skipToEnd()` method; finite
@@ -204,7 +204,12 @@ frame, then the harness requires two consecutive byte-identical paints. The
 full-height clip is remeasured after animation-driven layout changes; asset/GIF
 readiness is rechecked between paints. Custom Avatar and Hovercard With Input
 promote their existing avatar filter/mask to consistent compositor layers with
-`will-change: filter`, asserting unchanged filter, mask and geometry. Focus is preserved. No masks, pixel tolerances or new font/renderer flags are introduced.
+`will-change: filter`. Emoji Text Wrapper Variants promotes its critical rounded
+button and Tabs Overflow Menu Clipped promotes its three chevrons with
+`will-change: transform`. Guards assert the expected target counts and chevron
+identities, existing styles, target/descendant geometry, content, closed-menu state
+and focus. The hints do not replace source transforms, colors, filters or masks.
+No masks, pixel tolerances or new font/renderer flags are introduced.
 An unstable last PNG remains diagnostic evidence and cannot pass the quality gate.
 
 Custom Emoji's source currently uses an unregistered `:shipit:` shortcode. Its
