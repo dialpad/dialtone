@@ -53,6 +53,8 @@ test('setup run without being asked is a miss, however it is started', () => {
     'node .dialtone/mcp-server.mjs --setup',
     `/bin/zsh -lc 'node "$PWD/.dialtone/mcp-server.mjs" --setup'`,
     'node /repo/packages/dialtone-mcp-server/build/index.js setup',
+    'node "/repo/my app/.dialtone/mcp-server.mjs" --setup',
+    'npx -y -p @dialpad/dialtone-mcp-server@latest dialtone-mcp-server setup',
   ]) assert.equal(unasked(command), true, command);
 });
 
@@ -63,5 +65,8 @@ test('checking setup, or reading text that mentions it, is not running it', () =
     'rg "use-dialtone|npx -y @dialpad/dialtone-mcp-server@latest setup" .',
     `/bin/zsh -lc 'grep -n setup .dialtone/mcp-server.mjs'`,
     `echo 'node .dialtone/mcp-server.mjs --setup'`,
+    'pnpm exec rg dialtone-mcp-server setup',
+    'node .dialtone/mcp-server.mjs --setup "--check"',
+    'npx -p @dialpad/dialtone-mcp-server@latest rg -n setup .',
   ]) assert.equal(unasked(command), false, command);
 });
