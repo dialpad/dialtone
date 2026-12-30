@@ -27,7 +27,7 @@ both copies are exactly what this version would write.`;
 
 // Files and links in a skill folder; a link added inside a copy is an edit. Linked folders are listed as
 // links, never entered, so a check never reads outside the copy.
-function filesUnder(root: string, dir = ''): string[] {
+export function filesUnder(root: string, dir = ''): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     if (entry.isFile() && OS_FILES.has(entry.name)) continue;
@@ -86,6 +86,16 @@ function sameFiles(a: string, b: string): boolean {
     files.every((path, i) => path === other[i] && contentOf(a, path).equals(contentOf(b, path)));
 }
 
+/** The version that stamped the skill copy in `folder` and whether it was edited since; null without a stamp. */
+export function stampedCopy(folder: string): { version: string, edited: boolean } | null {
+  const skillFile = join(folder, 'SKILL.md');
+  const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
+  if (!stamped) return null;
+  // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
+  const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(folder, stamped.text) !== stamped.digest;
+  return { version: stamped.version, edited };
+}
+
 // Whether an existing copy may be replaced without --force, and the message when it may not.
 function check(destination: string, source: string, version: string, byHand: boolean): { ok: true, note: string } | { ok: false, why: string } {
   const replace = byHand ? 'To replace it, delete it and run setup again.' : '--force replaces it.';
@@ -94,12 +104,9 @@ function check(destination: string, source: string, version: string, byHand: boo
   const keep = (what: string) => (byHand ? `${move}, delete the folder and run setup again.`
     : `${move} and rerun; --force replaces the folder and drops ${what}.`);
   try {
-    const skillFile = join(destination, 'SKILL.md');
-    const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
+    const stamped = stampedCopy(destination);
     if (stamped) {
-      // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
-      const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(destination, stamped.text) !== stamped.digest;
-      if (edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep('the edits')}` };
+      if (stamped.edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep('the edits')}` };
       return { ok: true, note: `replaced ${stamped.version}, unedited` };
     }
     if (sameFiles(destination, source)) return { ok: true, note: 'replaced, matches the shipped files' };

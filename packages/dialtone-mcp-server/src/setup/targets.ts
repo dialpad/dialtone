@@ -74,6 +74,9 @@ const object = (value: unknown): value is Record<string, any> =>
 const STAMP = /^\/\/ setup stamp ([0-9a-f]{16}); edit nothing here, run setup again\.\n/m;
 const digest = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 
+/** The line of a launcher naming the app it starts, as JSON. */
+export const LAUNCHER_APP = /^const APP = (.*);$/m;
+
 export function launcherTarget(root: string, app: string): Result {
   const path = LAUNCHER;
   const source = launcherSource(app);
@@ -91,7 +94,7 @@ export function launcherTarget(root: string, app: string): Result {
   if (current !== null && !ours) {
     return { path, skip: "it isn't the launcher setup wrote, or was edited. To replace it, delete it and run setup again." };
   }
-  const served = current?.match(/^const APP = (.*);$/m)?.[1];
+  const served = current?.match(LAUNCHER_APP)?.[1];
   if (served !== undefined && served !== JSON.stringify(app)) {
     return { path, skip: `it starts the app in ${JSON.parse(served)}; setup supports one app per repository. ` +
       'To move it, delete it and run setup again.' };

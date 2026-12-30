@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSyn
 import { dirname, join } from 'node:path';
 import semver from 'semver';
 import { installSkill, skillCopies } from '../install-skill.js';
-import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versionProblem } from './installed.js';
+import { declaredSpec, installedProblems, newerServerNeeded, toolProblems, versionProblem } from './installed.js';
 import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
@@ -42,7 +42,7 @@ function parse(args: string[]): Options {
 interface Manager { command: string, args: string[] }
 
 // packageManager, else the lockfile nearest the app. Throws for layouts setup doesn't support.
-function packageManager(root: string, app: string): Manager {
+export function packageManager(root: string, app: string): Manager {
   let name: string | undefined;
   let major: string | undefined;
   for (let dir = app; within(root, dir); dir = dirname(dir)) {
@@ -130,8 +130,8 @@ function check(root: string, app: string, appPath: string, version: string): num
   const failures = toolProblems(app, root);
   const notes: string[] = [];
   const server = findInstalledServer(app, root);
-  const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
-  if (server && needed && semver.valid(needed) && semver.lt(server.version, needed)) {
+  const needed = server && newerServerNeeded(app, root, server.version);
+  if (needed) {
     failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
   const claude = claudeRegistration(root);

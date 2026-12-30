@@ -48,6 +48,12 @@ export function installedUmbrella(app: string, root: string): { dependencies?: R
   return dir ? readJson(join(dir, 'package.json')) : null;
 }
 
+/** The server version the installed umbrella depends on, when `version` is older than it. */
+export function newerServerNeeded(app: string, root: string, version: string): string | null {
+  const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
+  return needed && semver.valid(needed) && semver.lt(version, needed) ? needed : null;
+}
+
 export interface Installation {
   /** The data that was judged. Serve this object: resolving again could pick something else. */
   context: ProjectData | null;
