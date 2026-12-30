@@ -1,3 +1,11 @@
+# [1.19.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.18.1...eslint-plugin-dialtone/v1.19.0) (2026-12-30)
+
+
+### Features
+
+* **Css:** DLT-4238 add zero-size sizing classes ([#2000](https://github.com/dialpad/dialtone/issues/2000)) ([63deb7b](https://github.com/dialpad/dialtone/commit/63deb7b708b4ae24b64bc0be360dbae103b71a87))
+* **Eslint Plugin Dialtone:** DLT-4239 report any deprecated prop on a Dialtone component ([#2001](https://github.com/dialpad/dialtone/issues/2001)) ([5af39e4](https://github.com/dialpad/dialtone/commit/5af39e4a0c03b655571f12822c31557964c16adc))
+
 ## [1.18.1](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.18.0...eslint-plugin-dialtone/v1.18.1) (2026-12-22)
 
 
