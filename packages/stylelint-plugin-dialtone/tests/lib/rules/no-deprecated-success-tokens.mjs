@@ -7,7 +7,7 @@ const {
 } = plugin;
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/success-to-positive/';
-const RUN = 'Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run';
+const RUN = 'Run: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only success-to-positive --dry-run';
 const advice = (property, name, replacement) => messages.deprecated(
   `"${name}" is deprecated in Dialtone 10. For ${property} (any use), use "${replacement}". Migration: success-to-positive, ${GUIDE}. ${RUN}`,
 );

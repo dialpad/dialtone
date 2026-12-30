@@ -330,7 +330,7 @@ describe('migration command gate', () => {
   const deprecations = computeDeprecations(inputs);
 
   it('is pinned to the exact published helper version', () => {
-    assert.equal(HELPER_VERSION, '9.10.0');
+    assert.equal(HELPER_VERSION, '9.18.0');
   });
 
   it('renders only the exact-version, scoped, dry-run form, and nothing without a version', () => {

@@ -5,7 +5,7 @@
 // The published @dialpad/dialtone-css version whose dialtone-migrate has every helper
 // fix and passed the old-install tests. While it is null, no message or guide names a
 // command for these migrations.
-export const HELPER_VERSION = '9.10.0';
+export const HELPER_VERSION = '9.18.0';
 
 export const GATED_MIGRATIONS = ['space-to-spacing', 'size-to-layout', 'success-to-positive'];
 

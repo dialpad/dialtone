@@ -123,11 +123,11 @@ Tokens at `--dt-space-720` (72px), `--dt-space-730` (84px), and `--dt-space-750`
 
 ## Migration tool
 
-Run each migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes these migrations need. The dry run lists the files it would change; run the same command without `--dry-run` to apply it, then review the diff. Files with three or fewer line breaks, such as minified files, are skipped; update those by hand. Run space-to-spacing first. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
+Run each migration at the exact version below, from your project root. A `dialtone-migrate` already installed in your project can predate the fixes these migrations need. The dry run lists the files it would change; run the same command without `--dry-run` to apply it, then review the diff. Files with three or fewer line breaks, such as minified files, are skipped; update those by hand. Run space-to-spacing first. If `@dialpad/dialtone` below 10.25.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead.
 
 ```bash
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only space-to-spacing --dry-run
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only size-to-layout --dry-run
 ```
 
 The [lint rules](#lint-rule) and `dialtone token --name=--dt-size-300` name the replacement for each use, and the same command.
