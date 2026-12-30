@@ -13,24 +13,54 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
 ```vue demo
 <!-- @wrapper -->
 <dt-stack direction="row" gap="200" wrap>
-  <div class="d-d-grid d-g-cols1 d-fl-grow1 d-w-300 d-bar-400 d-of-hidden d-bgc-secondary">
+  <dt-box
+    inline-size="300"
+    border-radius="400"
+    overflow="hidden"
+    surface="secondary"
+    class="d-d-grid d-g-cols1 d-fl-grow1"
+  >
     <img class="d-gcs1 d-grs1 d-w100p d-h-auto" src="/assets/images/puffin.jpg" alt="" width="1024" height="681">
-    <div class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bar-350 d-p-100 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-none">
+    <dt-box
+      border-radius="350"
+      padding="100"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-none"
+    >
       No blur
-    </div>
-  </div>
-  <div class="d-d-grid d-g-cols1 d-fl-grow1 d-w-300 d-bar-400 d-of-hidden d-bgc-secondary">
+    </dt-box>
+  </dt-box>
+  <dt-box
+    inline-size="300"
+    border-radius="400"
+    overflow="hidden"
+    surface="secondary"
+    class="d-d-grid d-g-cols1 d-fl-grow1"
+  >
     <img class="d-gcs1 d-grs1 d-w100p d-h-auto" src="/assets/images/puffin.jpg" alt="" width="1024" height="681">
-    <div class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bar-350 d-p-100 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50">
+    <dt-box
+      border-radius="350"
+      padding="100"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50"
+    >
       4 px
-    </div>
-  </div>
-  <div class="d-d-grid d-g-cols1 d-fl-grow1 d-w-300 d-bar-400 d-of-hidden d-bgc-secondary">
+    </dt-box>
+  </dt-box>
+  <dt-box
+    inline-size="300"
+    border-radius="400"
+    overflow="hidden"
+    surface="secondary"
+    class="d-d-grid d-g-cols1 d-fl-grow1"
+  >
     <img class="d-gcs1 d-grs1 d-w100p d-h-auto" src="/assets/images/puffin.jpg" alt="" width="1024" height="681">
-    <div class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bar-350 d-p-100 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-100">
+    <dt-box
+      border-radius="350"
+      padding="100"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-100"
+    >
       8 px
-    </div>
-  </div>
+    </dt-box>
+  </dt-box>
 </dt-stack>
 ```
 
