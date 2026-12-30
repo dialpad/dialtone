@@ -138,6 +138,35 @@ describe('--from-9', () => {
     assert.deepEqual(contents(dir, files), files);
   });
 
+  it('records a folder with nothing to convert, so gaps flex-to-stack writes are not converted', (t) => {
+    const dir = project(t, { 'a.vue': vue('<div class="d-d-flex d-g8">x</div>') });
+    const flags = ['--only', 'stack-gap-to-spacing,flex-to-stack', '--yes', '--no-import', '--from-9'];
+    run(dir, ...flags);
+    run(dir, ...flags);
+    assert.match(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), /<dt-stack [^>]*gap="100"/);
+  });
+
+  for (const [name, file, content] of [
+    ['a var() with a fallback', 'b.css', '.b {\n  color: var(--dt-color-red-800, currentColor);\n}\n\n'],
+    ['a divider class', 'b.vue', vue('<div class="d-divide-red-800"></div>')],
+    ['a property definition', 'b.css', ':root {\n  --dt-color-red-800: #000;\n}\n\n'],
+    ['an SCSS file', 'b.scss', '.b {\n  color: var(--dt-color-red-800);\n}\n\n'],
+  ]) {
+    it(`refuses the colors for a new-only stop in ${name}`, (t) => {
+      const files = { 'a.css': css('purple-400'), [file]: content };
+      const dir = project(t, files);
+      assert.equal(run(dir, '--only', 'color-stops', '--yes', '--from-9').status, 1);
+      assert.deepEqual(contents(dir, files), files);
+    });
+  }
+
+  it('records the folder under its name on disk, however --cwd is typed', (t) => {
+    const dir = project(t, { 'app/a.css': css('purple-400') });
+    if (!fs.existsSync(path.join(dir, 'APP'))) return t.skip('case-sensitive filesystem');
+    run(path.join(dir, 'APP'), '--only', 'color-stops', '--yes', '--from-9');
+    assert.equal(record(dir, 'color-stops'), 'from-9 app\n');
+  });
+
   it('converts one package at a time, refusing a root run beside a new one', (t) => {
     const dir = project(t, { 'app/a.css': css('purple-400'), 'app-v2/a.css': css('red-800') });
     const only = ['--only', 'color-stops', '--yes', '--from-9'];
@@ -160,8 +189,8 @@ describe('--from-9', () => {
     const files = { 'a.css': css('purple-400'), 'b.css': css('purple-400') };
     const dir = project(t, files);
     fs.chmodSync(path.join(dir, 'b.css'), 0o444);
-    migrate(dir, '--from-9');
-    assert.equal(record(dir, 'color-stops'), 'started .\n');
+    assert.equal(migrate(dir, '--from-9').status, 1);
+    assert.match(record(dir, 'color-stops'), /^started \.$/m);
     fs.chmodSync(path.join(dir, 'b.css'), 0o644);
     write(dir, files);
 
@@ -173,8 +202,11 @@ describe('--from-9', () => {
     assert.deepEqual(contents(dir, files), files);
     assert.match(run(dir, '--health-check').out, /\[PENDING\].*\(color-stops\)/);
 
-    fs.rmSync(path.join(dir, '.dialtone-migrations'), { recursive: true });
+    // Do only what the message says: remove that line.
+    const file = path.join(dir, '.dialtone-migrations/color-stops');
+    fs.writeFileSync(file, record(dir, 'color-stops').replace('started .\n', ''));
     assert.equal(migrate(dir, '--from-9').status, 0);
+    assert.deepEqual(contents(dir, files), { 'a.css': css('purple-600'), 'b.css': css('purple-600') });
     assert.equal(record(dir, 'color-stops'), 'from-9 .\n');
   });
 
@@ -198,6 +230,23 @@ describe('--from-9', () => {
 });
 
 describe('health check and dry run', () => {
+  it('count shared values in bound gaps, and hold flex-to-stack for them', (t) => {
+    const files = { 'a.vue': vue('<dt-stack :gap="big ? \'500\' : \'400\'" />', '<div class="d-d-flex d-g8">x</div>') };
+    const dir = project(t, files);
+    assert.match(run(dir, '--health-check').out, /\[KEPT\].*\(stack-gap-to-spacing\)/);
+    const { out } = run(dir, '--only', 'stack-gap-to-spacing,flex-to-stack', '--yes', '--no-import');
+    assert.match(out, /Skipped Flex to DtStack/);
+    assert.match(out, /Left 2 values that exist on both scales/);
+    assert.deepEqual(contents(dir, files), files);
+  });
+
+  it('name a tag the run could not read', (t) => {
+    const dir = project(t, { 'a.vue': vue('<dt-stack :foo="a<b" gap="400" =x />', '<dt-stack gap="400" ') });
+    assert.match(run(dir, '--health-check').out, /a\.vue: Left <dt-stack> unchanged/);
+    migrate(dir, '--from-9');
+    assert.match(run(dir, '--health-check').out, /a\.vue: Left <dt-stack> unchanged/);
+  });
+
   it('agree with the run', (t) => {
     const dir = project(t, SHARED);
     const plain = run(dir, '--health-check').out;
@@ -263,6 +312,12 @@ describe('dialtone-merge-migrate', () => {
     assert.equal(merge(dir, false).status, 1);
     assert.deepEqual(contents(dir, added), added);
     assert.equal(merge(dir, true).status, 0);
-    assert.deepEqual(contents(dir, added), { 'a.vue': vue('<dt-stack gap="100" />', '<my-grid gap="400" />') });
+    const converted = { 'a.vue': vue('<dt-stack gap="100" />', '<my-grid gap="400" />') };
+    assert.deepEqual(contents(dir, added), converted);
+
+    const again = merge(dir, true);
+    assert.equal(again.status, 0);
+    assert.match(again.stdout, /a\.vue[\s\S]*by hand/);
+    assert.deepEqual(contents(dir, added), converted);
   });
 });

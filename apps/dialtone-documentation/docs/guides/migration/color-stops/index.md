@@ -185,7 +185,7 @@ npx dialtone-migrate --only color-stops --from-9 --cwd ./src
 
 ### What `--from-9` does
 
-- **Records the folder** in `.dialtone-migrations/color-stops` at the repository root. Commit that file: converted folders are skipped on later runs.
+- **Records the folder** in `.dialtone-migrations/color-stops` at the repository root, even when there was nothing to convert. Commit that file: converted folders are skipped on later runs.
 - **Refuses a folder that already uses a new-only stop** (such as `red-800`), and lists where. Use `--cwd` on folders without them and convert the rest by hand.
 - **Needs a git repository**, so a run can be undone. If a run doesn't finish, undo its changes, remove the `started <folder>` line from the record file and run again.
 - **In a monorepo**, run it once for each package that is still on Dialtone 9.
@@ -382,4 +382,4 @@ These tables list the most common mappings and are partial. The migration tool a
 ## Breaking changes
 
 > [!WARNING]
-> Old color stops have been **removed**. Consumers on Dialtone 9 must run the color stops migration tool with `--from-9` when upgrading. Base color usage is deprecated. Adopt semantic tokens for theme compatibility.
+> Old color stops have been **removed**. Consumers on Dialtone 9.191 or earlier must run the color stops migration tool with `--from-9` when upgrading. Base color usage is deprecated. Adopt semantic tokens for theme compatibility.

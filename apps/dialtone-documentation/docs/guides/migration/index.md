@@ -58,7 +58,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
-> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The pinned version below predates `--from-9` and converts every color stop and stack gap it runs on, so on an app already on Dialtone 9.192 or later don't run color stops or stack gaps with it (see "Color and gap values" below). The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
 
 ```bash
 # Check which migrations your codebase still needs
@@ -162,7 +162,7 @@ After running all tools, review terminal output for warnings about skipped cases
 
 ## Color and gap values that need `--from-9`
 
-Color stops and `DtStack` / `DtDescriptionList` gap values changed scale in Dialtone 10, and most numbers exist on both: `gap="100"` was 8px and is now 1px. So `dialtone-migrate` changes neither unless you pass `--from-9`, which says the folder is on Dialtone 9.191 or earlier (7 and 8 too) and not yet converted. That includes `--all`.
+Color stops and `DtStack` / `DtDescriptionList` gap values changed scale in Dialtone 10, and most numbers exist on both: `gap="100"` was 1px and is now 8px. So `dialtone-migrate` changes neither unless you pass `--from-9`, which says the folder is on Dialtone 9.191 or earlier (7 and 8 too) and not yet converted. That includes `--all`.
 
 > [!CRITICAL] Check your version first
 > Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it, including the pinned version above, ignores the option and converts every value.

@@ -100,7 +100,7 @@ const MIGRATIONS = [
     configName: 'color-stops',
     scale: 'color',
     detectPatterns: [],
-    fileExtensions: SCALES.color.extensions,
+    fileExtensions: [...SCALES.color.extensions, ...SCALES.color.evidenceOnly],
   },
   {
     id: 'hsl-to-oklch',
@@ -622,6 +622,7 @@ async function healthCheck (cwd, from9) {
         ...unfinishedLines(migration.scale, plan.unfinished),
         ...(plan.refusal && plan.refusal.reason !== 'unfinished' ? refusalLines(migration.scale, plan) : []),
         ...(from9 || plan.record.done.length ? boundLines(plan.bound) : []),
+        ...plan.warnings.map(warning => `⚠ ${warning}`),
       ];
     }
 
@@ -968,6 +969,8 @@ async function runScaleMigration (migration, opts) {
   printIndented(shortLines(plan.short));
   if (!plan.writes.length) {
     console.log('  Nothing to convert.\n');
+    // Recorded all the same: flex-to-stack writes new-scale gaps that mustn't convert later.
+    if (!opts.dryRun && !plan.converted) applyScalePlan(plan);
     return result;
   }
 
@@ -1149,6 +1152,8 @@ async function main () {
       if (result.left) held.add(migration.id);
       results.push({ migration, ...result, success: true });
     } catch (err) {
+      // Set before the prompt: a closed stdin ends the process there.
+      process.exitCode = 1;
       held.add(migration.id);
       console.error(`\n  ✗ Error running ${migration.name}: ${err.message}\n`);
       results.push({ migration, success: false, error: err.message });

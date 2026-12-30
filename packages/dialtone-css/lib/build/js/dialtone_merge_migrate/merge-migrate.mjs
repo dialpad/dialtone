@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process';
-import { existsSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { createInterface } from 'readline';
 import path from 'path';
 import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
@@ -104,15 +104,28 @@ function classifyFiles (stagingFiles, currentFiles, cwd) {
   return { safeFiles, overlapFiles };
 }
 
+// The scale values a file holds, to tell the source branch's copy from a converted one.
+function scaleValues (scale, content) {
+  const plan = planContent(scale, content);
+  return JSON.stringify([plan.old, plan.shared, plan.new].map(entries => entries.map(({ text }) => text)));
+}
+
 // Color stops and stack gaps: the same plan dialtone-migrate uses, with no records,
 // since only the files the other branch changed are converted.
-async function migrateScaleFiles ({ safeFiles, cwd, dryRun, force, config, configLabel }) {
+async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force, config, configLabel }) {
   const record = { inRepo: true, dir: '.', done: [], started: [] };
-  const files = safeFiles.map(file => path.join(cwd, file));
+  // With no record, only this keeps a second run from converting the same file again.
+  const changed = safeFiles.filter(file => scaleValues(config.scale, readFileSync(path.join(cwd, file), 'utf8')) !==
+    scaleValues(config.scale, git(['show', `${sourceBranch}:${file}`], cwd, { trim: false })));
+  const files = safeFiles.filter(file => !changed.includes(file)).map(file => path.join(cwd, file));
   const plan = planScale(config.scale, { cwd, files, from9: true, record });
 
   console.log('\n── Safe Files ────────────────────────────────────────────────────────────────');
-  [...boundLines(plan.bound), ...plan.warnings, ...shortLines(plan.short)].forEach(line => console.log(`  ${line}`));
+  [
+    ...changed.map(file => `⚠ ${file}: its values differ from ${sourceBranch} (converted already?), ` +
+      'so it was left unchanged. Check it by hand.'),
+    ...boundLines(plan.bound), ...plan.warnings, ...shortLines(plan.short),
+  ].forEach(line => console.log(`  ${line}`));
   if (plan.refusal) {
     refusalLines(config.scale, plan).forEach(line => console.log(`  ${line}`));
     process.exit(1);
@@ -279,7 +292,7 @@ export async function runMergeMigration ({
 
   // 4. Safe files — run migration ──────────────────────────────────────────────
   await (config.scale ? migrateScaleFiles : migrateSafeFiles)({
-    safeFiles, cwd, dryRun, force, config, configLabel, getAllFileContents, modifyFileContents,
+    safeFiles, sourceBranch, cwd, dryRun, force, config, configLabel, getAllFileContents, modifyFileContents,
   });
 
   // 5. Overlap files — line-level analysis ─────────────────────────────────────

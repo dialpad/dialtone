@@ -28,6 +28,10 @@ const OLD_STOPS = {
 const NEW_GAPS = stops('0 1 25 50 75 100 125 150 175 200 250 300 350 400 450 500 525 550 600 650 700 750 800');
 const OLD_GAPS = new Set(Object.keys(GAP_MAP));
 
+// Every way a stop is named, for the new-only check: wider than what the rewrite matches.
+const STOP_REFERENCE =
+  /(?:--dt-color-|d-(?:bgc|fc|bc|divide|bgg-from|bgg-to)-)(purple|blue|magenta|gold|green|red)-(\d+)/g;
+
 const lineOf = (content, index) => content.slice(0, index).split('\n').length;
 
 /** 'old' or 'new' when only that scale has the value, 'shared' when the map changes it on both, else null. */
@@ -52,8 +56,13 @@ function planColors (content, filePath) {
   for (const { from, to } of colorStops.expressions) {
     for (const match of content.matchAll(from)) {
       const [, color, stop] = /(purple|blue|magenta|gold|green|red)-(\d+)/.exec(match[0]);
-      add(classify(stop, OLD_STOPS[color], NEW_STOPS, to(...match) !== match[0]), match.index, match[0]);
+      const kind = classify(stop, OLD_STOPS[color], NEW_STOPS, to(...match) !== match[0]);
+      if (kind !== 'new') add(kind, match.index, match[0]);
     }
+  }
+  for (const match of content.matchAll(STOP_REFERENCE)) {
+    const [text, color, stop] = match;
+    if (classify(stop, OLD_STOPS[color], NEW_STOPS) === 'new') add('new', match.index, text);
   }
   const { data } = applyConfigUntilStable(colorStops, content, { filePath });
   return { ...found, next: data, warnings: [] };
@@ -90,10 +99,7 @@ function planGaps (original) {
         // An object or a ternary: left by hand, but its quoted numbers still show which scale it's on.
         const values = [...attr.value.matchAll(/(['"`])(\d+)\1/g)].map(match => match[2]);
         if (!values.length) continue;
-        for (const value of values) {
-          const kind = gapKind(value);
-          if (kind === 'old' || kind === 'new') add(kind, attr.start, text);
-        }
+        for (const value of values) add(gapKind(value), attr.start, text);
         add('bound', attr.start, text);
       }
     }
@@ -108,7 +114,14 @@ function planGaps (original) {
 }
 
 export const SCALES = {
-  color: { id: 'color-stops', label: 'colors', extensions: ['.css', '.less', '.html', '.vue', '.md', '.js', '.ts', '.jsx', '.tsx'], plan: planColors },
+  color: {
+    id: 'color-stops',
+    label: 'colors',
+    extensions: ['.css', '.less', '.html', '.vue', '.md', '.js', '.ts', '.jsx', '.tsx'],
+    // Never rewritten, but a new-only stop in one still shows which scale the app is on.
+    evidenceOnly: ['.scss', '.sass', '.styl', '.mjs'],
+    plan: planColors,
+  },
   gap: { id: 'stack-gap-to-spacing', label: 'stack gaps', extensions: ['.vue', '.html', '.js', '.ts', '.jsx', '.tsx', '.md'], plan: planGaps },
 };
 
@@ -120,12 +133,13 @@ export const planContent = (scale, content, filePath = '') => SCALES[scale].plan
 const RECORD_DIR = '.dialtone-migrations';
 const toPosix = file => file.split(path.sep).join('/');
 const covers = (dir, file) => dir === '.' || file === dir || file.startsWith(`${dir}/`);
-const realPath = dir => fs.existsSync(dir) ? fs.realpathSync(dir) : dir;
+// `native` gives the name on disk, however a case-insensitive volume was typed.
+const realPath = dir => fs.existsSync(dir) ? fs.realpathSync.native(dir) : dir;
 
 /** The real path of the repository holding `cwd`, or null outside git. */
 export function repoRoot (cwd) {
   try {
-    return fs.realpathSync(execFileSync('git', ['rev-parse', '--show-toplevel'], {
+    return realPath(execFileSync('git', ['rev-parse', '--show-toplevel'], {
       cwd, env: gitEnvironment(cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim());
   } catch {
@@ -150,12 +164,17 @@ export function readRecord (scale, cwd) {
     if (state) record[state === 'started' ? 'started' : 'done'].push(folder);
   }
   // Earlier versions wrote an empty file once the whole repository was converted.
-  if (!record.done.length && !record.started.length) record.done.push('.');
+  if (!lines.length) record.done.push('.');
   return record;
 }
 
 function writeRecord ({ file, done, started }) {
-  const lines = [...done.map(dir => `from-9 ${dir}`), ...started.map(dir => `started ${dir}`)];
+  const lines = [
+    // Keeps the file from emptying, which reads as converted, when a `started` line is removed.
+    ...(started.length ? ['# dialtone-migrate --from-9'] : []),
+    ...done.map(dir => `from-9 ${dir}`),
+    ...started.map(dir => `started ${dir}`),
+  ];
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, lines.map(line => `${line}\n`).join(''), 'utf8');
 }
@@ -173,8 +192,10 @@ export function planScale (scale, { cwd, files, from9, record = readRecord(scale
   result.converted = record.done.some(dir => covers(dir, record.dir));
   result.unfinished = record.started.filter(dir => covers(dir, record.dir) || covers(record.dir, dir));
 
+  const { extensions, evidenceOnly = [] } = SCALES[scale];
   for (const file of files) {
-    if (!SCALES[scale].extensions.some(ext => file.endsWith(ext))) continue;
+    const rewritable = extensions.some(ext => file.endsWith(ext));
+    if (!rewritable && !evidenceOnly.some(ext => file.endsWith(ext))) continue;
     let content;
     try {
       content = fs.readFileSync(file, 'utf8');
@@ -182,14 +203,16 @@ export function planScale (scale, { cwd, files, from9, record = readRecord(scale
     const plan = planContent(scale, content, file);
     const name = toPosix(path.relative(cwd, file));
     const at = entry => ({ file: name, ...entry });
+    // What's left by hand stays reported once the folder is recorded.
     result.bound.push(...plan.bound.map(at));
+    result.warnings.push(...plan.warnings.map(warning => `${name}: ${warning}`));
     const inRepo = record.dir === '.' ? name : `${record.dir}/${name}`;
     if (record.done.some(dir => covers(dir, inRepo))) continue;
 
+    result.newOnly.push(...plan.new.map(at));
+    if (!rewritable) continue;
     result.old.push(...plan.old.map(at));
     result.shared.push(...plan.shared.map(at));
-    result.newOnly.push(...plan.new.map(at));
-    result.warnings.push(...plan.warnings.map(warning => `${name}: ${warning}`));
     if (plan.next === content) continue;
     if (isLikelyMinified(content)) result.short.push(name);
     else result.writes.push({ file, name, data: plan.next });
@@ -253,8 +276,8 @@ export const shortLines = short => short.length
 export function keptLines ({ old, shared, command }) {
   if (!old.length) {
     return shared.length
-      ? [`○ Left ${shared.length} values that exist on both scales. Only if this app was on Dialtone 9 or earlier ` +
-        'and never converted, add --from-9.']
+      ? [`○ Left ${shared.length} values that exist on both scales. Only if this app was on Dialtone 9.191 or ` +
+        'earlier and never converted, add --from-9.']
       : [];
   }
   return [
