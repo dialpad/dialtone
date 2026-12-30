@@ -98,7 +98,14 @@ Use `.d-g-cols{n}` to create a multi-column layout.
 
 ## Auto-fit and auto-fill columns
 
-Use `.d-g-cols-fit-{stop}` or `.d-g-cols-fill-{stop}` to lay out as many columns as fit, each at least as wide as the `--dt-layout-{stop}` token, so items wrap without breakpoints. The number is a layout token stop, not a spacing stop: `200` is 128px here, while `d-g-200` is a 16px gap. Use `fit` when a few items should stretch to fill the row, and `fill` when each item should keep the same size as it would in a full row. In a container narrower than the stop, you get one column that shrinks to the container.
+Use these classes when you don't know how many columns will fit, such as a page of cards. You choose the smallest width a column can be, and the browser adds as many columns as there is room for. As the space gets narrower, items move down to the next row on their own.
+
+Fit and fill look the same when there are enough items to fill a row. They differ when there are only a few:
+
+- **Fit** (`.d-g-cols-fit-{stop}`) stretches the items to use the whole row. Three cards become three wide cards.
+- **Fill** (`.d-g-cols-fill-{stop}`) keeps the items at their normal column width and leaves the rest of the row empty. Three cards stay the same size as they would be in a full row.
+
+The `{stop}` is the smallest column width. It uses the [layout tokens](/tokens/#layout).
 
 ### Classes
 
@@ -111,9 +118,9 @@ Use `.d-g-cols-fit-{stop}` or `.d-g-cols-fill-{stop}` to lay out as many columns
 <utility-class-table data-table="auto-columns">
   <template #content>
     <tbody v-for="mode in ['fit', 'fill']">
-      <tr v-for="{ stop, px } in columnStops">
+      <tr v-for="{ stop } in columnStops">
         <th scope="row" class="d-code--sm d-docsite-code">.d-g-cols-{{ mode }}-{{ stop }}</th>
-        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important; <span class="d-fc-tertiary">/* {{ px }}px */</span></td>
+        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important;</td>
       </tr>
     </tbody>
   </template>
@@ -121,7 +128,7 @@ Use `.d-g-cols-fit-{stop}` or `.d-g-cols-fill-{stop}` to lay out as many columns
 
 ### Fit
 
-The three items stretch to share the whole row.
+There is room for more columns, so the three items stretch to use the whole row.
 
 ```vue demo
 <dt-stack as="header" align="center" justify="center" class="d-w100p d-hmn-350">
@@ -141,7 +148,7 @@ The three items stretch to share the whole row.
 
 ### Fill
 
-The three items keep their column width and the rest of the row stays empty.
+The three items keep their normal column width, and the rest of the row stays empty.
 
 ```vue demo
 <dt-stack as="header" align="center" justify="center" class="d-w100p d-hmn-350">
