@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [component-lifecycle, status, ready, beta, planned, deprecated, component-status, frontmatter, vuepress, dialtone-documentation]
 ai_summary: How to set component readiness and how Dialtone selects up to nine components for New badges.
-last_updated: 2026-12-19
+last_updated: 2026-12-30
 related_packages: [dialtone-vue, dialtone-documentation]
 ---
 
@@ -116,12 +116,12 @@ This page doesn't keep counts, because they go stale with every promotion. To co
 
 ## The "New" Badge
 
-Only component pages can get New. Keep `status: ready` and add an entry to `apps/dialtone-documentation/docs/_data/new-items.json` using the first release date, including prereleases. If it hasn't shipped yet, use the merge date and correct it to the release tag date once the release lands.
+Component pages and guides can get New. A guide entry uses its path (`/guides/agent-setup/`), needs `status: ready`, takes none of the nine component places and stays out of the Newest components grid. A guide's badge doesn't retire by itself: set `"withdrawn": true` to remove it. For a component, keep `status: ready` and add an entry to `apps/dialtone-documentation/docs/_data/new-items.json` using the first release date, including prereleases. If it hasn't shipped yet, use the merge date and correct it to the release tag date once the release lands.
 
 ```json
 { "page": "/components/slider.html", "date": "2026-10-27" }
 ```
 
-Keep one entry per page, newest first. Insert a same-day addition above the others for that date. The first nine positions supply the Newest components grid and the badges in headers, the sidebar and overview cards. Older entries retire automatically, with no time limit or manual edits.
+Keep one entry per page, newest first. Insert a same-day addition above the others for that date. The first nine component entries supply the Newest components grid and their badges in headers, the sidebar and overview cards. Older component entries retire automatically, with no time limit or manual edits.
 
 Don't delete entries. Before deprecating or removing any component with an entry, set `"withdrawn": true` to hide it without promoting an older component. If you rename it, update `page` in its entry. Leave beta pages off the list.

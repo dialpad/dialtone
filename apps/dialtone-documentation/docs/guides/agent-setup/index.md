@@ -1,6 +1,7 @@
 ---
 title: Set up Dialtone for coding agents
 description: One command that adds the Dialtone skill, MCP server, CLI and agent rule to an app for Claude Code and Codex.
+status: ready
 keywords:
   [
     "agent setup",
@@ -13,6 +14,8 @@ keywords:
 ---
 
 One command sets up Dialtone for Claude Code and Codex in your app. Run it once, commit what it writes, and everyone who works in the repository gets the same setup, reading the Dialtone the app has installed.
+
+To learn about the tools it sets up, see the [Dialtone MCP server](/guides/mcp-server/), which your assistant uses to look up components and tokens, and the [Dialtone CLI](/guides/cli/), for searching Dialtone from your terminal.
 
 ## Run it
 

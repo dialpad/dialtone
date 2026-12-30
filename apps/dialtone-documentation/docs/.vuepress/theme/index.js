@@ -216,7 +216,7 @@ function getChildrenPageNames(path, sidebar) {
   return findNavItemByLink(sidebar?.nav, path)?.children || [];
 }
 
-function _markNewComponent(page, selected) {
+function _markNewPage(page, selected) {
   if (page.frontmatter?.status !== 'ready') return;
   const path = _normalizePagePath(page.path);
   if (selected.some((item) => _normalizePagePath(item.page) === path)) page.frontmatter.status = 'new';
@@ -307,7 +307,7 @@ const createTheme = (options, selected) => ({
 
   extendsPage: (page) => {
     // Dev recreates edited pages here. Restart after editing new-items.json or the components index.
-    _markNewComponent(page, selected);
+    _markNewPage(page, selected);
 
     page.data.filePathRelative = page.filePathRelative;
     page.data.componentSourceUrl = getComponentSourceUrl(page.path);

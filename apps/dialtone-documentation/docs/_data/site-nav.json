@@ -16,6 +16,10 @@
           "link": "/dialtone/whats-new/"
         },
         {
+          "text": "Agent setup",
+          "link": "/guides/agent-setup/"
+        },
+        {
           "text": "Getting started",
           "link": "/guides/getting-started/",
           "navigateToFirstChildWhenPersistent": true,
@@ -42,10 +46,6 @@
           "text": "Tooling",
           "link": "/guides/mcp-server/",
           "children": [
-            {
-              "text": "Agent setup",
-              "link": "/guides/agent-setup/"
-            },
             {
               "text": "Dialtone CLI",
               "link": "/guides/cli/"
