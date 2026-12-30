@@ -1,4 +1,3 @@
- 
 // Starts the Dialtone MCP server installed for this app. Written by `dialtone-mcp-server setup`.
 // It never installs or downloads anything.
 import { spawnSync } from 'node:child_process';
