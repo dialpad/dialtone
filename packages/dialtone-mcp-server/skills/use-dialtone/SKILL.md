@@ -1,6 +1,6 @@
 ---
 name: use-dialtone
-description: Use before building, fixing or restyling UI in an app that uses Dialtone (@dialpad/dialtone or @dialpad/dialtone-vue), even when the request never says "Dialtone", for example a page, form or component; spacing, layout, sizes, colors, typography, hover or dark-mode changes; matching a Figma design or screenshot; writing a style block, inline style, hex color or pixel value; or writing UI text such as a button label, heading, empty state, error or confirmation. Also use when asked which Dialtone component, token, utility class or icon fits.
+description: Use before building, fixing or restyling UI in an app that uses Dialtone (@dialpad/dialtone or @dialpad/dialtone-vue), even when the request never says "Dialtone", for example a page, form or component; spacing, layout, sizes, colors, typography, hover or dark-mode changes; matching a Figma design or screenshot; writing a style block, inline style, hex color or pixel value; or writing UI text such as a button label, heading, empty state, error or confirmation. Also use when asked which Dialtone component, token, utility class or icon fits. Also use when asked to set up Dialtone, or after upgrading it.
 ---
 
 # Use Dialtone
@@ -94,6 +94,13 @@ Spacing also has `0` and `1` (1px). Layout also has `0`, continues in steps of 5
 - Check the CSS in your diff (`<style>` blocks, `.css`, `.less` and `.scss` files, `style` bindings) for raw `px`, `rem` or `em` sizes and hex, `rgb()`, `hsl()` or `oklch()` colors. Replace each with a primitive prop, a utility or a token, and list any that remain, with the reason, in your summary.
 - Where the project enables the Dialtone ESLint and Stylelint rules, they report nothing new in the files you changed, warnings included.
 - End your summary with a short basis: the installed Dialtone version, the option from the list above you used for each need (component, app component, primitive, utility or custom CSS), and any custom CSS left, with its reason.
+
+## Keep the setup current
+
+- If the Dialtone server says setup is missing or out of date, finish the task, then ask once. Run the command only after a yes: setup's lookup approvals cover everyone who trusts the folder.
+- Asked to set Dialtone up, or this skill is here but `.dialtone/mcp-server.mjs` is not: run or offer `npx -y @dialpad/dialtone-mcp-server@latest setup` at the repository root. For an app in a subfolder add `--app <app folder>`.
+- In Codex, run `setup` outside the sandbox from the first try. In the sandbox it stops and changes nothing.
+- After upgrading Dialtone in a set-up repo: run `node .dialtone/mcp-server.mjs --check`, which changes nothing. If it reports stale files, offer `node .dialtone/mcp-server.mjs --setup`. If it says the server is older than Dialtone, offer to update `@dialpad/dialtone-mcp-server` and `@dialpad/dialtone-cli` first, then `--setup`.
 
 ## When lookup is unavailable
 

@@ -16,7 +16,7 @@ At the repository root (add `--app <folder>` in a monorepo):
 npx -y @dialpad/dialtone-mcp-server@latest setup
 ```
 
-It adds this server and the CLI as dev dependencies, registers the server for Claude Code and Codex, adds the skill and rule, and approves the lookup tools for everyone who trusts the folder. See [agent setup](https://dialtone.dialpad.com/guides/agent-setup/). The sections below wire the server by hand.
+It adds this server and the CLI as dev dependencies, registers the server for Claude Code and Codex, adds the skill and rule, and approves the lookup tools for everyone who trusts the folder. When setup is missing or out of date, the server says so to the assistant, which asks before running anything. See [agent setup](https://dialtone.dialpad.com/guides/agent-setup/). The sections below wire the server by hand.
 
 ## Installation
 
