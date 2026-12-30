@@ -108,6 +108,17 @@ test('missingApp: the app is in a subfolder and the session is there', async (t)
   await silent(root, { server });
 });
 
+// The read hangs without the check. A root app's own check covers its package.json, so this needs a monorepo.
+test('silent: a named pipe above the app', { skip: process.platform === 'win32' }, async (t) => {
+  const root = monorepo(t);
+  const app = join(root, 'apps/web');
+  const server = installed(app);
+  await speaks('missingApp', app, { server });
+  rmSync(join(root, 'package.json'));
+  assert.equal(spawnSync('mkfifo', [join(root, 'package.json')]).status, 0);
+  await silent(app, { server });
+});
+
 const SILENT = {
   'a pinned project root': { options: (root) => ({ env: { DIALTONE_PROJECT_ROOT: root } }) },
   'not a checkout': { change: (root) => rmSync(join(root, '.git'), { recursive: true }) },
@@ -137,6 +148,8 @@ const SILENT = {
     change: (root) => assert.equal(spawnSync('mkfifo', [join(root, 'CLAUDE.md')]).status, 0),
   },
   'a 2 MiB rule file': { files: { 'CLAUDE.md': 'x'.repeat(2 * 1024 * 1024) } },
+  'an approvals file setup would skip': { files: { '.claude/settings.json': '{' } },
+  'a rule file setup would skip': { change: (root) => writeFileSync(join(root, 'CLAUDE.md'), Buffer.from([0xff])) },
 };
 
 for (const [name, { files, change, options, skip }] of Object.entries(SILENT)) {
@@ -197,6 +210,10 @@ const KEPT = {
     const launcher = join(root, '.dialtone/mcp-server.mjs');
     writeFileSync(launcher, `${read(launcher)}// ours\n`);
   },
+  'the app no longer declares Dialtone': (root) => {
+    restamp(root, '0.0.1');
+    write(join(root, 'package.json'), manifest({ [SERVER]: version, '@dialpad/dialtone-cli': '1.21.0' }));
+  },
 };
 
 for (const [name, change] of Object.entries(KEPT)) {
@@ -216,6 +233,10 @@ test('stale: a monorepo app started by its launcher, silent in a second app', as
   write(join(root, 'apps/admin/package.json'), manifest({ '@dialpad/dialtone': '10.0.0' }));
   // Only a server started directly: the launcher moves into its own app before the server looks.
   await silent(join(root, 'apps/admin'), { server });
+  // From the root the app is off the session's path, so its files need their own check.
+  await speaks('stale', root, { server });
+  write(join(root, 'apps/web/CLAUDE.md'), 'x'.repeat(2 * 1024 * 1024));
+  await silent(root, { server });
 });
 
 test('behind: the installed Dialtone needs a newer server, which comes before old copies', async (t) => {
