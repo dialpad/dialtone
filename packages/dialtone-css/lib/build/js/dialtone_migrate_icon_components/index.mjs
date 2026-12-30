@@ -71,9 +71,7 @@ const isIconsEntry = (specifier, aliases) => {
 
 // The import statements of a script block, with offsets into the file.
 function readImports (block) {
-  // A BOM would hide an import on the first line; a space keeps the offsets.
-  const source = block.code.replace(/^\uFEFF/, ' ');
-  return importMatches(source, IMPORT).map(match => {
+  return importMatches(block.code, IMPORT).map(match => {
     const [statement, indent, typeOnly, clause] = match;
     const start = block.start + match.index + indent.length;
     const brace = statement.indexOf('{');
@@ -96,7 +94,7 @@ function readImports (block) {
       quote: match[4],
       specifier: match[5],
       semi: match[6] ? ';' : '',
-      commented: statement !== source.slice(match.index, match.index + statement.length),
+      commented: statement !== block.code.slice(match.index, match.index + statement.length),
     };
   });
 }
