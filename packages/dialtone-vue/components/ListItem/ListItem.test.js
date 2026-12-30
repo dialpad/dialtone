@@ -367,13 +367,13 @@ describe('ListItem contextual roles', () => {
       expect(item.attributes('role')).toBe(role);
       expect(item.attributes('aria-checked')).toBe('true');
       expect(item.attributes('aria-selected')).toBeUndefined();
-      expect(item.find('.d-list-item__selected').exists()).toBe(true);
+      expect(item.find('[data-qa="dt-item-layout-selected-wrapper"]').exists()).toBe(true);
       await item.trigger('mousemove');
       expect(item.classes()).toContain('d-list-item--highlighted');
       expect(item.attributes('aria-checked')).toBe('true');
       await item.setProps({ selected: false });
       expect(item.attributes('aria-checked')).toBe('false');
-      expect(item.find('.d-list-item__selected').exists()).toBe(false);
+      expect(item.find('[data-qa="dt-item-layout-selected-wrapper"]').exists()).toBe(false);
       await item.setProps({ selected: null });
       expect(item.attributes('aria-checked')).toBe('false');
       item.unmount();
