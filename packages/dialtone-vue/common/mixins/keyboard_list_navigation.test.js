@@ -154,7 +154,7 @@ describe('Keyboard Navigation Mixin Tests', () => {
 
 describe('Keyboard navigation role collections', () => {
   let wrapper;
-  const mountList = listItemRole => {
+  const mountList = (listItemRole, checkableRole = 'menuitemradio') => {
     wrapper = mount({
       mixins: [keyboardNavigation({
         listItemRole, listElementKey: 'getListElement', activeItemKey: 'activeItemEl',
@@ -177,8 +177,8 @@ describe('Keyboard navigation role collections', () => {
         }, [
           h('li', { role: 'presentation', id: 'heading' }, 'Heading'),
           h('li', { role: 'menuitem', id: 'action:id', tabindex: -1 }, 'Action'),
-          h('li', { role: 'menuitemradio', id: 'radio [one]', tabindex: -1 }, 'Radio'),
-          h('li', { role: 'menuitemradio', tabindex: -1 }, 'Missing ID'),
+          h('li', { role: checkableRole, id: 'radio [one]', tabindex: -1 }, 'Radio'),
+          h('li', { role: checkableRole, tabindex: -1 }, 'Missing ID'),
           h('li', { role: 'option', id: 'option', tabindex: -1 }, 'Option'),
           h('button', { id: 'sr-only-close-button' }, 'Close'),
         ]);
@@ -211,8 +211,8 @@ describe('Keyboard navigation role collections', () => {
     }
   });
 
-  it('navigates a role array and special IDs while retaining the close control', async () => {
-    mountList(['menuitem', 'menuitemradio']);
+  it.each(['menuitemradio', 'menuitemcheckbox'])('navigates menuitem and %s rows with special IDs and the close control', async role => {
+    mountList(['menuitem', role], role);
     await wrapper.trigger('keydown', { key: 'ArrowDown' });
     expect(document.activeElement.id).toBe('action:id');
     await wrapper.trigger('keydown', { key: 'ArrowDown' });
