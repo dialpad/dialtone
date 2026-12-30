@@ -9,6 +9,7 @@ Dialtone's sizing, spacing, gap, and position utilities moved from legacy pixel-
 This rule flags:
 
 - Sizing: `d-h16` → `d-h-25`, `d-w64` → `d-w-100`, `d-hmn96` → `d-hmn-150`, etc.
+- Zero sizing: `d-w0` → `d-w-0`, `d-wmn0` → `d-wmn-0`, etc. Before you run the autofix, check that your installed `@dialpad/dialtone` (or `@dialpad/dialtone-css`) ships `d-wmn-0`. Older releases don't, and the rewritten element loses its sizing.
 - Margin: `d-m8` → `d-m-100`, `d-mt16` → `d-mt-200`, `d-mtn8` → `d-mt-n100` (negative)
 - Padding: `d-p8` → `d-p-100`, `d-pt16` → `d-pt-200`
 - Gap: `d-g8` → `d-g-100`, `d-rg16` → `d-rg-200`, `d-cg16` → `d-cg-200`

@@ -527,7 +527,7 @@ describe('the x-import rule', () => {
   it('passes listed values, holes and Icon, and flags a value, prop, boolean or component it does not know, and inline style', () => {
     assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" gap="200" wrap="{{ true }}" aria-label="Row"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" gap="{{ g }}"></x-import><x-import component-from-global-scope="DialtoneProduct.Icon" name="phone"></x-import>'), []);
     // The documented className prop, however it's written.
-    assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" class-name="d-fl1 d-wmn0"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" class="d-h100p"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" className="d-w100p"></x-import>'), []);
+    assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" class-name="d-fl1 d-wmn-0"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" class="d-h100p"></x-import><x-import component-from-global-scope="DialtoneProduct.Stack" className="d-w100p"></x-import>'), []);
     assert.deepEqual(rules('<x-import component-from-global-scope="DialtoneProduct.Stack" gap="12px" align="center" wrap="yes" style="width: 2px"></x-import><x-import component-from-global-scope="DialtoneProduct.Toggle"></x-import>'),
       ['mounted-props gap', 'mounted-props align', 'mounted-props wrap', 'mounted-style style', 'mounted-props']);
   });

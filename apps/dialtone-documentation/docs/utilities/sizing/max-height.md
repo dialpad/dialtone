@@ -6,7 +6,7 @@ keywords: ["maximum height", "mxh", "max block size", "max block-size"]
 
 ## Layout stops
 
-Use `d-hmx-{stop}` to set a fixed maximum height for an element using layout token stops. The hyphen before the number indicates a layout token reference, e.g. `d-hmx-100` outputs `max-block-size: var(--dt-layout-100)` (64px). This can be combined with `d-h{n}p` and `d-hmn-{stop}` to have an element fill a certain height range.
+Use `d-hmx-{stop}` to set a fixed maximum height for an element using layout token stops. The hyphen before the number indicates a layout token reference, e.g. `d-hmx-100` outputs `max-block-size: var(--dt-layout-100)` (64px). `d-hmx-0` is the exception: it sets `max-block-size: 0`. This can be combined with `d-h{n}p` and `d-hmn-{stop}` to have an element fill a certain height range.
 
 > [!INFO] Scale-indexed vs pixel-indexed stops
 > Bare integer stops (`25`, `50`, `100`, …) are scale-indexed on the 64px base — `value_in_px = stop × 64 / 100`, so `25` = 16px and `100` = 64px. Stops with a `px` suffix (`1px`, `2px`, `8px`, `20px`, `24px`) are off-scale exceptions that encode the literal pixel value.
@@ -62,6 +62,10 @@ Use keyword utilities to set maximum height using CSS keyword values.
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <th scope="row" class="d-code--sm d-docsite-code">.d-hmx-0</th>
+          <td class="d-code--sm">max-block-size: 0 !important;</td>
+        </tr>
         <tr v-for="i in layout">
           <th scope="row" class="d-code--sm d-docsite-code">.d-hmx-{{ i.stop }}</th>
           <td class="d-code--sm">max-block-size: var(--dt-layout-{{ i.stop }}) !important; <span class="d-fc-tertiary">/* {{ i.px }}px / {{ (i.px / 10).toFixed(1) }}rem */</span></td>
