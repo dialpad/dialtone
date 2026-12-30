@@ -78,7 +78,3 @@ It also leaves a file when your installed packages don't line up: `DtIcon` and t
 - Apps that register `DtIcon` globally or auto-import it get nothing converted.
 - Tests in other files that find or stub `DtIcon` need updating.
 - `.md` and `.html` files, and template strings in script files, aren't rewritten.
-- Uses through `require`, or `resolveComponent` with a global registration, aren't listed.
-- `ref<InstanceType<typeof DtIcon>>` doesn't keep a tag from converting.
-- Code that reads `name` from `Object.values(this.$refs)` isn't seen.
-- In a workspace, a published package may gain an import that only the root `package.json` declares.
