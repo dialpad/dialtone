@@ -116,6 +116,19 @@ You can also change the border color opacity value on `:hover`
 > [!INFO] Tip
 > Prefer using the [v-dt-mode directive](/components/mode-island.html#inverting) with base utility classes instead of `-inverted` variants. For example, use `<div v-dt-mode:invert class="d-bc-critical">` instead of `<div class="d-bc-critical-inverted">`.
 
+## Shell colors
+
+Use shell colors for app chrome on the shell surface, such as a top bar, rail or sidebar, not for page content.
+
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" gap="200" class="d-p-200 d-bgc-shell-default d-bar-300" wrap>
+  <dt-button kind="unstyled" class="d-p-200 d-ba d-baw2 d-fc-shell-primary d-bc-shell-subtle h:d-bc-shell-default">
+    Hover over me
+  </dt-button>
+</dt-stack>
+```
+
 ## Classes
 
 <new-utility-class-table :classes="borderColors">

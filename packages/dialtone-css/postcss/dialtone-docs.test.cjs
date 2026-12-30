@@ -425,3 +425,24 @@ test('physical direction classes name a logical class with the same declarations
   // Inset sides are not badged, and a side class with no logical twin in the catalog has nothing to name.
   for (const name of ['d-r-100', 'd-iie-100', 'd-pt-200']) assert.equal(utilities[name].metadata, undefined, name);
 });
+
+// Reads the built CSS: run `dialtone-css:build` first.
+test('shell color tokens get classes named by group, and other shell tokens get none', () => {
+  const tokenByClass = {};
+  postcss.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone.css'), 'utf8')).walkRules(/^\.d-[\w-]*shell-/, rule => {
+    tokenByClass[rule.selectors[0].split(' ')[0]] = /var\((--dt-[\w-]+)\)/.exec(rule.first.value)[1];
+  });
+  for (const [className, token] of [
+    ['.d-fc-shell-primary', '--dt-shell-color-foreground-primary'],
+    ['.d-bgc-shell-default', '--dt-shell-color-surface-default'],
+    ['.d-bc-shell-subtle', '--dt-shell-color-border-subtle'],
+    ['.d-divide-shell-subtle', '--dt-shell-color-border-subtle'],
+    ['.d-fc-shell-action-primary-strong', '--dt-shell-action-color-foreground-primary-strong'],
+    ['.d-bgc-shell-action-muted-hover', '--dt-shell-action-color-background-muted-hover'],
+    ['.d-fc-shell-mention-primary', '--dt-shell-mention-color-foreground-primary'],
+    ['.d-bgc-shell-mention-primary', '--dt-shell-mention-color-surface-primary'],
+  ]) {
+    assert.equal(tokenByClass[className], token, className);
+  }
+  assert.deepEqual(Object.values(tokenByClass).filter(token => /^--dt-shell-(base|logo|presence)-/.test(token)), []);
+});

@@ -9,6 +9,8 @@ function _generateTokenName (string) {
 function _removePrefixFromColor (colorName) {
   return colorName
     .replace('--dt-theme-', '')
+    // Shell classes keep the group in the name: shell-, shell-action- or shell-mention-.
+    .replace(/^--dt-shell-(action-|mention-)?color-(foreground|surface|border|background)-/, 'shell-$1')
     .replace(/--dt-color-((foreground|surface|border)-)?/, '');
 }
 

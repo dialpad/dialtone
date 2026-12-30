@@ -167,6 +167,10 @@ function colorUtilities (clonedSource, declaration) {
   const borderColorsRegex = /dtColorBorder.+/i;
   const baseColorsRegex = /dtColor(?!(Foreground|Surface|Border|Brand|Gradient|Link|Chart)).+/i;
   const chartColorsRegex = /dtColorChart.+/i;
+  // Anchored so the shell base, logo and presence tokens get no class.
+  const shellForegroundColorsRegex = /^dtShell(Action|Mention)?ColorForeground.+/;
+  const shellSurfaceColorsRegex = /^dtShell(ActionColorBackground|(Mention)?ColorSurface).+/;
+  const shellBorderColorsRegex = /^dtShellColorBorder.+/;
 
   const tokens = { ...TokensBaseLight, ...TokensDpLight };
 
@@ -175,6 +179,9 @@ function colorUtilities (clonedSource, declaration) {
   const surfaceColors = Object.entries(tokens).filter(([key]) => surfaceColorsRegex.test(key)).reduce(processColors, []);
   const borderColors = Object.entries(tokens).filter(([key]) => borderColorsRegex.test(key)).reduce(processColors, []);
   const chartColors = Object.entries(tokens).filter(([key]) => chartColorsRegex.test(key)).reduce(processColors, []);
+  const shellForegroundColors = Object.entries(tokens).filter(([key]) => shellForegroundColorsRegex.test(key)).reduce(processColors, []);
+  const shellSurfaceColors = Object.entries(tokens).filter(([key]) => shellSurfaceColorsRegex.test(key)).reduce(processColors, []);
+  const shellBorderColors = Object.entries(tokens).filter(([key]) => shellBorderColorsRegex.test(key)).reduce(processColors, []);
 
   function _generateColorNodes (token, prop, opacityVar) {
     return [
@@ -263,6 +270,16 @@ function colorUtilities (clonedSource, declaration) {
   chartColors.forEach(({ token, colorName }) => {
     _generateBorderColors(token, colorName);
     _generateSurfaceColors(token, colorName);
+  });
+  shellForegroundColors.forEach(({ token, colorName }) => {
+    _generateForegroundColors(token, colorName);
+  });
+  shellSurfaceColors.forEach(({ token, colorName }) => {
+    _generateSurfaceColors(token, colorName);
+  });
+  shellBorderColors.forEach(({ token, colorName }) => {
+    _generateBorderColors(token, colorName);
+    _generateDividerColors(token, colorName);
   });
 }
 

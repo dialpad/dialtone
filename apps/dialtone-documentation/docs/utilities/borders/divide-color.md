@@ -28,6 +28,17 @@ Use `d-divide-x{n}` to create a divider between an element's child items.
 </dt-stack>
 ```
 
+## Shell colors
+
+Use shell colors for app chrome on the shell surface, such as a top bar, rail or sidebar, not for page content. Divide color classes have no hover prefix, so this example puts `h:` on the background of each row.
+
+```vue demo
+<dt-stack class="d-bgc-shell-default d-fc-shell-primary d-divide-y d-divide-shell-default d-w100p">
+  <div class="d-p-200 h:d-bgc-shell-action-muted-hover">Inbox</div>
+  <div class="d-p-200 h:d-bgc-shell-action-muted-hover">Channels</div>
+</dt-stack>
+```
+
 ## Classes
 
 <new-utility-class-table :classes="divideColors">

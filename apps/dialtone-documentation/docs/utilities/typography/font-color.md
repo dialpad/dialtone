@@ -135,12 +135,28 @@ Use `d-fco{n}` to change an element's text color opacity. You can also change fo
 <p class="d-fc-critical d-fco0">The quick brown fox jumps over the lazy dog.</p>
 ```
 
+## Shell colors
+
+Use shell colors for app chrome on the shell surface, such as a top bar, rail or sidebar, not for page content.
+
+```vue demo
+<!-- @wrapper -->
+<dt-stack direction="row" align="center" gap="200" class="d-p-200 d-bgc-shell-default d-bar-300" wrap>
+  <span class="d-fc-shell-primary">Shell primary</span>
+  <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-action-muted-default h:d-fc-shell-action-primary-strong">
+    Hover over me
+  </dt-button>
+</dt-stack>
+```
+
 ## Classes
 
 <new-utility-class-table :classes="fontColors">
   <template #example="{ className }">
     <dt-stack direction="row" align="center" justify="center" class="d-fl-shrink0 d-size-75 d-bar-circle d-ba d-bc-moderate" :class="[
-        {'d-bgc-primary': !className.endsWith('inverted')},
+        {'d-bgc-primary': !className.endsWith('inverted') && !className.includes('-shell-')},
+        {'d-bgc-shell-default': className.includes('-shell-') && !className.includes('-mention-')},
+        {'d-bgc-shell-mention-primary': className.includes('-shell-mention-')},
         {'d-bgc-contrast': className.endsWith('inverted')},
         className
       ]">
