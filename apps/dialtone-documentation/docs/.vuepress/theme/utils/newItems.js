@@ -54,9 +54,13 @@ export function validateNewItems (entries, pages) {
   return problems;
 }
 
+// The nine places are for components; a guide takes none and keeps its badge until it's withdrawn.
 // Rank before filtering so a withdrawal never brings an older badge back.
 export function selectNewItems (entries) {
-  return entries.slice(0, LIMIT).filter(item => typeof item?.page === 'string' && PAGE_PATH.test(item.page) && !item.withdrawn);
+  let places = 0;
+  return entries
+    .filter(item => String(item?.page).startsWith('/guides/') || places++ < LIMIT)
+    .filter(item => typeof item?.page === 'string' && PAGE_PATH.test(item.page) && !item.withdrawn);
 }
 
 export const normalizePagePath = path => path?.replace(/\.html$/, '/');

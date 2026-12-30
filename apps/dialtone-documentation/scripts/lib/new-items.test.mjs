@@ -78,16 +78,21 @@ test('live entries in new-items.json are valid and select at most nine component
     }
   }
   assert.deepEqual(validateNewItems(entries, pages), []);
-  const dates = selectNewItems(entries).map(item => item.date);
-  assert.ok(dates.length <= 9);
+  const selected = selectNewItems(entries);
+  assert.ok(selected.filter(item => item.page.startsWith('/components/')).length <= 9);
+  const dates = selected.map(item => item.date);
   assert.deepEqual(dates, dates.toSorted().reverse());
 });
 
-test('a listed guide gets New, takes one of the nine places and stays out of the component grid', () => {
+test('a listed guide gets New without taking a component place or joining the component grid', () => {
   const guide = { page: '/guides/agent-setup/', date: '2026-01-02' };
-  const entries = [guide, ...nine];
-  assert.deepEqual(validateNewItems(entries, new Map([...nine, guide].map(({ page }) => [page, { status: 'ready' }]))), []);
-  assert.deepEqual(selectNewItems(entries), [guide, ...nine.slice(0, 8)]);
+  const older = entry('tenth', '2025-12-31');
+  const entries = [guide, ...nine, older];
+  assert.deepEqual(validateNewItems(entries, new Map(entries.map(({ page }) => [page, { status: 'ready' }]))), []);
+  assert.deepEqual(selectNewItems(entries), [guide, ...nine]);
+  // A guide older than all nine components still has its badge.
+  assert.deepEqual(selectNewItems([...nine, older, guide]), [...nine, guide]);
+  assert.deepEqual(selectNewItems([{ ...guide, withdrawn: true }, ...nine]), nine);
 
   const page = { path: guide.page, frontmatter: { status: 'ready' }, data: {} };
   dialtoneVuepressTheme({}, entries).extendsPage(page);
