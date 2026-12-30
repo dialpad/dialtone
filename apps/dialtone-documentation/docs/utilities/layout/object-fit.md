@@ -8,11 +8,11 @@ keywords: ["image", "video", "contain", "cover", "crop", "aspect ratio"]
 
 Each image is 1024 by 681 pixels, shown in a square box. `.d-obj-fit-contain` shows the whole image and leaves space around it. `.d-obj-fit-cover` fills the box and crops the sides. `.d-obj-fit-fill` stretches the image to the box, which is also the browser default, so `.d-obj-fit-unset` looks the same. `.d-obj-fit-none` keeps the original size and crops to the center. `.d-obj-fit-scale-down` uses the smaller result of `none` and `contain`.
 
-The box needs its own width and height for these classes to have a visible effect.
+Put the class on the `img` or `video` itself, and give that element a width and height. Without both, these classes have no visible effect.
 
 ```vue demo
 <!-- @wrapper -->
-<div class="d-d-grid d-g-cols3 d-g-200 d-w100p">
+<dt-stack direction="row" gap="200" justify="center" wrap class="d-w100p">
   <dt-stack gap="100" align="center">
     <img src="/assets/images/puffin.jpg" alt="Puffin, with object-fit contain" class="d-obj-fit-contain d-size-300 d-bar-300 d-bgc-moderate">
     <code>.d-obj-fit-contain</code>
@@ -37,7 +37,7 @@ The box needs its own width and height for these classes to have a visible effec
     <img src="/assets/images/puffin.jpg" alt="Puffin, with object-fit unset" class="d-obj-fit-unset d-size-300 d-bar-300 d-bgc-moderate">
     <code>.d-obj-fit-unset</code>
   </dt-stack>
-</div>
+</dt-stack>
 ```
 
 ## Classes
