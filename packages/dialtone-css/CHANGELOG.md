@@ -1,3 +1,15 @@
+# [9.18.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.17.0...dialtone-css/v9.18.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Css:** DLT-4241 convert color stops and stack gaps only with --from-9 ([#2007](https://github.com/dialpad/dialtone/issues/2007)) ([cb3ed89](https://github.com/dialpad/dialtone/commit/cb3ed8965238bbacf574fc84ee88c89ceab4f631))
+
+
+### Features
+
+* **Css:** DLT-4240 add a migration from DtIcon names to icon components ([#2005](https://github.com/dialpad/dialtone/issues/2005)) ([3141dd1](https://github.com/dialpad/dialtone/commit/3141dd1c5ee8e8db85e1f931748f9edd61058a8d))
+
 # [9.17.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.16.0...dialtone-css/v9.17.0) (2026-12-30)
 
 
