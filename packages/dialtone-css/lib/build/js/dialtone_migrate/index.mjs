@@ -22,7 +22,8 @@
  *   --only <ids>       Comma-separated list of migration IDs to run (in supplied order,
  *                      color-stops and stack-gap-to-spacing first)
  *   --from-9           color-stops and stack-gap-to-spacing only: this folder is on Dialtone
- *                      9.191 or earlier (7 and 8 too) and not yet converted
+ *                      9.191 or earlier (7 and 8 too) and not yet converted. A new-only value
+ *                      on either scale refuses both, unless --only names just one of them
  *   --package <path>   Import path for injected component imports, written as given
  *                      (default: the path the app already imports from). Useful under
  *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
@@ -278,7 +279,7 @@ const MIGRATIONS = [
     configName: 'stack-gap-to-spacing',
     scale: 'gap',
     detectPatterns: [],
-    fileExtensions: SCALES.gap.extensions,
+    fileExtensions: [...SCALES.gap.extensions, ...SCALES.gap.evidenceOnly],
   },
   {
     id: 'flex-to-stack',
@@ -475,7 +476,8 @@ Options:
                      color-stops and stack-gap-to-spacing first)
   --from-9           color-stops and stack-gap-to-spacing only: this folder is on Dialtone
                      9.191 or earlier (7 and 8 too) and not yet converted. Without it
-                     they change nothing.
+                     they change nothing. A new-only value on either scale refuses
+                     both; --only with just one of the two judges that scale alone.
   --package <path>   Import path for injected component imports, written as given
                      (default: the path the app already imports from). Useful under
                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
@@ -582,7 +584,9 @@ async function findFiles (dir, extensions) {
 // Health check
 // ---------------------------------------------------------------------------
 
-async function healthCheck (cwd, from9) {
+async function healthCheck (opts) {
+  const { cwd, from9 } = opts;
+  const newOnlyOn = await newOnlyScale(opts);
   console.log(`\n${'━'.repeat(70)}`);
   console.log('  DIALTONE MIGRATION HEALTH CHECK');
   console.log(`${'━'.repeat(70)}\n`);
@@ -615,7 +619,7 @@ async function healthCheck (cwd, from9) {
     const matchedFiles = new Set();
 
     if (migration.scale) {
-      const plan = planScale(migration.scale, { cwd, files, from9 });
+      const plan = planScale(migration.scale, { cwd, files, from9, newOnlyOn });
       const pending = [...(plan.writes.length ? [...plan.old, ...plan.shared] : plan.old), ...plan.stale];
       matchCount = pending.length + plan.unfinished.length;
       keptCount = plan.writes.length ? 0 : plan.shared.length;
@@ -951,12 +955,16 @@ async function scanScale (migration, opts) {
   return planScale(migration.scale, { cwd: opts.cwd, files, from9: opts.from9, newOnlyOn: opts.newOnlyOn });
 }
 
-/** A run that includes both scales refuses both when either has a new-only value. */
-async function newOnlyScale (selected, opts) {
-  const scaled = selected.filter(m => m.scale);
-  if (!opts.from9 || scaled.length < 2) return null;
+/**
+ * A new-only value on either scale refuses both, in every run.
+ * Only --only naming just one of the two judges that scale alone.
+ */
+async function newOnlyScale (opts) {
+  const scaled = MIGRATIONS.filter(m => m.scale);
+  if (!opts.from9 || scaled.filter(m => opts.only?.includes(m.id)).length === 1) return null;
   for (const migration of scaled) {
-    if ((await scanScale(migration, opts)).newOnly.length) return migration.scale;
+    const { newOnly } = await scanScale(migration, opts);
+    if (newOnly.length) return { scale: migration.scale, newOnly };
   }
   return null;
 }
@@ -1020,7 +1028,8 @@ async function runScaleMigration (migration, opts) {
  * so a later --from-9 doesn't convert what it wrote.
  */
 async function runWritingGaps (migration, opts) {
-  const gaps = { scale: migration.writesScale, fileExtensions: SCALES[migration.writesScale].extensions };
+  const { extensions, evidenceOnly } = SCALES[migration.writesScale];
+  const gaps = { scale: migration.writesScale, fileExtensions: [...extensions, ...evidenceOnly] };
   if (opts.dryRun) return runStandaloneMigration(migration, opts);
   const before = await scanScale(gaps, opts);
   const result = await runStandaloneMigration(migration, opts);
@@ -1110,7 +1119,7 @@ async function main () {
 
   // Health check mode
   if (opts.healthCheck) {
-    await healthCheck(opts.cwd, opts.from9);
+    await healthCheck(opts);
     process.exit(0);
   }
 
@@ -1148,7 +1157,7 @@ async function main () {
   // The scale migrations go first: later ones read or write new-scale values.
   selected = [...selected.filter(m => m.scale), ...selected.filter(m => !m.scale)];
 
-  opts.newOnlyOn = await newOnlyScale(selected, opts);
+  opts.newOnlyOn = await newOnlyScale(opts);
 
   // Confirmation
   console.log(`\n  Target directory: ${opts.cwd}`);

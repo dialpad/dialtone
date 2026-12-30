@@ -186,12 +186,12 @@ npx dialtone-migrate --only color-stops --from-9 --cwd ./src
 ### What `--from-9` does
 
 - **Records the folder** in `.dialtone-migrations/color-stops` at the repository root, even when there was nothing to convert. Commit that file: converted folders aren't converted again. Values only the old scale has are still reported there; if you undid a run, remove its `from-9 <folder>` line.
-- **Refuses a folder that already uses a new-only stop** (such as `red-800`), and lists where. Use `--cwd` on folders without them and convert the rest by hand. When the same run includes stack gaps, a new-only value on either refuses both; `--only color-stops` judges colors alone.
+- **Refuses a folder that already uses a new-only stop** (such as `red-800`), and lists where. Use `--cwd` on folders without them and convert the rest by hand. A new-only stack gap refuses colors too, in every run. `--only color-stops` judges colors alone: use it only if the folder's stack gaps were already converted.
 - **Refuses when it can't read a file**, since it can't tell which scale that file is on.
 - **Needs a git repository**, so a run can be undone. If a run doesn't finish, undo its changes, remove the `started <folder>` line from the record file and run again.
 - **In a monorepo**, run it once for each package that is still on Dialtone 9.191 or earlier.
 - **Skips minified files** (3 line breaks or fewer) and lists them to convert by hand.
-- **Doesn't convert** SCSS, Sass or Stylus files, or a `var()` with a fallback such as `var(--dt-color-purple-350, #000)`. Convert those by hand.
+- **Doesn't convert** SCSS, Sass or Stylus files, or a `var()` with a fallback such as `var(--dt-color-purple-350, #000)`. Convert those by hand. With `--from-9`, the run lists the old-only stops it couldn't rewrite in the files it does read, such as that fallback, `var( --dt-color-purple-350 )` or a bare custom property name.
 
 `dialtone-migration-helper` no longer runs this migration.
 

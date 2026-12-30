@@ -55,7 +55,7 @@ function classify (value, oldStops, newStops, changes) {
 }
 
 function collector (content) {
-  const found = { old: [], shared: [], new: [], bound: [] };
+  const found = { old: [], shared: [], new: [], bound: [], unmatched: [] };
   return {
     found,
     add (kind, index, text) {
@@ -66,8 +66,10 @@ function collector (content) {
 
 function planColors (content, filePath) {
   const { found, add } = collector(content);
+  const rewritten = [];
   for (const { from, to } of colorStops.expressions) {
     for (const match of content.matchAll(from)) {
+      rewritten.push([match.index, match.index + match[0].length]);
       const [, color, stop] = /(purple|blue|magenta|gold|green|red)-(\d+)/.exec(match[0]);
       const kind = classify(stop, OLD_STOPS[color], NEW_STOPS, to(...match) !== match[0]);
       if (kind !== 'new') add(kind, match.index, match[0]);
@@ -75,7 +77,13 @@ function planColors (content, filePath) {
   }
   for (const match of content.matchAll(STOP_REFERENCE)) {
     const [text, color, stop] = match;
-    if (classify(stop, OLD_STOPS[color], NEW_STOPS) === 'new') add('new', match.index, text);
+    // A stop only the old scale has is always renamed, so `changes` is true.
+    const kind = classify(stop, OLD_STOPS[color], NEW_STOPS, true);
+    if (kind === 'new') add('new', match.index, text);
+    // A var() with a fallback or spaces, a bare name: the rewrite misses it.
+    else if (kind === 'old' && !rewritten.some(([start, end]) => match.index >= start && match.index < end)) {
+      add('unmatched', match.index, text);
+    }
   }
   const { data } = applyConfigUntilStable(colorStops, content, { filePath });
   return { ...found, next: data, warnings: [] };
@@ -84,7 +92,10 @@ function planColors (content, filePath) {
 const GAP_TAG_NAMES = '(?:dt-stack|DtStack|dt-description-list|DtDescriptionList)';
 const GAP_TAGS = new RegExp(`^${GAP_TAG_NAMES}$`);
 const GAP_ATTR = /^(?::|v-bind:)?gap$/;
-const GAP_CLASS = /d-(?:stack--(?:(?:sm|md|lg|xl)-)?|description-list--)gap-(\d+)/g;
+// Whole class names only: card-stack--gap-400 and d-stack--gap-400-custom are the app's own.
+const NAME_CHAR = '[\\p{L}\\p{N}_\\u{80}-\\u{10FFFF}-]';
+const GAP_CLASS = new RegExp(
+  `(?<!${NAME_CHAR})d-(?:stack--(?:(?:sm|md|lg|xl)-)?|description-list--)gap-(\\d+)(?!${NAME_CHAR})`, 'gu');
 const gapKind = value => classify(value, OLD_GAPS, NEW_GAPS, GAP_MAP[value] !== value);
 
 function planGaps (original) {
@@ -132,7 +143,14 @@ export const SCALES = {
     evidenceOnly: ['.scss', '.sass', '.styl', '.mjs'],
     plan: planColors,
   },
-  gap: { id: 'stack-gap-to-spacing', label: 'stack gaps', extensions: ['.vue', '.html', '.js', '.ts', '.jsx', '.tsx', '.md'], plan: planGaps },
+  gap: {
+    id: 'stack-gap-to-spacing',
+    label: 'stack gaps',
+    extensions: ['.vue', '.html', '.js', '.ts', '.jsx', '.tsx', '.md'],
+    // Never rewritten: a .d-stack--gap-25 selector still shows which scale the app is on.
+    evidenceOnly: ['.css', '.less', '.scss', '.sass', '.styl'],
+    plan: planGaps,
+  },
 };
 
 /** One file: `{ next, old, shared, new, bound, warnings }`. */
@@ -200,14 +218,14 @@ function updateRecord ({ scale, file }, change) {
 
 /**
  * What a run would do to `files` (absolute paths) under `cwd`.
- * `newOnlyOn` is the other scale of the same run that has a new-only value.
- * @returns {{ writes, old, shared, newOnly, stale, bound, short, unreadable, warnings, refusal,
+ * `newOnlyOn` is `{ scale, newOnly }` when the other scale has a new-only value here.
+ * @returns {{ writes, old, shared, newOnly, stale, bound, unmatched, short, unreadable, warnings, refusal,
  *   record, converted }} `writes` is empty without `from9` or when `refusal` is set. `stale` is
  *   old-only values in folders recorded as converted.
  */
 export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readRecord(scale, cwd) }) {
   const lists = Object.fromEntries(
-    ['writes', 'old', 'shared', 'newOnly', 'stale', 'bound', 'short', 'unreadable', 'warnings'].map(key => [key, []]),
+    ['writes', 'old', 'shared', 'newOnly', 'stale', 'bound', 'unmatched', 'short', 'unreadable', 'warnings'].map(key => [key, []]),
   );
   const result = { record, ...lists, refusal: null };
   result.converted = record.done.some(dir => covers(dir, record.dir));
@@ -231,6 +249,7 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
     const at = entry => ({ file: name, ...entry });
     // What's left by hand stays reported once the folder is recorded.
     result.bound.push(...plan.bound.map(at));
+    if (rewritable) result.unmatched.push(...plan.unmatched.map(at));
     result.warnings.push(...plan.warnings.map(warning => `${name}: ${warning}`));
     const unrecorded = recorded === undefined;
 
@@ -252,7 +271,7 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
     else if (result.unfinished.length) result.refusal = { reason: 'unfinished' };
     else if (result.unreadable.length) result.refusal = { reason: 'unreadable' };
     else if (result.newOnly.length) result.refusal = { reason: 'new-only' };
-    else if (newOnlyOn) result.refusal = { reason: 'new-only-elsewhere', scale: newOnlyOn };
+    else if (newOnlyOn) result.refusal = { reason: 'new-only-elsewhere', ...newOnlyOn };
   }
   if (!from9 || result.refusal) result.writes = [];
   return result;
@@ -295,8 +314,10 @@ export function refusalLines (scale, { refusal, newOnly, unfinished, unreadable 
   if (refusal.reason === 'new-only-elsewhere') {
     return [
       `✗ --from-9 changed no ${label}: values that exist only on the new scale were found on ` +
-        `${SCALES[refusal.scale].label}, so this folder may be on it already.`,
-      `    --only ${SCALES[scale].id} --from-9 judges ${label} alone.`,
+        `${SCALES[refusal.scale].label}, so this folder may be on it already:`,
+      ...places(refusal.newOnly, 3),
+      `    If ${SCALES[refusal.scale].label} here were already converted, --only ${SCALES[scale].id} --from-9 ` +
+        `judges ${label} alone.`,
     ];
   }
   return [
@@ -311,17 +332,22 @@ export const unfinishedLines = (scale, unfinished) => unfinished.map(dir =>
   `⚠ A --from-9 run on ${dir} didn't finish. Undo its changes, remove the \`started ${dir}\` line from ` +
   `${recordPath(scale)}, then run again.`);
 
-export const boundLines = bound => bound.length
+const boundLines = bound => bound.length
   ? [`⚠ ${bound.length} bound gap value(s) to check by hand:`, ...places(bound, 10)]
   : [];
 
-export const shortLines = short => short.length
+const shortLines = short => short.length
   ? ['⚠ Left these files unchanged (3 line breaks or fewer, so they read as minified). Convert them by hand:',
     ...names(short)]
   : [];
 
+const unmatchedLines = unmatched => unmatched.length
+  ? [`⚠ ${unmatched.length} color value(s) to convert by hand:`, ...places(unmatched, 10)]
+  : [];
+
 /** What a run leaves for the person to convert. */
-export const byHandLines = ({ bound, short }) => [...boundLines(bound), ...shortLines(short)];
+export const byHandLines = ({ bound, unmatched, short }) =>
+  [...boundLines(bound), ...unmatchedLines(unmatched), ...shortLines(short)];
 
 export function staleLines (scale, { stale, record }) {
   if (!stale.length) return [];

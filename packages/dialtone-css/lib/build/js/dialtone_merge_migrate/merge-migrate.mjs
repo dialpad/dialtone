@@ -4,7 +4,7 @@ import { createInterface } from 'readline';
 import path from 'path';
 import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
 import {
-  SCALES, boundLines, covers, parseRecord, planContent, planScale, recordPath, refusalLines, shortLines,
+  SCALES, byHandLines, covers, parseRecord, planContent, planScale, recordPath, refusalLines,
 } from '../dialtone_migrate/scale_plan.mjs';
 
 const RELEVANT_EXTENSIONS = new Set([
@@ -154,7 +154,7 @@ async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force,
     ...recorded.map(file => `⚠ ${file}: ${sourceBranch} records its folder as converted, so it was left unchanged.`),
     ...changed.map(file => `⚠ ${file}: its values differ from ${sourceBranch} (converted already?), ` +
       'so it was left unchanged. Check it by hand.'),
-    ...boundLines(plan.bound), ...plan.warnings, ...shortLines(plan.short),
+    ...byHandLines(plan), ...plan.warnings,
   ].forEach(line => console.log(`  ${line}`));
   if (plan.refusal) {
     refusalLines(config.scale, plan).forEach(line => console.log(`  ${line}`));

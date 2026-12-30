@@ -100,9 +100,12 @@ describe('--from-9', () => {
       '<div data-gap="25" @gap="625" />',
       '<docs-demo code=\'<dt-stack gap="400" />\' />',
       '<dt-stack :gap="{ md: \'400\' }" />',
+      '<div class="card-stack--gap-400 d-stack--md-gap-400-custom d-stack--gap-25-wide" />',
     );
     const dir = project(t, { 'a.vue': untouched });
-    const { out } = migrate(dir, '--from-9');
+    const { status, out } = migrate(dir, '--from-9');
+    // A longer class name that holds gap-25 isn't a sign of the new scale either.
+    assert.equal(status, 0);
     assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), untouched);
     assert.match(out, /by hand[\s\S]*a\.vue:7 {2}:gap="\{ md: '400' \}"/);
   });
@@ -123,9 +126,47 @@ describe('--from-9', () => {
       assert.match(out, /--from-9 changed no colors[\s\S]*stack gaps/);
       assert.deepEqual(contents(dir, files), files);
       assert.equal(record(dir, 'stack-gap-to-spacing'), null);
-      assert.match(run(dir, '--health-check', '--from-9').out, /--from-9 changed no stack gaps/);
+      const health = run(dir, '--health-check', '--from-9').out;
+      assert.match(health, /--from-9 changed no stack gaps/);
+      assert.match(health, /--from-9 changed no colors/);
     });
   }
+
+  it('refuses the colors for a new-only gap in a run that leaves stack gaps out', (t) => {
+    const files = { ...SHARED, 'b.vue': vue('<dt-stack gap="25" />') };
+    const dir = project(t, files);
+    const { status, out } = run(dir, '--all', '--yes', '--from-9');
+    assert.equal(status, 1);
+    assert.match(out, /--from-9 changed no colors[\s\S]*b\.vue:3[\s\S]*already converted, --only color-stops/);
+    assert.deepEqual(contents(dir, files), files);
+  });
+
+  for (const file of ['b.css', 'b.scss']) {
+    it(`refuses the gaps for a new-only gap class in ${file}`, (t) => {
+      const files = { ...SHARED, [file]: '.d-stack--gap-25 {\n  margin: 0;\n}\n\n' };
+      const dir = project(t, files);
+      const { status, out } = run(dir, '--only', 'stack-gap-to-spacing', '--yes', '--from-9');
+      assert.equal(status, 1);
+      assert.match(out, /--from-9 changed no stack gaps/);
+      assert.deepEqual(contents(dir, files), files);
+    });
+  }
+
+  it('lists the old-only colors the rewrite doesn\'t match', (t) => {
+    const files = { 'a.css': ':root {\n  --dt-color-gold-350: #000;\n  a: var( --dt-color-purple-350 );\n  b: var(--dt-color-red-350, #000);\n}\n' };
+    const dir = project(t, files);
+    const { out } = run(dir, '--only', 'color-stops', '--yes', '--from-9');
+    assert.match(out, /3 color value\(s\) to convert by hand[\s\S]*a\.css:2[\s\S]*a\.css:3[\s\S]*a\.css:4/);
+    assert.deepEqual(contents(dir, files), files);
+  });
+
+  it('converts the gaps after the colors, though new-only colors are there by then', (t) => {
+    const dir = project(t, SHARED);
+    run(dir, '--only', 'color-stops', '--yes', '--from-9');
+    write(dir, { 'b.css': css('red-800') });
+    assert.equal(migrate(dir, '--from-9').status, 0);
+    assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), vue('<dt-stack gap="100" />'));
+  });
 
   it('refuses the colors for a new-only stop in a short file', (t) => {
     const files = { 'a.css': css('red-500'), 'b.css': 'a{color:var(--dt-color-red-800)}' };

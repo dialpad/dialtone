@@ -98,8 +98,7 @@ You can also run each migration tool individually. Each tool runs interactively 
 ```bash
 # 1. Color stops, and optionally stack gaps. Only for an app on Dialtone 9.191 or earlier,
 # and only with a version whose --help lists --from-9 (see "Color and gap values" below)
-npx dialtone-migrate --only color-stops --from-9 --cwd ./src
-npx dialtone-migrate --only stack-gap-to-spacing --from-9 --cwd ./src
+npx dialtone-migrate --only color-stops,stack-gap-to-spacing --from-9 --cwd ./src
 
 # 2. HSL to OKLCH (removes channel breakout vars)
 npx dialtone-migration-helper --cwd ./src
@@ -167,7 +166,13 @@ Color stops and `DtStack` / `DtDescriptionList` gap values changed scale in Dial
 > [!CRITICAL] Check your version first
 > Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it, including the pinned version above, ignores the option and converts every value.
 
-Without the option, these two migrations change no file (other migrations in the same run still do). The run reports values only the old scale has, or how many values exist on both scales. With the option, it records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. When one run includes both, a new-only value on either refuses both. See [what `--from-9` does](./color-stops/#what-from-9-does).
+Without the option, these two migrations change no file (other migrations in the same run still do). The run reports values only the old scale has, or how many values exist on both scales. With the option, it records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. A new-only value on either scale refuses both, in every run. To run both, use one command:
+
+```bash
+npx dialtone-migrate --only color-stops,stack-gap-to-spacing --from-9 --cwd ./src
+```
+
+Naming just one of the two with `--only` judges that scale alone. Do that only for a folder whose other scale was already converted. See [what `--from-9` does](./color-stops/#what-from-9-does).
 
 ### Stack gaps
 
@@ -193,7 +198,7 @@ npx dialtone-migrate --only stack-gap-to-spacing --from-9 --cwd ./src
 | `650` | `600` | 48px |
 | `700` | `800` | 64px |
 
-It changes `gap` only on `DtStack` and `DtDescriptionList`, and their `d-stack--gap-*` (responsive ones too) and `d-description-list--gap-*` classes. Convert by hand:
+It changes `gap` only on `DtStack` and `DtDescriptionList`, and their `d-stack--gap-*` (responsive ones too) and `d-description-list--gap-*` classes, matched as whole class names. A new-only gap class in a CSS, Less, SCSS, Sass or Stylus file also shows the folder is on the new scale; those files are never rewritten. Convert by hand:
 
 - object and ternary `:gap` bindings. With `--from-9`, and on later runs, the run lists every binding that holds a number; only quoted numbers count toward telling the scale;
 - JSX `gap={400}` and gaps held in variables (not listed).
