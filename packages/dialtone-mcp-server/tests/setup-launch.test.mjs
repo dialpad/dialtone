@@ -90,6 +90,55 @@ test('--require-installed starts once an install finishes while it waits', async
   await run.closed;
 });
 
+// A stand-in server at `version`, which answers with that version.
+const versionedServer = (version) => ({
+  'node_modules/@dialpad/dialtone-mcp-server/package.json':
+    { name: '@dialpad/dialtone-mcp-server', version, type: 'module' },
+  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': `process.stdout.write('${version}');\n`,
+  'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '//\n',
+});
+
+// Runs the launcher in an app declaring `spec` with server `version` installed.
+function launch (t, spec, version, waitMs, args = []) {
+  const root = tempRepo(t, {
+    '.dialtone/mcp-server.mjs': launcherSource('.'),
+    'package.json': manifest({ '@dialpad/dialtone-mcp-server': spec }),
+    ...versionedServer(version),
+  });
+  const until = Date.now() + waitMs;
+  const child = spawn(process.execPath, ['.dialtone/mcp-server.mjs', ...args], {
+    cwd: root, env: { ...process.env, DIALTONE_WAIT_UNTIL: String(until) },
+  });
+  let answer = '';
+  child.stdout.on('data', (chunk) => { answer += chunk; });
+  const done = once(child, 'close').then(() => ({ answer, waited: Date.now() >= until }));
+  return { root, done };
+}
+
+test('the launcher waits for the declared server to replace an older one', async (t) => {
+  const { root, done } = launch(t, '2.1.0', '2.0.0', 10000);
+  await pause(1000);
+  for (const [path, content] of Object.entries(versionedServer('2.1.0'))) write(join(root, path), content);
+  assert.deepEqual(await done, { answer: '2.1.0', waited: false });
+});
+
+test('the launcher starts what is installed at the deadline when it never fits', async (t) => {
+  const stale = [['2.1.0', '2.0.0'], ['^2.1.0', '2.0.0'], ['^2.0.0', '3.0.0'], ['~2.0.0', '2.1.0'],
+    ['2.0.0-next.2', '2.0.0-next.1']];
+  await Promise.all(stale.map(async ([spec, version]) => {
+    assert.deepEqual(await launch(t, spec, version, 1500).done, { answer: version, waited: true }, spec);
+  }));
+});
+
+test('the launcher starts at once when the server fits or the spec can’t be judged', async (t) => {
+  const specs = ['2.10.0', '=2.10.0', '^2.9.0', '~2.10.0', 'catalog:', 'workspace:*', 'latest', '>=3'];
+  await Promise.all(specs.map(async (spec) => {
+    assert.deepEqual(await launch(t, spec, '2.10.0', 10000).done, { answer: '2.10.0', waited: false }, spec);
+  }));
+  // --check reports the mismatch itself.
+  assert.deepEqual(await launch(t, '2.1.0', '2.0.0', 10000, ['--check']).done, { answer: '2.0.0', waited: false });
+});
+
 // A stand-in for the installed server: reports how it was started.
 const stubServer = {
   'node_modules/@dialpad/dialtone-mcp-server/package.json':
