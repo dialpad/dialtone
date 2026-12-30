@@ -293,6 +293,19 @@ test('stale: a monorepo app started by its launcher, silent in a second app', as
   await speaks('stale', root, { server });
 });
 
+test('skill folders linked to each other still hear both offers, as setup supports them', async (t) => {
+  const linked = (t) => {
+    const root = bareApp(t, { '.claude/skills/.keep': '' });
+    mkdirSync(join(root, '.agents'));
+    symlinkSync('../.claude/skills', join(root, '.agents/skills'));
+    return root;
+  };
+  await speaks('missing', linked(t));
+  const root = setUp(t, linked);
+  restamp(root, '0.0.1', [COPIES[0]]);
+  await speaks('stale', root);
+});
+
 test('stale: an odd copy does not hide an older one', async (t) => {
   const odd = {
     'an edited copy': (root) => writeFileSync(join(root, COPIES[0]), `${read(join(root, COPIES[0]))}Ours.\n`),

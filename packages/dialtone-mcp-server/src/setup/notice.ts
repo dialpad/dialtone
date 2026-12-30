@@ -52,6 +52,15 @@ function wouldFinish(app: string, root: string, appPath: string, server: Install
     !(declared && server && newerServerNeeded(app, root, server.version)) && !codexRuleProblems(root, rule).length;
 }
 
+const realOrNull = (path: string) => (existsSync(path) ? realpathSync(path) : null);
+
+// A skill folder `setup` can't write through its link. One linked to the other copy's folder is fine.
+function strayLink(root: string, path: string): boolean {
+  const real = (copy: string) => realOrNull(dirname(join(root, copy)));
+  return !!blockedLink(root, path) && !SKILL_FOLDERS.some((other) => other !== path && !blockedLink(root, other) &&
+    real(other) !== null && real(other) === real(path));
+}
+
 // The app the launcher starts, when it isn't a different one from the session's.
 function launchedApp(root: string, near: string | undefined): string | null {
   const served = readFileSync(ordinary(join(root, LAUNCHER)), 'utf8').replace(/\r\n/g, '\n').match(LAUNCHER_APP);
@@ -95,7 +104,7 @@ export function setupNotice(): string | null {
   packageManager(root, app);
   const server = findInstalledServer(app, root);
   // An edited or linked launcher is skipped here: a person owns it.
-  if (!ready(app, root, server) || SKILL_FOLDERS.some((path) => blockedLink(root, path)) || launcherTarget(root, appPath).skip) {
+  if (!ready(app, root, server) || SKILL_FOLDERS.some((path) => strayLink(root, path)) || launcherTarget(root, appPath).skip) {
     return null;
   }
   if (launched) return server && refresh(app, root, server);
