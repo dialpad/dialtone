@@ -89,11 +89,11 @@ defineProps({
   },
   beforeLabel: {
     type: String,
-    default: 'Before — current Dialtone',
+    default: 'Before — Dialtone 9',
   },
   afterLabel: {
     type: String,
-    default: 'After — Dialtone Next',
+    default: 'After — Dialtone 10',
   },
 });
 
