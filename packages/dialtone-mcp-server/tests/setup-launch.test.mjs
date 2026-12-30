@@ -90,11 +90,11 @@ test('--require-installed starts once an install finishes while it waits', async
   await run.closed;
 });
 
-// A stand-in server at `version`, which answers with that version.
-const versionedServer = (version) => ({
+// A stand-in server at `version`, which answers with that version unless given another script.
+const versionedServer = (version, script = `process.stdout.write('${version}');\n`) => ({
   'node_modules/@dialpad/dialtone-mcp-server/package.json':
     { name: '@dialpad/dialtone-mcp-server', version, type: 'module' },
-  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': `process.stdout.write('${version}');\n`,
+  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': script,
   'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '//\n',
 });
 
@@ -112,8 +112,10 @@ function launch (t, spec, version, waitMs, { args = [], nodeArgs = [], files = {
   });
   let answer = '';
   child.stdout.on('data', (chunk) => { answer += chunk; });
+  let errors = '';
+  child.stderr.on('data', (chunk) => { errors += chunk; });
   const done = once(child, 'close').then(() => ({ answer, waited: Date.now() >= until }));
-  return { root, done };
+  return { root, done, errors: () => errors };
 }
 
 test('the launcher waits for the declared server to replace an older one', async (t) => {
@@ -153,11 +155,14 @@ const manifestGoneOnce = `data:text/javascript,${encodeURIComponent(`
     return real(path, ...rest);
   };
   syncBuiltinESMExports();
+  process.on('exit', () => process.stderr.write('manifest reads: ' + reads));
 `)}`;
 
 test('the launcher looks again when the server’s manifest is gone mid-read', async (t) => {
-  const run = launch(t, '2.1.0', '2.0.0', 1500, { nodeArgs: ['--import', manifestGoneOnce] });
-  assert.deepEqual(await run.done, { answer: '2.0.0', waited: true });
+  const run = launch(t, '2.1.0', '2.1.0', 10000, { nodeArgs: ['--import', manifestGoneOnce] });
+  assert.deepEqual(await run.done, { answer: '2.1.0', waited: false });
+  // Each look reads it twice: to see that it's complete, then for its version.
+  assert.match(run.errors(), /manifest reads: 4$/);
 });
 
 test('the launcher starts at once when the server fits or the spec can’t be judged', async (t) => {
@@ -171,13 +176,8 @@ test('the launcher starts at once when the server fits or the spec can’t be ju
 });
 
 // A stand-in for the installed server: reports how it was started.
-const stubServer = {
-  'node_modules/@dialpad/dialtone-mcp-server/package.json':
-    { name: '@dialpad/dialtone-mcp-server', version: '2.0.0', type: 'module' },
-  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': 'const { DIALTONE_PROJECT_ROOT: roots = null } = process.env;\n' +
-    'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), roots }));\n',
-  'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '//\n',
-};
+const stubServer = versionedServer('2.0.0', 'const { DIALTONE_PROJECT_ROOT: roots = null } = process.env;\n' +
+  'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), roots }));\n');
 const within = (prefix, files) =>
   Object.fromEntries(Object.entries(files).map(([path, content]) => [prefix + path, content]));
 const runFind = (cwd, env = {}) => spawnSync(process.execPath, ['-e', FIND], {
