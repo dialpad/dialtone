@@ -7,7 +7,7 @@ import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { installedProblems, packageProblem, waitForInstalled } from '../src/setup/installed.ts';
+import { installedProblems, packageProblem } from '../src/setup/installed.ts';
 import { findInstalledServer, resolveApp } from '../src/setup/paths.ts';
 import { FIND, launcherSource } from '../src/setup/launcher.ts';
 import { iconsFiles, manifest, tempRepo, umbrellaFiles, vueFiles, cssFiles, write } from './setup-fixtures.mjs';
@@ -18,7 +18,9 @@ const app = (spec) => manifest({ '@dialpad/dialtone': spec });
 
 test('installed check: a complete umbrella passes', (t) => {
   const root = tempRepo(t, { 'package.json': app('10.0.0'), ...umbrellaFiles('10.0.0') });
-  assert.deepEqual(installedProblems(root).problems, []);
+  const { problems, context } = installedProblems(root);
+  assert.deepEqual(problems, []);
+  assert.equal(context.provenance.domains.tokens.selection, 'installed');
 });
 
 test('installed check: a half install and a wrong version are named', (t) => {
@@ -63,6 +65,8 @@ function startServer (cwd, waitMs) {
 test('--require-installed exits non-zero, saying why, when the install never completes', async (t) => {
   const root = tempRepo(t, { 'package.json': app('10.0.0') });
   const run = startServer(root, 500);
+  // A server that starts anyway must exit, not hang the test.
+  run.child.stdin.end();
   const [code] = await run.closed;
   assert.equal(code, 1);
   assert.match(run.stderr(), /install dependencies, then reconnect/);
@@ -183,13 +187,6 @@ test('installed check: the server, the umbrella’s icons and prereleases must m
   assert.match(installedProblems(icons).problems.join('\n'), /dialtone-icons 8\.0\.0 is installed/);
   const beta = tempRepo(t, { 'package.json': app('^10.0.0'), ...umbrellaFiles('10.1.0-beta.1') });
   assert.match(installedProblems(beta).problems.join('\n'), /10\.1\.0-beta\.1/);
-});
-
-test('the wait hands back the data it validated', async (t) => {
-  const root = tempRepo(t, { 'package.json': app('10.0.0'), ...umbrellaFiles('10.0.0') });
-  const installation = await waitForInstalled(root, Date.now());
-  assert.deepEqual(installation.problems, []);
-  assert.equal(installation.context.provenance.domains.tokens.selection, 'installed');
 });
 
 test('a launcher linked from another checkout still starts this checkout’s server', (t) => {

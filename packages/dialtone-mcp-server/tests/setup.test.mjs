@@ -182,16 +182,6 @@ test('a different dialtone entry is left alone, with how to replace it', (t) => 
   assert.equal(run(root, ['--check']).code, 1);
 });
 
-test('an unreadable or unmergeable config is skipped as it was', (t) => {
-  const bad = '{ "mcpServers": {';
-  const inline = 'mcp_servers = { other = { command = "o" } }\n';
-  const root = readyRepo(t, { '.mcp.json': bad, '.codex/config.toml': inline });
-  const result = run(root);
-  assert.equal(result.code, 1);
-  assert.equal(read(join(root, '.mcp.json')), bad);
-  assert.equal(read(join(root, '.codex/config.toml')), inline);
-});
-
 test('another name already running the server is reported, not doubled', (t) => {
   const root = readyRepo(t, { '.mcp.json': { mcpServers: { dt: { command: 'npx', args: ['@dialpad/dialtone-mcp-server'] } } } });
   const result = run(root);
@@ -282,16 +272,10 @@ test('the check fails for each missing or stale piece', (t) => {
   assert.match(run(root, ['--check']).out, /tokens/);
 });
 
-test('the check fails on a git-ignored target and an older server than Dialtone depends on', (t) => {
+test('the check fails on an older server than Dialtone depends on', (t) => {
   const root = readyRepo(t);
-  gitInit(root);
   run(root);
   assert.equal(run(root, ['--check']).code, 0);
-  write(join(root, '.gitignore'), '.mcp.json\n');
-  const ignored = run(root, ['--check']);
-  assert.equal(ignored.code, 1);
-  assert.match(ignored.out, /\.mcp\.json is git-ignored/);
-  rmSync(join(root, '.gitignore'));
   const umbrella = json(join(root, 'node_modules/@dialpad/dialtone/package.json'));
   umbrella.dependencies['@dialpad/dialtone-mcp-server'] = '99.0.0';
   write(join(root, 'node_modules/@dialpad/dialtone/package.json'), umbrella);
@@ -423,7 +407,7 @@ const failsCheck = (root, pattern) => {
 
 test('a JSON config that cannot be edited safely is left alone and fails the check', (t) => {
   // Claude Code reads .mcp.json as plain JSON: a comment or trailing comma makes it load nothing.
-  for (const text of ['{"mcpServers": null}', '{"mcpServers": {"dialtone": {}}, "mcpServers": {}}',
+  for (const text of ['{ "mcpServers": {', '{"mcpServers": null}', '{"mcpServers": {"dialtone": {}}, "mcpServers": {}}',
     '{\n  // ours\n  "mcpServers": {}\n}', '{"mcpServers": {},}']) {
     const root = readyRepo(t, { '.mcp.json': text });
     const result = run(root);
@@ -432,6 +416,13 @@ test('a JSON config that cannot be edited safely is left alone and fails the che
     assert.ok(!existsSync(join(root, '.claude/settings.json')));
     failsCheck(root, /\.mcp\.json/);
   }
+});
+
+test('a Codex config the entry cannot be appended to is left as it was', (t) => {
+  const inline = 'mcp_servers = { other = { command = "o" } }\n';
+  const root = readyRepo(t, { '.codex/config.toml': inline });
+  assert.equal(run(root).code, 1);
+  same(root, '.codex/config.toml', inline);
 });
 
 test('a link made while dependencies install is not written through', (t) => {
@@ -466,6 +457,7 @@ test('the check fails for a Codex entry that gives the server too little time to
 test('the check fails for each committed file that git ignores', (t) => {
   for (const [files, path] of [
     [{}, 'CLAUDE.md'],
+    [{}, '.mcp.json'],
     [{ '.claude/CLAUDE.md': '@../AGENTS.md\n' }, '.claude/CLAUDE.md'],
     [{}, '.agents/skills/use-dialtone/SKILL.md'],
   ]) {
