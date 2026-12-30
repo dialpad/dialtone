@@ -1,3 +1,10 @@
+# [1.19.0](https://github.com/dialpad/dialtone/compare/combinator/v1.18.0...combinator/v1.19.0) (2026-12-30)
+
+
+### Features
+
+* **Combinator:** DLT-4235 step buttons on number controls ([#2004](https://github.com/dialpad/dialtone/issues/2004)) ([9afce5c](https://github.com/dialpad/dialtone/commit/9afce5ca7bdeb8fc4c892ffe92967a3e82200db5))
+
 # [1.18.0](https://github.com/dialpad/dialtone/compare/combinator/v1.17.0...combinator/v1.18.0) (2026-12-30)
 
 
