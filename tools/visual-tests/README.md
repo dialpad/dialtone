@@ -193,7 +193,7 @@ colors during first mount and restores normal randomness after rendering.
 Unexpected source/parameter changes fail the repair.
 These candidates still need human state/content review before baseline acceptance.
 
-Capture policy version 3 uses the pinned native AMD64 test-goblin browser,
+Capture policy version 4 uses the pinned native AMD64 test-goblin browser,
 1280×1024 viewport, normal-motion media preference, native clock, full-height
 framing, existing progress CSS, verified public fixtures and first-frame loaded
 GIFs. Looping Motion Text demos use their public `skipToEnd()` method; finite
@@ -202,7 +202,7 @@ complete declared sequence. Finite transitions settle before capture. Playwright
 finishes finite CSS animations and captures infinite CSS motion at its first
 frame, then the harness requires two consecutive byte-identical paints. The
 full-height clip is remeasured after animation-driven layout changes; asset/GIF
-readiness is rechecked between paints. Custom Avatar and Hovercard With Input
+readiness is rechecked between paints. Custom Avatar, Hovercard Default and Hovercard With Input
 promote their existing avatar filter/mask to consistent compositor layers with
 `will-change: filter`. Emoji Text Wrapper Variants promotes its critical rounded
 button and Tabs Overflow Menu Clipped promotes its three chevrons with

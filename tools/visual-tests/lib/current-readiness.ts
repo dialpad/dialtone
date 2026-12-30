@@ -238,6 +238,13 @@ export async function prepareCurrentPaint(page: Page, id: string) {
       masked: false,
       willChange: 'filter',
     },
+    'components-hovercard--default': {
+      selector: '#storybook-root [data-qa="dt-avatar"]',
+      count: 1,
+      filter: 'none',
+      masked: true,
+      willChange: 'filter',
+    },
     'components-hovercard--with-input': {
       selector: '#storybook-root [data-qa="dt-avatar"]',
       count: 1,

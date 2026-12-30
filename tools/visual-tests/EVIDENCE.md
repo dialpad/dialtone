@@ -1846,3 +1846,52 @@ tests** passed, alongside TypeScript, JavaScript lint, formatting, content
 generation, instruction contracts and the 287-export integrity check. Markdown
 introduced no new findings. All 365 protected files remained unchanged. These
 host checks do not replace the pending native AMD64 campaign after merge.
+
+PR #2006 merged as `a62b681910a2d705226009c58519d6b6ff3fa286`. Native AMD64
+run [52794840869](https://github.com/dialpad/dialtone/actions/runs/52794840869)
+used that harness with the same `104c7b3487f406ec3e83edcbbbe29d550e0472c9`
+source, renderer and browser version as the preceding campaign. All six runs
+passed **288/288 capture checks** and retained **1,728 PNG/state pairs**. The
+Emoji Text Wrapper Variants and Tabs Overflow Menu Clipped fixes were identical
+across all six runs. **287/288 stories** were repeatable; Hovercard Default had
+one outlier in the first two-worker run. Its other five images matched the
+preceding campaign's six Hovercard Default images.
+
+Decoding localized that outlier to three pixels in the avatar/presence corner
+within coordinates `[33,33]`–`[42,42]`, with maximum channel difference 36.
+Effective args/globals and framing matched. The strict aggregate gate failed
+and suppressed speedup ratios. Raw 1/2/4-worker capture medians were
+645.20 / 415.92 / 356.59 seconds; the six-run job took 53m49s. These are not
+qualified speedup or matched-Percy timing claims. All 40 native browser contracts,
+protected-input checks, artifact upload and browser/private dependency cleanup
+passed. Downloaded PNG/state/report data was independently recomputed.
+
+Capture policy version 4 applies the existing guarded avatar filter-layer hint
+to **Hovercard Default** as well as Hovercard With Input. Exactly one source-root
+avatar with an existing canvas mask is required. The helper retains the source
+mask, filter, colors, target/descendant geometry, content and focus; it does not
+change the presence indicator, open the card, replace assets or affect other
+stories. Exact PNG comparison, full selection and the quality gate remain in
+place. No masks, tolerances, retries or renderer/font flags were added.
+
+An asset-fixtured host A/B probe captured Hovercard Default 32 times per variant.
+The original path produced two PNG versions; the filter-layer hint produced one.
+The new success contract failed before the fix. Added contracts verify mask,
+presence, geometry, focus and closed-anchor preservation, reject missing masks
+and changed counts, and leave unrelated Hovercard stories untouched. Native
+AMD64 confirmation remains a post-merge requirement; host results cannot qualify
+native performance, Percy parity or baseline acceptance. Percy, all 69 canonical
+baselines and the 287 exports remain unchanged.
+
+Author validation of policy version 4 passed **240/240 host captures** across all
+five compositor-guarded stories: eight captures each, twice at 1/2/4 workers.
+Every story had one PNG hash and matching effective args/globals across its 48
+observations. The full fixed-source host smoke passed **288/288 stories**, with
+the same ten explicit skips, and all five guarded stories matched the matrix.
+Offline verification recomputed PNG/state health, hashes and source provenance.
+**43/43 browser contracts**, **143/143 helper tests** and **236/236 documentation
+tests** passed, alongside TypeScript, JavaScript lint, formatting, content
+generation, instruction contracts and export verification. The stale ignored
+preset intermediate was refreshed with its owning generator; the full Nx
+dependency build was not rerun. Markdown added no findings and all 365 protected
+files were unchanged. Host results do not replace the post-merge native campaign.
