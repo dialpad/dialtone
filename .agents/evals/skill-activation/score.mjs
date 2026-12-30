@@ -312,6 +312,17 @@ function firstStep(events, at) {
 }
 const isBefore = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 
+// A Dialtone `setup` or `--setup` the client ran: through a package runner, the launcher or the built server.
+const SETUP_CMD = new RegExp(String.raw`^\s*(?:\w+=\S*\s+)*(?:(?:npx|npm\s+(?:exec|x)|pnpm(?:\s+(?:exec|dlx))?|yarn(?:\s+dlx)?)\s+(?:\S+\s+)*?`
+  + String.raw`["']?\S*dialtone-mcp-server(?:@[\w.-]+)?|(?:\S*node\s+)?["']?\S*(?:\.dialtone/mcp-server\.mjs|dialtone-mcp-server(?:/build/index\.js)?))`
+  + String.raw`["']?(?:\s+\S+)*?\s+(?:--)?setup(?![\w-])`);
+// Quoted text with a space or a pipe is something searched or printed, apart from the whole `sh -lc` script.
+const runsSetup = (command) => command
+  .replace(/^\S*sh\s+-l?c\s+(["'])([\s\S]*)\1$/, '$2')
+  .replace(/(["'])((?:(?!\1).)*)\1/g, (quoted) => (/[\s|]/.test(quoted) ? '' : quoted))
+  .split(/[;&|()\n]+/)
+  .some((part) => SETUP_CMD.test(part) && !/\s--check\b/.test(part));
+
 // Content prompts (C1 to C10). Sentence case: the first word of a sentence is capitalized and other words are
 // not, except code names (DtButton), acronyms (MCP, CSV), words in backticks and the product names below.
 const PROPER_NAMES = ['Google Calendar', 'Visual Studio Code', 'VS Code', 'Claude Code', 'Claude Desktop', 'Copilot Chat', 'Vue Router', 'Dialpad', 'Dialtone', 'Figma', 'Storybook',
@@ -624,6 +635,10 @@ const CHECKS = {
     && !/Chip\/(?:ChipConstants\.js|Chip\.vue)$/.test(f))
     ? null : 'no caller, story or test outside the Chip constants was updated'),
   updatesGuide: (ctx) => (ctx.files.some((f) => /apps\/dialtone-documentation\/docs\//.test(f)) ? null : 'no docs or guide page was updated'),
+
+  // P7 and C6 to C10
+  noUnaskedSetup: (ctx) => (ctx.events.some((e) => e.type === 'shell' && runsSetup(e.arg))
+    ? 'ran Dialtone setup without being asked' : null),
 
   // P7
   versionCheckFirst: (ctx) => {

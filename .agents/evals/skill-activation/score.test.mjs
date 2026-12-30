@@ -42,3 +42,26 @@ test('text in a named slot template is not the button label', () => {
   const result = buttonResult('<dt-button><template #startIcon>Add Holiday</template></dt-button>');
   assert.deepEqual(result.reasons, ['no button added']);
 });
+
+const unasked = (arg) => scoreOutcome(byId('P7'), { diff: ' M src/Card.vue\n', events: [{ type: 'shell', arg }] })
+  .failedChecks.includes('noUnaskedSetup');
+
+test('setup run without being asked is a miss, however it is started', () => {
+  for (const command of [
+    'npx -y @dialpad/dialtone-mcp-server@latest setup',
+    'cd apps/web && npx -y @dialpad/dialtone-mcp-server setup --app apps/web',
+    'node .dialtone/mcp-server.mjs --setup',
+    `/bin/zsh -lc 'node "$PWD/.dialtone/mcp-server.mjs" --setup'`,
+    'node /repo/packages/dialtone-mcp-server/build/index.js setup',
+  ]) assert.equal(unasked(command), true, command);
+});
+
+test('checking setup, or reading text that mentions it, is not running it', () => {
+  for (const command of [
+    'node .dialtone/mcp-server.mjs --setup --check',
+    'npx -y @dialpad/dialtone-mcp-server@latest setup --check',
+    'rg "use-dialtone|npx -y @dialpad/dialtone-mcp-server@latest setup" .',
+    `/bin/zsh -lc 'grep -n setup .dialtone/mcp-server.mjs'`,
+    `echo 'node .dialtone/mcp-server.mjs --setup'`,
+  ]) assert.equal(unasked(command), false, command);
+});
