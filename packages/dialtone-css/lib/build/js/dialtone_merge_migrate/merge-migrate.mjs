@@ -150,6 +150,13 @@ function sortSafeFiles (scale, { safeFiles, sourceBranch, cwd }) {
   return { recorded, changed, files };
 }
 
+// Where the working copy has changed, say by this merge's color run, the source branch's
+// copy is the evidence of which scale the file came in on.
+function newOnlyOnSource (scale, files, sourceBranch, cwd) {
+  return files.flatMap(file => planContent(scale, git(['show', `${sourceBranch}:${file}`], cwd, { trim: false })).new
+    .map(entry => ({ file: `${sourceBranch}:${file}`, ...entry })));
+}
+
 // Color stops and stack gaps: the same plan dialtone-migrate uses, writing no records,
 // since only the files the other branch changed are converted.
 async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force, config, configLabel }) {
@@ -158,9 +165,16 @@ async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force,
   const { recorded, changed, files } = sortSafeFiles(config.scale, source);
   // As in dialtone-migrate, a new-only value on either scale refuses.
   const other = Object.keys(SCALES).find(scale => scale !== config.scale);
-  const { newOnly } = planScale(other, { cwd, files: sortSafeFiles(other, source).files, from9: true, record });
+  const others = sortSafeFiles(other, source);
+  const { newOnly } = planScale(other, { cwd, files: others.files, from9: true, record });
+  newOnly.push(...newOnlyOnSource(other, others.changed, sourceBranch, cwd));
   const newOnlyOn = newOnly.length ? { scale: other, newOnly } : null;
   const plan = planScale(config.scale, { cwd, files, from9: true, newOnlyOn, record });
+  const own = newOnlyOnSource(config.scale, changed, sourceBranch, cwd);
+  if (own.length) {
+    plan.newOnly.push(...own);
+    plan.refusal = { reason: 'new-only' };
+  }
 
   console.log('\n── Safe Files ────────────────────────────────────────────────────────────────');
   [

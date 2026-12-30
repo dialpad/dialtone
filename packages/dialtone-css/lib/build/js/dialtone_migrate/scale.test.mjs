@@ -445,6 +445,16 @@ describe('order and dependents', () => {
     });
   }
 
+  it('skips the dependents in a dry run that would convert but still leave old values', (t) => {
+    const dir = project(t, {
+      'a.vue': vue('<div class="d-d-flex d-ai-center">x</div>', '<dt-stack gap="400" />'),
+      'b.scss': '.d-stack--gap-625 {\n  margin: 0;\n}\n\n',
+    });
+    const { out } = run(dir, '--only', 'stack-gap-to-spacing,flex-to-stack', '--yes', '--from-9', '--dry-run');
+    assert.match(out, /1 file\(s\) queued/);
+    assert.match(out, /Skipped Flex to DtStack/);
+  });
+
   it('runs the dependents when such a stylesheet holds only values on both scales', (t) => {
     const files = { 'a.vue': flex, 'b.scss': css('purple-400') + '.d-stack--gap-400 {\n  margin: 0;\n}\n\n' };
     const { out } = run(project(t, files), ...only, '--from-9');
@@ -466,11 +476,11 @@ describe('dialtone-merge-migrate', () => {
     git(dir, 'commit', '--quiet', '-m', 'change');
   };
   // The CLI around this needs optional peer dependencies, which CI doesn't install here.
-  const merge = (dir, from9) => spawnSync(process.execPath, ['--input-type=module', '--eval', `
+  const merge = (dir, from9, id = 'stack-gap-to-spacing') => spawnSync(process.execPath, ['--input-type=module', '--eval', `
     import { runMergeMigration } from ${JSON.stringify(path.join(here, '../dialtone_merge_migrate/merge-migrate.mjs'))};
-    import config from ${JSON.stringify(path.join(here, '../dialtone_migration_helper/configs/stack-gap-to-spacing.mjs'))};
+    import config from ${JSON.stringify(path.join(here, `../dialtone_migration_helper/configs/${id}.mjs`))};
     await runMergeMigration({ cwd: ${JSON.stringify(dir)}, sourceBranch: 'other', force: true, from9: ${from9},
-      config, configLabel: 'stack-gap-to-spacing' });
+      config, configLabel: '${id}' });
   `], { encoding: 'utf8', env });
 
   it('needs --from-9, and then converts only Dialtone\'s own gap in the safe files', (t) => {
@@ -549,6 +559,54 @@ describe('dialtone-merge-migrate', () => {
     assert.match(stdout, /--from-9 changed no stack gaps[\s\S]*colors[\s\S]*a\.css:2/);
     assert.doesNotMatch(stdout, /--only/);
     assert.deepEqual(contents(dir, added), added);
+  });
+
+  it('refuses for a new-only color on the source branch, though that file\'s colors have changed since', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    const added = { 'a.vue': vue('<dt-stack gap="400" />'), 'a.css': css('red-800') };
+    commit(dir, added);
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue', 'a.css');
+    write(dir, { 'a.css': css('red-950') });
+
+    const { status, stdout } = merge(dir, true);
+    assert.equal(status, 1);
+    assert.match(stdout, /--from-9 changed no stack gaps[\s\S]*other:a\.css:2/);
+    assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), added['a.vue']);
+  });
+
+  it('refuses for a new-only gap on the source branch, though that file\'s gap has changed since', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    const added = { 'a.vue': vue('<dt-stack gap="400" />'), 'b.vue': vue('<dt-stack gap="25" />') };
+    commit(dir, added);
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue', 'b.vue');
+    write(dir, { 'b.vue': vue('<dt-stack gap="75" />') });
+
+    const { status, stdout } = merge(dir, true);
+    assert.equal(status, 1);
+    assert.match(stdout, /--from-9 changed no stack gaps[\s\S]*other:b\.vue:3/);
+    assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), added['a.vue']);
+  });
+
+  it('converts the gaps after the colors of the same merge, though new-only colors are there by then', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    commit(dir, { 'a.vue': vue('<dt-stack gap="400" />'), 'a.css': css('red-600') });
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue', 'a.css');
+
+    assert.equal(merge(dir, true, 'color-stops').status, 0);
+    assert.equal(merge(dir, true).status, 0);
+    // A second run of either converts nothing, and doesn't refuse.
+    assert.equal(merge(dir, true, 'color-stops').status, 0);
+    assert.equal(merge(dir, true).status, 0);
+    assert.deepEqual(contents(dir, { 'a.vue': 0, 'a.css': 0 }), { 'a.vue': vue('<dt-stack gap="100" />'), 'a.css': css('red-800') });
   });
 
   it('doesn\'t refuse for new-scale values the source branch records as converted', (t) => {

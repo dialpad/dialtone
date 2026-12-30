@@ -1038,7 +1038,7 @@ async function runScaleMigration (migration, opts) {
     plan.writes.slice(0, 10).forEach(({ name }) => console.log(`    ${name}`));
     if (plan.writes.length > 10) console.log(`    ... and ${plan.writes.length - 10} more`);
     printLeft();
-    return { dryRun: true };
+    return { dryRun: true, left: result.left };
   }
   if (!opts.autoYes) {
     const answer = await prompt(`  Apply changes to ${plan.writes.length} file(s)? (y/N) `);
