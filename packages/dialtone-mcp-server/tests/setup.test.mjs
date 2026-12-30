@@ -503,7 +503,7 @@ const failsCheck = (root, pattern) => {
 test('a JSON config that cannot be edited safely is left alone and fails the check', (t) => {
   // Claude Code reads .mcp.json as plain JSON: a comment or trailing comma makes it load nothing.
   for (const text of ['{ "mcpServers": {', '{"mcpServers": null}', '{"mcpServers": {"dialtone": {}}, "mcpServers": {}}',
-    '{\n  // ours\n  "mcpServers": {}\n}', '{"mcpServers": {},}']) {
+    '{\n  // ours\n  "mcpServers": {}\n}', '{"mcpServers": {},}', '{"a": 1, "a": 2, "mcpServers": {}}']) {
     const root = readyRepo(t, { '.mcp.json': text });
     const result = run(root);
     assert.equal(result.code, 1, result.out);
@@ -671,6 +671,13 @@ test('the check fails when git ignores a link the committed files sit behind', (
   symlinkSync('.claude', join(root, '.agents'));
   assert.equal(run(root, ['--check']).code, 0);
   write(join(root, '.gitignore'), '.agents\n');
+  failsCheck(root, /is git-ignored/);
+
+  // Only the folder the link leads to is ignored.
+  rmSync(join(root, '.agents'));
+  cpSync(join(root, '.claude'), join(root, 'shared'), { recursive: true });
+  symlinkSync('shared', join(root, '.agents'));
+  write(join(root, '.gitignore'), 'shared\n');
   failsCheck(root, /is git-ignored/);
 });
 
