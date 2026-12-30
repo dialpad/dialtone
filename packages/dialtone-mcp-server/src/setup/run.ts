@@ -76,6 +76,39 @@ export function packageManager(root: string, app: string): Manager {
   throw new Error("Couldn't tell which package manager this app uses: add packageManager to package.json or commit a lockfile.");
 }
 
+// The folders among `dirs` this process isn't allowed to write in, as under Codex's sandbox. Only a real write
+// answers that, so each gets a file that is removed again, along with any folder made to hold it.
+function closedFolders(root: string, dirs: string[]): string[] {
+  return dirs.filter((dir) => {
+    const probe = join(root, dir, `.dialtone-probe-${process.pid}`);
+    let made: string | undefined;
+    try {
+      made = mkdirSync(dirname(probe), { recursive: true });
+      writeFileSync(probe, '');
+      rmSync(probe);
+      return false;
+    } catch (error) {
+      // Anything else, such as a file where the folder goes, is reported by the step that meets it.
+      return ['EACCES', 'EPERM', 'EROFS'].includes((error as NodeJS.ErrnoException).code!);
+    } finally {
+      if (made) rmSync(made, { recursive: true, force: true });
+    }
+  });
+}
+
+// The folders a run would write in.
+function pendingFolders(root: string, appPath: string, version: string): string[] {
+  const manifest = readJson(join(root, appPath, 'package.json'));
+  const first = !existsSync(join(root, LAUNCHER));
+  const files = [launcherTarget(root, appPath), claudeRegistration(root), codexRegistration(root, first),
+    claudeApprovals(root, first), ...ruleTargets(root, appPath)];
+  return [...new Set([
+    ...[SERVER, CLI].some((name) => declaredSpec(manifest, name) === null) ? [appPath] : [],
+    ...files.filter((file) => file.write !== undefined).map((file) => dirname(file.path)),
+    ...skillCopies(version, root).filter((copy) => !copy.current && !blockedLink(root, copy.path)).map((copy) => copy.path),
+  ])];
+}
+
 // Writes a temporary file beside the target and renames it over, so a failed write leaves the old one whole.
 function replaceFile(path: string, content: string) {
   mkdirSync(dirname(path), { recursive: true });
@@ -302,6 +335,10 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     const manager = packageManager(root, app);
     const preflight = launcherTarget(root, appPath);
     if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
+    const closed = closedFolders(root, pendingFolders(root, appPath, version));
+    if (closed.length) {
+      throw new Error(`Can't write ${closed.join(', ')}. Run the same command outside the sandbox or with approval.`);
+    }
     writing = true;
     return setup(root, app, appPath, version, options, manager);
   } catch (error) {

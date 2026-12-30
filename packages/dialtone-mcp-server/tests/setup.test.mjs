@@ -749,3 +749,20 @@ test('an incomplete install’s empty launcher template replaces nothing', (t) =
   assert.match(result.stderr, /launcher template is incomplete[\s\S]*Nothing was changed/);
   assert.deepEqual(snapshot(root), before);
 });
+
+test('setup changes nothing when a folder it would write is closed to it, so the next run is still the first', {
+  skip: process.platform === 'win32' || process.getuid?.() === 0,
+}, (t) => {
+  const root = readyRepo(t, { '.codex/keep': '' });
+  chmodSync(join(root, '.codex'), 0o555);
+  const before = snapshot(root);
+  try {
+    const blocked = run(root);
+    assert.equal(blocked.code, 1, blocked.out);
+    assert.match(blocked.out, /Can't write \.codex\. .*outside the sandbox or with approval\.\nNothing was changed\./);
+    assert.deepEqual(snapshot(root), before);
+  } finally {
+    chmodSync(join(root, '.codex'), 0o755);
+  }
+  assert.match(run(root).out, /approves the Dialtone lookups/);
+});
