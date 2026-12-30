@@ -17,7 +17,7 @@ keywords:
 
 ## Ask your assistant
 
-Paste into Claude Code or Codex at the repository root:
+Paste into your coding assistant (Claude Code, Codex or another) at the repository root:
 
 ```text
 Set up Dialtone here. Run this at the
