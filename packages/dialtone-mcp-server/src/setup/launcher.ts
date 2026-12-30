@@ -12,5 +12,7 @@ export const FIND = "const f=require('node:fs'),p=require('node:path'),l='.dialt
 /** The launcher for an app at `app`, relative to the checkout root. */
 export function launcherSource(app: string): string {
   const template = readFileSync(join(ownRoot(), 'launcher/mcp-server.mjs'), 'utf8');
-  return template.replace("const APP = '.';", () => `const APP = ${JSON.stringify(app)};`);
+  const slot = "const APP = '.';";
+  if (!template.includes(slot)) throw new Error("The installed server's launcher template is incomplete; reinstall dependencies.");
+  return template.replace(slot, () => `const APP = ${JSON.stringify(app)};`);
 }

@@ -54,7 +54,7 @@ if (flag !== undefined && flag !== '--check' && flag !== '--setup') {
   console.error(`Unknown option: ${flag}\nUsage: node .dialtone/mcp-server.mjs [--check | --setup]`);
   process.exit(1);
 }
-const command = flag === '--check' ? ['--check'] : flag === '--setup' ? [] : null;
+const command = flag === '--check' ? ['--check'] : flag === '--setup' ? ['--no-install'] : null;
 const until = Number(process.env.DIALTONE_WAIT_UNTIL) || Date.now() + 25000;
 let entry = installed();
 while (!entry && !command && Date.now() < until) {

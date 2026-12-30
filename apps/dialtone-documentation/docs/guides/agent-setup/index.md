@@ -48,7 +48,7 @@ The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/d
 | `.claude/skills/use-dialtone/` and `.agents/skills/use-dialtone/` | The [`use-dialtone` skill](/guides/mcp-server/) |
 | `.claude/settings.json` | Approval for the `dialtone` server and its lookup tools |
 
-Existing content is kept. A launcher, `dialtone` server or skill copy that differs from what setup writes is left alone, and setup prints what it skipped and why. To replace it, delete that file, entry or folder and run setup again. A second run changes nothing. A config that can't be edited safely, such as an `.mcp.json` with comments or a repeated key, is left as it is, with the entry to add by hand. Claude Code loads no servers from an `.mcp.json` that isn't plain JSON.
+Existing content is kept. An edited launcher or skill copy, or a different `dialtone` server, is left alone, and setup prints what it skipped and why. To replace it, delete that file, entry or folder and run setup again. A second run changes nothing. A config that can't be edited safely, such as an `.mcp.json` with comments or a repeated key, is left as it is, with the entry to add by hand. Claude Code loads no servers from an `.mcp.json` that isn't plain JSON.
 
 ## Approvals
 
@@ -64,7 +64,7 @@ The first time setup registers the server, it also approves the server and its s
 
 If you added a `dialtone` server by hand for this app, it takes priority over the shared one. In Claude Code, remove it with `claude mcp remove dialtone --scope local`. In Codex, a user-level `[mcp_servers.dialtone]` merges with the project's entry, so rename or remove it only if you know it was meant for this app.
 
-To confirm it works, ask your assistant to look up a component with the Dialtone MCP server. The answer should name the Dialtone version the app has installed. In Claude Code, `/mcp` shows whether `dialtone` is connected.
+To confirm it works, ask your assistant to look up a component with the Dialtone MCP server, or a token if the app uses only `@dialpad/dialtone-css`. The answer should name the Dialtone version the app has installed. In Claude Code, `/mcp` shows whether `dialtone` is connected.
 
 The server starts only with a complete, matching install. If it fails, install the app's dependencies and reconnect (`/mcp` in Claude Code).
 
@@ -94,6 +94,10 @@ Remove only what setup added; its commit shows what that was. That can be `.dial
 
 ## Limits
 
+- One app per repository. Setup won't move the launcher to another app until you delete it.
+- A `catalog:` or `workspace:` version can't be checked, so the server starts on whatever is installed.
+- The CI check runs the launcher itself, so a launcher emptied by a bad merge passes it.
+- A formatter that rewrites `.dialtone/mcp-server.mjs` or the skill copies makes them count as edited. Add those paths to its ignore list.
 - In a workspace, a hoisted Dialtone that satisfies the app's version range but belongs to another app can't be told apart.
 - Claude Desktop worktree sessions generally start servers in the main checkout, so they answer from its Dialtone.
 - pnpm's global virtual store keeps packages outside the repository, and the server won't start from there.

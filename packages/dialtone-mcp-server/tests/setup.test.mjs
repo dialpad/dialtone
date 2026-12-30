@@ -2,7 +2,7 @@
 // packages and a stub package manager, so nothing is downloaded.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -404,12 +404,14 @@ test('setup hands off to the app’s pinned setup-capable server', (t) => {
   assert.equal(result.code, 0);
 });
 
-test('the shipped launcher runs the local server’s check without waiting', (t) => {
+test('the shipped launcher runs the local server’s check, and a setup that installs nothing', (t) => {
   const root = readyRepo(t);
   run(root);
   write(join(root, 'node_modules/@dialpad/dialtone-mcp-server/build/index.js'), 'console.log(process.argv.slice(2).join(" "));\n');
   const result = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs', '--check'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.stdout, 'setup --check\n', result.stderr);
+  const refresh = spawnSync(process.execPath, ['.dialtone/mcp-server.mjs', '--setup'], { cwd: root, encoding: 'utf8' });
+  assert.equal(refresh.stdout, 'setup --no-install\n', refresh.stderr);
 });
 
 const same = (root, path, text) => assert.equal(read(join(root, path)), text, path);
@@ -583,4 +585,57 @@ test('the check fails when git ignores a link the committed files sit behind', (
   assert.equal(run(root, ['--check']).code, 0);
   write(join(root, '.gitignore'), '.agents\n');
   failsCheck(root, /is git-ignored/);
+});
+
+test('a second app does not take over the launcher', (t) => {
+  const root = readyRepo(t, { 'apps/web/package.json': declared() });
+  run(root);
+  const before = snapshot(root);
+  const result = run(root, ['--app', 'apps/web']);
+  assert.equal(result.code, 1);
+  assert.match(result.out, /starts the app in \.; .*delete it[\s\S]*Nothing was changed/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('a rule setup wrote for another app fails setup and the check', (t) => {
+  const root = readyRepo(t, { 'AGENTS.md': `${RULE} The app is in \`apps/old\`; run the Dialtone CLI from there.\n` });
+  const result = run(root);
+  assert.equal(result.code, 1);
+  assert.match(result.out, /AGENTS\.md: its rule names another app/);
+  failsCheck(root, /AGENTS\.md: its rule names another app/);
+});
+
+test('an example inside a longer fence does not count as the rule', (t) => {
+  const root = readyRepo(t, { 'AGENTS.md': '````md\n```\nuse-dialtone\n```\n````\n' });
+  run(root);
+  assert.ok(read(join(root, 'AGENTS.md')).includes(RULE));
+});
+
+test('skill folders linked to each other get one copy and no failure', (t) => {
+  const root = readyRepo(t, { '.claude/skills/.keep': '' });
+  mkdirSync(join(root, '.agents'));
+  symlinkSync('../.claude/skills', join(root, '.agents/skills'));
+  const result = run(root);
+  assert.equal(result.code, 0, result.out);
+});
+
+test('the check repeats that a team’s own rule wording was kept', (t) => {
+  const root = readyRepo(t, { 'AGENTS.md': 'Always use-dialtone first.\n' });
+  run(root);
+  assert.match(run(root, ['--check']).out, /AGENTS\.md already mentions use-dialtone/);
+});
+
+test('an incomplete install’s empty launcher template replaces nothing', (t) => {
+  const own = fileURLToPath(new URL('..', import.meta.url));
+  const copy = tempRepo(t, { 'package.json': read(join(own, 'package.json')), 'launcher/mcp-server.mjs': '' });
+  cpSync(join(own, 'build'), join(copy, 'build'), { recursive: true });
+  cpSync(join(own, 'skills'), join(copy, 'skills'), { recursive: true });
+  symlinkSync(join(own, 'node_modules'), join(copy, 'node_modules'));
+  const root = readyRepo(t);
+  run(root);
+  const before = snapshot(root);
+  const result = spawnSync(process.execPath, [join(copy, 'build/index.js'), 'setup'], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /launcher template is incomplete[\s\S]*Nothing was changed/);
+  assert.deepEqual(snapshot(root), before);
 });

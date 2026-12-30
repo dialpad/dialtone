@@ -19,8 +19,8 @@ const HELP = `Usage: npx -y ${SERVER}@latest setup [--app <folder>] [--no-instal
 
 Run at the repository root. Adds the Dialtone MCP server and CLI to the app, registers the server for
 Claude Code (.mcp.json) and Codex (.codex/config.toml), adds the use-dialtone skill and Dialtone's rule,
-and approves the lookup tools. Commit what it writes. A launcher, "dialtone" server or skill copy that
-differs is left alone: delete it and run setup again to replace it.
+and approves the lookup tools. Commit what it writes. An edited launcher or skill copy, or a different
+"dialtone" server, is left alone: delete it and run setup again to replace it.
 
   --app <folder>  the app in a monorepo, such as apps/web
   --check         change nothing; exit 1 if any piece is missing or stale
@@ -140,7 +140,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   for (const file of files) {
     if (file.write !== undefined) failures.push(`${file.path} is missing Dialtone's entry or differs.`);
     if (file.skip) failures.push(`${file.path}: ${file.skip}`);
-    if (file === codex) notes.push(...file.notes ?? []);
+    notes.push(...file.notes ?? []);
   }
   notes.push(...claudeApprovals(root, false).notes ?? []);
   failures.push(...codexRuleProblems(root));
@@ -159,11 +159,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   return failures.length ? 1 : 0;
 }
 
-function setup(root: string, app: string, appPath: string, version: string, options: Options): number {
-  const manager = packageManager(root, app);
-  const preflight = launcherTarget(root, appPath);
-  if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
-
+function setup(root: string, app: string, appPath: string, version: string, options: Options, manager: Manager): number {
   const lines: string[] = [];
   const manifestPath = join(app, 'package.json');
   const manifest = readJson(manifestPath);
@@ -230,9 +226,10 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   lines.push(...outside.map((problem) => `Not shared: ${problem}`));
   for (const line of lines) console.log(line);
 
-  const stale = skillCopies(version, root).filter((skill) => !skill.current);
-  if (stale.length) {
-    ok = installSkill([], version, root, stale.map((skill) => dirname(skill.path)), true) === 0 && ok;
+  // One at a time: with the two folders linked, writing the first also makes the second current.
+  for (const { path } of skillCopies(version, root)) {
+    if (skillCopies(version, root).find((copy) => copy.path === path)!.current) continue;
+    ok = installSkill([], version, root, [dirname(path)], true) === 0 && ok;
   }
 
   const shared = [...committed, '.claude/settings.json'];
@@ -283,8 +280,11 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
       }
     }
     if (options.check) return check(root, app, appPath, version);
+    const manager = packageManager(root, app);
+    const preflight = launcherTarget(root, appPath);
+    if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
     writing = true;
-    return setup(root, app, appPath, version, options);
+    return setup(root, app, appPath, version, options, manager);
   } catch (error) {
     // Only a preflight stop can promise nothing changed.
     const state = writing ? 'Setup stopped partway; check git status for what changed.' : 'Nothing was changed.';

@@ -85,6 +85,11 @@ export function launcherTarget(root: string, app: string): Result {
   if (current !== null && !ours) {
     return { path, skip: "it isn't the launcher setup wrote, or was edited. To replace it, delete it and run setup again." };
   }
+  const served = current?.match(/^const APP = (.*);$/m)?.[1];
+  if (served !== undefined && served !== JSON.stringify(app)) {
+    return { path, skip: `it starts the app in ${JSON.parse(served)}; setup supports one app per repository. ` +
+      'To move it, delete it and run setup again.' };
+  }
   return { path, write: wanted };
 }
 
@@ -280,11 +285,16 @@ export function codexRegistration(root: string): Registration {
 
 // The text an assistant acts on: comments and fenced code blanked out, byte for byte, so offsets hold.
 const blank = (part: string) => part.replace(/[^\n]/gu, (char) => ' '.repeat(Buffer.byteLength(char)));
-const prose = (text: string) => text.replace(/<!--[\s\S]*?-->/g, blank).replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1/gm, blank);
+const prose = (text: string) => text.replace(/<!--[\s\S]*?-->/g, blank).replace(/^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1/gm, blank);
 
 function realOf(path: string): string | null {
   try { return realpathSync(path); } catch { return null; }
 }
+
+const APP_SENTENCE = /^ The app is in `[^`]+`; run the Dialtone CLI from there\.$/;
+// A line exactly as setup words it, for this app or another.
+const generated = (line: string) => line.startsWith(RULE) &&
+  (line.length === RULE.length || APP_SENTENCE.test(line.slice(RULE.length)));
 
 /** The rule, in whichever files Claude Code and Codex actually read. */
 export function ruleTargets(root: string, app: string): Result[] {
@@ -305,6 +315,10 @@ export function ruleTargets(root: string, app: string): Result[] {
     const text = readText(root, path);
     const notes: string[] = [];
     if (text !== null && prose(text).includes('use-dialtone')) {
+      const lines = prose(text).split(/\r?\n/).filter(generated);
+      if (lines.length && !lines.includes(rule)) {
+        return { path, skip: `its rule names another app; change that line to: ${rule}` };
+      }
       if (!text.includes(rule)) notes.push(`${path} already mentions use-dialtone; its wording is kept.`);
       return { path, notes };
     }
