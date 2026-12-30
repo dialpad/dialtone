@@ -28,7 +28,7 @@ In a monorepo, name the app that uses Dialtone:
 npx -y @dialpad/dialtone-mcp-server@latest setup --app apps/web
 ```
 
-The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/dialtone-css`. npm, pnpm, Yarn 1 and Yarn with `nodeLinker: node-modules` are supported. Plug'n'Play and Bun are not. Keep `@latest`: an older server ignores `setup` and starts as a server instead.
+The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/dialtone-css`. npm, pnpm, Yarn 1 and Yarn with `nodeLinker: node-modules` are supported (run with Yarn 3.6 and 4.6). Plug'n'Play and Bun are not. Keep `@latest`: an older server ignores `setup` and starts as a server instead.
 
 | Option | What it does |
 | --- | --- |
