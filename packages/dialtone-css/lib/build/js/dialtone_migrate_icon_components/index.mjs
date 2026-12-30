@@ -13,7 +13,7 @@ import { gitEnvironment } from '../dialtone_migrate/git_environment.mjs';
 import { planImport } from '../dialtone_migrate/import_path.mjs';
 import { applyEdits, INTERPOLATION, isScriptFile, kebabToCamel, scanTags, skippedWarnings } from '../dialtone_migrate/markup.mjs';
 import { exportName, iconSource, packageName } from './icon_source.mjs';
-import { bare, blank, importMatches, scriptBlocks, withoutComments } from './script_blocks.mjs';
+import { bare, blank, hasUnreadRegex, importMatches, scriptBlocks, withoutComments } from './script_blocks.mjs';
 
 const ICONS_PACKAGE = '@dialpad/dialtone-icons';
 const DIALTONE = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-next'];
@@ -233,6 +233,9 @@ function nameReason ({ name, component }, context, source) {
 // Why the file's shape isn't plain enough to rewrite, or null. Asked before any edit is planned.
 function fileReason (context, candidates, source) {
   const { components, setup, dtIconImport } = context;
+  if (context.blocks.some(block => hasUnreadRegex(block.code))) {
+    return 'A regular expression after `)`, `}` or `of` may hide code that follows it';
+  }
   if (OWN_REGISTRATION.test(context.script)) return 'This file registers its own DtIcon';
   if (components?.spread) return 'The components list has a spread, which may replace DtIcon';
   if (components?.computed) return 'The components list has a computed name, which may replace DtIcon';

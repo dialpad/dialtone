@@ -6,7 +6,7 @@ import { isScriptFile } from '../dialtone_migrate/markup.mjs';
 // Comments are matched too, so a commented-out block is skipped.
 const SCRIPT_BLOCK = /<!--[\s\S]*?-->|(<script\b(?:[^<>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)<\/script\s*>/g;
 // A `/` after a value divides, and after `<` it closes a tag. A keyword isn't a value.
-const AFTER_KEYWORD = /(?<=\b(?:return|typeof|case|of|in|yield|await|delete|void|throw)\s*)/.source;
+const AFTER_KEYWORD = /(?<=\b(?:return|typeof|case|in|yield|await|delete|void|throw)\s*)/.source;
 const NOT_AFTER_VALUE = /(?<!(?:[\w$)\]}.'"`<]|\+\+|--|[\w$)\]]!)\s*)/.source;
 const REGEX_START = `(?:${AFTER_KEYWORD}|${NOT_AFTER_VALUE})`;
 const REGEX = /\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//.source;
@@ -16,6 +16,11 @@ const STRING_OR_COMMENT = new RegExp(
   /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*/.source,
   'g',
 );
+
+// A regular expression after `)`, `}` or `of` isn't recognized above, as a `/` there often divides.
+const UNREAD_REGEX = /(?:[)}]|(?<![\w$.])of)\s*(?=\/(?![*/])((?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])*)\/)/g;
+/** Whether one of those could hold a quote, a backtick or `/*`, and so hide the code after it. */
+export const hasUnreadRegex = code => [...code.matchAll(UNREAD_REGEX)].some(([, body]) => /['"`]|\/\*/.test(body));
 
 /** Spaces in place of `text`, so that offsets into the file are kept. */
 export const blank = text => text.replace(/[^\r\n]/g, ' ');

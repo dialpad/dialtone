@@ -451,8 +451,26 @@ const DtIconClose = 1;
 const label = \`x\`;`), /already declared/);
 });
 
+for (const [label, line] of [
+  ['after )', 'if (x) /\\/*$/.test(y);'],
+  ['after }', 'if (x) {} /\\/*$/.test(y);'],
+  ['after of', 'for (const c of /\\/*$/.source) {}'],
+  ['after a division on the same line', 'const r = (a) / 2 + (b) /\\/*$/.source.length;'],
+]) {
+  test(`a regular expression ${label} that could hide code leaves the file`, t => {
+    leaves(t, setup('  <dt-icon ref="glyph" name="close" />', `${IMPORT}
+${line}
+const name = () => glyph.value.name;
+/** Next function. */`), /regular expression/);
+  });
+}
+
 test('division isn\'t read as a regular expression, and a // comment still is a comment', t => {
   leaves(t, setup(CLOSE, `${IMPORT}\nconst ratio = width / dtIcon / 2;`), /already declared/);
+  // `of` is also a name, as in CodeRabbit's input.
+  leaves(t, setup(CLOSE, `${IMPORT}
+const of = 8;
+const ratio = of / 2; const DtIconClose = 1; const scale = 6 / 2;`), /already declared/);
   const script = 'const ratio = a / b / c; // glyph.value.name';
   converts(t,
     setup('  <dt-icon ref="glyph" name="close" />', `${IMPORT}\n${script}`),
