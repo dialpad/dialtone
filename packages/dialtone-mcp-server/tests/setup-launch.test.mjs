@@ -118,23 +118,43 @@ function launch (t, spec, version, waitMs, { args = [], nodeArgs = [], files = {
   return { root, done, errors: () => errors };
 }
 
+// Preloaded to report each read of the server's manifest. Read number `goneOn` fails, as in a reinstall.
+const manifestReads = (goneOn = 0) => `data:text/javascript,${encodeURIComponent(`
+  import fs from 'node:fs';
+  import { syncBuiltinESMExports } from 'node:module';
+  const real = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = (path, ...rest) => {
+    if (!/dialtone-mcp-server.package\\.json$/.test(path)) return real(path, ...rest);
+    if (++reads === ${goneOn}) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    const content = real(path, ...rest);
+    process.stderr.write('manifest read ' + reads + '\\n');
+    return content;
+  };
+  syncBuiltinESMExports();
+  process.on('exit', () => process.stderr.write('manifest reads: ' + reads));
+`)}`;
+
 test('the launcher waits for the declared server to replace an older one', async (t) => {
-  const { root, done } = launch(t, '2.1.0', '2.0.0', 10000);
-  await pause(1000);
-  for (const [path, content] of Object.entries(versionedServer('2.1.0'))) write(join(root, path), content);
-  assert.deepEqual(await done, { answer: '2.1.0', waited: false });
+  const run = launch(t, '2.1.0', '2.0.0', 10000, { nodeArgs: ['--import', manifestReads()] });
+  // The second read is the old server's version: replace it only once the launcher has seen that.
+  for (let i = 0; i < 100 && !/manifest read 2\n/.test(run.errors()); i += 1) await pause(100);
+  assert.match(run.errors(), /manifest read 2\n/);
+  for (const [path, content] of Object.entries(versionedServer('2.1.0'))) write(join(run.root, path), content);
+  assert.deepEqual(await run.done, { answer: '2.1.0', waited: false });
 });
 
 test('the launcher starts what is installed at the deadline when it never fits', async (t) => {
   const stale = [['2.1.0', '2.0.0'], ['^2.1.0', '2.0.0'], ['^2.0.0', '3.0.0'], ['~2.0.0', '2.1.0'],
-    ['2.0.0-next.2', '2.0.0-next.1'], ['2.0.0', '2.1.0']];
+    ['2.0.0-next.2', '2.0.0-next.1'], ['2.0.0', '2.1.0'],
+    ['^0.2.0', '0.3.0'], ['^0.0.2', '0.0.3']];
   await Promise.all(stale.map(async ([spec, version]) => {
     assert.deepEqual(await launch(t, spec, version, 1500).done, { answer: version, waited: true }, spec);
   }));
 });
 
 test('the launcher starts at once on a build suffix or a prerelease range', async (t) => {
-  const fitting = [['2.10.0', '2.10.0+ci.1'], ['^2.10.0', '2.10.0+ci.1'], ['^2.1.0-next.1', '2.0.0']];
+  const fitting = [['2.10.0', '2.10.0+ci.1'], ['^2.10.0', '2.10.0+ci.1'], ['^2.1.0-next.1', '2.0.0'], ['^0.2.0', '0.2.1']];
   await Promise.all(fitting.map(async ([spec, version]) => {
     assert.deepEqual(await launch(t, spec, version, 10000).done, { answer: version, waited: false }, `${spec} ${version}`);
   }));
@@ -142,24 +162,8 @@ test('the launcher starts at once on a build suffix or a prerelease range', asyn
   assert.deepEqual(await unreadable.done, { answer: '2.0.0', waited: false });
 });
 
-// Preloaded to stand in for a reinstall: the server's manifest is gone the second time it is read.
-const manifestGoneOnce = `data:text/javascript,${encodeURIComponent(`
-  import fs from 'node:fs';
-  import { syncBuiltinESMExports } from 'node:module';
-  const real = fs.readFileSync;
-  let reads = 0;
-  fs.readFileSync = (path, ...rest) => {
-    if (/dialtone-mcp-server.package\\.json$/.test(path) && ++reads === 2) {
-      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
-    }
-    return real(path, ...rest);
-  };
-  syncBuiltinESMExports();
-  process.on('exit', () => process.stderr.write('manifest reads: ' + reads));
-`)}`;
-
 test('the launcher looks again when the server’s manifest is gone mid-read', async (t) => {
-  const run = launch(t, '2.1.0', '2.1.0', 10000, { nodeArgs: ['--import', manifestGoneOnce] });
+  const run = launch(t, '2.1.0', '2.1.0', 10000, { nodeArgs: ['--import', manifestReads(2)] });
   assert.deepEqual(await run.done, { answer: '2.1.0', waited: false });
   // Each look reads it twice: to see that it's complete, then for its version.
   assert.match(run.errors(), /manifest reads: 4$/);

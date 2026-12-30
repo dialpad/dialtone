@@ -74,7 +74,7 @@ function fits (entry) {
   if (!range) return version === wanted;
   // A range with a prerelease on either side isn't judged.
   if (`${wanted}${version}`.includes('-')) return true;
-  const line = (value) => value.split('.').slice(0, range === '~' ? 2 : 1).join('.');
+  const line = (value) => (range === '~' ? /^\d+\.\d+/ : /^(?:0\.){0,2}\d+/).exec(value)?.[0];
   return line(version) === line(wanted) && version.localeCompare(wanted, 'en', { numeric: true }) >= 0;
 }
 
