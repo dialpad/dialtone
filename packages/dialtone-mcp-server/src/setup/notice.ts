@@ -47,15 +47,18 @@ function wiredByHand(folders: string[], root: string, appPath: string): boolean 
   return theirs || ruleTargets(root, appPath).some((rule) => rule.skip);
 }
 
+const realOrNull = (path: string) => (existsSync(path) ? realpathSync(path) : null);
+
 // Whether `setup` would end without stopping on anything. It reads the data files, so only its offer asks.
 function wouldFinish(app: string, root: string, appPath: string, server: InstalledServer | null): boolean {
   const declared = declaredSpec(readJson(join(app, 'package.json')), SERVER) !== null;
-  const rule = ruleTargets(root, appPath).find((target) => target.path === 'AGENTS.md')?.write;
+  // Codex reads AGENTS.md, which may be a link: `setup` then writes the file it points to.
+  const agents = realOrNull(join(root, 'AGENTS.md'));
+  const rule = ruleTargets(root, appPath).find((target) => target.write &&
+    (target.path === 'AGENTS.md' || (agents !== null && realOrNull(join(root, target.path)) === agents)))?.write;
   return !installedProblems(app).problems.length && !toolProblems(app, root, true).length &&
     !(declared && server && newerServerNeeded(app, root, server.version)) && !codexRuleProblems(root, rule).length;
 }
-
-const realOrNull = (path: string) => (existsSync(path) ? realpathSync(path) : null);
 
 // A skill folder `setup` can't write through its link. One linked to the other copy, or to its folder, is fine.
 function strayLink(root: string, path: string): boolean {

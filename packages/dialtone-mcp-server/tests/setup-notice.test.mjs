@@ -140,6 +140,12 @@ test('a rule file over 1 MiB still hears the offer and is still set up', async (
   setUp(t, big);
 });
 
+test('missing: AGENTS.md linked to a CLAUDE.md that Codex reads in full', async (t) => {
+  const root = bareApp(t, { 'CLAUDE.md': 'Ours.\n' });
+  symlinkSync('CLAUDE.md', join(root, 'AGENTS.md'));
+  await speaks('missing', root);
+});
+
 /** Puts a named pipe at `path`: reading it would never return. */
 function pipeAt (path) {
   rmSync(path, { force: true });
@@ -217,6 +223,10 @@ const SILENT = {
   },
   'a Codex override that hides the rule': { files: { 'AGENTS.override.md': 'Ours.\n' } },
   'a Codex budget the new rule falls outside': { files: { '.codex/config.toml': 'project_doc_max_bytes = 10\n' } },
+  'AGENTS.md linked to a CLAUDE.md longer than Codex reads': {
+    files: { 'CLAUDE.md': 'x'.repeat(40 * 1024) },
+    change: (root) => symlinkSync('CLAUDE.md', join(root, 'AGENTS.md')),
+  },
   // A team's no.
   'a disabled dialtone server': { files: { '.claude/settings.json': { disabledMcpjsonServers: ['dialtone'] } } },
   'a deny rule for the lookups': { files: { '.claude/settings.json': { permissions: { deny: ['mcp__dialtone'] } } } },
