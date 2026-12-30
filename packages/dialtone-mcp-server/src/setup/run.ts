@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import semver from 'semver';
 import { installSkill, skillCopies } from '../install-skill.js';
 import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versionProblem } from './installed.js';
-import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, within } from './paths.js';
+import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
   LOOKUP_TOOLS, outsideLink, repoPath, ruleTargets, type Result,
@@ -159,7 +159,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   if (!failures.length) console.log('Dialtone agent setup is complete.');
   else {
     const command = existsSync(join(root, LAUNCHER)) ? `node ${LAUNCHER} --setup`
-      : `npx -y ${SERVER}@latest setup${appPath === '.' ? '' : ` --app ${/^[\w./@-]+$/.test(appPath) ? appPath : `"${appPath}"`}`}`;
+      : `npx -y ${SERVER}@latest setup${appPath === '.' ? '' : ` --app ${shellArg(appPath)}`}`;
     console.log(`To fix: install dependencies, then run ${command}`);
   }
   return failures.length ? 1 : 0;

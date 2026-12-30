@@ -82,6 +82,13 @@ export const hasContent = (path: string): boolean => {
   return !!stat?.isFile() && stat.size > 0;
 };
 
+/** `value` as one argument of a command printed for someone to paste into a shell. */
+export function shellArg(value: string): string {
+  if (/^[\w./@-]+$/.test(value)) return value;
+  // Windows shells read double quotes, so a space alone gets those; nothing expands inside single ones.
+  return /^[\w ./@-]+$/.test(value) ? `"${value}"` : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
 /** The app's installed server. The same walk launcher/mcp-server.mjs makes, which has to stand alone. */
 export function findInstalledServer(app: string, root: string): InstalledServer | null {
   const candidate = findPackage(app, root, SERVER);

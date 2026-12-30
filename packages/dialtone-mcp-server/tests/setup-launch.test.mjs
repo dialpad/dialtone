@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Linter } from 'eslint';
 import { installedProblems, packageProblem } from '../src/setup/installed.ts';
-import { findInstalledServer, resolveApp } from '../src/setup/paths.ts';
+import { findInstalledServer, resolveApp, shellArg } from '../src/setup/paths.ts';
 import { FIND, launcherSource } from '../src/setup/launcher.ts';
 import { iconsFiles, manifest, tempRepo, umbrellaFiles, vueFiles, cssFiles, write } from './setup-fixtures.mjs';
 
@@ -119,6 +119,13 @@ const vanishOnce = `data:text/javascript,${encodeURIComponent(`
   };
   syncBuiltinESMExports();
 `)}`;
+
+test('a shell reads each printed app folder back unchanged', () => {
+  for (const value of ['apps/web', 'apps/my app', 'apps/$HOME', 'apps/`id`', 'apps/a"b', 'apps/o\'brien']) {
+    const printed = spawnSync('sh', ['-c', `printf %s ${shellArg(value)}`], { encoding: 'utf8' });
+    assert.equal(printed.stdout, value, shellArg(value));
+  }
+});
 
 test('a server folder replaced while it is being read is looked for again', async (t) => {
   const root = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), ...stubServer });
