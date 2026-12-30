@@ -257,6 +257,11 @@ test('the check fails on a rule Codex would not read', (t) => {
   const override = readyRepo(t, { 'AGENTS.override.md': 'x\n' });
   assert.equal(run(override).code, 1);
   assert.equal(run(override, ['--check']).code, 1);
+  // The override is the file Codex reads: a rule there passes, and an empty one is skipped by Codex.
+  for (const text of [`${RULE}\n`, '\n']) {
+    write(join(override, 'AGENTS.override.md'), text);
+    assert.equal(run(override, ['--check']).code, 0, JSON.stringify(text));
+  }
   const long = readyRepo(t, { 'AGENTS.md': `${'x'.repeat(33000)}\n` });
   assert.equal(run(long).code, 1);
   assert.equal(run(long, ['--check']).code, 1);
@@ -295,6 +300,14 @@ test('the check fails on an older server than Dialtone depends on', (t) => {
   umbrella.dependencies['@dialpad/dialtone-mcp-server'] = '99.0.0';
   write(join(root, 'node_modules/@dialpad/dialtone/package.json'), umbrella);
   assert.match(run(root, ['--check']).out, /older than .*99\.0\.0[\s\S]*run node \.dialtone\/mcp-server\.mjs --setup/);
+  umbrella.dependencies['@dialpad/dialtone-mcp-server'] = '99.0.0-next.1';
+  write(join(root, 'node_modules/@dialpad/dialtone/package.json'), umbrella);
+  assert.match(run(root, ['--check']).out, /older than .*99\.0\.0-next\.1/);
+});
+
+test('the command to run keeps an app folder with a space as one argument', (t) => {
+  const root = readyRepo(t, { 'apps/my app/package.json': declared() });
+  assert.match(run(root, ['--check', '--app', 'apps/my app']).out, /setup --app "apps\/my app"/);
 });
 
 test('a prerelease newer than Dialtone needs is not called older', (t) => {

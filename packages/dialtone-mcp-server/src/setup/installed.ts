@@ -118,7 +118,14 @@ export function toolProblems(app: string, root: string): string[] {
 /** Waits for an install to finish; resolves with what was judged at the end. */
 export async function waitForInstalled(app: string, until: number): Promise<Installation> {
   for (;;) {
-    const installation = installedProblems(app);
+    let installation: Installation;
+    try {
+      installation = installedProblems(app);
+    } catch (error) {
+      // A reinstall can remove a folder between finding it and reading it.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      installation = { context: null, problems: ['Dialtone is being reinstalled.'], notes: [] };
+    }
     if (!installation.problems.length || Date.now() >= until) return installation;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }

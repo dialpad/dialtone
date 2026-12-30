@@ -370,11 +370,13 @@ export function ruleTargets(root: string, app: string): Result[] {
 
 /** Why Codex won't see the rule even though a file holds it. */
 export function codexRuleProblems(root: string): string[] {
-  if (existsSync(join(root, 'AGENTS.override.md'))) {
-    return ['AGENTS.override.md replaces AGENTS.md for Codex; add the rule to it too.'];
+  // Codex reads an override instead of AGENTS.md, unless the override is empty.
+  const override = readText(root, 'AGENTS.override.md');
+  const file = override === false || override?.trim() ? 'AGENTS.override.md' : 'AGENTS.md';
+  const read = prose(readText(root, file) || '');
+  if (!read.includes('use-dialtone')) {
+    return file === 'AGENTS.md' ? [] : ['AGENTS.override.md replaces AGENTS.md for Codex; add the rule to it too.'];
   }
-  const read = prose(readText(root, 'AGENTS.md') || '');
-  if (!read.includes('use-dialtone')) return [];
   const bytes = Buffer.from(read);
   const set = tryToml((readText(root, CODEX) || '').replace(/^\uFEFF/, ''))?.project_doc_max_bytes;
   const budget = Number.isInteger(set) && set >= 0 ? set : CODEX_BUDGET;
@@ -382,7 +384,7 @@ export function codexRuleProblems(root: string): string[] {
   // A line cut short isn't a rule Codex can follow.
   if (bytes.length > budget) head = head.slice(0, head.lastIndexOf('\n') + 1);
   return head.includes('use-dialtone') ? []
-    : [`The rule in AGENTS.md is past the ${Math.round(budget / 1024)} KiB Codex reads; move it higher.`];
+    : [`The rule in ${file} is past the${Math.round(budget / 1024)} KiB Codex reads; move it higher.`];
 }
 
 export const repoPath = (root: string, path: string) => relative(root, path).split(sep).join('/') || '.';

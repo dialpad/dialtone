@@ -131,7 +131,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   const notes: string[] = [];
   const server = findInstalledServer(app, root);
   const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
-  if (server && needed && /^\d+\.\d+\.\d+$/.test(needed) && semver.lt(server.version, needed)) {
+  if (server && needed && semver.valid(needed) &&semver.lt(server.version, needed)) {
     failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
   const claude = claudeRegistration(root);
@@ -159,7 +159,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   if (!failures.length) console.log('Dialtone agent setup is complete.');
   else {
     const command = existsSync(join(root, LAUNCHER)) ? `node ${LAUNCHER} --setup`
-      : `npx -y ${SERVER}@latest setup${appPath === '.' ? '' : ` --app ${appPath}`}`;
+      : `npx -y ${SERVER}@latest setup${appPath === '.' ? '' : ` --app ${/^[\w./@-]+$/.test(appPath) ? appPath : `"${appPath}"`}`}`;
     console.log(`To fix: install dependencies, then run ${command}`);
   }
   return failures.length ? 1 : 0;

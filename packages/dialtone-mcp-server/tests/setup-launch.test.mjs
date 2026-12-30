@@ -52,8 +52,8 @@ test('installed check: catalog and workspace ranges are noted, not failed', (t) 
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function startServer (cwd, waitMs) {
-  const child = spawn(process.execPath, [server, '--installed', '--require-installed'], {
+function startServer (cwd, waitMs, nodeArgs = []) {
+  const child = spawn(process.execPath, [...nodeArgs, server, '--installed', '--require-installed'], {
     cwd,
     env: { ...process.env, DIALTONE_WAIT_UNTIL: String(Date.now() + waitMs) },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -102,6 +102,40 @@ const within = (prefix, files) =>
   Object.fromEntries(Object.entries(files).map(([path, content]) => [prefix + path, content]));
 const runFind = (cwd, env = {}) => spawnSync(process.execPath, ['-e', FIND], {
   cwd, encoding: 'utf8', env: { ...process.env, DIALTONE_WAIT_UNTIL: String(Date.now() + 500), ...env },
+});
+
+// Preloaded to stand in for a reinstall: the server folder is gone the first time it is resolved.
+const vanishOnce = `data:text/javascript,${encodeURIComponent(`
+  import fs from 'node:fs';
+  import { syncBuiltinESMExports } from 'node:module';
+  const real = fs.realpathSync;
+  let gone = false;
+  fs.realpathSync = (path, ...rest) => {
+    if (!gone && /@dialpad.dialtone-mcp-server$/.test(path)) {
+      gone = true;
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    }
+    return real(path, ...rest);
+  };
+  syncBuiltinESMExports();
+`)}`;
+
+test('a server folder replaced while it is being read is looked for again', async (t) => {
+  const root = tempRepo(t, { '.dialtone/mcp-server.mjs': launcherSource('.'), ...stubServer });
+  const launched = spawnSync(process.execPath, ['--import', vanishOnce, '.dialtone/mcp-server.mjs'], {
+    cwd: root, encoding: 'utf8',
+  });
+  assert.equal(launched.status, 0, launched.stderr);
+  assert.match(launched.stdout, /--require-installed/);
+
+  const root2 = tempRepo(t, { 'package.json': app('10.0.0'), ...umbrellaFiles('10.0.0'), ...stubServer });
+  const run = startServer(root2, 20000, ['--import', vanishOnce]);
+  t.after(() => run.child.kill('SIGKILL'));
+  const settled = () => /running on stdio/.test(run.stderr()) || run.child.exitCode !== null;
+  for (let i = 0; i < 100 && !settled(); i += 1) await pause(100);
+  assert.match(run.stderr(), /running on stdio/);
+  run.child.stdin.end();
+  await run.closed;
 });
 
 test('the registered command starts the installed server in the app, from the root and a subfolder', (t) => {

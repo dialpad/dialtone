@@ -32,19 +32,26 @@ if (!app) {
 
 const hasContent = (path) => statSync(path, { throwIfNoEntry: false })?.size > 0;
 
+// The server's entry file, or null while the package is incomplete or being replaced.
+function entryOf (candidate) {
+  try {
+    const real = realpathSync(candidate);
+    const entry = join(real, 'build/index.js');
+    return within(real) && existsSync(join(real, 'launcher/mcp-server.mjs')) &&
+      hasContent(entry) &&
+      readFileSync(join(real, 'package.json'), 'utf8').trim().endsWith('}')
+      ? entry
+      : null;
+  } catch {
+    return null; // A reinstall replaced it mid-read; the next look finds it.
+  }
+}
+
 // The server from the app up to the checkout root, never above; null until a usable one is there.
 function installed () {
   for (let dir = app; within(dir); dir = dirname(dir)) {
     const candidate = join(dir, 'node_modules/@dialpad/dialtone-mcp-server');
-    if (existsSync(join(candidate, 'package.json'))) {
-      const real = realpathSync(candidate);
-      const entry = join(real, 'build/index.js');
-      return within(real) && existsSync(join(real, 'launcher/mcp-server.mjs')) &&
-        hasContent(entry) &&
-        readFileSync(join(real, 'package.json'), 'utf8').trim().endsWith('}')
-        ? entry
-        : null;
-    }
+    if (existsSync(join(candidate, 'package.json'))) return entryOf(candidate);
     if (dir === root) break;
   }
   return null;
