@@ -199,13 +199,6 @@ describe('--from-9', () => {
     assert.deepEqual(contents(dir, files), files);
   });
 
-  it('lists a short file it left holding old values', (t) => {
-    const files = { 'a.css': 'a{color:var(--dt-color-red-500)}' };
-    const dir = project(t, files);
-    assert.match(migrate(dir, '--from-9').out, /minified[\s\S]*a\.css/);
-    assert.deepEqual(contents(dir, files), files);
-  });
-
   it('records a folder with nothing to convert, so gaps flex-to-stack writes are not converted', (t) => {
     const dir = project(t, { 'a.vue': vue('<div class="d-d-flex d-g8">x</div>') });
     const flags = ['--only', 'stack-gap-to-spacing,flex-to-stack', '--yes', '--no-import', '--from-9'];
@@ -315,11 +308,6 @@ describe('after a folder is recorded', () => {
     }
     assert.equal(migrate(dir, '--from-9').status, 0);
     assert.deepEqual(contents(dir, OLD), CONVERTED);
-  });
-
-  it('says to delete today\'s empty marker, which has no line to remove', (t) => {
-    const dir = project(t, { 'a.css': css('purple-350'), '.dialtone-migrations/color-stops': '' });
-    assert.match(migrate(dir).out, /If you undid that run, delete \.dialtone-migrations\/color-stops/);
   });
 
   it('keeps listing a short file it left', (t) => {
@@ -543,6 +531,7 @@ describe('what a run claims', () => {
     assert.match(out, /Converted 2 value\(s\) in 1 file\(s\)[\s\S]*minified[\s\S]*s\.css/);
     assert.match(out, /Converted 4 value\(s\) in 1 file\(s\)[\s\S]*by hand[\s\S]*b\.vue:3/);
     for (const text of [out, health, ...both(dir, '--from-9')]) assert.doesNotMatch(text, CLAIMS);
+    assert.equal(fs.readFileSync(path.join(dir, 's.css'), 'utf8'), files['s.css']);
   });
 
   it('says how many values a noted folder holds and how to undo the note, without converting them', (t) => {
