@@ -64,6 +64,13 @@ const {
         error('inquireForFile: ' + err),
       );
 
+  // These change values that exist on both scales, which only dialtone-migrate can guard.
+  if (configData.scale) {
+    const id = configFile.replace(/\.mjs$/, '');
+    error(`${id} runs through dialtone-migrate: npx dialtone-migrate --only ${id} --cwd <dir>. Nothing changed.`);
+    return;
+  }
+
   // set up some globby defaults
   configData.globbyConfig = configData.globbyConfig || {};
   configData.globbyConfig.gitignore = configData.globbyConfig.gitignore || true;

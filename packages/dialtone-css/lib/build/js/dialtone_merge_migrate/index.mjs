@@ -51,6 +51,11 @@ const CONFIG_FOLDER = fileURLToPath(new URL('../dialtone_migration_helper/config
         description: 'Preview without modifying files.',
         default: false,
       },
+      'from-9': {
+        boolean: true,
+        description: 'color-stops and stack-gap-to-spacing only: the files on --merge-from are on Dialtone 9.191 or earlier.',
+        default: false,
+      },
       force: {
         boolean: true,
         description: 'Skip the confirmation prompt before modifying safe files.',
@@ -99,6 +104,7 @@ const CONFIG_FOLDER = fileURLToPath(new URL('../dialtone_migration_helper/config
     dryRun: argv['dry-run'],
     force: argv.force,
     verbose: argv.verbose,
+    from9: argv['from-9'],
     config: configData,
     configLabel: configFile.replace(/\.mjs$/, ''),
     configPath: `dialtone_migration_helper/configs/${configFile}`,

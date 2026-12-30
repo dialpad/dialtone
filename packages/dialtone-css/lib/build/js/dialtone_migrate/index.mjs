@@ -19,7 +19,10 @@
  *   --health-check     Report migration status without modifying files
  *   --all              Run all required migrations without selection prompt
  *   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
- *   --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
+ *   --only <ids>       Comma-separated list of migration IDs to run (in supplied order,
+ *                      color-stops and stack-gap-to-spacing first)
+ *   --from-9           color-stops and stack-gap-to-spacing only: this folder is on Dialtone
+ *                      9.191 or earlier (7 and 8 too) and not yet converted
  *   --package <path>   Import path for injected component imports, written as given
  *                      (default: the path the app already imports from). Useful under
  *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
@@ -47,6 +50,9 @@ import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, isLikelyMinified } from './config_migration.mjs';
+import {
+  SCALES, applyScalePlan, boundLines, keptLines, planScale, refusalLines, shortLines, unfinishedLines,
+} from './scale_plan.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,15 +76,11 @@ const __dirname = path.dirname(__filename);
  * @property {boolean} [reportOnly] - The standalone script only lists changes, so its run is
  *   reported as manual work
  * @property {string[]} [extraArgs] - Extra CLI args to forward
+ * @property {'color'|'gap'} [scale] - Changes values that scale_plan.mjs decides on; runs first
+ * @property {string} [after] - Id of the scale migration that must leave no values behind
+ *   before this one runs
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
- *   still needed. Always evaluated, regardless of skipIfPatterns.
- * @property {RegExp[]} [ambiguousDetectPatterns] - Patterns that overlap with valid
- *   post-migration values. Only evaluated when skipIfPatterns does not match, so a file
- *   already containing a new-scale-only marker isn't flagged on these alone — but an
- *   unambiguous detectPatterns match elsewhere in the same (partially migrated) file
- *   still counts.
- * @property {RegExp[]} [skipIfPatterns] - New-scale-only markers that gate
- *   ambiguousDetectPatterns — their presence means the file has already been migrated.
+ *   still needed.
  * @property {string[]} fileExtensions - File extensions to scan during health check
  */
 
@@ -86,12 +88,6 @@ const __dirname = path.dirname(__filename);
 // Consumes a Dialtone tag's attribute soup, treating quoted attribute values as opaque so a
 // literal > inside one (e.g. :disabled="count > 0") doesn't truncate the match early.
 const DT_TAG_ATTRS = '(?:[^>"\']|"[^"]*"|\'[^\']*\')*';
-
-// Allowlist (not denylist) of what may immediately precede "gap": whitespace (bare gap=),
-// whitespace+":" (shorthand :gap=), or whitespace+"v-bind:" (long form). This rejects
-// data-gap, @gap, v-on:gap, v-model:gap, v-slot:gap, and any other directive namespace,
-// without having to enumerate every prefix that isn't the real gap prop/attribute.
-const GAP_ATTR_LEAD = '(?:(?<=\\s)|(?<=\\s:)|(?<=\\sv-bind:))';
 
 const MIGRATIONS = [
   // ── Required (breaking) ────────────────────────────────────────────
@@ -102,12 +98,9 @@ const MIGRATIONS = [
     category: 'required',
     type: 'config',
     configName: 'color-stops',
-    detectPatterns: [
-      /var\(--dt-color-(?:purple|magenta)-(?:250|350)\)/,
-      /var\(--dt-color-(?:blue|green|red|gold)-(?:425|450|475)\)/,
-      /d-(?:bgc|fc|bc)-(?:purple|magenta)-(?:250|350)/,
-    ],
-    fileExtensions: ['.css', '.less', '.html', '.vue', '.js', '.ts', '.jsx', '.tsx'],
+    scale: 'color',
+    detectPatterns: [],
+    fileExtensions: SCALES.color.extensions,
   },
   {
     id: 'hsl-to-oklch',
@@ -253,6 +246,8 @@ const MIGRATIONS = [
     category: 'opt-in',
     type: 'config',
     configName: 'base-to-semantic',
+    // It reads stops as new-scale ones.
+    after: 'color-stops',
     detectPatterns: [
       /d-fc-(?:black|red|green|gold)-\d+/,
       /d-bgc-(?:black|red|green|gold|blue|purple)-\d+/,
@@ -280,29 +275,9 @@ const MIGRATIONS = [
     category: 'opt-in',
     type: 'config',
     configName: 'stack-gap-to-spacing',
-    // Old-only stops (never valid post-migration values) — always flagged as pending.
-    detectPatterns: [
-      new RegExp(`${GAP_ATTR_LEAD}gap="(?:350|450|500|550|625|650|700)"`),
-      /d-stack--gap-(?:350|450|500|550|625|650|700)/,
-    ],
-    // Old and new gap scales share some numeric stops (e.g. "100"), so a bare match on
-    // these doesn't prove pending work. Only counted when the file has no new-scale-only
-    // marker (skipIfPatterns) — an unambiguous detectPatterns match elsewhere in the same
-    // (partially migrated) file is still flagged regardless.
-    ambiguousDetectPatterns: [
-      new RegExp(`${GAP_ATTR_LEAD}gap="(?:50|100|200|300|400|525|600)"`),
-      /d-stack--gap-(?:50|100|200|300|400|525|600)/,
-    ],
-    // Mirrors dialtone_migration_helper/configs/stack-gap-to-spacing.mjs's isAlreadyMigrated
-    // check: new-scale-only stops indicate the file was already migrated.
-    skipIfPatterns: [
-      new RegExp(`${GAP_ATTR_LEAD}gap="(?:25|75|150|250|525)"`),
-      new RegExp(`${GAP_ATTR_LEAD}gap='(?:25|75|150|250|525)'`),
-      new RegExp(`${GAP_ATTR_LEAD}gap="'(?:25|75|150|250|525)'"`),
-      /d-stack--gap-(?:25|75|150|250|525)/,
-      /d-description-list--gap-(?:25|75|150|250|525)/,
-    ],
-    fileExtensions: ['.vue', '.html', '.js', '.ts', '.jsx', '.tsx', '.md'],
+    scale: 'gap',
+    detectPatterns: [],
+    fileExtensions: SCALES.gap.extensions,
   },
   {
     id: 'flex-to-stack',
@@ -311,6 +286,8 @@ const MIGRATIONS = [
     category: 'opt-in',
     type: 'standalone',
     scriptDir: 'dialtone_migrate_flex_to_stack',
+    // It writes new-scale gaps, which a later gap conversion would change again.
+    after: 'stack-gap-to-spacing',
     // Injects a DtStack import, so it honors the --package override.
     supportsPackageArg: true,
     detectPatterns: [
@@ -417,44 +394,6 @@ const MIGRATIONS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Migration markers
-// ---------------------------------------------------------------------------
-
-const MARKER_DIR = '.dialtone-migrations';
-
-function getRepoRoot (cwd) {
-  try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
-      cwd,
-      env: gitEnvironment(cwd),
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return cwd;
-  }
-}
-
-function markerPath (cwd, id) {
-  return path.join(getRepoRoot(cwd), MARKER_DIR, id);
-}
-
-async function checkMigrationMarker (cwd, id) {
-  try {
-    await fs.access(markerPath(cwd, id));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function writeMigrationMarker (cwd, id) {
-  const p = markerPath(cwd, id);
-  await fs.mkdir(path.dirname(p), { recursive: true });
-  await fs.writeFile(p, '', 'utf8');
-}
-
-// ---------------------------------------------------------------------------
 // CLI parsing
 // ---------------------------------------------------------------------------
 
@@ -491,6 +430,12 @@ function linkTransformsValue (args) {
 function parseArgs (args) {
   const cwd = optionValue(args, '--cwd', 'a directory (e.g. --cwd ./src)', { allowDashAfterEquals: true });
   const only = optionValue(args, '--only', 'migration ids (e.g. --only color-stops,border-radius)');
+  // A misspelling must not pass for a run without the option.
+  const misspelled = args.find(arg => arg.startsWith('--from') && arg !== '--from-9');
+  if (misspelled) {
+    console.error(`\n  Unknown option ${misspelled}. The option is --from-9.\n`);
+    process.exit(1);
+  }
 
   return {
     help: args.includes('--help'),
@@ -506,6 +451,7 @@ function parseArgs (args) {
     // Named apart from --only, which already selects migration ids here.
     linkTransforms: linkTransformsValue(args),
     includeMarkdown: args.includes('--include-markdown'),
+    from9: args.includes('--from-9'),
   };
 }
 
@@ -523,7 +469,11 @@ Options:
   --health-check     Report migration status without modifying files
   --all              Run all required migrations without selection prompt
   --include-opt-in   Also run opt-in migrations (with --all, or on its own = everything)
-  --only <ids>       Comma-separated list of migration IDs to run (in supplied order)
+  --only <ids>       Comma-separated list of migration IDs to run (in supplied order,
+                     color-stops and stack-gap-to-spacing first)
+  --from-9           color-stops and stack-gap-to-spacing only: this folder is on Dialtone
+                     9.191 or earlier (7 and 8 too) and not yet converted. Without it
+                     they change nothing.
   --package <path>   Import path for injected component imports, written as given
                      (default: the path the app already imports from). Useful under
                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
@@ -630,7 +580,7 @@ async function findFiles (dir, extensions) {
 // Health check
 // ---------------------------------------------------------------------------
 
-async function healthCheck (cwd) {
+async function healthCheck (cwd, from9) {
   console.log(`\n${'━'.repeat(70)}`);
   console.log('  DIALTONE MIGRATION HEALTH CHECK');
   console.log(`${'━'.repeat(70)}\n`);
@@ -659,9 +609,23 @@ async function healthCheck (cwd) {
   for (const migration of MIGRATIONS) {
     let matchCount = 0;
     let keptCount = 0;
+    let notes = [];
     const matchedFiles = new Set();
 
-    for (const [file, content] of fileContents) {
+    if (migration.scale) {
+      const plan = planScale(migration.scale, { cwd, files, from9 });
+      const pending = plan.writes.length ? [...plan.old, ...plan.shared] : plan.old;
+      matchCount = pending.length + plan.unfinished.length;
+      keptCount = plan.writes.length ? 0 : plan.shared.length;
+      pending.forEach(entry => matchedFiles.add(entry.file));
+      notes = [
+        ...unfinishedLines(migration.scale, plan.unfinished),
+        ...(plan.refusal && plan.refusal.reason !== 'unfinished' ? refusalLines(migration.scale, plan) : []),
+        ...(from9 || plan.record.done.length ? boundLines(plan.bound) : []),
+      ];
+    }
+
+    for (const [file, content] of migration.scale ? [] : fileContents) {
       if (!migration.fileExtensions.some(ext => file.endsWith(ext))) continue;
 
       if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
@@ -685,13 +649,7 @@ async function healthCheck (cwd) {
         continue;
       }
 
-      let patterns = migration.detectPatterns;
-      const alreadyMigrated = migration.skipIfPatterns?.some(pattern => pattern.test(content));
-      if (!alreadyMigrated && migration.ambiguousDetectPatterns) {
-        patterns = [...patterns, ...migration.ambiguousDetectPatterns];
-      }
-
-      for (const pattern of patterns) {
+      for (const pattern of migration.detectPatterns) {
         // Reset lastIndex for global patterns
         const re = new RegExp(pattern.source, pattern.flags.replace('g', ''));
         if (re.test(content)) {
@@ -708,6 +666,7 @@ async function healthCheck (cwd) {
       migration,
       matchCount,
       keptCount,
+      notes,
       fileCount: matchedFiles.size,
       files: [...matchedFiles].slice(0, 5), // Show up to 5 sample files
       totalFiles: matchedFiles.size,
@@ -736,8 +695,13 @@ async function healthCheck (cwd) {
   console.log('  SUMMARY');
   console.log(`${'━'.repeat(70)}\n`);
 
+  const keptValues = [...requiredResults, ...optInResults]
+    .reduce((sum, r) => sum + (r.migration.scale ? r.keptCount : 0), 0);
+
   if (requiredPending.length === 0) {
-    console.log('  ✓ All required migrations are complete!\n');
+    console.log(keptValues
+      ? `  ✓ No required migrations are pending. ${keptValues} value(s) that exist on both scales were kept.\n`
+      : '  ✓ All required migrations are complete!\n');
   } else {
     console.log(`  ✗ ${requiredPending.length} required migration(s) still pending:\n`);
     for (const r of requiredPending) {
@@ -766,7 +730,11 @@ function printHealthResults (results) {
 
     console.log(`  ${color}${status} [${statusLabel}]${reset} ${r.migration.name} (${r.migration.id})`);
     console.log(`    ${r.migration.description}`);
-    if (r.keptCount > 0) console.log(`    → ${r.keptCount} kept: needs DtStack with wrap`);
+    if (r.keptCount > 0) {
+      const why = r.migration.scale ? 'on both scales' : 'needs DtStack with wrap';
+      console.log(`    → ${r.keptCount} kept: ${why}`);
+    }
+    for (const note of r.notes) console.log(`    ${note}`);
 
     if (r.matchCount > 0) {
       console.log(`    → ${r.matchCount} pattern match(es) in ${r.fileCount} file(s)`);
@@ -968,23 +936,65 @@ async function runStandaloneMigration (migration, opts) {
   });
 }
 
-async function runMigration (migration, opts) {
-  if (migration.id === 'color-stops' && !opts.dryRun) {
-    if (await checkMigrationMarker(opts.cwd, migration.id)) {
-      console.log(`  ✓ Already applied on this branch (${path.join(getRepoRoot(opts.cwd), MARKER_DIR, migration.id)} exists). Skipping.\n`);
-      console.log(`    Remove that file to re-run.\n`);
-      return { skipped: true };
+async function scanScale (migration, opts) {
+  const files = await findFiles(opts.cwd, migration.fileExtensions);
+  return planScale(migration.scale, { cwd: opts.cwd, files, from9: opts.from9 });
+}
+
+/** Whether a scale migration leaves values that its dependent would misread. */
+function leavesValues (plan, from9) {
+  return Boolean(plan.refusal) || (!from9 && plan.old.length + plan.shared.length + plan.unfinished.length > 0);
+}
+
+const printIndented = lines => lines.forEach(line => console.log(`  ${line}`));
+
+async function runScaleMigration (migration, opts) {
+  const plan = await scanScale(migration, opts);
+  const result = { skipped: true, left: leavesValues(plan, opts.from9), plan };
+
+  if (plan.converted) console.log(`  ✓ Already converted (${plan.record.file} records it).`);
+  printIndented(plan.warnings.map(warning => `⚠ ${warning}`));
+  if (opts.from9 || plan.record.done.length) printIndented(boundLines(plan.bound));
+  if (plan.refusal) {
+    printIndented(refusalLines(migration.scale, plan));
+    process.exitCode = 1;
+    return result;
+  }
+  if (!opts.from9) {
+    printIndented(unfinishedLines(migration.scale, plan.unfinished));
+    console.log('  No files changed.\n');
+    return result;
+  }
+  printIndented(shortLines(plan.short));
+  if (!plan.writes.length) {
+    console.log('  Nothing to convert.\n');
+    return result;
+  }
+
+  console.log(`  ${plan.writes.length} file(s) queued for modification.`);
+  if (opts.dryRun) {
+    console.log('  --dry-run: No files were modified.\n');
+    plan.writes.slice(0, 10).forEach(({ name }) => console.log(`    ${name}`));
+    if (plan.writes.length > 10) console.log(`    ... and ${plan.writes.length - 10} more`);
+    return { dryRun: true };
+  }
+  if (!opts.autoYes) {
+    const answer = await prompt(`  Apply changes to ${plan.writes.length} file(s)? (y/N) `);
+    if (answer !== 'y' && answer !== 'yes') {
+      console.log('  Skipped.\n');
+      return { ...result, left: true };
     }
   }
 
-  if (migration.type === 'config') {
-    const result = await runConfigMigration(migration, opts);
-    if (migration.id === 'color-stops' && result.applied) {
-      await writeMigrationMarker(opts.cwd, migration.id);
-      console.log(`  Marker written to ${path.join(getRepoRoot(opts.cwd), MARKER_DIR, migration.id)} — commit this file with your changes.\n`);
-    }
-    return result;
-  }
+  applyScalePlan(plan);
+  plan.writes.forEach(({ name }) => console.log(`  >> ${name}`));
+  console.log(`\n  Recorded in ${plan.record.file}. Commit this file with your changes.\n`);
+  return { applied: true };
+}
+
+async function runMigration (migration, opts) {
+  if (migration.scale) return runScaleMigration(migration, opts);
+  if (migration.type === 'config') return runConfigMigration(migration, opts);
 
   if (migration.type === 'standalone') {
     const result = await runStandaloneMigration(migration, opts);
@@ -993,6 +1003,38 @@ async function runMigration (migration, opts) {
 
   console.log(`  ⚠ Manual migration required. See migration guide for details.\n`);
   return { manual: true };
+}
+
+/** A selection that changes no files has nothing to confirm. */
+async function canChangeFiles (selected, opts) {
+  const held = new Set();
+  for (const migration of selected) {
+    if (migration.scale) {
+      const plan = await scanScale(migration, opts);
+      if (plan.writes.length) return true;
+      if (leavesValues(plan, opts.from9)) held.add(migration.id);
+    } else if (!migration.reportOnly && !held.has(migration.after)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const shellArg = arg => /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll('\'', '\'\\\'\'')}'`;
+
+/** One block for both scale migrations, when --from-9 wasn't given. */
+function printKeptValues (results, opts) {
+  if (opts.from9) return;
+  const plans = results.flatMap(r => r.plan ?? []);
+  const old = plans.flatMap(plan => plan.old);
+  const shared = plans.flatMap(plan => plan.shared);
+  const unfinished = plans.some(plan => plan.unfinished.length);
+  if (unfinished && !old.length) return;
+  const command = unfinished
+    ? null
+    : `npx dialtone-migrate ${process.argv.slice(2).map(shellArg).join(' ')} --from-9`;
+  const lines = keptLines({ old, shared, command });
+  if (lines.length) console.log(`\n${lines.map(line => `  ${line}`).join('\n')}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1013,7 +1055,7 @@ async function main () {
 
   // Health check mode
   if (opts.healthCheck) {
-    await healthCheck(opts.cwd);
+    await healthCheck(opts.cwd, opts.from9);
     process.exit(0);
   }
 
@@ -1048,6 +1090,9 @@ async function main () {
     process.exit(0);
   }
 
+  // The scale migrations go first: later ones read or write new-scale values.
+  selected = [...selected.filter(m => m.scale), ...selected.filter(m => !m.scale)];
+
   // Confirmation
   console.log(`\n  Target directory: ${opts.cwd}`);
   if (opts.packageName) {
@@ -1071,8 +1116,7 @@ async function main () {
     console.log('\n  Mode: DRY RUN (no files will be modified)\n');
   }
 
-  // A selection of report-only stages changes no files, so there is nothing to confirm.
-  if (!opts.autoYes && !opts.dryRun && !selected.every(migration => migration.reportOnly)) {
+  if (!opts.autoYes && !opts.dryRun && await canChangeFiles(selected, opts)) {
     console.log(`\n  ⚠ Please ensure you are running this in a repository where changes`);
     console.log(`    can be rolled back. Modifications will occur to files.\n`);
 
@@ -1085,6 +1129,7 @@ async function main () {
 
   // Run migrations in order
   const results = [];
+  const held = new Set();
 
   for (let i = 0; i < selected.length; i++) {
     const migration = selected[i];
@@ -1092,10 +1137,19 @@ async function main () {
     console.log(`  [${i + 1}/${selected.length}] ${migration.name} (${migration.id})`);
     console.log(`${'─'.repeat(70)}\n`);
 
+    if (held.has(migration.after)) {
+      console.log(`  ○ Skipped ${migration.name}: ${migration.after} left values unconverted. Once they're converted, run:`);
+      console.log(`      npx dialtone-migrate --only ${migration.id} --cwd ${shellArg(opts.cwd)}\n`);
+      results.push({ migration, skipped: true, success: true });
+      continue;
+    }
+
     try {
       const result = await runMigration(migration, opts);
+      if (result.left) held.add(migration.id);
       results.push({ migration, ...result, success: true });
     } catch (err) {
+      held.add(migration.id);
       console.error(`\n  ✗ Error running ${migration.name}: ${err.message}\n`);
       results.push({ migration, success: false, error: err.message });
 
@@ -1103,6 +1157,8 @@ async function main () {
       if (answer !== 'y' && answer !== 'yes') break;
     }
   }
+
+  printKeptValues(results, opts);
 
   // Final summary
   console.log(`\n${'━'.repeat(70)}`);

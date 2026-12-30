@@ -195,13 +195,6 @@ describe('--health-check', () => {
     });
   }
 
-  it('does not flag an already-migrated file for stack-gap-to-spacing', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><dt-stack gap="100"></dt-stack><dt-stack gap="25"></dt-stack></template>',
-    });
-    assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
   it('still flags an unmigrated file for stack-gap-to-spacing', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack gap="625"></dt-stack></template>',
@@ -216,13 +209,6 @@ describe('--health-check', () => {
     assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
 
-  it('does not let an unrelated data-gap new-scale value suppress a real ambiguous pending gap', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><div data-gap="25"></div><dt-stack gap="100"></dt-stack></template>',
-    });
-    assert.match(output, /\[PENDING\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
   it('does not flag an @gap event-listener value as a pending gap prop', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack @gap="625"></dt-stack></template>',
@@ -230,23 +216,9 @@ describe('--health-check', () => {
     assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
 
-  it('does not let an @gap or v-on:gap event-listener value suppress a real ambiguous pending gap', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><dt-stack @gap="25"></dt-stack><dt-stack v-on:gap="75"></dt-stack><dt-stack gap="100"></dt-stack></template>',
-    });
-    assert.match(output, /\[PENDING\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
   it('still flags a bound :gap= and v-bind:gap= as pending', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack :gap="625"></dt-stack><dt-stack v-bind:gap="625"></dt-stack></template>',
-    });
-    assert.match(output, /\[PENDING\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
-  it('does not flag v-model:gap and still detects a real ambiguous gap alongside it', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><dt-stack v-model:gap="someRef"></dt-stack><dt-stack gap="100"></dt-stack></template>',
     });
     assert.match(output, /\[PENDING\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
@@ -258,32 +230,11 @@ describe('--health-check', () => {
     assert.match(output, /\[PENDING\].*\(utility-class-to-token-stops\)\n.*\n\s*→ 2 pattern match/);
   });
 
-  it('does not flag gap="525" for stack-gap-to-spacing', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><dt-stack gap="525"></dt-stack></template>',
-    });
-    assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
-  it('does not flag a mix of single-quoted gap=\'25\' and double-quoted gap="100" for stack-gap-to-spacing', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><dt-stack gap=\'25\'></dt-stack><dt-stack gap="100"></dt-stack></template>',
-    });
-    assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
   it('still flags an unmigrated stop in a partially migrated (mixed) file for stack-gap-to-spacing', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack gap="25"></dt-stack><dt-stack gap="625"></dt-stack></template>',
     });
     assert.match(output, /\[PENDING\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
-  });
-
-  it('does not flag an old stack class alongside a bound gap="\'25\'" for stack-gap-to-spacing', () => {
-    const output = runHealthCheck({
-      'App.vue': '<template><dt-stack class="d-stack--gap-100" :gap="\'25\'"></dt-stack></template>',
-    });
-    assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
 });
 

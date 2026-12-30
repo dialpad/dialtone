@@ -1,8 +1,9 @@
 import { execFileSync } from 'child_process';
-import { existsSync } from 'fs';
+import { existsSync, writeFileSync } from 'fs';
 import { createInterface } from 'readline';
 import path from 'path';
 import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
+import { SCALES, boundLines, planContent, planScale, refusalLines, shortLines } from '../dialtone_migrate/scale_plan.mjs';
 
 const RELEVANT_EXTENSIONS = new Set([
   '.css', '.less', '.html', '.vue', '.md',
@@ -66,7 +67,10 @@ function lineNeedsMigration (line, expressions) {
 // expressions judge a match by the tags around it, which a single added line doesn't show.
 function linesChangedInFile (content, config) {
   const lines = content.split('\n');
-  const migrated = applyConfigUntilStable({ ...config, singlePass: true }, content).data.split('\n');
+  const migrated = (config.scale
+    ? planContent(config.scale, content).next
+    : applyConfigUntilStable({ ...config, singlePass: true }, content).data
+  ).split('\n');
   return new Set(lines.flatMap((line, index) => line === migrated[index] ? [] : [index]));
 }
 
@@ -100,6 +104,40 @@ function classifyFiles (stagingFiles, currentFiles, cwd) {
   return { safeFiles, overlapFiles };
 }
 
+// Color stops and stack gaps: the same plan dialtone-migrate uses, with no records,
+// since only the files the other branch changed are converted.
+async function migrateScaleFiles ({ safeFiles, cwd, dryRun, force, config, configLabel }) {
+  const record = { inRepo: true, dir: '.', done: [], started: [] };
+  const files = safeFiles.map(file => path.join(cwd, file));
+  const plan = planScale(config.scale, { cwd, files, from9: true, record });
+
+  console.log('\n── Safe Files ────────────────────────────────────────────────────────────────');
+  [...boundLines(plan.bound), ...plan.warnings, ...shortLines(plan.short)].forEach(line => console.log(`  ${line}`));
+  if (plan.refusal) {
+    refusalLines(config.scale, plan).forEach(line => console.log(`  ${line}`));
+    process.exit(1);
+  }
+  if (!plan.writes.length) {
+    console.log('  Nothing to convert.');
+    return;
+  }
+  plan.writes.forEach(({ name }) => console.log(`  ${name}`));
+
+  if (dryRun) {
+    console.log(`\n[dry-run] Would run ${configLabel} migration on the above files.`);
+    return;
+  }
+  if (!force) {
+    const answer = await confirm(`\nProceed with ${configLabel} migration on safe files? [y/N] `);
+    if (answer !== 'y' && answer !== 'yes') {
+      console.log('Cancelled.');
+      process.exit(0);
+    }
+  }
+  plan.writes.forEach(({ file, data }) => writeFileSync(file, data, 'utf8'));
+  console.log('\nMigration complete for safe files.');
+}
+
 async function migrateSafeFiles ({
   safeFiles, cwd, dryRun, force, config, configLabel, getAllFileContents, modifyFileContents,
 }) {
@@ -131,12 +169,14 @@ async function migrateSafeFiles ({
 }
 
 function reportOverlapFile ({ file, mergeBase, sourceBranch, cwd, config, configLabel, verbose }) {
+  if (config.scale && !SCALES[config.scale].extensions.includes(path.extname(file))) return false;
   const addedLines = getStagingAddedLines(mergeBase, sourceBranch, file, cwd);
   // Untrimmed, so line positions match the diff's.
   const source = git(['show', `${sourceBranch}:${file}`], cwd, { allowFailure: true, trim: false });
   const changed = linesChangedInFile(source, config);
+  // A single line can't show whose gap it is, so only the whole file's plan counts for a scale.
   const flaggedLines = addedLines
-    .filter(({ text, index }) => changed.has(index) || lineNeedsMigration(text, config.expressions))
+    .filter(({ text, index }) => changed.has(index) || (!config.scale && lineNeedsMigration(text, config.expressions)))
     .map(({ text }) => text);
 
   if (flaggedLines.length > 0) {
@@ -165,6 +205,7 @@ function reportOverlapFiles ({ overlapFiles, mergeBase, sourceBranch, cwd, confi
   if (anyNeedMigration) {
     console.log(`\nAction required: manually apply the ${configLabel} migration in the flagged files above.`);
     console.log(`Reference config: ${configPath}`);
+    if (config.scale) console.log('Check which scale each file is on first: most values exist on both.');
   } else {
     console.log(`\nNo pending ${configLabel} changes in ${sourceBranch}-added lines — overlap files are clean.`);
   }
@@ -185,6 +226,8 @@ function reportOverlapFiles ({ overlapFiles, mergeBase, sourceBranch, cwd, confi
  * @param {boolean} params.dryRun        Preview without modifying files.
  * @param {boolean} params.force         Skip the confirmation prompt.
  * @param {boolean} params.verbose       Show line-level details for overlap files.
+ * @param {boolean} [params.from9]        The source branch is on Dialtone 9.191 or earlier; required for
+ *                                        color-stops and stack-gap-to-spacing.
  * @param {object} params.config         Loaded migration config module (expressions, description, etc).
  * @param {string} params.configLabel    Human label for this config, e.g. "color-stops".
  * @param {string} params.configPath     Path to the config module, shown in the "reference MAP" message.
@@ -197,12 +240,21 @@ export async function runMergeMigration ({
   dryRun,
   force,
   verbose,
+  from9,
   config,
   configLabel,
   configPath,
   getAllFileContents,
   modifyFileContents,
 }) {
+  if (config.scale && !from9) {
+    console.error(
+      `\nError: ${configLabel} changes values that exist on both scales, so it needs --from-9. ` +
+      `Add it only if the files on '${sourceBranch}' are on Dialtone 9.191 or earlier. Nothing changed.\n`,
+    );
+    process.exit(1);
+  }
+
   // 1. Compute merge base ──────────────────────────────────────────────────────
   const mergeBase = git(['merge-base', 'HEAD', sourceBranch], cwd, { allowFailure: true });
   if (!mergeBase) {
@@ -226,7 +278,7 @@ export async function runMergeMigration ({
   console.log(`Overlap files (both branches, manual review) : ${overlapFiles.length}`);
 
   // 4. Safe files — run migration ──────────────────────────────────────────────
-  await migrateSafeFiles({
+  await (config.scale ? migrateScaleFiles : migrateSafeFiles)({
     safeFiles, cwd, dryRun, force, config, configLabel, getAllFileContents, modifyFileContents,
   });
 
