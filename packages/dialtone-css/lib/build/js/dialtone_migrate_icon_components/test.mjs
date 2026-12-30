@@ -351,6 +351,14 @@ for (const [label, input, reason] of [
     `${IMPORT}\nconst example = \`\nimport DtIconClose from './Old.vue';\n\`;`), /couldn't confirm/],
   ['a pug template', `<template lang="pug">\ndt-icon(name="close")\n</template>\n<script setup>\n${IMPORT}\n</script>\n`, /pug/],
   ['a tag in a script string', setup('  <p />', `${IMPORT}\nconst example = '<dt-icon name="close" />';`), /script/],
+  // Vue resolves a component's own `name` before its registrations, so this would render itself.
+  ['a component named like the icon component', options('  <dt-icon name="close" />',
+    `${IMPORT}\nexport default {\n  name: 'DtIconClose',\n  components: { DtIcon },\n};`), /own name/],
+  ['a computed registration', options('  <dt-icon name="close" />',
+    `${IMPORT}\nexport default {\n  components: { DtIcon, [tag]: Local },\n};`), /computed/],
+  ['a script sample quoted in an attribute', setup(
+    `  <Sample code="<script setup>\n${IMPORT}\n</script>" />\n  <dt-icon name="close" />`,
+    'import DtIcon from \'./Local.vue\';'), /quoted/],
 ]) {
   test(`${label} is left and listed`, t => leaves(t, input, reason));
 }
@@ -515,6 +523,12 @@ test('<dtIcon> keeps the import and is listed', t => {
   leaves(t, setup(`${CLOSE}\n${extra}`), /still used/,
     setup(`  <dt-icon-close />\n${extra}`, `${IMPORT}\n${icons('DtIconClose')}`));
   leaves(t, setup(extra, ''), /no DtIcon import/);
+});
+
+test('is="vue:dt-icon" keeps the import and is listed', t => {
+  const extra = '  <i is="vue:dt-icon" name="bell" />';
+  leaves(t, setup(`${CLOSE}\n${extra}`), /still used/,
+    setup(`  <dt-icon-close />\n${extra}`, `${IMPORT}\n${icons('DtIconClose')}`));
 });
 
 test('<Component :is> keeps the registration', t => {

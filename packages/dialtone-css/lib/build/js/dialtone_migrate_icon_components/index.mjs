@@ -22,7 +22,7 @@ const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'i
 const RAW_TEXT_TAGS = new Set(['textarea', 'title']);
 const IMPORT = /(?<![^;\n])([ \t]*)import\s+(type\s+(?=[\w$*{]))?([^'";()]*?)\s*\bfrom\s*(['"])([^'"\n]+)\4([ \t]*;)?/g;
 // A mention of DtIcon by name, once the names of its own tags are blanked.
-const MENTION = /\bDtIcon\b|<\/?(?:dt-icon|dtIcon|Dt-[iI]con)(?![\w-])|(['"`])(?:dt-icon|dtIcon|DtIcon)\1/;
+const MENTION = /\bDtIcon\b|<\/?(?:dt-icon|dtIcon|Dt-[iI]con)(?![\w-])|(['"`])(?:vue:)?(?:dt-icon|dtIcon|DtIcon)\1/;
 // Other spellings Vue resolves to DtIcon. They're listed, not converted.
 const OTHER_SPELLING = /^(?:dtIcon|Dt-[iI]con)$/;
 const COMPONENT_TAG = /^[cC]omponent$/;
@@ -118,6 +118,7 @@ function componentsObject (block) {
         const entry = /(?<=^\s*|,\s*)DtIcon(?=\s*(?:,|$))/.exec(body);
         return {
           spread: body.includes('...'),
+          computed: body.includes('['),
           multiline: body.includes('\n'),
           commented: withoutComments(block.code).slice(open, at) !== block.code.slice(open, at),
           dtIcon: entry ? block.start + open + 1 + entry.index : null,
@@ -221,6 +222,8 @@ function nameReason ({ name, component }, context, source) {
   if (taken) return `${taken} is already declared in this file`;
   const key = new RegExp(`[{,]\\s*(['"]?)(?:${component}|${kebab}|${camel})\\1\\s*:`);
   if (key.test(context.script)) return `${component} is already registered to something else`;
+  const ownName = new RegExp(`\\bname\\s*:\\s*(['"\`])(?:${component}|${kebab}|${camel})\\1`);
+  if (ownName.test(context.script)) return `${component} is this component's own name`;
   if (isImported(context, source, component)) return null;
   if (declared(component)) return `${component} is already declared in this file, as something else`;
   if (context.tags.some(tag => tag.name === component || tag.name === kebab)) {
@@ -234,6 +237,7 @@ function fileReason (context, candidates, source) {
   const { components, setup, dtIconImport } = context;
   if (OWN_REGISTRATION.test(context.script)) return 'This file registers its own DtIcon';
   if (components?.spread) return 'The components list has a spread, which may replace DtIcon';
+  if (components?.computed) return 'The components list has a computed name, which may replace DtIcon';
   if (setup && components && components.dtIcon !== null) {
     return 'DtIcon is registered in a file with both <script> and <script setup>';
   }
@@ -396,6 +400,12 @@ export function transformContent (content, { filePath, noImport = false } = {}) 
 
   const tags = scanTags(content);
   const iconTags = tags.filter(tag => ICON_TAGS.has(tag.name));
+  // A code sample in an attribute would be read, and edited, as this file's script.
+  if (tags.some(tag => tag.attrs.some(attr =>
+    context.blocks.some(block => block.start > attr.start && block.start < attr.end)))) {
+    for (const tag of iconTags) report(tag.start, `<${tag.name}> left: a <script> is quoted in an attribute`, 'Change it by hand');
+    return done();
+  }
   const template = tags.find(tag => tag.name === 'template' && !tag.owner && !tag.inScript);
   const normal = context.blocks.find(block => !block.setup);
   Object.assign(context, {
