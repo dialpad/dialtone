@@ -6,7 +6,7 @@
  * - (c) component card descriptions are 90 characters or fewer;
  * - (d) with `--base`, added components start at `ready` with an active entry in `new-items.json` or `beta` without one.
  *   Promotions from `beta` to `ready` also require an active entry.
- * - Check every entry in `new-items.json` on every run.
+ * - Check every entry in `new-items.json`, for components and guides, on every run.
  *
  * Usage: node apps/dialtone-documentation/scripts/lint-frontmatter.mjs
  *   [--base <commit>] [--head-ref <ref>] [--head-repo <owner/repo>] [--base-repo <owner/repo>] [--root <repo root>]
@@ -25,6 +25,7 @@ import {
   componentPageChanges,
   componentPageLink,
   frontmatterLanguage,
+  guidePageLink,
   isBranchSync,
   navProblems,
   newPageProblem,
@@ -89,6 +90,7 @@ const findings = [];
 const pages = new Map();
 const components = new Map();
 const componentFiles = new Map();
+const guides = new Map();
 
 for (const file of markdownFiles(DOCS).sort()) {
   const link = componentPageLink(file);
@@ -102,6 +104,8 @@ for (const file of markdownFiles(DOCS).sort()) {
     const data = parseFrontmatter(source, file);
     pages.set(file, { source, data });
     if (link) components.set(link, data);
+    const guide = guidePageLink(file);
+    if (guide) guides.set(guide, data);
     for (const { key, message } of pageProblems(file, data)) {
       findings.push({ file, line: keyLine(source, key), message });
     }
@@ -126,7 +130,7 @@ const activePages = new Set();
 try {
   const source = fs.readFileSync(path.join(root, NEW_ITEMS), 'utf8');
   const entries = JSON.parse(source);
-  const problems = validateNewItems(entries, components);
+  const problems = validateNewItems(entries, new Map([...components, ...guides]));
   if (problems.length) {
     // JSON.parse enforces strict JSON. Use source ranges to distinguish duplicate entries.
     const lineCounter = new LineCounter();

@@ -5,7 +5,7 @@ import { test } from 'vitest';
 import { getPageStatusBadge, getStatusBadge } from '../../docs/.vuepress/theme/constants/statusBadges.js';
 import { getNewestComponents, selectNewItems, validateNewItems } from '../../docs/.vuepress/theme/utils/newItems.js';
 import { dialtoneVuepressTheme } from '../../docs/.vuepress/theme/index.js';
-import { componentPageLink, frontmatterLanguage } from './frontmatter-rules.mjs';
+import { componentPageLink, frontmatterLanguage, guidePageLink } from './frontmatter-rules.mjs';
 
 const read = file => readFileSync(new URL(`../../docs/${file}`, import.meta.url), 'utf8');
 const entry = (slug, date = '2026-01-01') => ({ page: `/components/${slug}.html`, date });
@@ -67,17 +67,32 @@ test('only components can be selected and Planned stays out of page headers', ()
 test('live entries in new-items.json are valid and select at most nine components newest first', () => {
   const entries = JSON.parse(read('_data/new-items.json'));
   const pages = new Map();
-  for (const file of readdirSync(new URL('../../docs/components/', import.meta.url), { recursive: true })) {
-    const link = componentPageLink(`apps/dialtone-documentation/docs/components/${file}`);
-    if (!link) continue;
-    const source = read(`components/${file}`);
-    assert.equal(frontmatterLanguage(source), null, file);
-    pages.set(link, matter(source).data);
+  for (const section of ['components', 'guides']) {
+    for (const file of readdirSync(new URL(`../../docs/${section}/`, import.meta.url), { recursive: true })) {
+      const path = `apps/dialtone-documentation/docs/${section}/${file}`;
+      const link = componentPageLink(path) ?? guidePageLink(path);
+      if (!link) continue;
+      const source = read(`${section}/${file}`);
+      assert.equal(frontmatterLanguage(source), null, file);
+      pages.set(link, matter(source).data);
+    }
   }
   assert.deepEqual(validateNewItems(entries, pages), []);
   const dates = selectNewItems(entries).map(item => item.date);
   assert.ok(dates.length <= 9);
   assert.deepEqual(dates, dates.toSorted().reverse());
+});
+
+test('a listed guide gets New, takes one of the nine places and stays out of the component grid', () => {
+  const guide = { page: '/guides/agent-setup/', date: '2026-01-02' };
+  const entries = [guide, ...nine];
+  assert.deepEqual(validateNewItems(entries, new Map([...nine, guide].map(({ page }) => [page, { status: 'ready' }]))), []);
+  assert.deepEqual(selectNewItems(entries), [guide, ...nine.slice(0, 8)]);
+
+  const page = { path: guide.page, frontmatter: { status: 'ready' }, data: {} };
+  dialtoneVuepressTheme({}, entries).extendsPage(page);
+  assert.equal(page.frontmatter.status, 'new');
+  assert.deepEqual(getNewestComponents([guide], [page]), []);
 });
 
 test('recreating a listed page restores New without rerunning initialization', () => {

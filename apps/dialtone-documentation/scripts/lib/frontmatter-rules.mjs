@@ -31,6 +31,17 @@ export function componentPageLink (path) {
   return `/components/${match[1] ?? match[2]}.html`;
 }
 
+/**
+ * A guide index page, which new-items.json can also list.
+ *
+ * @param {string} path - Repo-relative path.
+ * @returns {string|null} Page link for new-items.json, or null for other pages.
+ */
+export function guidePageLink (path) {
+  const match = new RegExp(`^${DOCS_DIR}(guides/(?:[^/]+/)+)index\\.md$`).exec(path);
+  return match ? `/${match[1]}` : null;
+}
+
 const isAbsent = value => value === null || value === undefined || value === '';
 
 /**
