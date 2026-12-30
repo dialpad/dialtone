@@ -574,6 +574,34 @@ pairs and story states. Resolve missed changes and unexplained additional failur
 before cutover. Percy remains authoritative, and neither its workflow nor any
 canonical/reference PNG was changed by this run or evidence update.
 
+## Current-source benchmark preparation
+
+The separate manual `visual_current_capture.yml` route prepares current-source
+candidate evidence without changing Percy, existing PNGs or exported originals.
+It accepts reviewed merged source revisions rather than requiring the historical
+export commit. One uncached build and live inventory feed two or three repetitions
+of fixed 1/2/4-worker runs. Each keeps candidates, observed state, source/renderer
+metadata and timings. The report requires complete healthy captures with byte/
+state stability before presenting capture-scaling ratios; source/error/cleanup
+failures remain blocking. There is no canonical comparison, baseline update or
+paired Percy detection claim.
+
+Author checks passed 141 helper tests, typecheck, workflow actionlint, script lint,
+formatting and instruction contracts. Host browser contracts (18) passed. A host
+functional inventory of approved source `9aa6e9eb4` reconciled 296 entries and 287
+selected IDs, matching the archived source selection. Six representative stories
+passed twice at each worker count (36/36 captures); their PNGs and observed states
+were stable across the six host runs. This subset includes a GIF, closed Popover,
+composite Tooltips and a tall layout. A known broken Datepicker negative case
+failed while retaining its PNG/state and suppressing speedup values. Source-drift,
+missing/retried/failed capture, wrong-worker, output-symlink and report-escaping
+negative tests passed. No host timings are presented as native scaling evidence.
+
+Native execution of this new workflow remains a post-merge gate. Host functional
+checks and helper tests validate preparation logic only; they cannot establish
+native AMD64 image repeatability or a production speed improvement. The historical
+Percy-reference and 69-case pilot evidence retains its original source/policy scope.
+
 ## Source and coverage
 
 The Storybook source revision is
@@ -1718,3 +1746,52 @@ Verify the source, native renderer, all attachments and clean guards before
 image review and a separate baseline-acceptance change. Local functional results
 are not native repeatability or baseline-acceptance evidence. Percy, all 69
 canonical images, acceptance records and existing fixture hashes are unchanged.
+
+## Native current-source capture readiness
+
+PR #1995 merged as `104c7b3487f406ec3e83edcbbbe29d550e0472c9`. Manual native
+AMD64 run [52525310892](https://github.com/dialpad/dialtone/actions/runs/52525310892)
+used that exact source and harness. Its 298-story inventory selected 288 and
+retained ten explicit story skips. All six 1/2/4-worker runs completed and saved
+1,728 PNG/state pairs. Each run passed 278 stories and failed the same ten: six
+Banners requesting `/null`, two Datepickers with runtime/date-state failures,
+Custom Emoji's unregistered-code fallback requesting `/invalid`, and Motion Text
+Modes' continuous loop. Eleven stories had PNG differences, with effective
+args/globals matching in all runs; 268 stories were both healthy and stable.
+
+Observed capture-run medians were 550.53 / 341.44 / 294.38 seconds for 1/2/4
+workers. The complete campaign job took 45m02s. These timings exclude shared
+preparation from the individual capture runs, and the failed quality gate
+correctly suppressed scaling ratios. They are not a validated production speedup.
+Protected source checks, artifact upload and container/private dependency cleanup
+passed. Downloaded PNG/state/report evidence was independently recomputed.
+
+Policy version 2 addresses first-mount state, static motion, animation-driven
+framing and consecutive-paint readiness in the isolated current-source route.
+Custom Emoji remains a clearly reported source issue with an exact fallback/error
+contract; its missing shortcode is not replaced with invented data. Historical
+reference captures, Percy, the 69 canonical baselines and 287 exports are unchanged.
+Native AMD64 repeatability and timings under this revised policy remain a
+post-merge validation gate.
+
+Author validation uses an exclusive host build of the same `104c7b348` source.
+The union of the ten failing and eleven unstable stories is twenty distinct
+stories. After the final state/compositing fixes, all twenty passed twice at
+1/2/4 workers: **120/120 captures**, with identical PNG bytes and effective
+args/globals for every story across all six runs. The offline evidence
+reader independently revalidated every PNG/state file and health contract.
+Focusgroup Recipes now seeds only its initial unseeded avatar colors, and the
+Custom Avatar/Hovercard avatar layers retain their source filter, mask and
+geometry with a consistent compositing hint. No pixel tolerances or screenshot
+masks were added. These are host functional/repeatability results, not native
+AMD64 performance evidence or baseline approvals.
+
+The final full-selection host smoke also passed **288/288 stories**. All twenty
+fixed stories matched the targeted matrix in both PNG bytes and effective state
+when captured among the complete selection. Helper tests passed **143/143**,
+browser contracts **30/30**, documentation tests **236/236**, with TypeScript,
+JavaScript lint, formatting, Markdown (no new guide findings), content generation,
+instruction contracts and the 287-export integrity check passing. The source
+build and PNG/state/provenance reader were independently
+validated; host timings are not native benchmark claims. After merge, repeat the
+manual native campaign on the same `104c7b348` source with the updated harness.

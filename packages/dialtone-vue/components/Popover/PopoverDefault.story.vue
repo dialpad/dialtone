@@ -26,6 +26,7 @@
     :sticky="$attrs.sticky"
     :open-with-arrow-keys="$attrs.openWithArrowKeys"
     :append-to="$attrs.appendTo"
+    :z-index="$attrs.zIndex"
     @opened="$attrs.onOpened"
   >
     <template #anchor="{ attrs }">

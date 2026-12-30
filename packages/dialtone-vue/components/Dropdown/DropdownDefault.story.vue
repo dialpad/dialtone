@@ -6,6 +6,7 @@
     :content-width="$attrs.contentWidth"
     :padding="$attrs.padding"
     :modal="$attrs.modal"
+    :z-index="$attrs.zIndex"
     :max-height="$attrs.maxHeight"
     :scrollbar="$attrs.scrollbar"
     :max-width="$attrs.maxWidth"

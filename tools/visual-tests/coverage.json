@@ -1242,8 +1242,26 @@
       "globals": {}
     },
     {
+      "id": "components-input--with-split-step-buttons",
+      "name": "Components/Input: With Split Step Buttons",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-input--with-start-icon",
       "name": "Components/Input: With Start Icon",
+      "importPath": "./components/Input/Input.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-input--with-step-buttons",
+      "name": "Components/Input: With Step Buttons",
       "importPath": "./components/Input/Input.stories.js",
       "decision": "pending",
       "reason": null,
@@ -1666,6 +1684,15 @@
       "args": {
         "open": true
       },
+      "globals": {}
+    },
+    {
+      "id": "components-popover--z-index",
+      "name": "Components/Popover: Z Index",
+      "importPath": "./components/Popover/Popover.stories.js",
+      "decision": "excluded",
+      "reason": "Percy skip parameter",
+      "args": {},
       "globals": {}
     },
     {

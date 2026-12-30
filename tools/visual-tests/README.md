@@ -146,14 +146,122 @@ Use the current Percy workflow's existing outputs without changing its triggers,
 labels, credentials or approval behavior. Prepare Playwright in a separate
 maintainer-run workflow with isolated build/output and concurrency; its failure
 must not block or cancel Percy. Public/fork work retains maintainer visual review
-under the existing trust policy. Neither the final current-source capture route
-nor this matched-pair reporting is implemented by this documentation change.
+under the existing trust policy. The manual current-source candidate/benchmark route is described below.
+Canonical comparison/update and matched-pair Percy detection reporting remain
+separate implementation work.
 
 Pinning means controlled upgrades, not permanent dependency versions or proof of
 complete calibration. Browser/container/font changes need reviewed captures and
 repeatability checks; ordinary component changes need visual review, and new
 states may need readiness assertions. Future comparisons use the approved
 Playwright renderer on both sides.
+
+## Current-source capture and worker benchmarks
+
+`visual_current_capture.yml` is a separate maintainer-only manual workflow. It
+accepts any full source SHA already merged into `staging`, with trusted harness
+code checked out separately. It never runs PR/fork code with the private harness,
+changes Percy, compares/updates canonical baselines or promotes candidates.
+
+After the workflow is merged and dispatchable:
+
+```sh
+gh workflow run visual_current_capture.yml --ref staging \
+  -f source_sha=<merged-full-sha> -f repetitions=2
+```
+
+The source and harness checkouts are siblings. Source-specific package setup and
+one uncached Storybook build precede discovery/capture. The build is bound to the
+exact source commit, rendering fingerprint, index and complete output hash. All
+tracked/untracked nonignored source edits are rejected before/after capture;
+failed or source-dirty builds lose their reusable stamp. Changes to the pinned
+source Percy config require selection/capture-policy review rather than silently
+applying newly effective exclusions.
+
+Discovery reconciles the built index with live resolved Storybook metadata.
+Every story is inventoried; only explicit `percy.skip: true` stories are excluded,
+with their names/IDs retained in the report. Legacy configured exclusions remain
+inactive as observed. New stories are included automatically as candidates, with
+unknown parameter options rejected. Declared and effective args/globals are
+retained. Metadata is loaded with no selected story, so a throwaway render cannot
+pollute the capture's error evidence. Ordinary URL coercion/dropped args and the
+known closed Popover/EmojiPicker and composite Tooltip states remain asserted.
+Two guarded repairs are recorded: Datepicker's declared Date is applied before
+its first mount, and the six no-background Banners normalize the source's null
+background to an empty string. Focusgroup Recipes seeds its three unseeded avatar
+colors during first mount and restores normal randomness after rendering.
+Unexpected source/parameter changes fail the repair.
+These candidates still need human state/content review before baseline acceptance.
+
+Capture policy version 2 uses the pinned native AMD64 test-goblin browser,
+1280×1024 viewport, normal-motion media preference, native clock, full-height
+framing, existing progress CSS, verified public fixtures and first-frame loaded
+GIFs. Looping Motion Text demos use their public `skipToEnd()` method; finite
+and manual/non-started examples retain their state. Jumpy Upload waits for its
+complete declared sequence. Finite transitions settle before capture. Playwright
+finishes finite CSS animations and captures infinite CSS motion at its first
+frame, then the harness requires two consecutive byte-identical paints. The
+full-height clip is remeasured after animation-driven layout changes; asset/GIF
+readiness is rechecked between paints. Custom Avatar and Hovercard With Input
+promote their existing avatar filter/mask to consistent compositor layers with
+`will-change: filter`, asserting unchanged filter, mask and geometry. Focus is preserved. No masks, pixel tolerances or new font/renderer flags are introduced.
+An unstable last PNG remains diagnostic evidence and cannot pass the quality gate.
+
+Custom Emoji's source currently uses an unregistered `:shipit:` shortcode. Its
+existing Invalid Emoji fallback is preserved and listed as a known source issue
+in inventory/reports. Only that story can accept its exact same-origin `/invalid`
+image 404, broken image and matching resource-console message, with the source
+code and visible fallback asserted. A changed source value, missing failure path,
+extra HTTP failure, failed request, font error or other console/runtime error
+still fails. This contract does not verify a functioning custom emoji. All other
+empty content, asset/request/console failures and incomplete evidence remain
+blocking. Capturable failures retain candidate images and metadata for diagnosis.
+
+Two repetitions are the default; three are optional. Worker counts are fixed at
+1, 2 and 4 and interleaved by repetition, producing six or nine separate runs.
+Every run has its own output directory and fresh test-goblin browser invocation.
+The build, fixture preparation and inventory are shared unchanged inputs, not
+repeated work within the capture timing. This is a benchmark campaign, so its
+combined runtime is longer than a future single visual check. The 90-minute job
+limit bounds it; no existing workflow, concurrency group or check is changed.
+
+Download `visual-current-<source-sha>-<attempt>` and open
+`current-capture/index.html`. The adjacent `summary.json`, inventory, Playwright
+HTML/JSON reports and candidate PNG/JSON pairs retain source/harness provenance,
+renderer/hardware metadata, per-story stage timings and per-run wall times.
+The HTML report shows candidate images side by side. Missing/failed/retried/skipped
+cases, observed-state differences or PNG byte differences across repetitions and
+worker counts fail the benchmark and suppress speedup values. This validates
+capture stability only: there are no expected/actual baseline comparisons, pixel
+diff generation, Percy detection agreement or baseline approvals in this route.
+
+Per-run wall time includes browser startup/capture/reporting. Build and inventory
+have separate timings; source audits and report aggregation remain outside that
+per-run number. Use GitHub's completed job timing for the complete CI duration,
+including setup and cleanup, and keep queue time separate. The campaign reuses
+prepared assets and a warmed renderer image; do not present it as a cold-cache
+benchmark or compare its timing to a different Percy timing boundary.
+
+On an exclusive maintainer native AMD64 host, after the isolated install and with
+a clean dependency-installed source checkout outside the harness:
+
+```sh
+export VISUAL_CURRENT_SOURCE_ROOT=/absolute/path/to/reviewed-source
+export VISUAL_CURRENT_SOURCE_SHA=<merged-full-sha>
+pnpm --dir tools/visual-tests current:build
+pnpm --dir tools/visual-tests percy:assets
+pnpm --dir tools/visual-tests renderer:check
+pnpm --dir tools/visual-tests percy:check-browser
+pnpm --dir tools/visual-tests current:benchmark
+```
+
+`current:benchmark --list` prints the fixed run plan without launching browsers.
+Update flags, config overrides and arbitrary worker/repetition counts are rejected.
+Only ignored `test-output/current-capture/` holds candidates/reports. Private
+packages use an uncached temporary store on CI; always-run checks verify tracked
+inputs, remove surviving job browser containers, retain evidence for seven days
+and remove private dependencies. A surviving container is removed and fails the
+cleanup step. All workflow guards/cleanup must pass before trusting the evidence.
 
 ## Maintainer setup
 
@@ -214,11 +322,12 @@ current configuration hash. That run rejects `storybook` as an unknown config
 property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
-story added with `descriptionPosition` and the Tabs overflow arrows story are
-recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 288 selected stories: 41 pilot and
-247 pending. Nine stories are excluded, including two Tabs overflow interaction
-checks added after that run. Inactive configured patterns
+story added with `descriptionPosition`, two Input stories added with
+`stepButtons` and the Tabs overflow arrows story are recorded as explicit
+includes in `intentionalDifferences`.
+The current inventory therefore accounts for 290 selected stories: 41 pilot and
+249 pending. Ten stories are excluded, including two Tabs overflow interaction
+checks and the Popover Z Index story added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
 Before changing the observed selection, record a reviewed `include` or `exclude`
@@ -423,7 +532,7 @@ sizing; Pinned matches Default at the initial scroll position. These observation
 do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 247 pending and nine excluded. Regression validation rejects focused
+41 pilot, 249 pending and ten excluded. Regression validation rejects focused
 batches and restores all 69 references. The complete suite
 [passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
 (207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)

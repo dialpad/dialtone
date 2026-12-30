@@ -38,8 +38,9 @@ Report-only runs only `no` and `output` rows. Skip the rest and say why.
 |                                                             | `pnpm --dir packages/dialtone-vue test:types` (strict consumer declaration check; requires current `dialtone-vue` build output; also runs inside `dialtone-vue:build`)                                                                                                                                                                                                                                               | no                                                             |
 | `packages/dialtone-css/**`                                  | `pnpm --dir packages/dialtone-css exec eslint '**/*.{js,cjs,vue}'`                                                                                                                                                                                                                                                                                                                                                   | no                                                             |
 |                                                             | Stylelint with fixing off, below. `pnpm nx run dialtone-css:lint` does not write but can pass while fixable violations remain, because the root config sets `fix: true`                                                                                                                                                                                                                                              | no                                                             |
-|                                                             | `pnpm --dir packages/dialtone-css test` when `lib/build/js/**` or `package.json` changes; `node --test packages/dialtone-css/postcss/*.test.cjs` when `postcss/**` changes (the flex-basis tests read built CSS, so run after the CSS build)                                                                                                                                                                         | no                                                             |
+|                                                             | `pnpm --dir packages/dialtone-css test` when `lib/build/js/**` or `package.json` changes; `node --test packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/dialtone-generators.test.cjs` when `postcss/**` changes                                                                                                                                                                    | no                                                             |
 |                                                             | `pnpm nx run dialtone-css:build`                                                                                                                                                                                                                                                                                                                                                                                     | themes, output                                                 |
+|                                                             | `node --test packages/dialtone-css/postcss/flex-basis.test.cjs packages/dialtone-css/postcss/zero-sizing.test.cjs` after the build, when `postcss/**` changes                                                                                                                                                                                                                                                        | no                                                             |
 | `packages/dialtone-tokens/**`                               | `pnpm nx run dialtone-tokens:test`                                                                                                                                                                                                                                                                                                                                                                                   | no                                                             |
 |                                                             | `pnpm nx run dialtone-tokens:build`                                                                                                                                                                                                                                                                                                                                                                                  | themes, output                                                 |
 | `packages/dialtone-icons/**`                                | `pnpm nx run dialtone-icons:build`                                                                                                                                                                                                                                                                                                                                                                                   | keywords, output                                               |
@@ -96,8 +97,9 @@ pnpm --dir packages/dialtone-css exec stylelint --config "$cfg" 'lib/build/less/
 | `pnpm nx run dialtone-vue:build-visual-pilot` | themes, keywords, output |
 | `pnpm nx run dialtone-vue:visual-pilot`       | themes, keywords, output |
 | `pnpm nx run dialtone-vue:visual-inventory`   | themes, keywords, output |
+| `pnpm --dir tools/visual-tests current:build` | themes, keywords, output (selected source checkout) |
 
-Report-only runs must skip these three commands. Their uncached dependency chain
+Report-only runs must skip these build-producing commands. Their uncached dependency chain
 runs the token build's `git clean -fx themes/` and regenerates tracked icon keyword
 files. Before an author run, preserve untracked/ignored theme files and existing
 keyword edits, or use a disposable checkout. Baseline updates and fixture
@@ -108,7 +110,8 @@ For `tools/visual-tests/**`, run `pnpm --dir tools/visual-tests test` and
 configuration. Run `renderer:check` on native AMD64, or
 `renderer:check --diagnostic-arm64` for the separate native ARM64 control.
 Lint `.github/workflows/visual_goblin_pilot.yml` and
-`.github/workflows/visual_goblin_regression.yml` with actionlint. Dispatch remains
+`.github/workflows/visual_goblin_regression.yml` and the separate
+`.github/workflows/visual_current_capture.yml` with actionlint. Dispatch remains
 a separate maintainer action for commits already merged into `staging`.
 The native-only `pnpm --dir tools/visual-tests regression:validate` command writes
 only ignored self-test copies/reports and needs the prepared exclusive build.
@@ -122,6 +125,15 @@ is an explicit separate command. See
 `tools/visual-tests/README.md` for package access, inventory review, the ARM64
 diagnostic limitation and post-merge private-pilot policy. Public/fork PRs keep
 the existing checks. Percy remains authoritative during this pilot.
+
+The native-only `current:benchmark` command requires the prepared exclusive
+source build, verified fixtures and renderer preflight. It writes only ignored
+candidate/report output and repeats the complete live selection at 1/2/4 workers,
+with two or three repetitions. It never compares/updates canonical PNGs. Its
+source/harness and private-package isolation match the trusted manual workflow;
+public/fork validation remains maintainer-run. `current:benchmark --list` is a
+read-only plan check without browser execution. Native timing and image stability
+remain post-merge evidence; host smoke checks do not qualify as native benchmarks.
 
 ## Done when
 

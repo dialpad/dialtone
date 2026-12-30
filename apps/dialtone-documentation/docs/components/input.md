@@ -6,7 +6,7 @@ status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-input--default
 figma_url: https://www.figma.com/design/W58r5BkO8qTw3vem9YieJd/DT9-Component-Library--Rebrand-2025-?node-id=25665-5366
-keywords: ["text field", "form field", "textbox", "text box", "d-input", "DtInput", "dt-input", "text input", "form input", "autosize textarea"]
+keywords: ["text field", "form field", "textbox", "text box", "d-input", "DtInput", "dt-input", "text input", "form input", "autosize textarea", "number input", "stepper", "step buttons", "plus minus", "quantity"]
 combinator: DtInput
 ---
 
@@ -263,6 +263,31 @@ A textarea can be resized by hand. Set `:resizable="false"` to remove the handle
 <!-- @code -->
 <dt-input label="Fixed height" type="textarea" placeholder="Can't be resized" :resizable="false" />
 ```
+
+## Step buttons
+
+Add `step-buttons` to a `type="number"` field to show minus and plus buttons inside it, in place of the browser's arrows. `step-buttons` (or `step-buttons="end"`) puts both at the end. `step-buttons="split"` puts minus at the start and plus at the end, with the number centered.
+
+```vue demo
+<dt-box inline-size="100p">
+  <dt-stack gap="300">
+    <dt-input label="Seats" type="number" step-buttons model-value="3" min="0" max="10" />
+    <dt-input label="Guests" type="number" step-buttons="split" model-value="2" min="1" max="8" />
+    <dt-input label="Duration in hours" type="number" step-buttons model-value="1.5" step="0.5" min="0.5" />
+  </dt-stack>
+</dt-box>
+<!-- @code -->
+<dt-input v-model="seats" label="Seats" type="number" step-buttons min="0" max="10" />
+<dt-input v-model="guests" label="Guests" type="number" step-buttons="split" min="1" max="8" />
+<dt-input v-model="hours" label="Duration in hours" type="number" step-buttons step="0.5" min="0.5" />
+```
+
+### Step button accessibility
+
+- The buttons are not in the Tab order. Keyboard users change the value with the up and down arrow keys or by typing.
+- Each button's accessible name includes the field's label, such as "Increase Seats". Pass `label` and set `:show-label="false"` to hide the label visually.
+- A mouse press focuses the field. A tap doesn't, so the on-screen keyboard stays closed.
+- At sizes `100` and `200` the buttons are 14px and 20px, under the 24px minimum target size in WCAG 2.2. Use size `300` or larger where people mostly tap them.
 
 ## Icon support
 

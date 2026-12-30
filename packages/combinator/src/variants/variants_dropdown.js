@@ -185,4 +185,30 @@ append-to="root" keeps this preview in its host; choose the append target for yo
       },
     },
   },
+
+  'above another layer': {
+    metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
+    props: {
+      navigationType: { initialValue: 'arrow-keys' },
+      open: { initialValue: true },
+      modal: { initialValue: false },
+      placement: { initialValue: 'bottom-start' },
+      scrollbar: { initialValue: true },
+      zIndex: { initialValue: 'notification' },
+    },
+    slots: {
+      anchor: { initialValue: `<dt-button
+  :aria-expanded="anchorAttrs['aria-expanded']"
+  :aria-controls="anchorAttrs['aria-controls']"
+  :aria-haspopup="anchorAttrs['aria-haspopup']"
+>
+  Menu above the panel
+</dt-button>
+<dt-box position="relative" z-index="drawer" surface="secondary" padding="500">Panel at the drawer level</dt-box>` },
+      list: {
+        initialValue: `<dt-list-item role="menuitem" navigation-type="arrow-keys">Menu Item 1</dt-list-item>
+<dt-list-item role="menuitem" navigation-type="arrow-keys">Menu Item 2</dt-list-item>`,
+      },
+    },
+  },
 };

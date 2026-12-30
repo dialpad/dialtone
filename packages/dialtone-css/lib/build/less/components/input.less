@@ -252,19 +252,23 @@
 
 //  $$  SIZES
 //  ----------------------------------------------------------------------------
-.d-input.d-input--xs {
+.d-input.d-input--xs,
+.d-input__step.d-input__step--xs {
     #d-internal__input-and-select-xs();
 }
 
-.d-input.d-input--sm {
+.d-input.d-input--sm,
+.d-input__step.d-input__step--sm {
     #d-internal__input-and-select-sm();
 }
 
-.d-input.d-input--lg {
+.d-input.d-input--lg,
+.d-input__step.d-input__step--lg {
     #d-internal__input-and-select-lg();
 }
 
-.d-input.d-input--xl {
+.d-input.d-input--xl,
+.d-input__step.d-input__step--xl {
     #d-internal__input-and-select-xl();
 }
 
@@ -409,6 +413,74 @@
 // @deprecated Use .d-input--positive
 .d-input--success {
     --input-color-border: var(--dt-inputs-color-border-positive) !important;
+}
+
+//  ============================================================================
+//  $  STEP BUTTONS
+//  DtInput's minus and plus buttons on a number field, inside the wrapper's border.
+//  ----------------------------------------------------------------------------
+.d-input__step {
+    --input-step-inset: var(--dt-spacing-50);
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    // The buttons' 1lh is the field's line height
+    font: var(--input-typography);
+    user-select: none;
+    // A long press must not select text or open the callout. Scrolling can still start here.
+    touch-action: manipulation;
+    padding-block: var(--input-step-inset);
+    -webkit-touch-callout: none;
+
+    &:first-child {
+        padding-inline-start: var(--input-step-inset);
+    }
+
+    &:last-child {
+        padding-inline-end: var(--input-step-inset);
+    }
+}
+
+// Square, filling the field's height inside the inset, with a radius nested in the field's
+.d-input__step .d-input__step-button {
+    min-inline-size: 0;
+    min-block-size: 0;
+    inline-size: calc(1lh + 2 * var(--input-padding-y) - 2 * var(--input-step-inset));
+    block-size: calc(1lh + 2 * var(--input-padding-y) - 2 * var(--input-step-inset));
+    padding: 0;
+    font: var(--input-typography);
+    border-radius: max(var(--dt-spacing-0), calc(var(--input-border-radius) - var(--input-border-width) - var(--input-step-inset)));
+}
+
+.d-input__label-slot {
+    display: contents;
+}
+
+// The browser's own arrows are replaced by the buttons
+.d-input--step-end,
+.d-input--step-split {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+        margin: 0;
+        appearance: none;
+    }
+}
+
+.d-input--step-split {
+    text-align: center;
+}
+
+// Half the field's padding, only on a side that touches a button and not an icon
+.d-input__wrapper > .d-input-icon--left:empty + .d-input--step-split {
+    padding-inline-start: calc(var(--input-padding-x) / 2);
+}
+
+.d-input__wrapper > .d-input--step-end:has(+ .d-input-icon--right:empty),
+.d-input__wrapper > .d-input--step-split:has(+ .d-input-icon--right:empty) {
+    padding-inline-end: calc(var(--input-padding-x) / 2);
 }
 
 //  ============================================================================

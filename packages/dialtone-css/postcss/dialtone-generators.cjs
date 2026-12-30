@@ -108,6 +108,7 @@ const generatedRules = {
   paddingLeft: [],
   // Token-stop-based classes (d-h-{stop}, d-w-{stop}, d-size-{stop})
   // Multi-axis shorthand (tokenSize) must precede single-axis so d-h-*/d-w-* win over d-size-*.
+  // Except d-{prefix}-0: it sits beside d-{prefix}0 in the legacy groups, and must stay if those are removed.
   tokenSize: [],
   tokenFixedHeight: [],
   tokenMaxHeight: [],
@@ -716,6 +717,9 @@ function sizingUtilities (clonedSource, declaration) {
   Object.keys(WIDTH_HEIGHTS_SPACING).forEach(size => {
     const tokenVar = size === '0' ? '0' : `calc(var(--dt-layout-base) * ${size} / 64)`;
     generateSizingRules(size, tokenVar);
+    // d-h-0 and siblings replace d-h0. Emitted beside it, not with the other token stops, so renaming
+    // never changes which rule wins. Unlike d-h-25, d-h-0 therefore loses to d-size-{stop}.
+    if (size === '0') generateSizingRules('-0', tokenVar);
   });
 
   // Tier 2: Layout sizes (16px+) with layout tokens

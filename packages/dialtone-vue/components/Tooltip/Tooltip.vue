@@ -70,8 +70,10 @@ import {
 import {
   POPOVER_APPEND_TO_VALUES,
 } from '../Popover/PopoverConstants';
+import { levelAbove, popoverLevelAt } from '../Popover/popover_layer_key';
 import { flushPromises, getUniqueString, hasSlotContent, warnIfUnmounted, returnFirstEl } from '@/common/utils';
 import { EVENT_KEYNAMES, HTML_ELEMENT_TYPE } from '@/common/constants';
+import { getShadowHost } from '@/common/shadow_host';
 import {
   createTippy,
   getAnchor,
@@ -410,6 +412,11 @@ export default {
     },
 
 
+    // The level of the raised popover the anchor is in. Null everywhere else.
+    popoverLevel () {
+      return popoverLevelAt(this.boundAnchor);
+    },
+
     tippyArrow () {
       return this.showArrow ? TOOLTIP_ARROW_SVG : false;
     },
@@ -473,6 +480,14 @@ export default {
   watch: {
 
     tippyProps: 'setProps',
+
+    popoverLevel: {
+      handler () {
+        if (this.internalShow) this.setProps();
+      },
+
+      flush: 'post',
+    },
 
     // tippyProps only tracks the offset/fallbackPlacements array references, so in-place
     // mutations (e.g. offset[1] = 8) need their own deep watchers to trigger setProps.
@@ -574,16 +589,18 @@ export default {
     },
 
     calculateAnchorZindex () {
+      let level = 400;
       // if a modal is currently active render at modal-element z-index, otherwise at tooltip z-index
       if (returnFirstEl(this.$el).getRootNode()
         .querySelector('.d-modal[aria-hidden="false"], .d-modal--transparent[aria-hidden="false"], .d-modal[open], .d-modal--transparent[open]') ||
         // Special case because we don't have any dialtone drawer component yet. Render at 651 when
         // anchor of popover is within a drawer.
         returnFirstEl(this.$el).closest('.d-zi-drawer')) {
-        return 651;
-      } else {
-        return 400;
+        level = 651;
       }
+      // A raised popover's tooltips open above it, and never below their own level.
+      const floor = popoverLevelAt(this.anchor);
+      return floor ? levelAbove(level, floor) : level;
     },
 
     hasVisibleFocus () {
@@ -998,7 +1015,7 @@ export default {
       // A removal shows up only in the records of the root it happens in: watch each shadow root
       // the anchor sits in, and the document.
       const roots = [anchor.ownerDocument];
-      for (let root = anchor.getRootNode(); root.host; root = root.host.getRootNode()) roots.push(root);
+      for (let root = anchor.getRootNode(); getShadowHost(root); root = root.host.getRootNode()) roots.push(root);
       roots.forEach(root => this.anchorObserver.observe(root, { childList: true, subtree: true }));
     },
 

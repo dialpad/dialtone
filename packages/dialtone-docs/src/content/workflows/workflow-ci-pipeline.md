@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-28
+last_updated: 2026-12-29
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -69,7 +69,7 @@ The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-se
 
 Directive MDX sources (`packages/dialtone-vue/directives/**/*.mdx`) also feed the corpus and route to `test-cli`. They run `docs_tests.yml` as well, which builds the corpus before testing extraction.
 
-The lookup job also checks utility generation, generated metadata, recommendation strings and the built flex-basis rules with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/dialtone-generators.test.cjs packages/dialtone-css/postcss/flex-basis.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
+The lookup job also checks utility generation, generated metadata, recommendation strings, and the built flex-basis and zero sizing rules with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/dialtone-generators.test.cjs packages/dialtone-css/postcss/flex-basis.test.cjs packages/dialtone-css/postcss/zero-sizing.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
 
 Documentation-link inputs also include the shared component-name normalizer, site-reference, frontmatter and source-page helpers. MCP protocol contracts run with `pnpm nx run dialtone-mcp-server:test-protocol`, whose target depends on the MCP build; the documentation suite runs once and includes source-derived link checks.
 
@@ -224,6 +224,56 @@ retains source/fixture hashes and guards. Only the explicit `modal-blurred`
 diagnostic control changes initial focus; normal captures preserve it. Existing
 Percy, 69 pilot baselines and 287 exported originals remain unchanged. See
 `tools/visual-tests/PERCY-PARITY.md` for commands, limitations and remaining gates.
+
+### `visual_current_capture.yml`
+
+**Trigger:** Maintainer-only `workflow_dispatch` from trusted `staging`, with a
+full source SHA already merged into `staging` and two or three repetitions. The
+source and capture harness use separate sibling checkouts. There are no PR, fork
+or push triggers, new required checks or changes to Percy.
+
+**What it does:** Builds/fingerprints the selected source once, verifies native
+AMD64 rendering and existing browser contracts, prepares integrity-checked public
+fixtures, then reconciles the live Storybook index/metadata. Explicit story-level
+Percy skips are retained as exclusions; legacy configured exclusions remain
+inactive. It captures every other story with Percy-style initial URL states in
+separate runs at 1, 2 and 4 workers, interleaved over the requested repetitions.
+
+Candidates use the pinned test-goblin renderer with 1280×1024 framing, normal-motion
+media preference, native time and first-frame GIF handling. Policy version 2 loads
+metadata without mounting the target story, records guarded Datepicker Date and
+Banner null-background repairs, seeds Focusgroup Recipes' initial avatar colors,
+settles looping Motion Text at its public resting state, and waits for Jumpy
+Upload's completed sequence. Screenshot preparation
+finishes finite CSS motion, resets infinite CSS motion to its first frame, and
+requires consecutive identical paints with a remeasured full-height clip and
+renewed asset readiness. Custom Avatar and Hovercard With Input keep their
+existing avatar filter/mask on consistent compositor layers with assertions for
+filter, mask and geometry.
+
+Custom Emoji's unregistered shortcode remains an explicit known source issue:
+its exact invalid-image fallback and 404 are asserted. Other asset, console and
+runtime failures remain blocking. The report does not claim that custom emoji
+rendering is healthy. Declared/effective args, state and PNG hashes, per-story
+stage timings, per-run wall timings and separate build/inventory timing are
+retained in HTML/JSON reports. Missing, failed, skipped or retried captures,
+observed-state drift and byte instability fail the benchmark and suppress speedup
+claims. An unstable last image remains failure evidence. No candidates are
+approved as baselines by this workflow.
+
+Per-run timing includes browser startup/capture/reporting and excludes shared
+preparation and source audits. Use completed GitHub job timing for complete CI
+duration. This is a six- or nine-run warm-session benchmark, not the runtime of a
+future single visual check. It does not compare/update canonical snapshots or
+prove paired Percy change detection. Report quality/stability is only one gate;
+source/protected-input and cleanup steps must also pass.
+
+The isolated private installation uses an uncached temporary store. Always-run
+steps verify tracked source/harness inputs, detect/remove surviving job browser
+containers, upload only selected ignored report directories with seven-day
+retention, and remove private dependencies. The workflow has its own concurrency
+group and never cancels or blocks Percy. See `tools/visual-tests/README.md` for
+commands, report contents and the remaining acceptance gates.
 
 ### `visual_goblin_regression.yml`
 

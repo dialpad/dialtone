@@ -11,6 +11,7 @@
     :header-class="$attrs.headerClass"
     :footer-class="$attrs.footerClass"
     :append-to="$attrs.appendTo"
+    :z-index="$attrs.zIndex"
     :open="props.open ?? activatedOpen"
     :enter-delay="$attrs.enterDelay"
     :leave-delay="$attrs.leaveDelay"

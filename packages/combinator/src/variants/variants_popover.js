@@ -121,4 +121,18 @@ export default {
       content: { initialValue: '<p>Popover Content</p>' },
     },
   },
+
+  'above another layer': {
+    props: {
+      open: { initialValue: true },
+      placement: { initialValue: 'bottom-start' },
+      modal: { initialValue: false },
+      zIndex: { initialValue: 'notification' },
+    },
+    slots: {
+      anchor: { initialValue: `<dt-button v-bind="attrs">Popover above the panel</dt-button>
+<dt-box position="relative" z-index="drawer" surface="secondary" padding="500">Panel at the drawer level</dt-box>` },
+      content: { initialValue: '<p>Popover Content</p>' },
+    },
+  },
 };

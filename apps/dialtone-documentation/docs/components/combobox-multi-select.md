@@ -76,6 +76,8 @@ Until then, the code samples appear after JavaScript loads.
 
 The Combobox Multi-Select component combines an input element with a dropdown list, allowing users to select multiple items. Selected items appear as chips within the input field. It is commonly used for multi-select user pickers — for example, selecting team members, recipients, or participants.
 
+`zIndex` passes to the list's popover. See [Popover's Z-index](/components/popover.md#z-index).
+
 ### Filtering and clearing the search
 
 `update:modelValue` carries the native input `Event`, not a string. Read the search text from `event.target.value` and use it to filter your list.
