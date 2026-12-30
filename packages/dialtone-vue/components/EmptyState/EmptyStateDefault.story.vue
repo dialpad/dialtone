@@ -4,6 +4,7 @@
     :size="$attrs.size"
     :show-illustration="$attrs.showIllustration"
     :header-text="$attrs.headerText"
+    :heading-level="$attrs.headingLevel"
     :body-text="$attrs.bodyText"
   >
     <template

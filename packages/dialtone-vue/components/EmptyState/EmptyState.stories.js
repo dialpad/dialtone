@@ -2,7 +2,7 @@ import { createTemplateFromVueFile, getIconNames, getIllustrationNames } from '@
 import DtEmptyState from './EmptyState.vue';
 import DtEmptyStateDefaultTemplate from './EmptyStateDefault.story.vue';
 import DtEmptyStateVariantsTemplate from './EmptyStateVariants.story.vue';
-import { EMPTY_STATE_SIZE_MODIFIERS } from './EmptyStateConstants.js';
+import { EMPTY_STATE_HEADING_LEVELS, EMPTY_STATE_SIZE_MODIFIERS } from './EmptyStateConstants.js';
 
 const illustrationsList = getIllustrationNames();
 const iconsList = getIconNames();
@@ -61,6 +61,15 @@ export const argTypesData = {
   headerText: {
     control: {
       type: 'text',
+    },
+  },
+  headingLevel: {
+    options: [undefined, ...EMPTY_STATE_HEADING_LEVELS],
+    control: {
+      type: 'select',
+      labels: {
+        undefined: '(empty)',
+      },
     },
   },
   bodyText: {

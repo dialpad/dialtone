@@ -839,11 +839,11 @@
   {
     "id": "components-empty-state--variants",
     "visible": ".d-empty-state",
-    "visibleCount": 3,
+    "visibleCount": 4,
     "checks": [
       {
         "selector": "[data-qa=\"dt-illustration\"]",
-        "count": 2
+        "count": 3
       },
       {
         "selector": "[data-qa=\"dt-empty-state-body-slot\"]",
