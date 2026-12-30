@@ -4,6 +4,7 @@ import ora from 'ora';
 import { dirname, normalize } from 'path';
 import { fileURLToPath } from 'url';
 import { assertOptionalPeerDeps } from './optional-peer-deps.mjs';
+import { MIGRATE_COMMAND } from '../dialtone_migrate/scale_plan.mjs';
 
 await assertOptionalPeerDeps(['chalk', 'yargs']);
 const { default: chalk } = await import('chalk');
@@ -67,7 +68,7 @@ const {
   // These change values that exist on both scales, which only dialtone-migrate can guard.
   if (configData.scale) {
     const id = configFile.replace(/\.mjs$/, '');
-    error(`${id} runs through dialtone-migrate: npx dialtone-migrate --only ${id} --cwd <dir>. Nothing changed.`);
+    error(`${id} runs through dialtone-migrate: ${MIGRATE_COMMAND} --only ${id} --cwd <dir>. Nothing changed.`);
     return;
   }
 

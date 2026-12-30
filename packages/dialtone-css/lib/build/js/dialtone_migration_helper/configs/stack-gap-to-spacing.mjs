@@ -29,7 +29,7 @@ export default {
     '- Replaces gap="400" with gap="100" (8px) and :gap="\'400\'" with :gap="\'100\'".\n' +
     '- Also handles d-stack--gap-*, d-stack--{sm,md,lg,xl}-gap-* and d-description-list--gap-* classes.\n' +
     '- gap="50" (0.5px) maps to gap="1" (1px), the closest non-subpixel stop.\n' +
-    '- Lists object and ternary :gap bindings to check by hand.\n',
+    '- With --from-9, lists every :gap binding holding a number, to check by hand.\n',
   patterns: ['**/*.{vue,html,js,ts,jsx,tsx,md}'],
   expressions: [],
 };

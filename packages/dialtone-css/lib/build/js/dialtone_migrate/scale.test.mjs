@@ -15,6 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(here, 'index.mjs');
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
 const BOTH = 'color-stops,stack-gap-to-spacing';
+const HEADER = '# dialtone-migrate --from-9\n';
 
 // Fixtures need more than three line breaks, or they read as minified.
 const vue = (...lines) => ['<template>', '  <div>', ...lines.map(line => `    ${line}`), '  </div>', '</template>', ''].join('\n');
@@ -63,17 +64,18 @@ describe('without --from-9', () => {
     assert.equal(status, 0);
     assert.deepEqual(contents(dir, OLD), OLD);
     assert.equal(fs.existsSync(path.join(dir, '.dialtone-migrations')), false);
-    assert.match(out, /Found 2 values only Dialtone 9 has/);
+    assert.match(out, /Found 2 values only the old scale has/);
     assert.match(out, /a\.vue:3 {2}gap="625"/);
     assert.match(out, /a\.css:2 {2}var\(--dt-color-purple-350\)/);
     assert.match(out, /4 more exist on both scales/);
-    assert.match(out, /npx dialtone-migrate .*--only color-stops,stack-gap-to-spacing --yes --from-9\n/);
+    const command = /npx --package @dialpad\/dialtone-css@[\d.]+ dialtone-migrate .*/.source;
+    assert.match(out, new RegExp(`${command}--only ${BOTH} --yes --from-9\n`));
   });
 
   it('says one line for shared values only, and nothing for a clean app', (t) => {
     const { out } = migrate(project(t, SHARED));
     assert.match(out, /Left 2 values that exist on both scales/);
-    assert.doesNotMatch(out, /only Dialtone 9 has/);
+    assert.doesNotMatch(out, /only the old scale has/);
     assert.doesNotMatch(migrate(project(t, { 'a.vue': vue('<p>Hi</p>') })).out, /both scales|Dialtone 9/);
   });
 });
@@ -83,8 +85,8 @@ describe('--from-9', () => {
     const dir = project(t, OLD);
     assert.equal(migrate(dir, '--from-9').status, 0);
     assert.deepEqual(contents(dir, OLD), CONVERTED);
-    assert.equal(record(dir, 'color-stops'), 'from-9 .\n');
-    assert.equal(record(dir, 'stack-gap-to-spacing'), 'from-9 .\n');
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 .\n');
+    assert.equal(record(dir, 'stack-gap-to-spacing'), HEADER + 'from-9 .\n');
 
     assert.match(migrate(dir, '--from-9').out, /Already converted/);
     assert.deepEqual(contents(dir, OLD), CONVERTED);
@@ -112,13 +114,14 @@ describe('--from-9', () => {
   });
 
   for (const [name, newOnly] of [['static', '<dt-stack gap="25" />'], ['bound', '<dt-stack :gap="{ md: \'25\' }" />'], ['class', '<div class="d-stack--gap-25" />']]) {
-    it(`refuses the gaps when a ${name} value is new-only, and still converts the colors`, (t) => {
+    it(`refuses both scales when a ${name} gap is new-only`, (t) => {
       const files = { ...SHARED, 'b.vue': vue(newOnly) };
       const dir = project(t, files);
       const { status, out } = migrate(dir, '--from-9');
       assert.equal(status, 1);
       assert.match(out, /--from-9 changed no stack gaps[\s\S]*b\.vue:3/);
-      assert.deepEqual(contents(dir, files), { ...files, 'a.css': css('purple-600') });
+      assert.match(out, /--from-9 changed no colors[\s\S]*stack gaps/);
+      assert.deepEqual(contents(dir, files), files);
       assert.equal(record(dir, 'stack-gap-to-spacing'), null);
       assert.match(run(dir, '--health-check', '--from-9').out, /--from-9 changed no stack gaps/);
     });
@@ -164,7 +167,7 @@ describe('--from-9', () => {
     const dir = project(t, { 'app/a.css': css('purple-400') });
     if (!fs.existsSync(path.join(dir, 'APP'))) return t.skip('case-sensitive filesystem');
     run(path.join(dir, 'APP'), '--only', 'color-stops', '--yes', '--from-9');
-    assert.equal(record(dir, 'color-stops'), 'from-9 app\n');
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 app\n');
   });
 
   it('converts one package at a time, refusing a root run beside a new one', (t) => {
@@ -172,10 +175,10 @@ describe('--from-9', () => {
     const only = ['--only', 'color-stops', '--yes', '--from-9'];
     assert.equal(run(dir, ...only).status, 1);
     assert.equal(run(path.join(dir, 'app'), ...only).status, 0);
-    assert.equal(record(dir, 'color-stops'), 'from-9 app\n');
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 app\n');
     write(dir, { 'app-v2/a.css': css('purple-400') });
     assert.equal(run(path.join(dir, 'app-v2'), ...only).status, 0);
-    assert.equal(record(dir, 'color-stops'), 'from-9 app\nfrom-9 app-v2\n');
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 app\nfrom-9 app-v2\n');
     assert.equal(fs.readFileSync(path.join(dir, 'app/a.css'), 'utf8'), css('purple-600'));
   });
 
@@ -207,7 +210,7 @@ describe('--from-9', () => {
     fs.writeFileSync(file, record(dir, 'color-stops').replace('started .\n', ''));
     assert.equal(migrate(dir, '--from-9').status, 0);
     assert.deepEqual(contents(dir, files), { 'a.css': css('purple-600'), 'b.css': css('purple-600') });
-    assert.equal(record(dir, 'color-stops'), 'from-9 .\n');
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 .\n');
   });
 
   it('refuses outside a git repository', (t) => {
@@ -226,6 +229,98 @@ describe('--from-9', () => {
       assert.match(out, /Unknown option/, flag);
     }
     assert.deepEqual(contents(dir, SHARED), SHARED);
+  });
+});
+
+describe('after a folder is recorded', () => {
+  it('reports old-only values again when the run was undone, and converts once its line is removed', (t) => {
+    const dir = project(t, OLD);
+    migrate(dir, '--from-9');
+    write(dir, OLD);
+
+    const { out } = migrate(dir);
+    assert.match(out, /a\.vue:3 {2}gap="625"/);
+    assert.match(out, /If you undid that run, remove the `from-9 \.` line/);
+    assert.match(run(dir, '--health-check').out, /\[PENDING\].*\(color-stops\)/);
+    assert.deepEqual(contents(dir, OLD), OLD);
+
+    for (const id of ['color-stops', 'stack-gap-to-spacing']) {
+      fs.writeFileSync(path.join(dir, '.dialtone-migrations', id), record(dir, id).replace('from-9 .\n', ''));
+    }
+    assert.equal(migrate(dir, '--from-9').status, 0);
+    assert.deepEqual(contents(dir, OLD), CONVERTED);
+  });
+
+  it('says to delete today\'s empty marker, which has no line to remove', (t) => {
+    const dir = project(t, { 'a.css': css('purple-350'), '.dialtone-migrations/color-stops': '' });
+    assert.match(migrate(dir).out, /If you undid that run, delete \.dialtone-migrations\/color-stops/);
+  });
+
+  it('keeps listing a short file it left', (t) => {
+    const short = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`s${i}.css`, 'a{color:var(--dt-color-red-500)}']));
+    const dir = project(t, short);
+    migrate(dir, '--from-9');
+    assert.match(migrate(dir).out, /minified[\s\S]*and 1 more/);
+    assert.match(run(dir, '--health-check').out, /minified/);
+  });
+
+  it('keeps a record line another run added while this one was waiting', async (t) => {
+    const dir = project(t, { 'app/a.css': css('purple-400') });
+    const { applyScalePlan, planScale } = await import('./scale_plan.mjs');
+    const plan = planScale('color', { cwd: path.join(dir, 'app'), files: [path.join(dir, 'app/a.css')], from9: true });
+    write(dir, { '.dialtone-migrations/color-stops': 'from-9 other\n' });
+    applyScalePlan(plan);
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 other\nfrom-9 app\n');
+  });
+
+  it('records gaps as new-scale when a plain run has flex-to-stack write them', (t) => {
+    const dir = project(t, { 'a.vue': vue('<div class="d-d-flex d-g8">x</div>') });
+    const flags = ['--only', 'stack-gap-to-spacing,flex-to-stack', '--yes', '--no-import'];
+    run(dir, ...flags);
+    run(dir, ...flags, '--from-9');
+    assert.match(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), /<dt-stack [^>]*gap="100"/);
+  });
+});
+
+describe('refusals and messages', () => {
+  it('refuses a scale when a file can\'t be read', { skip: process.getuid?.() === 0 }, (t) => {
+    const files = { 'a.css': css('purple-400'), 'b.css': css('red-800') };
+    const dir = project(t, files);
+    fs.chmodSync(path.join(dir, 'b.css'), 0o000);
+    const { status, out } = run(dir, '--only', 'color-stops', '--yes', '--from-9');
+    fs.chmodSync(path.join(dir, 'b.css'), 0o644);
+    assert.equal(status, 1);
+    assert.match(out, /couldn't read[\s\S]*b\.css/);
+    assert.deepEqual(contents(dir, files), files);
+  });
+
+  it('judges one scale alone with --only', (t) => {
+    const files = { ...SHARED, 'b.vue': vue('<dt-stack gap="25" />') };
+    const dir = project(t, files);
+    assert.equal(run(dir, '--only', 'color-stops', '--yes', '--from-9').status, 0);
+    assert.deepEqual(contents(dir, files), { ...files, 'a.css': css('purple-600') });
+  });
+
+  it('counts a refusal as pending in health', (t) => {
+    const dir = project(t, { 'a.vue': vue('<dt-stack gap="25" />') });
+    assert.match(run(dir, '--health-check', '--from-9').out, /\[PENDING\].*\(stack-gap-to-spacing\)/);
+  });
+
+  it('lists an unquoted bound gap without taking it as evidence', (t) => {
+    const files = { 'a.vue': vue('<dt-stack :gap="wide ? 25 : 200" />', '<dt-stack gap="400" />') };
+    const dir = project(t, files);
+    const { status, out } = migrate(dir, '--from-9');
+    assert.equal(status, 0);
+    assert.match(out, /by hand[\s\S]*a\.vue:3/);
+  });
+
+  it('names this version in printed commands, with the person\'s own arguments', (t) => {
+    const { version } = JSON.parse(fs.readFileSync(path.join(here, '../../../../package.json'), 'utf8'));
+    const command = `npx --package @dialpad/dialtone-css@${version} dialtone-migrate`;
+    const dir = project(t, { 'a.vue': vue('<dt-stack gap="625" />', '<div class="d-d-flex d-g8">x</div>') });
+    const { out } = run(dir, '--only', 'stack-gap-to-spacing,flex-to-stack', '--yes', '--package', '@x/y');
+    assert.ok(out.includes(`${command} --cwd ${dir} --only stack-gap-to-spacing,flex-to-stack --yes --package @x/y --from-9`), out);
+    assert.ok(out.includes(`${command} --cwd ${dir} --yes --package @x/y --only flex-to-stack`), out);
   });
 });
 
@@ -319,5 +414,17 @@ describe('dialtone-merge-migrate', () => {
     assert.equal(again.status, 0);
     assert.match(again.stdout, /a\.vue[\s\S]*by hand/);
     assert.deepEqual(contents(dir, added), converted);
+  });
+
+  it('leaves files the source branch records as converted', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    const added = { 'a.vue': vue('<dt-stack gap="400" />') };
+    commit(dir, { ...added, '.dialtone-migrations/stack-gap-to-spacing': 'from-9 .\n' });
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue');
+    assert.match(merge(dir, true).stdout, /records[\s\S]*converted/);
+    assert.deepEqual(contents(dir, added), added);
   });
 });

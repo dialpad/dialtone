@@ -175,7 +175,7 @@ Most stop numbers exist on both scales: `purple-400` is valid before and after, 
 ### Usage
 
 ```bash
-# Report only: lists values that only Dialtone 9 has, and changes nothing
+# Report only: lists values that only the old scale has, and changes nothing
 npx dialtone-migrate --only color-stops --cwd ./src
 
 # Preview, then convert
@@ -185,11 +185,13 @@ npx dialtone-migrate --only color-stops --from-9 --cwd ./src
 
 ### What `--from-9` does
 
-- **Records the folder** in `.dialtone-migrations/color-stops` at the repository root, even when there was nothing to convert. Commit that file: converted folders are skipped on later runs.
-- **Refuses a folder that already uses a new-only stop** (such as `red-800`), and lists where. Use `--cwd` on folders without them and convert the rest by hand.
+- **Records the folder** in `.dialtone-migrations/color-stops` at the repository root, even when there was nothing to convert. Commit that file: converted folders aren't converted again. Values only the old scale has are still reported there; if you undid a run, remove its `from-9 <folder>` line.
+- **Refuses a folder that already uses a new-only stop** (such as `red-800`), and lists where. Use `--cwd` on folders without them and convert the rest by hand. When the same run includes stack gaps, a new-only value on either refuses both; `--only color-stops` judges colors alone.
+- **Refuses when it can't read a file**, since it can't tell which scale that file is on.
 - **Needs a git repository**, so a run can be undone. If a run doesn't finish, undo its changes, remove the `started <folder>` line from the record file and run again.
-- **In a monorepo**, run it once for each package that is still on Dialtone 9.
+- **In a monorepo**, run it once for each package that is still on Dialtone 9.191 or earlier.
 - **Skips minified files** (3 line breaks or fewer) and lists them to convert by hand.
+- **Doesn't convert** SCSS, Sass or Stylus files, or a `var()` with a fallback such as `var(--dt-color-purple-350, #000)`. Convert those by hand.
 
 `dialtone-migration-helper` no longer runs this migration.
 

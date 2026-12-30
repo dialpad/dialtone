@@ -9,6 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import colorStops from '../dialtone_migration_helper/configs/color-stops.mjs';
 import { GAP_MAP } from '../dialtone_migration_helper/configs/stack-gap-to-spacing.mjs';
 import { applyConfigUntilStable, isLikelyMinified } from './config_migration.mjs';
@@ -31,6 +32,18 @@ const OLD_GAPS = new Set(Object.keys(GAP_MAP));
 // Every way a stop is named, for the new-only check: wider than what the rewrite matches.
 const STOP_REFERENCE =
   /(?:--dt-color-|d-(?:bgc|fc|bc|divide|bgg-from|bgg-to)-)(purple|blue|magenta|gold|green|red)-(\d+)/g;
+
+// Printed commands name this version: an older installed copy ignores --from-9 and converts.
+function ownCommand () {
+  for (let dir = path.dirname(fileURLToPath(import.meta.url)); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+    const file = path.join(dir, 'package.json');
+    const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    if (data?.bin?.['dialtone-migrate']) return `npx --package ${data.name}@${data.version} dialtone-migrate`;
+  }
+  throw new Error('dialtone-migrate: its package.json is missing');
+}
+
+export const MIGRATE_COMMAND = ownCommand();
 
 const lineOf = (content, index) => content.slice(0, index).split('\n').length;
 
@@ -80,10 +93,9 @@ function planGaps (original) {
   const { found, add } = collector(content);
   const edits = [];
   const convert = (value, start, index, text) => {
-    add(gapKind(value), index, text);
-    if (GAP_MAP[value] != null && GAP_MAP[value] !== value) {
-      edits.push({ start, end: start + value.length, text: GAP_MAP[value] });
-    }
+    const kind = gapKind(value);
+    add(kind, index, text);
+    if (kind === 'old' || kind === 'shared') edits.push({ start, end: start + value.length, text: GAP_MAP[value] });
   };
 
   const tags = scanTags(content);
@@ -91,16 +103,14 @@ function planGaps (original) {
     for (const attr of tag.attrs.filter(attr => GAP_ATTR.test(attr.name) && attr.value !== undefined)) {
       const text = content.slice(attr.start, attr.end);
       const bound = attr.name !== 'gap';
-      const single = (bound ? /^\s*(?:(\d+)|(['"`])(\d+)\2)\s*$/ : /^(\d+)$/).exec(attr.value);
+      const single = (bound ? /^\s*(['"`]?)(?<value>\d+)\1\s*$/ : /^(?<value>\d+)$/).exec(attr.value);
       if (single) {
-        const value = single[1] ?? single[3];
+        const { value } = single.groups;
         convert(value, attr.valueStart + attr.value.indexOf(value), attr.start, text);
       } else if (bound) {
-        // An object or a ternary: left by hand, but its quoted numbers still show which scale it's on.
-        const values = [...attr.value.matchAll(/(['"`])(\d+)\1/g)].map(match => match[2]);
-        if (!values.length) continue;
-        for (const value of values) add(gapKind(value), attr.start, text);
-        add('bound', attr.start, text);
+        // An object or a ternary: left by hand. Only its quoted numbers show which scale it's on.
+        for (const [,, value] of attr.value.matchAll(/(['"`])(\d+)\1/g)) add(gapKind(value), attr.start, text);
+        if (/\b\d+\b/.test(attr.value)) add('bound', attr.start, text);
       }
     }
   }
@@ -131,10 +141,14 @@ export const planContent = (scale, content, filePath = '') => SCALES[scale].plan
 // ── records ───────────────────────────────────────────────────────────────────
 
 const RECORD_DIR = '.dialtone-migrations';
+// A record keeps this line, so removing the others never leaves it empty.
+const RECORD_HEADER = '# dialtone-migrate --from-9';
 const toPosix = file => file.split(path.sep).join('/');
-const covers = (dir, file) => dir === '.' || file === dir || file.startsWith(`${dir}/`);
+export const covers = (dir, file) => dir === '.' || file === dir || file.startsWith(`${dir}/`);
 // `native` gives the name on disk, however a case-insensitive volume was typed.
 const realPath = dir => fs.existsSync(dir) ? fs.realpathSync.native(dir) : dir;
+
+export const recordPath = scale => `${RECORD_DIR}/${SCALES[scale].id}`;
 
 /** The real path of the repository holding `cwd`, or null outside git. */
 export function repoRoot (cwd) {
@@ -147,34 +161,37 @@ export function repoRoot (cwd) {
   }
 }
 
-/**
- * The folders already converted (`done`) and those whose run didn't finish
- * (`started`), as paths from the repository root.
- */
-export function readRecord (scale, cwd) {
-  const repository = repoRoot(cwd);
-  const root = repository ?? realPath(cwd);
-  const file = path.join(root, RECORD_DIR, SCALES[scale].id);
-  const dir = toPosix(path.relative(root, realPath(cwd))) || '.';
-  const record = { file, dir, inRepo: repository !== null, done: [], started: [] };
-  if (!fs.existsSync(file)) return record;
-  const lines = fs.readFileSync(file, 'utf8').split('\n').map(line => line.trim()).filter(Boolean);
+const emptyRecord = () => ({ done: [], started: [], legacy: false });
+
+/** A record's lines: folders already converted (`done`) and those whose run didn't finish (`started`). */
+export function parseRecord (scale, text) {
+  const record = emptyRecord();
+  const lines = text.split('\n').map(line => line.trim()).filter(Boolean);
   for (const line of lines) {
     const [, state, folder] = /^(from-9|started) (.+)$/.exec(line) ?? [];
     if (state) record[state === 'started' ? 'started' : 'done'].push(folder);
   }
-  // Earlier versions wrote an empty file once the whole repository was converted.
-  if (!lines.length) record.done.push('.');
+  // Earlier versions wrote an empty file once the whole repository's colors were converted.
+  if (!lines.length && scale === 'color') Object.assign(record, { done: ['.'], legacy: true });
   return record;
 }
 
-function writeRecord ({ file, done, started }) {
-  const lines = [
-    // Keeps the file from emptying, which reads as converted, when a `started` line is removed.
-    ...(started.length ? ['# dialtone-migrate --from-9'] : []),
-    ...done.map(dir => `from-9 ${dir}`),
-    ...started.map(dir => `started ${dir}`),
-  ];
+const readRecordFile = (scale, file) =>
+  fs.existsSync(file) ? parseRecord(scale, fs.readFileSync(file, 'utf8')) : emptyRecord();
+
+/** The record for `cwd`, with folders as paths from the repository root. */
+export function readRecord (scale, cwd) {
+  const repository = repoRoot(cwd);
+  const root = repository ?? realPath(cwd);
+  const file = path.join(root, recordPath(scale));
+  const dir = toPosix(path.relative(root, realPath(cwd))) || '.';
+  return { scale, file, dir, inRepo: repository !== null, ...readRecordFile(scale, file) };
+}
+
+// Reads the record again right before writing, so lines another run added are kept.
+function updateRecord ({ scale, file }, change) {
+  const { done, started } = change(readRecordFile(scale, file));
+  const lines = [RECORD_HEADER, ...done.map(dir => `from-9 ${dir}`), ...started.map(dir => `started ${dir}`)];
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, lines.map(line => `${line}\n`).join(''), 'utf8');
 }
@@ -183,11 +200,15 @@ function writeRecord ({ file, done, started }) {
 
 /**
  * What a run would do to `files` (absolute paths) under `cwd`.
- * @returns {{ writes, old, shared, newOnly, bound, short, warnings, refusal, record, converted }}
- *   `writes` is empty without `from9` or when `refusal` is set.
+ * `newOnlyOn` is the other scale of the same run that has a new-only value.
+ * @returns {{ writes, old, shared, newOnly, stale, bound, short, unreadable, warnings, refusal,
+ *   record, converted }} `writes` is empty without `from9` or when `refusal` is set. `stale` is
+ *   old-only values in folders recorded as converted.
  */
-export function planScale (scale, { cwd, files, from9, record = readRecord(scale, cwd) }) {
-  const lists = { writes: [], old: [], shared: [], newOnly: [], bound: [], short: [], warnings: [] };
+export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readRecord(scale, cwd) }) {
+  const lists = Object.fromEntries(
+    ['writes', 'old', 'shared', 'newOnly', 'stale', 'bound', 'short', 'unreadable', 'warnings'].map(key => [key, []]),
+  );
   const result = { record, ...lists, refusal: null };
   result.converted = record.done.some(dir => covers(dir, record.dir));
   result.unfinished = record.started.filter(dir => covers(dir, record.dir) || covers(record.dir, dir));
@@ -196,52 +217,68 @@ export function planScale (scale, { cwd, files, from9, record = readRecord(scale
   for (const file of files) {
     const rewritable = extensions.some(ext => file.endsWith(ext));
     if (!rewritable && !evidenceOnly.some(ext => file.endsWith(ext))) continue;
+    const name = toPosix(path.relative(cwd, file));
+    const inRepo = record.dir === '.' ? name : `${record.dir}/${name}`;
+    const recorded = record.done.find(dir => covers(dir, inRepo));
     let content;
     try {
       content = fs.readFileSync(file, 'utf8');
-    } catch { continue; }
+    } catch {
+      if (recorded === undefined) result.unreadable.push(name);
+      continue;
+    }
     const plan = planContent(scale, content, file);
-    const name = toPosix(path.relative(cwd, file));
     const at = entry => ({ file: name, ...entry });
     // What's left by hand stays reported once the folder is recorded.
     result.bound.push(...plan.bound.map(at));
     result.warnings.push(...plan.warnings.map(warning => `${name}: ${warning}`));
-    const inRepo = record.dir === '.' ? name : `${record.dir}/${name}`;
-    if (record.done.some(dir => covers(dir, inRepo))) continue;
+    const unrecorded = recorded === undefined;
 
-    result.newOnly.push(...plan.new.map(at));
+    if (unrecorded) result.newOnly.push(...plan.new.map(at));
     if (!rewritable) continue;
-    result.old.push(...plan.old.map(at));
-    result.shared.push(...plan.shared.map(at));
+    if (unrecorded) {
+      result.old.push(...plan.old.map(at));
+      result.shared.push(...plan.shared.map(at));
+    } else {
+      result.stale.push(...plan.old.map(entry => at({ ...entry, dir: recorded })));
+    }
     if (plan.next === content) continue;
     if (isLikelyMinified(content)) result.short.push(name);
-    else result.writes.push({ file, name, data: plan.next });
+    else if (unrecorded) result.writes.push({ file, name, data: plan.next });
   }
 
-  if (!from9) result.writes = [];
-  else if (!record.inRepo) result.refusal = { reason: 'no-git' };
-  else if (result.unfinished.length) result.refusal = { reason: 'unfinished' };
-  else if (result.newOnly.length) result.refusal = { reason: 'new-only' };
-  if (result.refusal) result.writes = [];
+  if (from9) {
+    if (!record.inRepo) result.refusal = { reason: 'no-git' };
+    else if (result.unfinished.length) result.refusal = { reason: 'unfinished' };
+    else if (result.unreadable.length) result.refusal = { reason: 'unreadable' };
+    else if (result.newOnly.length) result.refusal = { reason: 'new-only' };
+    else if (newOnlyOn) result.refusal = { reason: 'new-only-elsewhere', scale: newOnlyOn };
+  }
+  if (!from9 || result.refusal) result.writes = [];
   return result;
 }
 
 /** Writes the planned files between a `started` line and the `from-9` line that replaces it. */
 export function applyScalePlan ({ writes, record }) {
-  const { dir, done, started } = record;
-  writeRecord({ ...record, started: [...started, dir] });
+  const { dir } = record;
+  updateRecord(record, ({ done, started }) => ({ done, started: [...started, dir] }));
   for (const { file, data } of writes) fs.writeFileSync(file, data, 'utf8');
-  writeRecord({ ...record, done: [...done, dir] });
+  updateRecord(record, ({ done, started }) => ({
+    done: [...new Set([...done, dir])],
+    started: started.filter(other => other !== dir),
+  }));
 }
 
 // ── messages ──────────────────────────────────────────────────────────────────
 
-const places = (entries, limit) => [
-  ...entries.slice(0, limit).map(({ file, line, text }) => `      ${file}:${line}  ${text}`),
-  ...(entries.length > limit ? [`      ... and ${entries.length - limit} more`] : []),
+const list = (items, limit) => [
+  ...items.slice(0, limit).map(item => `      ${item}`),
+  ...(items.length > limit ? [`      ... and ${items.length - limit} more`] : []),
 ];
+const places = (entries, limit) => list(entries.map(({ file, line, text }) => `${file}:${line}  ${text}`), limit);
+const names = files => list(files, 10);
 
-export function refusalLines (scale, { refusal, newOnly, unfinished }) {
+export function refusalLines (scale, { refusal, newOnly, unfinished, unreadable }) {
   const { label } = SCALES[scale];
   if (refusal.reason === 'no-git') {
     return [`✗ --from-9 changed no ${label}: run it inside a git repository, so it can be undone and recorded.`];
@@ -249,8 +286,22 @@ export function refusalLines (scale, { refusal, newOnly, unfinished }) {
   if (refusal.reason === 'unfinished') {
     return [`✗ --from-9 changed no ${label}.`, ...unfinishedLines(scale, unfinished)];
   }
+  if (refusal.reason === 'unreadable') {
+    return [
+      `✗ --from-9 changed no ${label}: couldn't read these files, so it can't tell which scale they're on:`,
+      ...names(unreadable),
+    ];
+  }
+  if (refusal.reason === 'new-only-elsewhere') {
+    return [
+      `✗ --from-9 changed no ${label}: values that exist only on the new scale were found on ` +
+        `${SCALES[refusal.scale].label}, so this folder may be on it already.`,
+      `    --only ${SCALES[scale].id} --from-9 judges ${label} alone.`,
+    ];
+  }
   return [
-    `✗ --from-9 changed no ${label}: these values exist only on the new scale, so this folder isn't all Dialtone 9:`,
+    `✗ --from-9 changed no ${label}: these values exist only on the new scale, so this folder isn't all on ` +
+      'Dialtone 9.191 or earlier:',
     ...places(newOnly, 10),
     '    Use --cwd on folders without them, and convert the rest by hand.',
   ];
@@ -258,7 +309,7 @@ export function refusalLines (scale, { refusal, newOnly, unfinished }) {
 
 export const unfinishedLines = (scale, unfinished) => unfinished.map(dir =>
   `⚠ A --from-9 run on ${dir} didn't finish. Undo its changes, remove the \`started ${dir}\` line from ` +
-  `.dialtone-migrations/${SCALES[scale].id}, then run again.`);
+  `${recordPath(scale)}, then run again.`);
 
 export const boundLines = bound => bound.length
   ? [`⚠ ${bound.length} bound gap value(s) to check by hand:`, ...places(bound, 10)]
@@ -266,8 +317,24 @@ export const boundLines = bound => bound.length
 
 export const shortLines = short => short.length
   ? ['⚠ Left these files unchanged (3 line breaks or fewer, so they read as minified). Convert them by hand:',
-    ...short.slice(0, 10).map(name => `      ${name}`)]
+    ...names(short)]
   : [];
+
+/** What a run leaves for the person to convert. */
+export const byHandLines = ({ bound, short }) => [...boundLines(bound), ...shortLines(short)];
+
+export function staleLines (scale, { stale, record }) {
+  if (!stale.length) return [];
+  const undo = dir => record.legacy
+    ? `    If you undid that run, delete ${recordPath(scale)}, then run again.`
+    : `    If you undid that run, remove the \`from-9 ${dir}\` line from ${recordPath(scale)}, then run again.`;
+  return [
+    `⚠ Found ${stale.length} values only the old scale has in a folder recorded as converted:`,
+    ...places(stale, 3),
+    ...[...new Set(stale.map(({ dir }) => dir))].map(undo),
+    '    Otherwise fix them by hand.',
+  ];
+}
 
 /**
  * The one block that ends a run without --from-9, for both scales together.
@@ -281,7 +348,7 @@ export function keptLines ({ old, shared, command }) {
       : [];
   }
   return [
-    `⚠ Found ${old.length} values only Dialtone 9 has, so this app looks unconverted:`,
+    `⚠ Found ${old.length} values only the old scale has, so this app looks unconverted:`,
     ...places(old, 3),
     ...(command
       ? [`    Left unchanged (${shared.length} more exist on both scales). If it was on Dialtone 9.191 or earlier, run:`,

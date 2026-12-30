@@ -23,7 +23,7 @@ const CONFIG_FOLDER = fileURLToPath(new URL('../dialtone_migration_helper/config
   const argv = yargs(hideBin(process.argv))
     .scriptName('dialtone-merge-migrate')
     .usage(
-      '$0 --config color-stops --merge-from staging\n\n' +
+      '$0 --config color-stops --merge-from staging --from-9\n\n' +
       'Runs a dialtone_migration_helper migration config scoped only to files changed on\n' +
       '--merge-from, relative to your currently checked out branch. Files changed only on\n' +
       '--merge-from are safe to auto-migrate; files also touched on your current branch are\n' +

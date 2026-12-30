@@ -51,7 +51,7 @@ import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialto
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, isLikelyMinified } from './config_migration.mjs';
 import {
-  SCALES, applyScalePlan, boundLines, keptLines, planScale, refusalLines, shortLines, unfinishedLines,
+  MIGRATE_COMMAND, SCALES, applyScalePlan, byHandLines, keptLines, planScale, refusalLines, staleLines, unfinishedLines,
 } from './scale_plan.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -77,6 +77,7 @@ const __dirname = path.dirname(__filename);
  *   reported as manual work
  * @property {string[]} [extraArgs] - Extra CLI args to forward
  * @property {'color'|'gap'} [scale] - Changes values that scale_plan.mjs decides on; runs first
+ * @property {'gap'} [writesScale] - Writes values of this scale that are new already
  * @property {string} [after] - Id of the scale migration that must leave no values behind
  *   before this one runs
  * @property {RegExp[]} detectPatterns - Patterns that unambiguously indicate migration is
@@ -288,6 +289,7 @@ const MIGRATIONS = [
     scriptDir: 'dialtone_migrate_flex_to_stack',
     // It writes new-scale gaps, which a later gap conversion would change again.
     after: 'stack-gap-to-spacing',
+    writesScale: 'gap',
     // Injects a DtStack import, so it honors the --package override.
     supportsPackageArg: true,
     detectPatterns: [
@@ -614,19 +616,26 @@ async function healthCheck (cwd, from9) {
 
     if (migration.scale) {
       const plan = planScale(migration.scale, { cwd, files, from9 });
-      const pending = plan.writes.length ? [...plan.old, ...plan.shared] : plan.old;
+      const pending = [...(plan.writes.length ? [...plan.old, ...plan.shared] : plan.old), ...plan.stale];
       matchCount = pending.length + plan.unfinished.length;
       keptCount = plan.writes.length ? 0 : plan.shared.length;
       pending.forEach(entry => matchedFiles.add(entry.file));
+      // A run that would refuse isn't done.
+      if (plan.refusal) {
+        matchCount ||= plan.newOnly.length || plan.unreadable.length || 1;
+        [...plan.newOnly.map(entry => entry.file), ...plan.unreadable].forEach(file => matchedFiles.add(file));
+      }
       notes = [
         ...unfinishedLines(migration.scale, plan.unfinished),
         ...(plan.refusal && plan.refusal.reason !== 'unfinished' ? refusalLines(migration.scale, plan) : []),
-        ...(from9 || plan.record.done.length ? boundLines(plan.bound) : []),
+        ...staleLines(migration.scale, plan),
+        ...(from9 || plan.record.done.length ? byHandLines(plan) : []),
         ...plan.warnings.map(warning => `⚠ ${warning}`),
       ];
     }
 
-    for (const [file, content] of migration.scale ? [] : fileContents) {
+    for (const [file, content] of fileContents) {
+      if (migration.scale) break;
       if (!migration.fileExtensions.some(ext => file.endsWith(ext))) continue;
 
       if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
@@ -939,12 +948,23 @@ async function runStandaloneMigration (migration, opts) {
 
 async function scanScale (migration, opts) {
   const files = await findFiles(opts.cwd, migration.fileExtensions);
-  return planScale(migration.scale, { cwd: opts.cwd, files, from9: opts.from9 });
+  return planScale(migration.scale, { cwd: opts.cwd, files, from9: opts.from9, newOnlyOn: opts.newOnlyOn });
+}
+
+/** A run that includes both scales refuses both when either has a new-only value. */
+async function newOnlyScale (selected, opts) {
+  const scaled = selected.filter(m => m.scale);
+  if (!opts.from9 || scaled.length < 2) return null;
+  for (const migration of scaled) {
+    if ((await scanScale(migration, opts)).newOnly.length) return migration.scale;
+  }
+  return null;
 }
 
 /** Whether a scale migration leaves values that its dependent would misread. */
 function leavesValues (plan, from9) {
-  return Boolean(plan.refusal) || (!from9 && plan.old.length + plan.shared.length + plan.unfinished.length > 0);
+  return Boolean(plan.refusal) || plan.stale.length > 0 ||
+    (!from9 && plan.old.length + plan.shared.length + plan.unfinished.length > 0);
 }
 
 const printIndented = lines => lines.forEach(line => console.log(`  ${line}`));
@@ -955,7 +975,8 @@ async function runScaleMigration (migration, opts) {
 
   if (plan.converted) console.log(`  ✓ Already converted (${plan.record.file} records it).`);
   printIndented(plan.warnings.map(warning => `⚠ ${warning}`));
-  if (opts.from9 || plan.record.done.length) printIndented(boundLines(plan.bound));
+  printIndented(staleLines(migration.scale, plan));
+  if (opts.from9 || plan.record.done.length) printIndented(byHandLines(plan));
   if (plan.refusal) {
     printIndented(refusalLines(migration.scale, plan));
     process.exitCode = 1;
@@ -966,7 +987,6 @@ async function runScaleMigration (migration, opts) {
     console.log('  No files changed.\n');
     return result;
   }
-  printIndented(shortLines(plan.short));
   if (!plan.writes.length) {
     console.log('  Nothing to convert.\n');
     // Recorded all the same: flex-to-stack writes new-scale gaps that mustn't convert later.
@@ -995,12 +1015,32 @@ async function runScaleMigration (migration, opts) {
   return { applied: true };
 }
 
+/**
+ * flex-to-stack writes new-scale gaps. Where the folder had no gap at all, records it,
+ * so a later --from-9 doesn't convert what it wrote.
+ */
+async function runWritingGaps (migration, opts) {
+  const gaps = { scale: migration.writesScale, fileExtensions: SCALES[migration.writesScale].extensions };
+  if (opts.dryRun) return runStandaloneMigration(migration, opts);
+  const before = await scanScale(gaps, opts);
+  const result = await runStandaloneMigration(migration, opts);
+  const none = ['old', 'shared', 'newOnly', 'bound', 'warnings', 'unreadable', 'unfinished']
+    .every(list => !before[list].length);
+  if (before.converted || !before.record.inRepo || !none) return result;
+  const after = await scanScale(gaps, opts);
+  if (after.shared.length + after.newOnly.length) {
+    applyScalePlan({ writes: [], record: after.record });
+    console.log(`  Recorded in ${after.record.file}: these gaps are new-scale. Commit this file with your changes.\n`);
+  }
+  return result;
+}
+
 async function runMigration (migration, opts) {
   if (migration.scale) return runScaleMigration(migration, opts);
   if (migration.type === 'config') return runConfigMigration(migration, opts);
 
   if (migration.type === 'standalone') {
-    const result = await runStandaloneMigration(migration, opts);
+    const result = await (migration.writesScale ? runWritingGaps : runStandaloneMigration)(migration, opts);
     return migration.reportOnly ? { ...result, manual: true } : result;
   }
 
@@ -1025,6 +1065,17 @@ async function canChangeFiles (selected, opts) {
 
 const shellArg = arg => /^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll('\'', '\'\\\'\'')}'`;
 
+const commandLine = args => [MIGRATE_COMMAND, ...args.map(shellArg)].join(' ');
+
+const SELECTION_FLAG = /^--(?:only(?:=.*)?|all|include-opt-in)$/;
+const hasSelection = args => args.some(arg => SELECTION_FLAG.test(arg));
+
+/** The person's own arguments, running one migration instead of their selection. */
+function onlyArgs (args, id) {
+  const kept = args.filter((arg, i) => !SELECTION_FLAG.test(arg) && arg !== '--from-9' && args[i - 1] !== '--only');
+  return [...kept, '--only', id];
+}
+
 /** One block for both scale migrations, when --from-9 wasn't given. */
 function printKeptValues (results, opts) {
   if (opts.from9) return;
@@ -1033,9 +1084,10 @@ function printKeptValues (results, opts) {
   const shared = plans.flatMap(plan => plan.shared);
   const unfinished = plans.some(plan => plan.unfinished.length);
   if (unfinished && !old.length) return;
-  const command = unfinished
-    ? null
-    : `npx dialtone-migrate ${process.argv.slice(2).map(shellArg).join(' ')} --from-9`;
+  const args = process.argv.slice(2);
+  // Picked interactively: name the migrations, or the command would open the picker again.
+  const picked = hasSelection(args) ? [] : ['--only', results.filter(r => r.plan).map(r => r.migration.id).join(',')];
+  const command = unfinished ? null : commandLine([...args, ...picked, '--from-9']);
   const lines = keptLines({ old, shared, command });
   if (lines.length) console.log(`\n${lines.map(line => `  ${line}`).join('\n')}`);
 }
@@ -1096,6 +1148,8 @@ async function main () {
   // The scale migrations go first: later ones read or write new-scale values.
   selected = [...selected.filter(m => m.scale), ...selected.filter(m => !m.scale)];
 
+  opts.newOnlyOn = await newOnlyScale(selected, opts);
+
   // Confirmation
   console.log(`\n  Target directory: ${opts.cwd}`);
   if (opts.packageName) {
@@ -1141,8 +1195,9 @@ async function main () {
     console.log(`${'─'.repeat(70)}\n`);
 
     if (held.has(migration.after)) {
-      console.log(`  ○ Skipped ${migration.name}: ${migration.after} left values unconverted. Once they're converted, run:`);
-      console.log(`      npx dialtone-migrate --only ${migration.id} --cwd ${shellArg(opts.cwd)}\n`);
+      console.log(`  ○ Skipped ${migration.name}: ${migration.after} left values unconverted. Once they're converted, ` +
+        'or if this app was already on the new scale (Dialtone 9.192 or later), run:');
+      console.log(`      ${commandLine(onlyArgs(process.argv.slice(2), migration.id))}\n`);
       results.push({ migration, skipped: true, success: true });
       continue;
     }

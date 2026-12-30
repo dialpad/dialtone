@@ -58,7 +58,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
-> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The pinned version below predates `--from-9` and converts every color stop and stack gap it runs on, so on an app already on Dialtone 9.192 or later don't run color stops or stack gaps with it (see "Color and gap values" below). The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The pinned version below predates `--from-9` and converts every color stop and stack gap it runs on, so on an app already on Dialtone 9.192 or later don't run color stops or stack gaps with it, and that includes `--all` (see "Color and gap values" below). The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
 
 ```bash
 # Check which migrations your codebase still needs
@@ -167,7 +167,7 @@ Color stops and `DtStack` / `DtDescriptionList` gap values changed scale in Dial
 > [!CRITICAL] Check your version first
 > Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it, including the pinned version above, ignores the option and converts every value.
 
-A run without the option changes no file. It reports values only Dialtone 9 has, or how many values exist on both scales. With the option, the run records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. See [what `--from-9` does](./color-stops/#what-from-9-does).
+Without the option, these two migrations change no file (other migrations in the same run still do). The run reports values only the old scale has, or how many values exist on both scales. With the option, it records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. When one run includes both, a new-only value on either refuses both. See [what `--from-9` does](./color-stops/#what-from-9-does).
 
 ### Stack gaps
 
@@ -195,7 +195,7 @@ npx dialtone-migrate --only stack-gap-to-spacing --from-9 --cwd ./src
 
 It changes `gap` only on `DtStack` and `DtDescriptionList`, and their `d-stack--gap-*` (responsive ones too) and `d-description-list--gap-*` classes. Convert by hand:
 
-- object and ternary `:gap` bindings (the run lists them);
+- object and ternary `:gap` bindings. With `--from-9`, and on later runs, the run lists every binding that holds a number; only quoted numbers count toward telling the scale;
 - JSX `gap={400}` and gaps held in variables (not listed).
 
 Run it before Flex to DtStack, which writes new-scale gaps. In one command the order is handled for you.

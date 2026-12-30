@@ -62,6 +62,11 @@ if (!existsSync(skillPath)) {
     previousIndex = Math.max(previousIndex, index);
   }
 
+  // staging and next are both on the new scales, where a scale migration would convert again.
+  if (/merge-migrate|color-stops|stack-gap/.test(body)) {
+    failures.push('skill runs a scale migration again');
+  }
+
   if (!body.includes('Retirement condition')) {
     failures.push('skill is missing its retirement condition');
   }

@@ -3,7 +3,9 @@ import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { createInterface } from 'readline';
 import path from 'path';
 import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
-import { SCALES, boundLines, planContent, planScale, refusalLines, shortLines } from '../dialtone_migrate/scale_plan.mjs';
+import {
+  SCALES, boundLines, covers, parseRecord, planContent, planScale, recordPath, refusalLines, shortLines,
+} from '../dialtone_migrate/scale_plan.mjs';
 
 const RELEVANT_EXTENSIONS = new Set([
   '.css', '.less', '.html', '.vue', '.md',
@@ -84,6 +86,22 @@ function confirm (question) {
   });
 }
 
+// False on a dry run; exits when the person declines.
+async function mayModify ({ dryRun, force, configLabel }) {
+  if (dryRun) {
+    console.log(`\n[dry-run] Would run ${configLabel} migration on the above files.`);
+    return;
+  }
+  if (!force) {
+    const answer = await confirm(`\nProceed with ${configLabel} migration on safe files? [y/N] `);
+    if (answer !== 'y' && answer !== 'yes') {
+      console.log('Cancelled.');
+      process.exit(0);
+    }
+  }
+  return true;
+}
+
 // splits files changed on the source branch into safe-to-auto-migrate
 // (source-only) vs. overlap (also changed on the current branch)
 function classifyFiles (stagingFiles, currentFiles, cwd) {
@@ -110,18 +128,30 @@ function scaleValues (scale, content) {
   return JSON.stringify([plan.old, plan.shared, plan.new].map(entries => entries.map(({ text }) => text)));
 }
 
-// Color stops and stack gaps: the same plan dialtone-migrate uses, with no records,
+// Whether the source branch's own record covers a file.
+function recordedOnSource (scale, sourceBranch, cwd) {
+  const record = recordPath(scale);
+  if (!git(['ls-tree', '--name-only', sourceBranch, '--', record], cwd)) return () => false;
+  const { done } = parseRecord(scale, git(['show', `${sourceBranch}:${record}`], cwd));
+  return file => done.some(dir => covers(dir, file));
+}
+
+// Color stops and stack gaps: the same plan dialtone-migrate uses, writing no records,
 // since only the files the other branch changed are converted.
 async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force, config, configLabel }) {
   const record = { inRepo: true, dir: '.', done: [], started: [] };
   // With no record, only this keeps a second run from converting the same file again.
-  const changed = safeFiles.filter(file => scaleValues(config.scale, readFileSync(path.join(cwd, file), 'utf8')) !==
+  const isRecorded = recordedOnSource(config.scale, sourceBranch, cwd);
+  const recorded = safeFiles.filter(isRecorded);
+  const unrecorded = safeFiles.filter(file => !isRecorded(file));
+  const changed = unrecorded.filter(file => scaleValues(config.scale, readFileSync(path.join(cwd, file), 'utf8')) !==
     scaleValues(config.scale, git(['show', `${sourceBranch}:${file}`], cwd, { trim: false })));
-  const files = safeFiles.filter(file => !changed.includes(file)).map(file => path.join(cwd, file));
+  const files = unrecorded.filter(file => !changed.includes(file)).map(file => path.join(cwd, file));
   const plan = planScale(config.scale, { cwd, files, from9: true, record });
 
   console.log('\n── Safe Files ────────────────────────────────────────────────────────────────');
   [
+    ...recorded.map(file => `⚠ ${file}: ${sourceBranch} records its folder as converted, so it was left unchanged.`),
     ...changed.map(file => `⚠ ${file}: its values differ from ${sourceBranch} (converted already?), ` +
       'so it was left unchanged. Check it by hand.'),
     ...boundLines(plan.bound), ...plan.warnings, ...shortLines(plan.short),
@@ -136,17 +166,7 @@ async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force,
   }
   plan.writes.forEach(({ name }) => console.log(`  ${name}`));
 
-  if (dryRun) {
-    console.log(`\n[dry-run] Would run ${configLabel} migration on the above files.`);
-    return;
-  }
-  if (!force) {
-    const answer = await confirm(`\nProceed with ${configLabel} migration on safe files? [y/N] `);
-    if (answer !== 'y' && answer !== 'yes') {
-      console.log('Cancelled.');
-      process.exit(0);
-    }
-  }
+  if (!await mayModify({ dryRun, force, configLabel })) return;
   plan.writes.forEach(({ file, data }) => writeFileSync(file, data, 'utf8'));
   console.log('\nMigration complete for safe files.');
 }
@@ -162,18 +182,8 @@ async function migrateSafeFiles ({
   console.log('\n── Safe Files ────────────────────────────────────────────────────────────────');
   safeFiles.forEach(f => console.log(`  ${f}`));
 
-  if (dryRun) {
-    console.log(`\n[dry-run] Would run ${configLabel} migration on the above files.`);
-    return;
-  }
 
-  if (!force) {
-    const answer = await confirm(`\nProceed with ${configLabel} migration on safe files? [y/N] `);
-    if (answer !== 'y' && answer !== 'yes') {
-      console.log('Cancelled.');
-      process.exit(0);
-    }
-  }
+  if (!await mayModify({ dryRun, force, configLabel })) return;
 
   console.log('\nRunning migration...');
   const contents = await getAllFileContents(safeFiles, cwd);
