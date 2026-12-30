@@ -1,6 +1,9 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ordinary } from '../install-skill.js';
+
+export { ordinary };
 
 export const SERVER = '@dialpad/dialtone-mcp-server';
 export const CLI = '@dialpad/dialtone-cli';
@@ -9,6 +12,7 @@ export const CLI = '@dialpad/dialtone-cli';
 export const ownRoot = () => realpathSync(fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? '../..' : '..', import.meta.url)));
 
 export function readJson(path: string): Record<string, unknown> | null {
+  ordinary(path);
   try {
     const value = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
     return value && typeof value === 'object' && !Array.isArray(value) ? value : null;

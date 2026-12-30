@@ -4,6 +4,7 @@ declare module 'semver' {
     validRange(range: string): string | null;
     valid(version: string): string | null;
     lt(version: string, other: string): boolean;
+    gt(version: string, other: string): boolean;
   };
   export default semver;
 }
