@@ -412,9 +412,9 @@ The defaults need no setup. To tune a menu, a sidebar or one element, set these 
 
 ```vue demo-only
 <dt-stack gap="100">
-  <dt-stack direction="row" gap="200" justify="space-between" align="center">
+  <dt-stack direction="row" gap="200" justify="space-between" align="center" wrap>
     <dt-text variant="headline-xl" as="h3" tone="secondary">Demo</dt-text>
-    <dt-stack direction="row" gap="200" align="center">
+    <dt-stack direction="row" gap="200" align="center" wrap>
       <dt-text v-if="state.isApplied" as="code" variant="code-sm" tone="tertiary">
         max-lines="<dt-text tone="info">{{ state.value }}</dt-text>"
       </dt-text>
