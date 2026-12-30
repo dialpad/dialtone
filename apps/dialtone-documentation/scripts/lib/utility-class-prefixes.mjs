@@ -1,6 +1,8 @@
 /**
  * Mapping of utility page relative paths (from utilities/ dir, without .md)
  * to prefix filters for dialtone-docs.json lookup.
+ * A second table on a page has the key `page#name`, where `name` is the table's
+ * `data-table="name"` attribute, written in double quotes on the tag's first line.
  *
  * - prefixes: array of key prefixes to match against dialtone-docs.json keys
  * - cssProperty: optional property-name substring for prefixes that also match
