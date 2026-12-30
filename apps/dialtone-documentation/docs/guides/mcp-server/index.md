@@ -33,7 +33,7 @@ Search across:
 
 ## Installation
 
-To set up the server, CLI, skill and rule for a whole team in one step, use [agent setup](/guides/agent-setup/). The rest of this section is for wiring the server by hand.
+To set up the server, CLI, skill and rule for a whole team in one step, use [agent setup](/guides/agent-setup/). When that setup is missing or out of date, the server tells the assistant, which asks before running anything. The rest of this section is for wiring the server by hand.
 
 Install the package separately from configuring your client. A project dependency and lockfile keep the team's selected version repeatable:
 
