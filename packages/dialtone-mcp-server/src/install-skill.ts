@@ -13,7 +13,7 @@ const STAMP = /<!-- Copied from @dialpad\/dialtone-mcp-server (\S+) by install-s
 // Finder and Explorer files are not edits.
 const OS_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
-const HELP = `Usage: npx -y @dialpad/dialtone-mcp-server install-skill [--force]
+const HELP = `Usage: npx -y @dialpad/dialtone-mcp-server install-skill [--force | --check]
 
 Copies the use-dialtone skill into .claude/skills/ (Claude Code) and .agents/skills/ (Codex)
 under the current folder. Run it where you start your assistant, commit the copies, and run
@@ -22,7 +22,8 @@ it again after updating the package.
 An existing copy is replaced only if this command made it and it has not been edited since,
 or if it matches the shipped files. An edited or hand-made copy, or a link anywhere on the
 path, is left alone. --force replaces such a copy, writes through a linked .claude or skills
-folder, and replaces a linked copy with a local one.`;
+folder, and replaces a linked copy with a local one. --check changes nothing and exits 1 unless
+both copies are exactly what this version would write.`;
 
 // Files and links in a skill folder; a link added inside a copy is an edit. Linked folders are listed as
 // links, never entered, so a check never reads outside the copy.
@@ -86,22 +87,25 @@ function sameFiles(a: string, b: string): boolean {
 }
 
 // Whether an existing copy may be replaced without --force, and the message when it may not.
-function check(destination: string, source: string, version: string): { ok: true, note: string } | { ok: false, why: string } {
-  if (!lstatSync(destination).isDirectory()) return { ok: false, why: 'is a file, not a folder. --force replaces it.' };
-  const keep = 'Move app notes to CLAUDE.md or AGENTS.md and rerun; --force replaces the folder and drops';
+function check(destination: string, source: string, version: string, byHand: boolean): { ok: true, note: string } | { ok: false, why: string } {
+  const replace = byHand ? 'To replace it, delete it and run setup again.' : '--force replaces it.';
+  if (!lstatSync(destination).isDirectory()) return { ok: false, why: `is a file, not a folder. ${replace}` };
+  const move = 'Move app notes to CLAUDE.md or AGENTS.md';
+  const keep = (what: string) => (byHand ? `${move}, delete the folder and run setup again.`
+    : `${move} and rerun; --force replaces the folder and drops ${what}.`);
   try {
     const skillFile = join(destination, 'SKILL.md');
     const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
     if (stamped) {
       // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
       const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(destination, stamped.text) !== stamped.digest;
-      if (edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep} the edits.` };
+      if (edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep('the edits')}` };
       return { ok: true, note: `replaced ${stamped.version}, unedited` };
     }
     if (sameFiles(destination, source)) return { ok: true, note: 'replaced, matches the shipped files' };
-    return { ok: false, why: `not made by install-skill and different from the shipped files. ${keep} its contents.` };
+    return { ok: false, why: `not made by install-skill and different from the shipped files. ${keep('its contents')}` };
   } catch (error) {
-    return { ok: false, why: `could not be checked (${(error as Error).message}). --force replaces it.` };
+    return { ok: false, why: `could not be checked (${(error as Error).message}). ${replace}` };
   }
 }
 
@@ -126,20 +130,52 @@ function insideAgentFolder(cwd: string): boolean {
   return !worktree && between.some(agent);
 }
 
+// Resolves from build/index.js (or src/) to the package's skills folder.
+const shippedSkill = () => fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
+
+// SKILL.md as this version writes it.
+function stampedSkill(source: string, version: string): string {
+  const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
+  return addStamp(shipped, version, hashFolder(source, shipped));
+}
+
+/** Where `install-skill` writes, and whether each copy is exactly what it would write now. */
+export function skillCopies(version: string, cwd: string): { path: string, files: string[], current: boolean }[] {
+  const source = shippedSkill();
+  const stamped = stampedSkill(source, version);
+  return TARGETS.map((target) => {
+    const path = `${target}/use-dialtone`;
+    const destination = join(cwd, path);
+    const wanted = filesUnder(source);
+    const names = wanted.map((file) => `${path}/${file.split(sep).join('/')}`);
+    try {
+      const files = filesUnder(destination);
+      const current = files.join() === wanted.join() && files.every((file) => contentOf(destination, file)
+        .equals(file === 'SKILL.md' ? lf(Buffer.from(stamped)) : contentOf(source, file)));
+      return { path, files: names, current };
+    } catch {
+      return { path, files: names, current: false };
+    }
+  });
+}
+
 /** Runs `install-skill`; returns the process exit code (1 when a copy was left alone or nothing could be copied). */
-export function installSkill(args: string[], version: string, cwd = process.cwd()): number {
+export function installSkill(args: string[], version: string, cwd = process.cwd(), targets = TARGETS, byHand = false): number {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(HELP);
     return 0;
   }
-  const unknown = args.find((arg) => arg !== '--force');
+  const unknown = args.find((arg) => arg !== '--force' && arg !== '--check');
   if (unknown) {
     console.error(`Unknown option: ${unknown}\n\n${HELP}`);
     return 1;
   }
   const force = args.includes('--force');
-  // Resolves from build/index.js (or src/) to the package's skills folder.
-  const source = fileURLToPath(new URL('../skills/use-dialtone', import.meta.url));
+  if (force && args.includes('--check')) {
+    console.error(`--check changes nothing, so it can't be used with --force.\n\n${HELP}`);
+    return 1;
+  }
+  const source = shippedSkill();
   if (!existsSync(join(source, 'SKILL.md'))) {
     console.error(`use-dialtone isn't in this package (${source}); nothing was changed.`);
     return 1;
@@ -149,10 +185,15 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
     console.error('Run install-skill from the project folder, not from inside .claude or .agents; nothing was changed.');
     return 1;
   }
-  const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
-  const stamped = addStamp(shipped, version, hashFolder(source, shipped));
+  if (args.includes('--check')) {
+    const stale = skillCopies(version, cwd).filter((copy) => !copy.current);
+    for (const copy of stale) console.log(`Missing or stale: ${copy.path}`);
+    if (!stale.length) console.log(`Both use-dialtone copies are current (${version}).`);
+    return stale.length ? 1 : 0;
+  }
+  const stamped = stampedSkill(source, version);
   let skipped = 0;
-  for (const target of TARGETS) {
+  for (const target of targets) {
     const shown = join(target, 'use-dialtone');
     const destination = join(cwd, shown);
     try {
@@ -160,7 +201,8 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       const steps = [...target.split('/').map((_, i, parts) => join(cwd, ...parts.slice(0, i + 1))), destination];
       const link = steps.find((path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink());
       if (link && !force) {
-        const what = link === destination ? '--force replaces the link with a local copy and leaves what it points to alone' : '--force writes through it';
+        const what = byHand ? 'Remove the link and run setup again'
+          : link === destination ? '--force replaces the link with a local copy and leaves what it points to alone' : '--force writes through it';
         console.log(`Skipped ${shown}: ${relative(cwd, link)} is a link. ${what}.`);
         skipped += 1;
         continue;
@@ -168,7 +210,7 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       let note = 'new';
       const there = lstatSync(destination, { throwIfNoEntry: false });
       if (there) {
-        const result = there.isSymbolicLink() ? { ok: false as const, why: '' } : check(destination, source, version);
+        const result = there.isSymbolicLink() ? { ok: false as const, why: '' } : check(destination, source, version, byHand);
         if (!result.ok && !force) {
           console.log(`Skipped ${shown}: ${result.why}`);
           skipped += 1;
@@ -187,6 +229,6 @@ export function installSkill(args: string[], version: string, cwd = process.cwd(
       skipped += 1;
     }
   }
-  if (skipped < TARGETS.length) console.log('Commit the copies and start a new assistant session to load the skill.');
+  if (skipped < targets.length) console.log('Commit the copies and start a new assistant session to load the skill.');
   return skipped ? 1 : 0;
 }

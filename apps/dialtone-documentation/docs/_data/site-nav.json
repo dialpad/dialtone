@@ -43,6 +43,10 @@
           "link": "/guides/mcp-server/",
           "children": [
             {
+              "text": "Agent setup",
+              "link": "/guides/agent-setup/"
+            },
+            {
               "text": "Dialtone CLI",
               "link": "/guides/cli/"
             },

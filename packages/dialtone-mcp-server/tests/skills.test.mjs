@@ -195,9 +195,11 @@ test('use-dialtone stop table and stop pixels match the spacing and layout token
   assert.ok(bulletByLabel(body, 'Layout stops are not spacing stops').includes(`\`--dt-spacing-550\` and DtBox \`padding="550"\` are ${px('spacing', 550)}; \`--dt-layout-550\` and DtBox \`inline-size="550"\` are ${px('layout', 550)}.`), 'the bullet should give the 550 stop in pixels for both families');
 });
 
-test('the package ships every skill file', () => {
+test('the package ships every skill file, the launcher and its command', () => {
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot, encoding: 'utf8' }));
   const shipped = new Set(files.map((f) => f.path));
+  const { bin } = JSON.parse(read(join(packageRoot, 'package.json')));
+  for (const file of ['launcher/mcp-server.mjs', ...Object.values(bin)]) assert.ok(shipped.has(file), `${file} is not in the package`);
   for (const name of readdirSync(join(packageRoot, 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
     assert.ok(shipped.has(`skills/${name}/SKILL.md`), `skills/${name}/SKILL.md is not in the package`);
   }
@@ -381,4 +383,19 @@ test('the built server runs install-skill instead of starting', (t) => {
   assert.equal(result.status, 0, result.stderr);
   const version = JSON.parse(read(join(packageRoot, 'package.json'))).version;
   assert.match(read(join(app, '.claude/skills/use-dialtone/SKILL.md')), new RegExp(`dialtone-mcp-server ${version.replace(/\./g, '\\.')} by install-skill`));
+});
+
+test('install-skill --check passes for current copies and changes nothing when one is not', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'dt-check-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = (...args) => spawnSync(process.execPath, [join(packageRoot, 'build/index.js'), 'install-skill', ...args], { cwd: root, encoding: 'utf8' });
+  assert.equal(cli('--check').status, 1);
+  assert.ok(!existsSync(join(root, '.claude')));
+  cli();
+  assert.equal(cli('--check').status, 0);
+  writeFileSync(join(root, '.agents/skills/use-dialtone/SKILL.md'), 'mine');
+  const stale = cli('--check');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /\.agents\/skills\/use-dialtone/);
+  assert.equal(read(join(root, '.agents/skills/use-dialtone/SKILL.md')), 'mine');
 });

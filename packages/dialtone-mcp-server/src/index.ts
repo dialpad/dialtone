@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { registerQueryTools, ROUTING_INSTRUCTIONS } from "./query-tools.js";
 import { installSkill } from "./install-skill.js";
+import { DEFAULT_WAIT_MS, waitForInstalled } from "./setup/installed.js";
+import { runSetup } from "./setup/run.js";
 import pkg from '../package.json' with { type: 'json' };
 import clientRules from '../client-rules.json' with { type: 'json' };
 
@@ -67,7 +69,21 @@ function selectProjectData() {
 }
 
 async function main() {
-  const context = selectProjectData();
+  // Waits for a whole, matching install instead of serving bundled data for the session.
+  let validated = null;
+  if (process.argv.includes('--require-installed')) {
+    const until = Number(process.env.DIALTONE_WAIT_UNTIL) || Date.now() + DEFAULT_WAIT_MS;
+    const installation = await waitForInstalled(process.cwd(), until);
+    if (installation.problems.length) {
+      for (const problem of installation.problems) console.error(`[DATA] ${problem}`);
+      console.error('Installed Dialtone is not ready: install dependencies, then reconnect.');
+      process.exitCode = 1;
+      return;
+    }
+    // Serve what was validated; never resolve a second time.
+    validated = installation.context;
+  }
+  const context = validated ?? selectProjectData();
   for (const warning of context.data.warnings) console.error(`[DATA] ${warning}`);
   const { utilityClasses, tokens, components, icons, documentation } = context.data;
   const sourceMeta = (domain: string) =>
@@ -220,9 +236,12 @@ async function main() {
   process.once('SIGTERM', shutdown);
 }
 
-// `install-skill` copies the shipped skill into the current project instead of starting the server.
+// `install-skill` copies the shipped skill into the current project, and `setup` wires up the whole app,
+// instead of starting the server.
 if (process.argv[2] === 'install-skill') {
   process.exitCode = installSkill(process.argv.slice(3), pkg.version);
+} else if (process.argv[2] === 'setup') {
+  process.exitCode = runSetup(process.argv.slice(3), pkg.version);
 } else {
   main().catch(console.error);
 }

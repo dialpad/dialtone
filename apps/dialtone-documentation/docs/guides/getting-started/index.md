@@ -24,6 +24,10 @@ If you only need access to Dialtone's variables and customizations to build a fi
 @import (reference) "@dialpad/dialtone-css/lib/build/less/dialtone.less";
 ```
 
+## Coding agents
+
+Using Claude Code or Codex? [Set up Dialtone for coding agents](/guides/agent-setup/) with one command.
+
 ## Theme and mode
 
 Dialtone has a four-dimension theming system: mode (light/dark), brand, material (the neutral ramp), and contrast. Add it to your project:
@@ -216,6 +220,8 @@ In `Backbone` we are not using `border-box` by default. Because Dialtone expects
 ## AI-assisted development
 
 Use the [Dialtone CLI](/guides/cli/) for explicit terminal lookups, or connect the [Dialtone MCP server](/guides/mcp-server/#installation) to Claude Code or Codex. Follow the Dialtone MCP Server guide's installation and client configuration steps; installing a package alone does not connect an assistant or load its instructions.
+
+To set up the server, CLI, skill and rule in one step, use [agent setup](/guides/agent-setup/). The steps below wire them by hand.
 
 MCP uses bundled references unless you start it with `--installed` (or `DIALTONE_DATA=installed`) or configure an absolute application data root. Check the selected source/version after connecting, and restart the server after configuration or dependency changes. Keep your project's existing assistant guidance and permission controls.
 

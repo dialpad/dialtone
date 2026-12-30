@@ -9,7 +9,8 @@
   "files": [
     "build",
     "RETRIEVAL.md",
-    "skills"
+    "skills",
+    "launcher"
   ],
   "scripts": {
     "build": "rollup -c",
@@ -19,6 +20,7 @@
     "test:startup": "node --test tests/startup.test.mjs",
     "test:release-paths": "node --test tests/release-paths.test.mjs",
     "test:skills": "node --test tests/skills.test.mjs",
+    "test:setup": "node --import tsx --test tests/setup.test.mjs tests/setup-launch.test.mjs",
     "test:acceptance": "node scripts/run-acceptance-scenarios.mjs",
     "interactive": "tsx interactive-search.ts",
     "inspect": "npx @modelcontextprotocol/inspector npm run start",
@@ -34,11 +36,15 @@
     "@dialpad/dialtone-icons": "workspace:*",
     "@dialpad/dialtone-query-core": "workspace:*",
     "@modelcontextprotocol/inspector": "0.16.7",
+    "@rollup/plugin-commonjs": "^28.0.0",
     "@rollup/plugin-json": "^6.0.0",
     "@rollup/plugin-node-resolve": "^15.2.0",
     "@rollup/plugin-typescript": "^11.1.0",
     "@types/node": "24.3.1",
+    "jsonc-parser": "^3.3.1",
     "rollup": "^4.0.0",
+    "semver": "^7.7.4",
+    "smol-toml": "^1.6.1",
     "ts-node": "10.9.2",
     "tsx": "^4.0.0",
     "typescript": "^5.2"

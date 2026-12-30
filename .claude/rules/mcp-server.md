@@ -18,7 +18,8 @@ dialtone-query-core (search engine)
 - **Search logic**: `packages/dialtone-query-core/src/tools/`
 - **Types**: `packages/dialtone-query-core/src/types.ts`
 - **Data loading**: `packages/dialtone-query-core/src/data.ts`
-- **MCP transport**: `packages/dialtone-mcp-server/src/index.ts` (only file in this package)
+- **MCP transport**: `packages/dialtone-mcp-server/src/index.ts`
+- **Project setup**: `src/install-skill.ts` (`install-skill`), `src/setup/` (`setup`) and `launcher/` (copied into apps). `LOOKUP_TOOLS` in `src/setup/targets.ts` must list the server's tools
 - **Client rules**: `packages/dialtone-mcp-server/client-rules.json` (MCP-specific, not in core)
 
 ## Modifying Search Behavior
@@ -34,7 +35,7 @@ pnpm nx run dialtone-mcp-server:build
 
 ## Provides
 
-5 search tools: `search_components`, `search_utility_classes`, `search_tokens`, `search_icons`, `search_documentation`
+7 lookup tools: `search_components`, `search_utility_classes`, `search_tokens`, `search_icons`, `search_documentation`, `get_component`, `get_documentation`
 6 resources: utility-classes, tokens, components, icons, client-rules, documentation
 
 ## Tool Interface Rules

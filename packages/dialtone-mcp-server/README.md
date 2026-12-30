@@ -8,6 +8,16 @@ See [the retrieval contract](./RETRIEVAL.md) for readable searches, structured c
 
 Lookups use bundled data by default, and each answer from bundled data starts by naming the bundled package versions (for documentation, the server release that bundles it). To use the project's installed Dialtone, start the server with `--installed` (or set `DIALTONE_DATA=installed`): it uses the nearest `package.json` declaring Dialtone at or above its working directory, within the repository. Or set `DIALTONE_PROJECT_ROOT` to an absolute application dependency directory; explicit roots take precedence. See [installed project selection](./RETRIEVAL.md#installed-project-selection) for lookup boundaries, hoisting and restart behavior.
 
+## Set up an app for coding agents
+
+At the repository root (add `--app <folder>` in a monorepo):
+
+```bash
+npx -y @dialpad/dialtone-mcp-server@latest setup
+```
+
+It adds this server and the CLI as dev dependencies, registers the server for Claude Code and Codex, adds the skill and rule, and approves the lookup tools for everyone who trusts the folder. See [agent setup](https://dialtone.dialpad.com/guides/agent-setup/). The sections below wire the server by hand.
+
 ## Installation
 
 Install a locked project dependency from the application directory:
@@ -34,6 +44,7 @@ Run this from the directory where you start your assistant:
 
 ```bash
 npx -y @dialpad/dialtone-mcp-server install-skill
+npx -y @dialpad/dialtone-mcp-server install-skill --check   # exit 1 if a copy is missing, edited or stale
 ```
 
 `npx` runs the package installed in that folder or a parent, then a global install, and only then downloads the latest release. Versions from before this command start the server instead: you'll see `Dialtone MCP Server running on stdio` and no `Wrote` lines, and where stdin is closed (CI, an agent's shell) it exits 0 having copied nothing. Update that install, or run `npx -y @dialpad/dialtone-mcp-server@latest install-skill`. In a monorepo whose root has no install of its own (pnpm's default), `npx` from the root downloads the latest release; to use one app's version and still write at the root, run `npm exec --prefix apps/web -- dialtone-mcp-server install-skill` from the root.
