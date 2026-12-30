@@ -1,6 +1,8 @@
 /**
  * Mapping of utility page relative paths (from utilities/ dir, without .md)
  * to prefix filters for dialtone-docs.json lookup.
+ * A second table on a page has the key `page#name`, where `name` is the table's
+ * `data-table="name"` attribute, written in double quotes on the tag's first line.
  *
  * - prefixes: array of key prefixes to match against dialtone-docs.json keys
  * - cssProperty: optional property-name substring for prefixes that also match
@@ -60,7 +62,8 @@ export const UTILITY_CLASS_MAPPING = {
   'grid/row-start-end-span': { prefixes: ['d-gr', 'd-grs', 'd-gre'], excludePrefixes: ['d-grg'] },
   'grid/justify-self': { prefixes: ['d-js-'] },
   'grid/gap': { prefixes: ['d-gg', 'd-gcg', 'd-grg'] },
-  'grid/layouts': { prefixes: ['d-g-cols'] },
+  'grid/layouts': { prefixes: ['d-g-cols'], excludePrefixes: ['d-g-cols-'] },
+  'grid/layouts#auto-columns': { prefixes: ['d-g-cols-fit-', 'd-g-cols-fill-'] },
   'grid/place-items': { prefixes: ['d-pli-'] },
   'grid/place-content': { prefixes: ['d-plc-'] },
   'grid/place-self': { prefixes: ['d-pls-'] },

@@ -49,6 +49,23 @@ test('a property-only query still ranks the single-property class before the one
   expect(names('border', borders).at(-1)).toBe('d-ba');
 });
 
+test('a token inside a grid track function is not a token stop, so it does not outrank a literal', () => {
+  const grid: UtilityClassesData = {
+    'd-g-cols1': { values: [{ prop: 'grid-template-columns', value: 'repeat(1, minmax(0, 1fr)) !important' }] },
+    'd-g-cols-fit-100': { values: [{ prop: 'grid-template-columns', value: 'repeat(auto-fit, minmax(min(100%, var(--dt-layout-100)), 1fr)) !important' }] },
+  };
+  expect(names('grid template columns', grid)).toEqual(['d-g-cols1', 'd-g-cols-fit-100']);
+});
+
+test('a query that spells out a property ranks the class that sets it before classes with those words in a value', () => {
+  const grid: UtilityClassesData = {
+    'd-g-cols-fit-100': { values: [{ prop: 'grid-template-columns', value: 'repeat(auto-fit, minmax(min(100%, var(--dt-layout-100)), 1fr)) !important' }] },
+    'd-gl-header': { values: [{ prop: 'grid-auto-columns', value: 'minmax(min-content, auto)' }] },
+  };
+  expect(names('grid-auto-columns', grid)).toEqual(['d-gl-header', 'd-g-cols-fit-100']);
+  expect(names('auto columns', grid)).toEqual(['d-g-cols-fit-100', 'd-gl-header']);
+});
+
 const withFontStack: UtilityClassesData = {
   ...borders,
   'd-ff-custom': { values: [{ prop: 'font-family', value: "-apple-system, BlinkMacSystemFont, 'Segoe UI'" }] },

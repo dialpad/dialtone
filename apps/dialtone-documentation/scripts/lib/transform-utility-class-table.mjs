@@ -86,9 +86,10 @@ export function transformNewUtilityClassTable (scriptContent) {
  *
  * @param {string} filePath - Absolute path to the source .md file
  * @param {string} utilitiesDir - Absolute path to docs/utilities/ directory
+ * @param {string} [tableName] - The table's data-table attribute, on a page with more than one table
  * @returns {string[]} markdown lines
  */
-export function transformOldUtilityClassTable (filePath, utilitiesDir) {
+export function transformOldUtilityClassTable (filePath, utilitiesDir, tableName) {
   if (!filePath || !utilitiesDir) {
     return ['<!-- utility class table: missing filePath or utilitiesDir -->'];
   }
@@ -100,6 +101,8 @@ export function transformOldUtilityClassTable (filePath, utilitiesDir) {
     relKey = relKey.slice(idx + '/utilities/'.length);
   }
   relKey = relKey.replace(/\.md$/, '').replace(/\/index$/, '');
+
+  if (tableName) relKey = `${relKey}#${tableName}`;
 
   const mapping = UTILITY_CLASS_MAPPING[relKey];
   if (!mapping) {
