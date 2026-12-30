@@ -129,6 +129,15 @@ test('missingApp: the app is in a subfolder and the session is there', async (t)
   await speaks('missingApp', join(root, 'apps/web'), { server });
   // The root declares no Dialtone.
   await silent(root, { server });
+  // A team's no counts in the app's own Claude settings too.
+  write(join(root, 'apps/web/.claude/settings.json'), { disabledMcpjsonServers: ['dialtone'] });
+  await silent(join(root, 'apps/web'), { server });
+});
+
+test('a rule file over 1 MiB still hears the offer and is still set up', async (t) => {
+  const big = (t) => bareApp(t, { 'CLAUDE.md': 'x'.repeat(2 * 1024 * 1024) });
+  await speaks('missing', big(t));
+  setUp(t, big);
 });
 
 /** Puts a named pipe at `path`: reading it would never return. */
@@ -184,7 +193,6 @@ const SILENT = {
     skip: process.platform === 'win32',
     change: (root) => assert.equal(spawnSync('mkfifo', [join(root, 'CLAUDE.md')]).status, 0),
   },
-  'a 2 MiB rule file': { files: { 'CLAUDE.md': 'x'.repeat(2 * 1024 * 1024) } },
   'a pinned lookup root': { options: (root) => ({ env: { DIALTONE_LOOKUP_ROOT: root } }) },
   // Each of these is a state `setup` would stop on.
   'Dialtone data half installed': {
@@ -193,6 +201,12 @@ const SILENT = {
   'Dialtone older than declared': { files: { 'package.json': manifest({ '@dialpad/dialtone': '11.0.0' }) } },
   'a declared server that is not the installed one': {
     files: { 'package.json': declaring({ [SERVER]: '999.0.0' }) },
+  },
+  // Nothing but the declared-server check sees this one.
+  'a declared server that names no version': {
+    files: { 'package.json': declaring({ [SERVER]: version }) },
+    change: (root) => write(join(root, 'node_modules', SERVER, 'package.json'), { name: SERVER, type: 'module' }),
+    options: () => ({ server: join(own, 'build/index.js') }),
   },
   'a declared CLI that is incomplete': {
     files: { 'package.json': bothTools, ...cliFiles() },
@@ -306,6 +320,12 @@ test('skill folders linked to each other still hear both offers, as setup suppor
   const root = setUp(t, linked);
   restamp(root, '0.0.1', [COPIES[0]]);
   await speaks('stale', root);
+  // One copy linked straight to the other, under its own skills folder.
+  const direct = setUp(t, bareApp);
+  rmSync(join(direct, '.agents/skills/use-dialtone'), { recursive: true });
+  symlinkSync('../../.claude/skills/use-dialtone', join(direct, '.agents/skills/use-dialtone'));
+  restamp(direct, '0.0.1', [COPIES[0]]);
+  await speaks('stale', direct);
 });
 
 test('stale: an odd copy does not hide an older one', async (t) => {

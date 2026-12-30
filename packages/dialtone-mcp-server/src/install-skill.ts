@@ -4,12 +4,9 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, re
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const LIMIT = 1024 * 1024;
-
-/** `path`, unless reading it could hold up a start: throws on a named pipe or a file too big to read then. */
+/** `path`, unless reading it could hold up a start: throws on anything but a file, such as a named pipe. */
 export function ordinary(path: string): string {
-  const stat = existsSync(path) ? statSync(path) : null;
-  if (stat && !(stat.isFile() && stat.size <= LIMIT)) throw new Error(`not an ordinary file: ${path}`);
+  if (existsSync(path) && !statSync(path).isFile()) throw new Error(`not an ordinary file: ${path}`);
   return path;
 }
 

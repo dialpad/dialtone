@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import semver from 'semver';
@@ -91,7 +92,8 @@ function closedFolders(root: string, dirs: string[]): string[] {
         mkdirSync(folder);
         made.unshift(folder);
       }
-      const file = join(folder, `.dialtone-probe-${process.pid}`);
+      // A random name, so a file left by an earlier run can't answer for the folder.
+      const file = join(folder, `.dialtone-probe-${randomUUID()}`);
       writeFileSync(file, '', { flag: 'wx' });
       probe = file;
       return false;

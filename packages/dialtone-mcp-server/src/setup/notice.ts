@@ -36,12 +36,15 @@ function ready(app: string, root: string, server: InstalledServer | null): boole
 
 // Someone set part of it up by hand, the team said no, or `setup` would leave part of it out.
 function wiredByHand(folders: string[], root: string, appPath: string): boolean {
-  const theirs = folders.some((dir) => SKILL_FOLDERS.some((path) => lstatSync(join(dir, path), { throwIfNoEntry: false })) ||
-    // `added` means no dialtone entry is there and `setup` would write one.
-    !claudeRegistration(dir).added || !codexRegistration(dir).added);
-  // When asked to write, approvals carry notes only for a disabled server or a deny rule.
-  const approvals = claudeApprovals(root, true);
-  return theirs || !!approvals.skip || !!approvals.notes?.length || ruleTargets(root, appPath).some((rule) => rule.skip);
+  const theirs = folders.some((dir) => {
+    // When asked to write, approvals carry notes only for a disabled server or a deny rule.
+    const approvals = claudeApprovals(dir, true);
+    return !!approvals.skip || !!approvals.notes?.length ||
+      SKILL_FOLDERS.some((path) => lstatSync(join(dir, path), { throwIfNoEntry: false })) ||
+      // `added` means no dialtone entry is there and `setup` would write one.
+      !claudeRegistration(dir).added || !codexRegistration(dir).added;
+  });
+  return theirs || ruleTargets(root, appPath).some((rule) => rule.skip);
 }
 
 // Whether `setup` would end without stopping on anything. It reads the data files, so only its offer asks.
@@ -54,11 +57,14 @@ function wouldFinish(app: string, root: string, appPath: string, server: Install
 
 const realOrNull = (path: string) => (existsSync(path) ? realpathSync(path) : null);
 
-// A skill folder `setup` can't write through its link. One linked to the other copy's folder is fine.
+// A skill folder `setup` can't write through its link. One linked to the other copy, or to its folder, is fine.
 function strayLink(root: string, path: string): boolean {
-  const real = (copy: string) => realOrNull(dirname(join(root, copy)));
-  return !!blockedLink(root, path) && !SKILL_FOLDERS.some((other) => other !== path && !blockedLink(root, other) &&
-    real(other) !== null && real(other) === real(path));
+  return !!blockedLink(root, path) && !SKILL_FOLDERS.some((other) => {
+    if (other === path || blockedLink(root, other)) return false;
+    const both = [path, other].every((copy) => existsSync(join(root, copy)));
+    const [mine, theirs] = [path, other].map((copy) => realOrNull(both ? join(root, copy) : dirname(join(root, copy))));
+    return theirs !== null && mine === theirs;
+  });
 }
 
 // The app the launcher starts, when it isn't a different one from the session's.
