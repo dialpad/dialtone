@@ -1,3 +1,16 @@
+# [4.19.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.18.0...dialtone-vue/v4.19.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Tooltip:** DLT-4236 stop hovering a tooltip from freezing a page with an element named host ([#1999](https://github.com/dialpad/dialtone/issues/1999)) ([1b59272](https://github.com/dialpad/dialtone/commit/1b592727ff5e4762f0791b2f08165d5a5d443ba2))
+
+
+### Features
+
+* **Input:** DLT-4221 stepButtons prop for number fields ([#1997](https://github.com/dialpad/dialtone/issues/1997)) ([68c95fd](https://github.com/dialpad/dialtone/commit/68c95fd774a0d9783e5fbf4d885ff3dcf9d50abe))
+* **Popover:** DLT-2267 add zIndex prop to set a popover's stacking level ([#1996](https://github.com/dialpad/dialtone/issues/1996)) ([ce9ea40](https://github.com/dialpad/dialtone/commit/ce9ea4007e7e08a42af39a021c76bad23120c01d))
+
 # [4.18.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.17.0...dialtone-vue/v4.18.0) (2026-12-24)
 
 
