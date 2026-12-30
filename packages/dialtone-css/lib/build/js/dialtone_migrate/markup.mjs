@@ -29,7 +29,7 @@ export const skippedWarnings = tags => [
     .map(name => `Left <${name}> unchanged: couldn't read its attributes. Migrate it manually.`),
   ...tags.flatMap(tag => tag.attrs.filter(attr => attr.quote === '{')
     .flatMap(attr => [...attr.value.matchAll(/<(Dt[A-Z]\w*|dt-[\w-]+)/g)]
-      .map(([, name]) => `Left <${name}> inside ${attr.name}={…} on <${tag.name}> unchanged. Migrate it manually.`))),
+      .map(([, name]) => `Left <${name}> inside ${attr.name}={…} on <${tag.name}> unchanged. Check it by hand.`))),
 ];
 export const isScriptFile = filePath => /\.[cm]?[jt]sx?$/.test(filePath);
 export const kebabToCamel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());

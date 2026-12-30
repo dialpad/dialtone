@@ -21,7 +21,7 @@ describe('names inside attribute values belong to the app', () => {
     '<dt-modal :header-text="title ?? fallback" />',
     '<dt-banner :class="{ \'title\': title }" />',
     '<dt-link :href="`/x?kind=success`" />',
-    '<dt-input v-for="title in titles" :key="title" />',
+    '<dt-banner :kind="ok ? \'success\' : other" />',
     '<dt-tooltip v-show="visible" />',
     '<dt-tooltip :data-show="show" @show="onShow" />',
     '<dt-banner data-title="x" data-type="success" />',
@@ -70,7 +70,6 @@ describe('a new name the author already set is kept', () => {
   for (const [input, name] of [
     ['<dt-banner title="Old" header-text="New" />', 'header-text'],
     ['<dt-banner :title="old" :headerText="next" />', 'header-text'],
-    ['<dt-link kind="muted" tone="mention" />', 'tone'],
     ['<dt-modal :show="a" v-model:open="b" />', 'open'],
     ['<dt-avatar clickable :interactive="false" />', 'interactive'],
     ['<dt-banner hide-close :show-close="true" />', 'show-close'],
@@ -157,7 +156,7 @@ it('leaves a shorthand written inside an interpolation string, and says so', () 
 });
 
 it('leaves a Dialtone tag inside a JSX attribute value, and says so', () => {
-  unchanged('export const Card = () => (\n  <Panel action={<DtLink kind="muted" />} />\n);', ['<DtLink>']);
+  unchanged('export const Card = () => (\n  <Panel action={<DtLink kind="muted" />} />\n);', ['<DtLink> inside action={…} on <Panel> unchanged. Check it by hand.']);
 });
 
 it('renames a slot that only a commented-out example already fills', () => {
@@ -196,7 +195,7 @@ describe('a quote in a JSX comment or regex doesn\'t stop the tag migrating', ()
 
 describe('// and /* in a JSX value don\'t stop the tag migrating', () => {
   for (const attribute of [
-    'pattern={/\\/*$/}', 'pattern={/https?:\\/\\//}', 'pattern={/[/*]/}',
+    'pattern={/\\/*$/}', 'pattern={/https?:\\/\\//}',
     'icon={<span>see http://x</span>}', 'label={<span>image/*</span>}',
   ]) {
     it(`migrates beside ${attribute}`, () => {

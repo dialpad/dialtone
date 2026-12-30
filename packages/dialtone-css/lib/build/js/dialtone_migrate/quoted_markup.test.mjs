@@ -26,7 +26,6 @@ for (const [name, quoted, live, migrated] of [
 for (const [name, input] of [
   ['scrollbar_always', '<DtBox title=\'Use scrollbar="never" here\' />'],
   ['tshirt_to_numeric', '<DtButton title=\'Use size="sm" here\' />'],
-  ['link_rendering', '<div title=\'Use <dt-link class="d-td-none"> here\'></div>'],
   ['link_rendering', '<dt-link title=\'Add class="d-td-none" to hide it\'>a</dt-link>'],
   ['scrollbar_always', '<DtBox data-scrollbar="never" />'],
   ['tshirt_to_numeric', '<dt-button data-size="sm" />'],

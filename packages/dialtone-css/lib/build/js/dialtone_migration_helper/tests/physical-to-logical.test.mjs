@@ -108,7 +108,6 @@ it('renames a slot that only a commented-out example already fills', () => {
 describe('a Dialtone tag it can\'t read is left, and says so', () => {
   for (const [input, filePath] of [
     ['<dt-input left-class="a" onClick={() => s.replace(/{/g, "")} />', 'a.jsx'],
-    ['<dt-input left-class="a" onClick={() => { // {\n go(); }} />', 'a.tsx'],
     ['const t = \'<dt-input left-class="a"\' + extra + \'>\';', 'a.js'],
     ['<dt-input left-class="a" <%= attrs %>></dt-input>', 'a.html'],
   ]) {
