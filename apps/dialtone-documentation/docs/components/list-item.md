@@ -82,7 +82,7 @@ A checkbox row is for something like a menu where you can turn several apps on a
 
 For radio rows, keep exactly one selected. A checkbox row is either on or off, with no in-between state. Enter and Space each emit `click` once and don't scroll the page. Moving keyboard or mouse highlight does not change `aria-checked`; activation requests the consumer's update. Only `option` rows carry `aria-selected`, which follows the keyboard or mouse highlight; `menuitem`, `menuitemradio` and `menuitemcheckbox` rows don't, because those roles don't support it. The highlight looks the same for every role.
 
-Use [Dropdown's persistent-choice examples](dropdown.md#persistent-menu-choices) for the menu parent, optional ListItemGroup heading, and selection handlers. Listbox choices remain `option`, even when only one value can be selected. See also the [Menu Roles story](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-roles).
+Dropdown has full examples of [picking one](dropdown.md#persistent-menu-choices) and [turning several on and off](dropdown.md#multiple-choices), with the menu, an optional heading, and the click handlers. Listbox choices remain `option`, even when only one value can be selected. See also the [Menu Roles](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-roles) and [Menu Checkboxes](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-checkboxes) stories.
 
 ## Disabled
 

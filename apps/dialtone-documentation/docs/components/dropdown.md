@@ -321,7 +321,7 @@ A radio row is for picking one. A checkbox row lets you turn on as many as you l
 
 Give each row `role="menuitemcheckbox"`. Set `selected` to say whether it's on, and flip that value on `@click`. A click, Enter or Space does the same thing.
 
-The menu stays open unless your click handler calls `close()`. Leave it out so people can change several rows. Escape or a click outside closes the menu.
+The menu stays open after each click, so people can change several rows. Escape or a click outside closes it. To close it from a row instead, get `close` from the list slot (`#list="{ close }"`) and call it in `@click`.
 
 <!-- @example {"id":"examples/docs/components/dropdown/multiple-menu-choices"} -->
 
