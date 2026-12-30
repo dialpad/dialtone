@@ -110,7 +110,7 @@ function emitFrontmatter (fm, output) {
 function emitUtilityTable (isNew, ctx, output) {
   const result = isNew
     ? transformNewUtilityClassTable(ctx.scriptSetupContent)
-    : transformOldUtilityClassTable(ctx.filePath, ctx.utilitiesDir);
+    : transformOldUtilityClassTable(ctx.filePath, ctx.utilitiesDir, ctx.utilityTableName);
   output.push(...result);
 }
 
@@ -404,6 +404,7 @@ function tryDetectCodeWellHeader (ctx) {
 function tryDetectUtilityClassTable (ctx) {
   if (!ctx.trimmed.startsWith('<new-utility-class-table') && !ctx.trimmed.startsWith('<utility-class-table')) return false;
   ctx.utilityTableIsNew = ctx.trimmed.startsWith('<new-utility-class-table');
+  ctx.utilityTableName = ctx.trimmed.match(/data-table="([\w-]+)"/)?.[1];
   if (ctx.trimmed.endsWith('/>') || ctx.trimmed.includes('</utility-class-table>') || ctx.trimmed.includes('</new-utility-class-table>')) {
     emitUtilityTable(ctx.utilityTableIsNew, ctx, ctx.output);
     return true;

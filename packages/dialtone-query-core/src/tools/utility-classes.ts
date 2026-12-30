@@ -119,6 +119,9 @@ const DIRECTION_ALIASES = Object.entries({
 const KEYWORD_VALUE = /^(?:auto|unset|inherit|initial|revert)\b/i;
 const NEGATIVE_VALUE = /-negative\)/;
 const TOKEN_STOP = /var\(--dt-/;
+// Inside a grid track function a token sizes the layout; it is not the stop the class stands for.
+const TRACK_FUNCTION = /\b(?:repeat|minmax)\(/;
+const isTokenStop = (value: string) => TOKEN_STOP.test(value) && !TRACK_FUNCTION.test(value);
 const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
 // Logical side names (d-mis-100, d-pbe-50, d-iis-0): margin, padding or inset, block or inline, start or end.
 const LOGICAL_SIDE_NAME = /^d-[mpi][bi][se]-/;
@@ -185,7 +188,7 @@ function declarationRank(name: string, classData: ClassData, normalized: string,
   const keyword = declared.every(value => KEYWORD_VALUE.test(value.value || ''));
   const noStop = keyword
     ? !words.some(word => KEYWORD_VALUE.test(word))
-    : negative ? !words.includes('negative') : !declared.every(value => TOKEN_STOP.test(value.value || ''));
+    : negative ? !words.includes('negative') : !declared.every(value => isTokenStop(value.value || ''));
   const physical = LOGICAL_WORD.test(normalized) && isPhysicalSideTwin(name, data);
   return (properties.size > 1 ? 4 : 0) + (noStop ? 2 : 0) + (physical ? 1 : 0);
 }

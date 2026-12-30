@@ -49,6 +49,14 @@ test('a property-only query still ranks the single-property class before the one
   expect(names('border', borders).at(-1)).toBe('d-ba');
 });
 
+test('a token inside a grid track function is not a token stop, so it does not outrank a literal', () => {
+  const grid: UtilityClassesData = {
+    'd-g-cols1': { values: [{ prop: 'grid-template-columns', value: 'repeat(1, minmax(0, 1fr)) !important' }] },
+    'd-g-cols-fit-100': { values: [{ prop: 'grid-template-columns', value: 'repeat(auto-fit, minmax(min(100%, var(--dt-layout-100)), 1fr)) !important' }] },
+  };
+  expect(names('grid template columns', grid)).toEqual(['d-g-cols1', 'd-g-cols-fit-100']);
+});
+
 const withFontStack: UtilityClassesData = {
   ...borders,
   'd-ff-custom': { values: [{ prop: 'font-family', value: "-apple-system, BlinkMacSystemFont, 'Segoe UI'" }] },

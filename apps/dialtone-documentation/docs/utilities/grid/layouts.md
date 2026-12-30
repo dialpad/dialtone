@@ -98,16 +98,22 @@ Use `.d-g-cols{n}` to create a multi-column layout.
 
 ## Auto-fit and auto-fill columns
 
-Use `.d-g-cols-fit-{stop}` or `.d-g-cols-fill-{stop}` to lay out as many columns as fit, each at least as wide as the `--dt-layout-{stop}` token, so items wrap without breakpoints. Use `fit` when a few items should stretch to fill the row, and `fill` when each item should keep the same size as it would in a full row. In a container narrower than the stop, you get one column that shrinks to the container.
+Use `.d-g-cols-fit-{stop}` or `.d-g-cols-fill-{stop}` to lay out as many columns as fit, each at least as wide as the `--dt-layout-{stop}` token, so items wrap without breakpoints. The number is a layout token stop, not a spacing stop: `200` is 128px here, while `d-g-200` is a 16px gap. Use `fit` when a few items should stretch to fill the row, and `fill` when each item should keep the same size as it would in a full row. In a container narrower than the stop, you get one column that shrinks to the container.
 
 ### Classes
 
-<utility-class-table>
+<script setup>
+  import { layout } from '@data/width-height.json';
+
+  const columnStops = layout.filter(({ stop }) => Number(stop) >= 100 && Number(stop) <= 800);
+</script>
+
+<utility-class-table data-table="auto-columns">
   <template #content>
     <tbody v-for="mode in ['fit', 'fill']">
-      <tr v-for="stop in [100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800]">
+      <tr v-for="{ stop, px } in columnStops">
         <th scope="row" class="d-code--sm d-docsite-code">.d-g-cols-{{ mode }}-{{ stop }}</th>
-        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important;</td>
+        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important; <span class="d-fc-tertiary">/* {{ px }}px */</span></td>
       </tr>
     </tbody>
   </template>
