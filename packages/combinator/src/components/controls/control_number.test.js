@@ -81,6 +81,16 @@ describe('control_number.vue test', function () {
     });
   });
 
+  describe('When naming the field', function () {
+    it('Should name the input "Number" only when there is no label', function () {
+      expect(inputWrapper.attributes('aria-label')).toBe('Number');
+
+      _mountWrapper({ label: 'group' });
+
+      expect(inputWrapper.attributes('aria-label')).toBeUndefined();
+    });
+  });
+
   describe('When clearing the value', function () {
     it('Should disable the clear button for required values', function () {
       _mountWrapper({
