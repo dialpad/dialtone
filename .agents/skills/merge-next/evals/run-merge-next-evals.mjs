@@ -18,7 +18,6 @@ const cases = JSON.parse(
 function nextAction(state) {
   if (state.dirty) return 'stop-dirty';
   if (state.unresolvedConflicts) return 'stop-conflicts';
-  if (!state.migrationComplete) return 'run-migration';
   if (!state.thumbnailsFresh) return 'regenerate-thumbnails';
   if (!state.userApproved) return 'wait-user-review';
   if (!state.committed) return 'commit-merge';
@@ -45,7 +44,6 @@ if (!existsSync(skillPath)) {
   const orderedSteps = [
     'git status --short --branch',
     'git merge --no-commit --no-ff origin/staging',
-    'merge-migrate-color-stops.mjs',
     'dialtone-documentation:thumbs -- --force',
     'If generation fails, stop',
     'Wait for user confirmation before committing',

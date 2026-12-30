@@ -11,6 +11,7 @@
  *
  * Options: same as `dialtone-merge-migrate --config stack-gap-to-spacing`, e.g.
  *   --merge-from <branch>   Source branch (default: staging)
+ *   --from-9                Required: the files on --merge-from are on Dialtone 9.191 or earlier
  *   --dry-run               Preview without modifying files
  *   --force                 Skip confirmation prompt
  *   --verbose               Show line-level details for overlap files

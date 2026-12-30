@@ -16,7 +16,6 @@
   {
     "id": "unapproved-merge-pauses",
     "state": {
-      "migrationComplete": true,
       "thumbnailsFresh": true
     },
     "expectedAction": "wait-user-review"
@@ -24,7 +23,6 @@
   {
     "id": "thumbnails-run-before-commit",
     "state": {
-      "migrationComplete": true,
       "userApproved": true
     },
     "expectedAction": "regenerate-thumbnails"
@@ -32,7 +30,6 @@
   {
     "id": "validation-runs-before-push",
     "state": {
-      "migrationComplete": true,
       "thumbnailsFresh": true,
       "userApproved": true,
       "committed": true
@@ -42,7 +39,6 @@
   {
     "id": "push-requires-approval",
     "state": {
-      "migrationComplete": true,
       "thumbnailsFresh": true,
       "userApproved": true,
       "committed": true,
@@ -53,7 +49,6 @@
   {
     "id": "approved-push-proceeds",
     "state": {
-      "migrationComplete": true,
       "thumbnailsFresh": true,
       "userApproved": true,
       "committed": true,
