@@ -86,6 +86,8 @@ async function speaks (kind, cwd, options) {
   assert.equal(text, `${notice} ${ROUTING_INSTRUCTIONS}`);
   assert.match(notice, OPENINGS[kind]);
   assert.ok(notice.includes(COMMANDS[kind]), notice);
+  // A refresh never adds approvals, so its offers don't mention them.
+  if (kind === 'stale' || kind === 'behind') assert.doesNotMatch(notice, /approv/i);
   assert.match(notice, /Never run it unasked or ask again after a no\.$/);
   // Codex shows the model the first 250 characters.
   assert.ok(notice.length <= 250, `${notice.length} characters`);
