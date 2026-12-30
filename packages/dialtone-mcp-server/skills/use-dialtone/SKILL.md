@@ -101,7 +101,7 @@ Never run `setup`, a refresh or a package update without a yes in this conversat
 
 - When the Dialtone server says setup is missing or out of date, offer what it names. Setup's lookup approvals cover everyone who trusts the folder.
 - To set Dialtone up, run `npx -y @dialpad/dialtone-mcp-server@latest setup` at the repository root. For an app in a subfolder add `--app <app folder>`.
-- In Codex, run `setup` outside the sandbox from the first try. In the sandbox it stops and changes nothing.
+- In Codex, run `setup` outside the sandbox from the first try. A first run in the sandbox stops and changes nothing.
 - After upgrading Dialtone in a set-up repo: run `node .dialtone/mcp-server.mjs --check` at the repository root, which changes nothing. If it reports stale files, offer `node .dialtone/mcp-server.mjs --setup`. If it says the server is older than Dialtone, offer to update `@dialpad/dialtone-mcp-server` and `@dialpad/dialtone-cli` first, then `--setup`.
 
 ## When lookup is unavailable

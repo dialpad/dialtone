@@ -1,6 +1,6 @@
 ---
 title: Set up Dialtone for coding agents
-description: One command that adds the Dialtone skill, MCP server, CLI and agent rule to an app for Claude Code and Codex.
+description: Add the Dialtone skill, MCP server, CLI and agent rule to an app for Claude Code and Codex.
 status: ready
 keywords:
   [
@@ -13,18 +13,20 @@ keywords:
   ]
 ---
 
-One command sets up Dialtone for Claude Code and Codex, so everyone who works in your repository gets the same setup, reading the Dialtone your app has installed.
-
-It adds the [Dialtone MCP server](/guides/mcp-server/), which your assistant uses to look up components and tokens, and the [Dialtone CLI](/guides/cli/), for searching Dialtone from your terminal.
+`setup` gives your team one Dialtone setup and approves its lookups for them.
 
 ## Ask your assistant
 
-Paste this into Claude Code or Codex, started at the repository root:
+Paste into Claude Code or Codex at the repository root:
 
 ```text
-Set up Dialtone in this repository: run `npx -y @dialpad/dialtone-mcp-server@latest setup`
-at the repository root. If the app is in a subfolder, add `--app <app folder>`.
-If your sandbox blocks it, ask me to approve running it outside the sandbox.
+Set up Dialtone here. Run this at the
+repo root, outside your sandbox, so
+ask me to approve it first:
+npx -y \
+  @dialpad/dialtone-mcp-server@latest \
+  setup
+App in a subfolder? Add --app <folder>.
 ```
 
 ## Run it
@@ -41,7 +43,9 @@ In a monorepo, name the app that uses Dialtone:
 npx -y @dialpad/dialtone-mcp-server@latest setup --app apps/web
 ```
 
-The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/dialtone-css`, and use npm, pnpm or Yarn. If `setup` can't write somewhere it needs to, it stops, changes nothing and says where.
+The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/dialtone-css`, and use npm, pnpm or Yarn. On a first run, if `setup` isn't allowed to write in one of its own folders, it stops, changes nothing and says which.
+
+`setup` adds the [Dialtone MCP server](/guides/mcp-server/), which your assistant uses to look up components and tokens, and the [Dialtone CLI](/guides/cli/), for searching Dialtone from your terminal.
 
 ## Commit and share
 
@@ -152,13 +156,13 @@ Review the diff, commit it, and reconnect. A running server keeps the data it st
 
 Do the same after upgrading `@dialpad/dialtone`: `--check` fails when the app's server is older than the one your Dialtone depends on.
 
-Your assistant never mentions a setup file that someone edited or removed.
+The server doesn't report a file that someone edited or removed as out of date.
 
 ### Remove
 
 Remove only what setup added; its commit shows what that was. That can be `.dialtone/mcp-server.mjs`, the `dialtone` entries in `.mcp.json`, `.codex/config.toml` and `.claude/settings.json`, the rule line (and a `CLAUDE.md` or `AGENTS.md` that setup created), the two `use-dialtone` folders, and the two packages. Keep any of these that were there before.
 
-A server you added for yourself offers setup again once the files are gone. To stop the offer, add a line to the repository's rule file (`CLAUDE.md` or `AGENTS.md`) that says not to offer Dialtone setup, or set `DIALTONE_PROJECT_ROOT` on your own server entry.
+A server you added for yourself offers setup again once the files are gone. To stop the offer, add a line to the repository's rule file (`CLAUDE.md` or `AGENTS.md`) that says not to offer Dialtone setup. That is advice the assistant follows, not a switch.
 
 ### Limits
 
@@ -174,7 +178,7 @@ A server you added for yourself offers setup again once the files are gone. To s
 - pnpm's global virtual store keeps packages outside the repository, and the server won't start from there.
 - The [Dialtone CLI](/guides/cli/) looks up from the folder you run it in. Run it from the app folder.
 - The server and CLI ask npm for a newer version when they start.
-- In Codex's sandbox, `setup` can't write `.codex/` or `.agents/`, so it stops and changes nothing. Run it outside the sandbox or approve the command.
+- In Codex's sandbox, `setup` can't write `.codex/` or `.agents/`, so a first run stops and changes nothing. Run it outside the sandbox or approve the command.
 - An offer is something the assistant does with a message from the server, so it can be missed, more often in Codex at lower reasoning effort.
 - A "no" isn't remembered after you start a new session.
 - A server released before this feature says nothing until you upgrade it.
