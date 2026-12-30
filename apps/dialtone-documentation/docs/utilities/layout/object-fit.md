@@ -10,7 +10,7 @@ Each image is 1024 by 681 pixels, shown in a square box. `.d-of-contain` shows t
 
 Put the class on the `img` or `video` itself, and give that element a width and height. Without both, these classes have no visible effect.
 
-To reset object fit, use `.d-of-fill`. `.d-of-unset` resets [overflow](/utilities/layout/overflow.html), not object fit.
+To reset object fit, replace the current class with `.d-of-fill`. `.d-of-unset` resets [overflow](/utilities/layout/overflow.md), not object fit.
 
 ```vue demo
 <!-- @wrapper -->
