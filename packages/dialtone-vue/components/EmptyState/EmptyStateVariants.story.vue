@@ -60,6 +60,30 @@
         </template>
       </dt-empty-state>
     </section>
+
+    <!-- With heading level -->
+    <dt-stack
+      as="section"
+      gap="100"
+    >
+      <dt-text
+        as="p"
+        variant="label-sm"
+        tone="tertiary"
+      >
+        With heading level (h2)
+      </dt-text>
+      <dt-empty-state
+        :size="300"
+        :heading-level="2"
+        header-text="Nothing to see here"
+        body-text="Lorem ipsum dolor sit amet consectetur. Diam in aliquam arcu elit pulvinar morbi lorem ac neque."
+      >
+        <template #illustration>
+          <dt-illustration name="mind" />
+        </template>
+      </dt-empty-state>
+    </dt-stack>
   </dt-stack>
 </template>
 
@@ -68,4 +92,5 @@ import { DtEmptyState } from './';
 import { DtIllustration } from '@/components/Illustration';
 import { DtIcon } from '@/components/Icon';
 import { DtStack } from '@/components/Stack';
+import { DtText } from '@/components/Text';
 </script>

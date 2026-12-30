@@ -42,4 +42,17 @@ export default {
       },
     },
   },
+
+  'with heading level': {
+    props: {
+      headerText: { initialValue: 'Nothing to see here' },
+      headingLevel: { initialValue: '2' },
+      bodyText: { initialValue: 'Looks like there is no data to display here.' },
+    },
+    slots: {
+      illustration: {
+        initialValue: '<dt-illustration-nothing-to-see-here />',
+      },
+    },
+  },
 };

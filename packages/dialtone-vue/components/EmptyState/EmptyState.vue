@@ -32,7 +32,7 @@
         :size="headlineSize"
         :density="headlineDensity"
         wrap="balance"
-        as="div"
+        :as="headerTag"
         class="d-empty-state__header-text"
       >
         {{ headerText }}
@@ -72,6 +72,7 @@ import {
   EMPTY_STATE_BODY_DENSITIES,
   EMPTY_STATE_BODY_SIZES,
   EMPTY_STATE_CONTENT_SIZE_MODIFIERS,
+  EMPTY_STATE_HEADING_LEVELS,
   EMPTY_STATE_HEADLINE_DENSITIES,
   EMPTY_STATE_HEADLINE_SIZES,
   EMPTY_STATE_SIZE_MODIFIERS,
@@ -101,6 +102,19 @@ const props = defineProps({
   headerText: {
     type: String,
     required: true,
+  },
+
+  /**
+    * Heading level for the header text (`<h1>` through `<h6>`). When unset, renders as a `<div>`.
+    * @values 1, 2, 3, 4, 5, 6
+    */
+  headingLevel: {
+    type: [String, Number],
+    default: undefined,
+    validator: (level) => (
+      (typeof level === 'number' || typeof level === 'string') &&
+      EMPTY_STATE_HEADING_LEVELS.map(String).includes(String(level))
+    ),
   },
 
   /**
@@ -165,6 +179,13 @@ const contentClass = computed(() => EMPTY_STATE_CONTENT_SIZE_MODIFIERS[sizeKey.v
 
 const headlineSize = computed(() => EMPTY_STATE_HEADLINE_SIZES[sizeKey.value]);
 const headlineDensity = computed(() => EMPTY_STATE_HEADLINE_DENSITIES[sizeKey.value]);
+const validHeadingLevels = EMPTY_STATE_HEADING_LEVELS.map(String);
+const headerTag = computed(() => (
+  (typeof props.headingLevel === 'number' || typeof props.headingLevel === 'string') &&
+  validHeadingLevels.includes(String(props.headingLevel))
+    ? `h${props.headingLevel}`
+    : 'div'
+));
 
 const bodySize = computed(() => EMPTY_STATE_BODY_SIZES[sizeKey.value]);
 const bodyDensity = computed(() => EMPTY_STATE_BODY_DENSITIES[sizeKey.value]);

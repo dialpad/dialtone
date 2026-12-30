@@ -61,6 +61,10 @@ describe('DtIllustration Tests', () => {
       expect(headerText.text()).toBe(MOCK_HEADER_TEXT);
     });
 
+    it('Should render the header text as a div by default', () => {
+      expect(headerText.element.tagName).toBe('DIV');
+    });
+
     it('Should render the body text', () => {
       expect(bodyText.text()).toBe(MOCK_BODY_TEXT);
     });
@@ -80,6 +84,58 @@ describe('DtIllustration Tests', () => {
 
     it('Should render correct body classes in body text', () => {
       expect(bodyText.classes().includes('d-text-body--lg')).toBe(true);
+    });
+  });
+
+  describe('Accessibility Tests', () => {
+    it.each([1, 2, 3, 4, 5, 6])('Should render header text as heading level %i', async (level) => {
+      mockProps = { headingLevel: level };
+
+      await updateWrapper();
+
+      expect(headerText.element.tagName).toBe(`H${level}`);
+      expect(headerText.text()).toBe(MOCK_HEADER_TEXT);
+      expect(headerText.classes()).toEqual(expect.arrayContaining([
+        'd-text',
+        'd-text-headline--2xl',
+        'd-text--wrap-balance',
+        'd-empty-state__header-text',
+      ]));
+    });
+
+    it.each(['1', '2', '3', '4', '5', '6'])('Should render header text as heading when headingLevel is "%s"', async (level) => {
+      mockProps = { headingLevel: level };
+
+      await updateWrapper();
+
+      expect(headerText.element.tagName).toBe(`H${level}`);
+    });
+
+    it('Should preserve size-specific headline classes when headingLevel is set', async () => {
+      mockProps = { size: 200, headingLevel: 2 };
+
+      await updateWrapper();
+
+      expect(headerText.element.tagName).toBe('H2');
+      expect(headerText.classes()).toEqual(expect.arrayContaining([
+        'd-text',
+        'd-text-headline--md',
+        'd-text--lh-200',
+        'd-text--wrap-balance',
+        'd-empty-state__header-text',
+      ]));
+    });
+
+    it('Should update rendered heading element when headingLevel changes and revert to div when unset', async () => {
+      await wrapper.setProps({ headingLevel: 3 });
+      [headerText, bodyText] = wrapper.findAll('[data-qa="dt-text"]');
+
+      expect(headerText.element.tagName).toBe('H3');
+
+      await wrapper.setProps({ headingLevel: undefined });
+      [headerText, bodyText] = wrapper.findAll('[data-qa="dt-text"]');
+
+      expect(headerText.element.tagName).toBe('DIV');
     });
   });
 
@@ -247,6 +303,30 @@ describe('DtIllustration Tests', () => {
   });
 
   describe('Validation Tests', () => {
+    describe('headingLevel validator', () => {
+      it.each([1, 2, 3, 4, 5, 6, '1', '2', '3', '4', '5', '6'])('Should accept valid headingLevel %j', (level) => {
+        expect(DtEmptyState.props.headingLevel.validator(level)).toBe(true);
+      });
+
+      it.each([0, 7, -1, 1.5, NaN, '', '0', '7', 'h2', true, {}])('Should reject invalid headingLevel %j', (level) => {
+        expect(DtEmptyState.props.headingLevel.validator(level)).toBe(false);
+      });
+
+      it('Should reject array values in headingLevel validator', () => {
+        expect(DtEmptyState.props.headingLevel.validator([1])).toBe(false);
+      });
+
+      it('Should fall back to rendering a div when given an out-of-range headingLevel', async () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        mockProps = { headingLevel: 7 };
+
+        await updateWrapper();
+
+        expect(headerText.element.tagName).toBe('DIV');
+        warnSpy.mockRestore();
+      });
+    });
+
     describe('With no bodyText or body slot provided', () => {
       it('Should console.error', () => {
         const message = `DtEmptyState: You should provide either bodyText or content on body slot.`;
