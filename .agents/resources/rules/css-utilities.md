@@ -13,7 +13,7 @@ Apply to `packages/dialtone-css/**`, especially `lib/build/less/utilities/**`.
 ## Color Utilities
 
 - Color utilities use semantic tokens: foreground (`fc`) uses the foreground family, such as `--dt-color-foreground-primary`; surface (`bgc`) the surface family, such as `--dt-color-surface-primary`; border (`bc`) the border family, such as `--dt-color-border-default`.
-- App chrome on the shell surface (top bar, rail, sidebar), not page content, uses the shell family: `d-fc-shell-*`, `d-bgc-shell-*`, `d-bc-shell-*` and `d-divide-shell-*`, with `action-` and `mention-` groups. The shell base, logo and presence tokens have no class.
+- App chrome on the shell surface (top bar, rail, sidebar), not page content, uses the shell family, such as `d-fc-shell-primary`, `d-bgc-shell-default`, `d-bc-shell-default` and `d-divide-shell-default`. Its action and mention groups have font and background classes, such as `d-bgc-shell-action-muted-hover` and `d-fc-shell-mention-primary`. The shell base, logo and presence tokens have no class.
 - Use the semantic class, for example `d-fc-critical`. Base palette color utilities are deprecated, and the ESLint rule `deprecated-base-color-classes` flags them.
 - Generated color utilities use OKLCH relative color syntax so opacity utilities work, for example `oklch(from var(--dt-color-foreground-primary) l c h / var(--fco, alpha))`. Without an opacity utility the `alpha` keyword keeps the token's own opacity; an opacity utility such as `d-fco50` sets `--fco` (`--bgo` for backgrounds, `--bco` for borders). Tokens listed in `OKLCH_EXCLUDED_COLORS` in `constants.cjs` use a plain `var()`.
 - The HSL channel variables (`-h`, `-s`, `-l`, `-hsl` and `-hsla` on color tokens) no longer exist.

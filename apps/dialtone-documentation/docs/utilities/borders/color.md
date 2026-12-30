@@ -118,7 +118,7 @@ You can also change the border color opacity value on `:hover`
 
 ## Shell colors
 
-Use shell colors for app chrome on the shell surface, such as a top bar, rail or sidebar, not for page content.
+Shell colors are for the frame around an app: the top bar, the side rail and the sidebar. For anything inside a page, use the other colors on this page.
 
 ```vue demo
 <!-- @wrapper -->
