@@ -158,7 +158,7 @@ Your assistant never mentions a setup file that someone edited or removed.
 
 Remove only what setup added; its commit shows what that was. That can be `.dialtone/mcp-server.mjs`, the `dialtone` entries in `.mcp.json`, `.codex/config.toml` and `.claude/settings.json`, the rule line (and a `CLAUDE.md` or `AGENTS.md` that setup created), the two `use-dialtone` folders, and the two packages. Keep any of these that were there before.
 
-A server you added for yourself offers setup again once the files are gone. To stop the offer, ask your assistant not to offer Dialtone setup in the repository's rule file, or set `DIALTONE_PROJECT_ROOT` on your own server entry.
+A server you added for yourself offers setup again once the files are gone. To stop the offer, add a line to the repository's rule file (`CLAUDE.md` or `AGENTS.md`) that says not to offer Dialtone setup, or set `DIALTONE_PROJECT_ROOT` on your own server entry.
 
 ### Limits
 

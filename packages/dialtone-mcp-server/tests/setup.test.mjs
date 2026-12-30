@@ -761,6 +761,8 @@ test('setup changes nothing when a folder it would write is closed to it, so the
     assert.equal(blocked.code, 1, blocked.out);
     assert.match(blocked.out, /Can't write \.codex\. .*outside the sandbox or with approval\.\nNothing was changed\./);
     assert.deepEqual(snapshot(root), before);
+    // The snapshot holds files only; the probe must not leave the folders it made either.
+    assert.equal(existsSync(join(root, '.dialtone')), false);
   } finally {
     chmodSync(join(root, '.codex'), 0o755);
   }

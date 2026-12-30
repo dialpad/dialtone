@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSyn
 import { dirname, join } from 'node:path';
 import semver from 'semver';
 import { installSkill, skillCopies } from '../install-skill.js';
-import { declaredSpec, installedProblems, newerServerNeeded, toolProblems, versionProblem } from './installed.js';
+import { declaredSpec, declaresDialtone, installedProblems, newerServerNeeded, toolProblems, versionProblem } from './installed.js';
 import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
@@ -312,7 +312,7 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     const app = resolveApp(root, options.app);
     const appPath = repoPath(root, app);
     const manifest = readJson(join(app, 'package.json'));
-    if (!['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css'].some((name) => declaredSpec(manifest, name) !== null)) {
+    if (!declaresDialtone(manifest)) {
       throw new Error(`${join(appPath, 'package.json')} declares none of @dialpad/dialtone, -vue or -css; pass --app <folder>.`);
     }
     const spec = declaredSpec(manifest, SERVER);

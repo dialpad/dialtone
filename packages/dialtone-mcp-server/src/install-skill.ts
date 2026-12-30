@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 // Claude Code reads project skills from .claude/skills/, Codex from .agents/skills/.
 const TARGETS = ['.claude/skills', '.agents/skills'];
+/** The skill folders, from the repository root. */
+export const SKILL_FOLDERS = TARGETS.map((target) => `${target}/use-dialtone`);
 
 // The stamp names the package version, so a stale copy is visible, and a hash of the files as written,
 // so a later edit is detected and kept.

@@ -3,8 +3,8 @@
 import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import semver from 'semver';
-import { filesUnder, stampedCopy } from '../install-skill.js';
-import { declaredSpec, newerServerNeeded, versionProblem } from './installed.js';
+import { filesUnder, SKILL_FOLDERS, stampedCopy } from '../install-skill.js';
+import { APP_PACKAGES, declaredSpec, declaresDialtone, newerServerNeeded, versionProblem } from './installed.js';
 import { findInstalledServer, findPackage, gitRoot, ownRoot, readJson, resolveApp, SERVER, type InstalledServer } from './paths.js';
 import { packageManager } from './run.js';
 import {
@@ -20,8 +20,6 @@ const NOTICES = {
   behind: 'Required in your final reply: ask to update @dialpad/dialtone-mcp-server and @dialpad/dialtone-cli (old server), then run `node .dialtone/mcp-server.mjs --setup` at repo root (approvals cover the team). Never run it unasked or ask again after a no.',
 };
 
-const DIALTONE = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css'];
-const SKILLS = ['.claude/skills/use-dialtone', '.agents/skills/use-dialtone'];
 // What the check reads in the folders from the session up to the root, and in the app.
 const READ = ['package.json', '.mcp.json', '.codex/config.toml', '.claude/settings.json', 'CLAUDE.md',
   '.claude/CLAUDE.md', 'AGENTS.md', 'AGENTS.override.md', '.yarnrc.yml', LAUNCHER];
@@ -37,22 +35,19 @@ function ordinary(paths: string[]) {
 
 const readIn = (folders: string[]) => folders.flatMap((folder) => READ.map((file) => join(folder, file)));
 
-const declaresDialtone = (dir: string) => {
-  const manifest = readJson(join(dir, 'package.json'));
-  return DIALTONE.some((name) => declaredSpec(manifest, name) !== null);
-};
+const isDialtoneApp = (dir: string) => declaresDialtone(readJson(join(dir, 'package.json')));
 
 // The packages `setup` would stop on: declared, but not installed or not usable.
 function ready(app: string, root: string, server: InstalledServer | null): boolean {
   const manifest = readJson(join(app, 'package.json'));
-  if (DIALTONE.some((name) => declaredSpec(manifest, name) !== null && !findPackage(app, root, name))) return false;
+  if (APP_PACKAGES.some((name) => declaredSpec(manifest, name) !== null && !findPackage(app, root, name))) return false;
   const spec = declaredSpec(manifest, SERVER);
   return spec === null || (!!server?.capable && !versionProblem(SERVER, server.version, spec));
 }
 
 // Someone set part of it up by hand, or `setup` would leave part of it out.
 function wiredByHand(folders: string[], root: string, appPath: string): boolean {
-  const theirs = folders.some((dir) => SKILLS.some((path) => lstatSync(join(dir, path), { throwIfNoEntry: false })) ||
+  const theirs = folders.some((dir) => SKILL_FOLDERS.some((path) => lstatSync(join(dir, path), { throwIfNoEntry: false })) ||
     // `added` means no dialtone entry is there and `setup` would write one.
     !claudeRegistration(dir).added || !codexRegistration(dir).added);
   return theirs || !!claudeApprovals(root, true).skip || ruleTargets(root, appPath).some((rule) => rule.skip);
@@ -71,7 +66,7 @@ function refresh(app: string, root: string, server: InstalledServer): string | n
   if (newerServerNeeded(app, root, server.version)) return NOTICES.behind;
   // A newer server from outside the app would call a correct repository old.
   if (server.dir !== ownRoot()) return null;
-  const copies = SKILLS.map((path) => join(root, path))
+  const copies = SKILL_FOLDERS.map((path) => join(root, path))
     .filter((folder) => lstatSync(folder, { throwIfNoEntry: false })?.isDirectory())
     .flatMap((folder) => {
       ordinary([join(folder, 'SKILL.md'), ...filesUnder(folder).map((file) => join(folder, file))]);
@@ -93,18 +88,18 @@ export function setupNotice(): string | null {
   while (chain.at(-1) !== root) chain.push(dirname(chain.at(-1)!));
   ordinary(readIn(chain));
   if (readJson(join(root, 'package.json'))?.name === '@dialpad/dialtone') return null;
-  const near = chain.find(declaresDialtone);
+  const near = chain.find(isDialtoneApp);
   const launched = existsSync(join(root, LAUNCHER));
   const app = launched ? launchedApp(root, near) : near;
   if (!app) return null;
   ordinary(readIn([app]));
-  if (!declaresDialtone(app)) return null;
+  if (!isDialtoneApp(app)) return null;
   const appPath = repoPath(root, app);
   // Throws where `setup` would refuse the package manager.
   packageManager(root, app);
   const server = findInstalledServer(app, root);
   // An edited or linked launcher is skipped here: a person owns it.
-  if (!ready(app, root, server) || SKILLS.some((path) => blockedLink(root, path)) || launcherTarget(root, appPath).skip) {
+  if (!ready(app, root, server) || SKILL_FOLDERS.some((path) => blockedLink(root, path)) || launcherTarget(root, appPath).skip) {
     return null;
   }
   if (launched) return server && refresh(app, root, server);

@@ -15,6 +15,9 @@ const REQUIRED: Record<string, Domain[]> = {
 };
 export const DEFAULT_WAIT_MS = 25000;
 
+/** The packages that make an app a Dialtone app. */
+export const APP_PACKAGES = [UMBRELLA, '@dialpad/dialtone-vue', '@dialpad/dialtone-css'];
+
 /** The version spec of the first dependency field declaring `name`, as the data resolver reads it. */
 export function declaredSpec(manifest: Record<string, unknown> | null, name: string): string | null {
   for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) {
@@ -23,6 +26,9 @@ export function declaredSpec(manifest: Record<string, unknown> | null, name: str
   }
   return null;
 }
+
+export const declaresDialtone = (manifest: Record<string, unknown> | null) =>
+  APP_PACKAGES.some((name) => declaredSpec(manifest, name) !== null);
 
 // Why an installed version doesn't fit what was asked for, or null. `catalog:`, `workspace:` and tags
 // aren't ranges, so they can't be judged.
