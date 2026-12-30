@@ -88,6 +88,32 @@ test('pnpm symlinks are compared by real path', t => {
   assert.equal(source(root).specifier, ICONS);
 });
 
+test('DtIcon\'s copy is the one beside the real package, not the hoisted one', t => {
+  const root = makeApp(t, { install: false });
+  dialtonePackage(root, 'store/dt/node_modules/@dialpad/dialtone');
+  iconsPackage(root, 'store/dt/node_modules/@dialpad/dialtone-icons');
+  iconsPackage(root, 'node_modules/@dialpad/dialtone-icons', { version: '5.0.0' });
+  fs.symlinkSync(path.join(root, 'store/dt/node_modules/@dialpad/dialtone'), path.join(root, 'node_modules/@dialpad/dialtone'));
+  const found = source(root);
+  assert.equal(found.specifier, '@dialpad/dialtone/icons/vue');
+  assert.equal(found.version, '5.6.2');
+});
+
+test('a package.json above the app declares nothing for it unless it is a workspace root', t => {
+  const root = makeApp(t, { dependencies: { '@dialpad/dialtone-icons': '^5' } });
+  write(root, 'web/package.json', { dependencies: { '@dialpad/dialtone': '^10' } });
+  const found = () => iconSource(path.join(root, 'web/src/App.vue'), '@dialpad/dialtone/vue', '').specifier;
+  assert.equal(found(), '@dialpad/dialtone/icons/vue');
+  write(root, 'pnpm-workspace.yaml', 'packages: [web]\n');
+  assert.equal(found(), ICONS);
+});
+
+test('a bundle that copies the icons is another copy', t => {
+  const root = makeApp(t, { dependencies: { '@dialpad/dialtone': '^10' } });
+  write(root, 'node_modules/@dialpad/dialtone/dist/icons/index.mjs', 'export const DtIconClose = {};\n');
+  assert.match(source(root).problem, /no import path/);
+});
+
 test('when the declared copy differs from DtIcon\'s, the bundle path reaches the same one', t => {
   const root = makeApp(t);
   iconsPackage(root, 'node_modules/@dialpad/dialtone/node_modules/@dialpad/dialtone-icons', { version: '5.0.0' });
@@ -306,12 +332,51 @@ for (const [label, input, reason] of [
   ['an unknown name', setup('  <dt-icon name="closed" />'), /closed.*5\.6\.2/],
   ['no Dialtone import', setup('  <dt-icon name="close" />', ''), /no DtIcon import/],
   ['an aliased import', setup('  <dt-icon name="close" />', `import { DtIcon as Glyph } from '${BUNDLE}';`), /alias/],
-  ['another package\'s DtIcon', setup('  <dt-icon name="close" />', 'import { DtIcon } from \'./ui\';'), /no DtIcon import/],
+  ['another package\'s DtIcon', setup('  <dt-icon name="close" />', 'import { DtIcon } from \'other-ui/vue\';'), /no DtIcon import/],
+  ['a DtIcon from another Dialtone entry', setup('  <dt-icon name="close" />',
+    'import { DtIcon } from \'@dialpad/dialtone/composables\';'), /no DtIcon import/],
+  ['an aliased import used only from script', setup('  <p />',
+    `import { DtIcon as Glyph } from '${BUNDLE}';\nconst render = () => h(Glyph);`), /alias/],
+  ['v-pre on the tag', setup('  <dt-icon v-pre name="close" />'), /v-pre/],
+  ['a tag outside the template', `${setup('  <p />')}<docs><dt-icon name="close" /></docs>\n`, /outside the template/],
+  ['a repeated name', setup('  <dt-icon name="close" name="bell" />'), /more than one name/],
+  ['a tag whose attributes can\'t be read', setup('  <dt-icon name="close" title="x />'), /couldn't read/],
+  ['a $refs lookup by variable', setup('  <dt-icon ref="glyph" name="close" />\n  <p>{{ $refs[which].name }}</p>'), /ref/],
+  ['a kebab registration of the icon component\'s name', options('  <dt-icon name="close" />',
+    `${IMPORT}\nimport Local from './Local.vue';\nexport default {\n  components: { DtIcon, 'dt-icon-close': Local },\n};`), /already registered/],
+  ['DtIcon imported but not registered', options('  <dt-icon name="close" />',
+    `${IMPORT}\nexport default { components: { DtButton } };`), /not registered/],
+  ['an import of the name that can\'t be confirmed', setup('  <dt-icon name="close" />',
+    `${IMPORT}\nconst example = \`\nimport DtIconClose from './Old.vue';\n\`;`), /couldn't confirm/],
   ['a pug template', `<template lang="pug">\ndt-icon(name="close")\n</template>\n<script setup>\n${IMPORT}\n</script>\n`, /pug/],
   ['a tag in a script string', setup('  <p />', `${IMPORT}\nconst example = '<dt-icon name="close" />';`), /script/],
 ]) {
   test(`${label} is left and listed`, t => leaves(t, input, reason));
 }
+
+test('an npm alias of Dialtone is read as Dialtone', t => {
+  const root = makeApp(t, { dependencies: { '@dialpad/dialtone-icons': '^5', dt10: 'npm:@dialpad/dialtone@^10' } });
+  dialtonePackage(root, 'node_modules/dt10');
+  const input = setup('  <dt-icon name="close" />', 'import { DtIcon } from \'dt10/vue\';');
+  const result = transformContent(input, { filePath: path.join(root, 'src/App.vue') });
+  assert.equal(result.transformed, setup('  <dt-icon-close />', icons('DtIconClose')));
+});
+
+test('an icon component already imported and registered is not added again', t => {
+  converts(t,
+    options('  <dt-icon name="close" />',
+      `${IMPORT}\n${icons('DtIconClose')}\nexport default {\n  components: { DtIcon, DtIconClose },\n};`),
+    options('  <dt-icon-close />', `${icons('DtIconClose')}\nexport default {\n  components: { DtIconClose },\n};`),
+    1);
+});
+
+test('a file whose icons can\'t be reached is left and listed', t => {
+  const input = setup('  <dt-icon name="close" />');
+  const root = makeApp(t, { install: false });
+  const result = transformContent(input, { filePath: path.join(root, 'src/App.vue') });
+  assert.equal(result.transformed, input);
+  assert.match(result.diagnostics[0].reason, /installed/);
+});
 
 test('h(DtIcon) and <component :is="DtIcon"> are listed', t => {
   leaves(t, setup('  <component :is="DtIcon" name="close" />'), /still used/);
@@ -342,14 +407,14 @@ for (const [label, script] of [
   });
 }
 
-for (const [label, template, script] of [
+for (const [label, template, script, reason = /used for more than its \$el/] of [
   ['read for .name', REF, 'const glyph = ref(null);\nconst name = () => glyph.value.name;'],
   ['read through useTemplateRef for .name', REF, 'const el = useTemplateRef(\'glyph\');\nconst name = () => el.value.name;'],
   ['read in the template', `${REF}\n  <p>{{ $refs.glyph.name }}</p>`, ''],
-  ['a callback', '  <dt-icon :ref="keep" name="close" />', 'const keep = () => {};'],
+  ['a callback', '  <dt-icon :ref="keep" name="close" />', 'const keep = () => {};', /bound ref/],
 ]) {
   test(`a ref ${label} is left and listed`, t => {
-    leaves(t, setup(template, `${IMPORT}\n${script}`), /ref/);
+    leaves(t, setup(template, `${IMPORT}\n${script}`), reason);
   });
 }
 
@@ -388,13 +453,26 @@ const app = root => fs.readFileSync(path.join(root, 'src/App.vue'), 'utf8');
 test('--only icon-components converts through the master tool, and --dry-run writes nothing', t => {
   const root = appWithFiles(t);
   const before = app(root);
-  const dry = run(root, '--only', 'icon-components', '--dry-run');
+  const dry = run(root, '--only', 'icon-components', '--dry-run', '--yes');
   assert.match(dry, /1 tag\(s\) to convert in 1 file\(s\), 1 left/);
   assert.equal(app(root), before);
   const applied = run(root, '--only', 'icon-components', '--yes');
   assert.match(app(root), /<dt-icon-close \/>/);
   assert.match(applied, /a\.stories\.ts:1:1: /);
   assert.match(run(root, '--only', 'icon-components', '--yes'), /a\.stories\.ts:1:1: /);
+});
+
+test('build output, git-ignored files and nested repositories are not touched', t => {
+  const root = appWithFiles(t);
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  write(root, '.gitignore', 'generated/\n');
+  write(root, 'nested/.git/HEAD', 'ref: refs/heads/main\n');
+  const tag = setup('  <dt-icon name="close" />');
+  const skipped = ['dist/A.vue', 'generated/A.vue', 'nested/A.vue'];
+  for (const file of skipped) write(root, file, tag);
+  run(root, '--only', 'icon-components', '--yes');
+  assert.match(app(root), /<dt-icon-close \/>/);
+  for (const file of skipped) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), tag, file);
 });
 
 test('--all does not select icon-components', t => {
