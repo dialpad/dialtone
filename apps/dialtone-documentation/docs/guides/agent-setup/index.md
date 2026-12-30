@@ -21,12 +21,12 @@ Paste into Claude Code or Codex at the repository root:
 
 ```text
 Set up Dialtone here. Run this at the
-repo root, outside your sandbox, so
-ask me to approve it first:
-npx -y \
-  @dialpad/dialtone-mcp-server@latest \
-  setup
-App in a subfolder? Add --app <folder>.
+repo root, outside your sandbox:
+
+npx -y @dialpad/dialtone-mcp-server@latest setup
+
+If the app is in a subfolder, add
+--app <folder>.
 ```
 
 ## Run it
