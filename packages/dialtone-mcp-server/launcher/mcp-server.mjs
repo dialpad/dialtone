@@ -58,23 +58,24 @@ function installed () {
 }
 
 // False while the server at `entry` isn't the version the app declares, as during an upgrade. Only an
-// exact, ^ or ~ version is judged; `catalog:`, a tag or an unreadable file counts as fitting.
+// exact, ^ or ~ version is judged; `catalog:`, a tag or an unreadable app manifest counts as fitting.
 function fits (entry) {
+  const read = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+  let spec, version;
   try {
-    const read = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
     const manifest = read(join(app, 'package.json'));
-    const spec = ['dependencies', 'devDependencies', 'peerDependencies']
+    spec = ['dependencies', 'devDependencies', 'peerDependencies']
       .map((field) => manifest[field]?.['@dialpad/dialtone-mcp-server']).find((value) => typeof value === 'string');
-    const [, range, wanted] = /^=?([~^]?)(\d+\.\d+\.\d+(?:-[\w.-]+)?)$/.exec(spec) ?? [];
-    if (!wanted) return true;
-    const { version } = read(join(entry, '../../package.json'));
-    if (!range) return version === wanted;
-    if (`${wanted}${version}`.includes('-')) return true;
-    const line = (value) => value.split('.').slice(0, range === '~' ? 2 : 1).join('.');
-    return line(version) === line(wanted) && version.localeCompare(wanted, 'en', { numeric: true }) >= 0;
-  } catch {
-    return true;
-  }
+  } catch { /* judged below as declaring nothing */ }
+  const [, range, wanted] = /^=?([~^]?)(\d+\.\d+\.\d+(?:-[\w.-]+)?)$/.exec(spec) ?? [];
+  if (!wanted) return true;
+  // A failed read is a server being replaced: look again.
+  try { version = read(join(entry, '../../package.json')).version.split('+')[0]; } catch { return false; }
+  if (!range) return version === wanted;
+  // A range with a prerelease on either side isn't judged.
+  if (`${wanted}${version}`.includes('-')) return true;
+  const line = (value) => value.split('.').slice(0, range === '~' ? 2 : 1).join('.');
+  return line(version) === line(wanted) && version.localeCompare(wanted, 'en', { numeric: true }) >= 0;
 }
 
 const flag = process.argv[2];

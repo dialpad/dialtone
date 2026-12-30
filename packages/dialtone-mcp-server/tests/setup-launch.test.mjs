@@ -99,14 +99,15 @@ const versionedServer = (version) => ({
 });
 
 // Runs the launcher in an app declaring `spec` with server `version` installed.
-function launch (t, spec, version, waitMs, args = []) {
+function launch (t, spec, version, waitMs, { args = [], nodeArgs = [], files = {} } = {}) {
   const root = tempRepo(t, {
     '.dialtone/mcp-server.mjs': launcherSource('.'),
     'package.json': manifest({ '@dialpad/dialtone-mcp-server': spec }),
     ...versionedServer(version),
+    ...files,
   });
   const until = Date.now() + waitMs;
-  const child = spawn(process.execPath, ['.dialtone/mcp-server.mjs', ...args], {
+  const child = spawn(process.execPath, [...nodeArgs, '.dialtone/mcp-server.mjs', ...args], {
     cwd: root, env: { ...process.env, DIALTONE_WAIT_UNTIL: String(until) },
   });
   let answer = '';
@@ -124,10 +125,39 @@ test('the launcher waits for the declared server to replace an older one', async
 
 test('the launcher starts what is installed at the deadline when it never fits', async (t) => {
   const stale = [['2.1.0', '2.0.0'], ['^2.1.0', '2.0.0'], ['^2.0.0', '3.0.0'], ['~2.0.0', '2.1.0'],
-    ['2.0.0-next.2', '2.0.0-next.1']];
+    ['2.0.0-next.2', '2.0.0-next.1'], ['2.0.0', '2.1.0']];
   await Promise.all(stale.map(async ([spec, version]) => {
     assert.deepEqual(await launch(t, spec, version, 1500).done, { answer: version, waited: true }, spec);
   }));
+});
+
+test('the launcher starts at once on a build suffix or a prerelease range', async (t) => {
+  const fitting = [['2.10.0', '2.10.0+ci.1'], ['^2.10.0', '2.10.0+ci.1'], ['^2.1.0-next.1', '2.0.0']];
+  await Promise.all(fitting.map(async ([spec, version]) => {
+    assert.deepEqual(await launch(t, spec, version, 10000).done, { answer: version, waited: false }, `${spec} ${version}`);
+  }));
+  const unreadable = launch(t, '2.1.0', '2.0.0', 10000, { files: { 'package.json': '{' } });
+  assert.deepEqual(await unreadable.done, { answer: '2.0.0', waited: false });
+});
+
+// Preloaded to stand in for a reinstall: the server's manifest is gone the second time it is read.
+const manifestGoneOnce = `data:text/javascript,${encodeURIComponent(`
+  import fs from 'node:fs';
+  import { syncBuiltinESMExports } from 'node:module';
+  const real = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = (path, ...rest) => {
+    if (/dialtone-mcp-server.package\\.json$/.test(path) && ++reads === 2) {
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    }
+    return real(path, ...rest);
+  };
+  syncBuiltinESMExports();
+`)}`;
+
+test('the launcher looks again when the server’s manifest is gone mid-read', async (t) => {
+  const run = launch(t, '2.1.0', '2.0.0', 1500, { nodeArgs: ['--import', manifestGoneOnce] });
+  assert.deepEqual(await run.done, { answer: '2.0.0', waited: true });
 });
 
 test('the launcher starts at once when the server fits or the spec can’t be judged', async (t) => {
@@ -136,7 +166,8 @@ test('the launcher starts at once when the server fits or the spec can’t be ju
     assert.deepEqual(await launch(t, spec, '2.10.0', 10000).done, { answer: '2.10.0', waited: false }, spec);
   }));
   // --check reports the mismatch itself.
-  assert.deepEqual(await launch(t, '2.1.0', '2.0.0', 10000, ['--check']).done, { answer: '2.0.0', waited: false });
+  const check = launch(t, '2.1.0', '2.0.0', 10000, { args: ['--check'] });
+  assert.deepEqual(await check.done, { answer: '2.0.0', waited: false });
 });
 
 // A stand-in for the installed server: reports how it was started.

@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach, onTestFinished } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -169,6 +169,19 @@ describe('resolveData: where data comes from', () => {
     // e.g. the umbrella arrives as a dependency of a dependency, with its icons package hoisted beside it.
     const data = resolveData(false, project({ umbrella: {}, icons: '5.0.0' }));
     expect(data.sources).toEqual({ components: umbrella, utilities: umbrella, tokens: umbrella, icons: local('@dialpad/dialtone-icons', '5.0.0'), docs: bundled });
+  });
+
+  test.each([
+    ['under another name', { name: '@acme/vue-fork', exports: { './component-documentation.json': './component-documentation.json' } }],
+    ['without an exports map', { name: '@dialpad/dialtone-vue' }],
+  ])('a package linked in from a sibling folder %s is still read', (_, linked) => {
+    const root = project({});
+    const sibling = project({});
+    write(join(sibling, 'package.json'), { ...linked, version: '4.0.2' });
+    write(join(sibling, 'component-documentation.json'), [{ displayName: 'DtFromSibling' }]);
+    mkdirSync(join(root, 'node_modules/@dialpad'), { recursive: true });
+    symlinkSync(sibling, join(root, 'node_modules/@dialpad/dialtone-vue'));
+    expect(resolveData(false, root).sources.components).toEqual(local('@dialpad/dialtone-vue', '4.0.2'));
   });
 
   test('an icons-only install is used', () => {

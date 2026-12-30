@@ -83,6 +83,9 @@ test('symlinked packages are accepted inside the boundary and refused outside it
   await rename(stored, outside);
   await symlink(outside, app.pkg);
   expect(resolveProjectData(app.dependencyRoot).provenance.domains.components).toMatchObject({ selection: 'bundled', fallbackReason: 'outside-lookup-boundary' });
+  // Refused by where it is, before anything in it is read.
+  await writeFile(join(outside, 'package.json'), '{');
+  expect(resolveProjectData(app.dependencyRoot).provenance.domains.components.fallbackReason).toBe('outside-lookup-boundary');
 });
 
 // The MCP server waits out an install in one process, and Node remembers where a link first led.
