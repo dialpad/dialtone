@@ -5,12 +5,12 @@ keywords: ["color tokens", "base colors", "semantic colors", "palette", "12-stop
 ---
 
 > [!WARNING] Breaking Change
-> This requires migration. Use the [Color Stops Migration Tool](#migration-tool-color-stops) with `--from-9`.
+> This requires migration. If your app is on Dialtone 9.191 or earlier and hasn't been converted, use the [Color Stops Migration Tool](#migration-tool-color-stops) with `--from-9`.
 
 ## TLDR
 
 - Base color stops (black, white, gray, red, green, blue, yellow, orange, purple, magenta, gold) are >renamed to a standard 12-stop scale.
-- Use the [Color Stops Migration Tool](#migration-tool-color-stops) with `--from-9` to rename old stops. Without it, nothing changes.
+- On an app on Dialtone 9.191 or earlier that hasn't been converted, use the [Color Stops Migration Tool](#migration-tool-color-stops) with `--from-9` to rename old stops. Without it, nothing changes.
 - Use the [Base to Semantic Migration Tool](#migration-tool-base-to-semantic) to upgrade base color utilities and CSS tokens to semantic equivalents.
 - Deprecated stops have been removed and will no longer resolve, e.g. `var(--dt-color-purple-350)`.
 

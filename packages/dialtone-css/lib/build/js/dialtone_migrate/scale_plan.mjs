@@ -29,9 +29,15 @@ const OLD_STOPS = {
 const NEW_GAPS = stops('0 1 25 50 75 100 125 150 175 200 250 300 350 400 450 500 525 550 600 650 700 750 800');
 const OLD_GAPS = new Set(Object.keys(GAP_MAP));
 
+// Whole class names only: card-stack--gap-400 and d-bgc-red-800-custom are the app's own.
+const NAME_CHAR = '[\\p{L}\\p{N}_\\u{80}-\\u{10FFFF}-]';
+
 // Every way a stop is named, for the new-only check: wider than what the rewrite matches.
-const STOP_REFERENCE =
-  /(?:--dt-color-|d-(?:bgc|fc|bc|divide|bgg-from|bgg-to)-)(purple|blue|magenta|gold|green|red)-(\d+)/g;
+// A custom property may carry a suffix such as -hsl; a class name may not.
+const HUES = '(purple|blue|magenta|gold|green|red)';
+const STOP_REFERENCE = new RegExp(
+  `(?:--dt-color-|(?<!${NAME_CHAR})d-(?:bgc|fc|bc|divide|bgg-from|bgg-to)-(?=[a-z]+-\\d+(?!${NAME_CHAR})))` +
+  `${HUES}-(\\d+)`, 'gu');
 
 // Printed commands name this version: an older installed copy ignores --from-9 and converts.
 function ownCommand () {
@@ -99,8 +105,6 @@ function planColors (content, filePath) {
 const GAP_TAG_NAMES = '(?:dt-stack|DtStack|dt-description-list|DtDescriptionList)';
 const GAP_TAGS = new RegExp(`^${GAP_TAG_NAMES}$`);
 const GAP_ATTR = /^(?::|v-bind:)?gap$/;
-// Whole class names only: card-stack--gap-400 and d-stack--gap-400-custom are the app's own.
-const NAME_CHAR = '[\\p{L}\\p{N}_\\u{80}-\\u{10FFFF}-]';
 const GAP_CLASS = new RegExp(
   `(?<!${NAME_CHAR})d-(?:stack--(?:(?:sm|md|lg|xl)-)?|description-list--)gap-(\\d+)(?!${NAME_CHAR})`, 'gu');
 const gapKind = value => classify(value, OLD_GAPS, NEW_GAPS, GAP_MAP[value] !== value);
@@ -229,13 +233,13 @@ function updateRecord ({ scale, file }, change) {
  * What a run would do to `files` (absolute paths) under `cwd`.
  * `newOnlyOn` is `{ scale, newOnly }` when the other scale has a new-only value here.
  * @returns {{ writes, old, shared, newOnly, stale, noted, bound, unmatched, unrewritten, short, unreadable,
- *   warnings, refusal, record }} `writes` is empty without `from9` or when `refusal` is set. In folders
+ *   unrewrittenOld, warnings, refusal, record }} `writes` is empty without `from9` or when `refusal` is set. In folders
  *   recorded as converted, `stale` holds old-only values and `noted` values on both scales.
  */
 export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readRecord(scale, cwd) }) {
   const lists = Object.fromEntries(
-    ['writes', 'old', 'shared', 'newOnly', 'stale', 'noted', 'bound', 'unmatched', 'unrewritten', 'short', 'unreadable',
-      'warnings'].map(key => [key, []]),
+    ['writes', 'old', 'shared', 'newOnly', 'stale', 'noted', 'bound', 'unmatched', 'unrewritten', 'unrewrittenOld',
+      'short', 'unreadable', 'warnings'].map(key => [key, []]),
   );
   const result = { record, ...lists, refusal: null };
   result.unfinished = record.started.filter(dir => covers(dir, record.dir) || covers(record.dir, dir));
@@ -268,6 +272,7 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
     if (unrecorded) result.newOnly.push(...plan.new.map(at));
     if (!rewritable) {
       result.unrewritten.push(...[...plan.old, ...plan.shared, ...plan.unmatched, ...hidden].map(at));
+      result.unrewrittenOld.push(...[...plan.old, ...plan.unmatched].map(at));
       continue;
     }
     if (unrecorded) {
@@ -334,7 +339,8 @@ const list = (items, limit) => [
 const places = (entries, limit) => list(entries.map(({ file, line, text }) => `${file}:${line}  ${text}`), limit);
 const names = files => list(files, 10);
 
-export function refusalLines (scale, { refusal, newOnly, unfinished, unreadable }) {
+// `onlyHint` is off for dialtone-merge-migrate, which has no --only.
+export function refusalLines (scale, { refusal, newOnly, unfinished, unreadable }, { onlyHint = true } = {}) {
   const { label } = SCALES[scale];
   if (refusal.reason === 'no-git') {
     return [`✗ --from-9 changed no ${label}: run it inside a git repository, so it can be undone and recorded.`];
@@ -353,8 +359,10 @@ export function refusalLines (scale, { refusal, newOnly, unfinished, unreadable 
       `✗ --from-9 changed no ${label}: values that exist only on the new scale were found on ` +
         `${SCALES[refusal.scale].label}, so this folder may be on it already:`,
       ...places(refusal.newOnly, 3),
-      `    If ${SCALES[refusal.scale].label} here were already converted, --only ${SCALES[scale].id} --from-9 ` +
-        `judges ${label} alone.`,
+      ...(onlyHint
+        ? [`    If ${SCALES[refusal.scale].label} here were already converted, --only ${SCALES[scale].id} --from-9 ` +
+          `judges ${label} alone.`]
+        : []),
     ];
   }
   return [

@@ -176,6 +176,13 @@ describe('--from-9', () => {
     });
   }
 
+  it('doesn\'t take the app\'s own class names for new-only stops', (t) => {
+    const files = { 'a.vue': vue('<div class="d-bgc-red-800-custom legacy-d-bgc-red-800" />'), 'a.css': css('purple-350') };
+    const dir = project(t, files);
+    assert.equal(run(dir, '--only', 'color-stops', '--yes', '--from-9').status, 0);
+    assert.deepEqual(contents(dir, files), { ...files, 'a.css': css('purple-500') });
+  });
+
   it('lists the old-only colors the rewrite doesn\'t match', (t) => {
     const files = { 'a.css': ':root {\n  --dt-color-gold-350: #000;\n  a: var( --dt-color-purple-350 );\n  b: var(--dt-color-red-350, #000);\n}\n' };
     const dir = project(t, files);
@@ -209,6 +216,7 @@ describe('--from-9', () => {
 
   for (const [name, file, content] of [
     ['a var() with a fallback', 'b.css', '.b {\n  color: var(--dt-color-red-800, currentColor);\n}\n\n'],
+    ['a channel variable', 'b.css', '.b {\n  color: var(--dt-color-red-800-hsl);\n}\n\n'],
     ['a divider class', 'b.vue', vue('<div class="d-divide-red-800"></div>')],
     ['a property definition', 'b.css', ':root {\n  --dt-color-red-800: #000;\n}\n\n'],
     ['an SCSS file', 'b.scss', '.b {\n  color: var(--dt-color-red-800);\n}\n\n'],
@@ -424,6 +432,25 @@ describe('order and dependents', () => {
     assert.doesNotMatch(run(dir, ...only, '--dry-run').out, /Configuration: base-to-semantic/);
   });
 
+  for (const [dependent, file, content] of [
+    ['Flex to DtStack', 'b.scss', '.d-stack--gap-625 {\n  margin: 0;\n}\n\n'],
+    ['Base to Semantic', 'b.scss', css('purple-350')],
+  ]) {
+    it(`skips ${dependent} while a stylesheet it doesn't rewrite holds old-only values`, (t) => {
+      const files = { 'a.vue': vue('<div class="d-d-flex d-ai-center">x</div>'), [file]: content };
+      for (const flags of [[], ['--from-9']]) {
+        const { out } = run(project(t, files), ...only, ...flags);
+        assert.match(out, new RegExp(`Skipped ${dependent}`));
+      }
+    });
+  }
+
+  it('runs the dependents when such a stylesheet holds only values on both scales', (t) => {
+    const files = { 'a.vue': flex, 'b.scss': css('purple-400') + '.d-stack--gap-400 {\n  margin: 0;\n}\n\n' };
+    const { out } = run(project(t, files), ...only, '--from-9');
+    assert.doesNotMatch(out, /Skipped (Base to Semantic|Flex to DtStack)/);
+  });
+
   it('runs the dependents once the values are converted', (t) => {
     const { out } = run(project(t, { 'a.vue': flex, 'a.css': css('purple-400') }), ...only, '--from-9');
     assert.doesNotMatch(out, /Skipped (Base to Semantic|Flex to DtStack)/);
@@ -506,6 +533,34 @@ describe('dialtone-merge-migrate', () => {
     assert.equal(status, 1);
     assert.match(out, /changed since[\s\S]*Run again[\s\S]*a\.vue/);
     assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), edited);
+  });
+
+  it('refuses a scale when the other has a new-only value in the files it may rewrite', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    const added = { 'a.vue': vue('<dt-stack gap="400" />'), 'a.css': css('red-800') };
+    commit(dir, added);
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue', 'a.css');
+
+    const { status, stdout } = merge(dir, true);
+    assert.equal(status, 1);
+    assert.match(stdout, /--from-9 changed no stack gaps[\s\S]*colors[\s\S]*a\.css:2/);
+    assert.doesNotMatch(stdout, /--only/);
+    assert.deepEqual(contents(dir, added), added);
+  });
+
+  it('doesn\'t refuse for new-scale values the source branch records as converted', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    const added = { 'a.vue': vue('<dt-stack gap="400" />'), 'a.css': css('red-800') };
+    commit(dir, { ...added, '.dialtone-migrations/color-stops': 'from-9 .\n' });
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue', 'a.css');
+    assert.equal(merge(dir, true).status, 0);
+    assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), vue('<dt-stack gap="100" />'));
   });
 
   it('leaves files the source branch records as converted', (t) => {

@@ -137,18 +137,30 @@ function recordedOnSource (scale, sourceBranch, cwd) {
   return file => done.some(dir => covers(dir, file));
 }
 
+// What a run may rewrite for a scale: not what the source branch records as converted, nor
+// what no longer holds the source's values.
+function sortSafeFiles (scale, { safeFiles, sourceBranch, cwd }) {
+  // With no record, only this keeps a second run from converting the same file again.
+  const isRecorded = recordedOnSource(scale, sourceBranch, cwd);
+  const recorded = safeFiles.filter(isRecorded);
+  const unrecorded = safeFiles.filter(file => !isRecorded(file));
+  const changed = unrecorded.filter(file => scaleValues(scale, readFileSync(path.join(cwd, file), 'utf8')) !==
+    scaleValues(scale, git(['show', `${sourceBranch}:${file}`], cwd, { trim: false })));
+  const files = unrecorded.filter(file => !changed.includes(file)).map(file => path.join(cwd, file));
+  return { recorded, changed, files };
+}
+
 // Color stops and stack gaps: the same plan dialtone-migrate uses, writing no records,
 // since only the files the other branch changed are converted.
 async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force, config, configLabel }) {
   const record = { inRepo: true, dir: '.', done: [], started: [] };
-  // With no record, only this keeps a second run from converting the same file again.
-  const isRecorded = recordedOnSource(config.scale, sourceBranch, cwd);
-  const recorded = safeFiles.filter(isRecorded);
-  const unrecorded = safeFiles.filter(file => !isRecorded(file));
-  const changed = unrecorded.filter(file => scaleValues(config.scale, readFileSync(path.join(cwd, file), 'utf8')) !==
-    scaleValues(config.scale, git(['show', `${sourceBranch}:${file}`], cwd, { trim: false })));
-  const files = unrecorded.filter(file => !changed.includes(file)).map(file => path.join(cwd, file));
-  const plan = planScale(config.scale, { cwd, files, from9: true, record });
+  const source = { safeFiles, sourceBranch, cwd };
+  const { recorded, changed, files } = sortSafeFiles(config.scale, source);
+  // As in dialtone-migrate, a new-only value on either scale refuses.
+  const other = Object.keys(SCALES).find(scale => scale !== config.scale);
+  const { newOnly } = planScale(other, { cwd, files: sortSafeFiles(other, source).files, from9: true, record });
+  const newOnlyOn = newOnly.length ? { scale: other, newOnly } : null;
+  const plan = planScale(config.scale, { cwd, files, from9: true, newOnlyOn, record });
 
   console.log('\n── Safe Files ────────────────────────────────────────────────────────────────');
   [
@@ -158,7 +170,7 @@ async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force,
     ...byHandLines(plan), ...plan.warnings,
   ].forEach(line => console.log(`  ${line}`));
   if (plan.refusal) {
-    refusalLines(config.scale, plan).forEach(line => console.log(`  ${line}`));
+    refusalLines(config.scale, plan, { onlyHint: false }).forEach(line => console.log(`  ${line}`));
     process.exit(1);
   }
   if (!plan.writes.length) {

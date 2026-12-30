@@ -36,7 +36,7 @@
  *   npx dialtone-migrate
  *   npx dialtone-migrate --health-check --cwd ./src
  *   npx dialtone-migrate --all --dry-run
- *   npx dialtone-migrate --only color-stops,hsl-to-oklch
+ *   npx dialtone-migrate --only border-radius,hsl-to-oklch
  *   npx dialtone-migrate --only typography,text-variant --dry-run
  */
 
@@ -499,7 +499,7 @@ Examples:
   npx dialtone-migrate --health-check --cwd ./src   # Check migration status
   npx dialtone-migrate --all --dry-run               # Dry-run all required
   npx dialtone-migrate --all --include-opt-in --yes  # Run required + opt-in
-  npx dialtone-migrate --only color-stops,hsl-to-oklch --yes
+  npx dialtone-migrate --only border-radius,hsl-to-oklch --yes
   npx dialtone-migrate --only text-variant --dry-run --cwd ./src
   npx dialtone-migrate --only typography,text-variant --dry-run --cwd ./src
   npx dialtone-migrate --only link-rendering --link-transforms button-nav --include-markdown
@@ -972,7 +972,8 @@ async function newOnlyScale (opts) {
 
 /** Whether a scale migration leaves values that its dependent would misread. */
 function leavesValues (plan, from9) {
-  return Boolean(plan.refusal) || [plan.stale, plan.short, plan.bound, plan.unmatched].some(list => list.length) ||
+  const lists = [plan.stale, plan.short, plan.bound, plan.unmatched, plan.unrewrittenOld];
+  return Boolean(plan.refusal) || lists.some(list => list.length) ||
     (!from9 && plan.old.length + plan.shared.length + plan.unfinished.length > 0);
 }
 
