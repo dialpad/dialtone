@@ -41,7 +41,7 @@
       gap="50"
       :align="align"
     >
-      <div class="d-fl1">
+      <div class="d-fl-equal">
         <slot />
       </div>
       <dt-stack
