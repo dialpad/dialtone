@@ -8,7 +8,7 @@ import { findNodeAtLocation, parse as parseJsonc, parseTree, type Node, type Par
 import { parse as parseToml } from 'smol-toml';
 import { isDeepStrictEqual } from 'node:util';
 import { FIND, launcherSource } from './launcher.js';
-import { within } from './paths.js';
+import { ordinary, within } from './paths.js';
 
 // The server's lookup tools; tests/setup.test.mjs fails when they differ from what it serves.
 export const LOOKUP_TOOLS = [
@@ -62,7 +62,7 @@ export function blockedLink(root: string, path: string): string | null {
 // Null when there is no file; false when it isn't UTF-8, where writing it back would destroy it.
 const readText = (root: string, path: string): string | false | null => {
   if (!existsSync(join(root, path))) return null;
-  const bytes = readFileSync(join(root, path));
+  const bytes = readFileSync(ordinary(join(root, path)));
   return isUtf8(bytes) && bytes.toString('utf8');
 };
 const eolOf = (text: string) => (text.includes('\r\n') ? '\r\n' : '\n');
@@ -73,6 +73,9 @@ const object = (value: unknown): value is Record<string, any> =>
 
 const STAMP = /^\/\/ setup stamp ([0-9a-f]{16}); edit nothing here, run setup again\.\n/m;
 const digest = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
+/** The line of a launcher naming the app it starts, as JSON. */
+export const LAUNCHER_APP = /^const APP = (.*);$/m;
 
 export function launcherTarget(root: string, app: string): Result {
   const path = LAUNCHER;
@@ -91,7 +94,7 @@ export function launcherTarget(root: string, app: string): Result {
   if (current !== null && !ours) {
     return { path, skip: "it isn't the launcher setup wrote, or was edited. To replace it, delete it and run setup again." };
   }
-  const served = current?.match(/^const APP = (.*);$/m)?.[1];
+  const served = current?.match(LAUNCHER_APP)?.[1];
   if (served !== undefined && served !== JSON.stringify(app)) {
     return { path, skip: `it starts the app in ${JSON.parse(served)}; setup supports one app per repository. ` +
       'To move it, delete it and run setup again.' };
@@ -368,12 +371,12 @@ export function ruleTargets(root: string, app: string): Result[] {
   return results;
 }
 
-/** Why Codex won't see the rule even though a file holds it. */
-export function codexRuleProblems(root: string): string[] {
+/** Why Codex won't see the rule even though a file holds it. `proposed` is AGENTS.md as it is about to be. */
+export function codexRuleProblems(root: string, proposed?: string): string[] {
   // Codex reads an override instead of AGENTS.md, unless the override is empty.
   const override = readText(root, 'AGENTS.override.md');
   const file = override === false || override?.trim() ? 'AGENTS.override.md' : 'AGENTS.md';
-  const read = prose(readText(root, file) || '');
+  const read = prose((file === 'AGENTS.md' && proposed) || readText(root, file) || '');
   if (!read.includes('use-dialtone')) {
     return file === 'AGENTS.md' ? [] : ['AGENTS.override.md replaces AGENTS.md for Codex; add the rule to it too.'];
   }

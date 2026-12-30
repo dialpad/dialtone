@@ -854,6 +854,10 @@
               "link": "/utilities/layout/display.html"
             },
             {
+              "text": "Object fit",
+              "link": "/utilities/layout/object-fit.html"
+            },
+            {
               "text": "Overflow",
               "link": "/utilities/layout/overflow.html"
             },

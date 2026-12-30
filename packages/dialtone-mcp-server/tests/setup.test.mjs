@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { parse as parseToml } from 'smol-toml';
@@ -748,4 +748,77 @@ test('an incomplete install’s empty launcher template replaces nothing', (t) =
   assert.equal(result.status, 1, result.stdout);
   assert.match(result.stderr, /launcher template is incomplete[\s\S]*Nothing was changed/);
   assert.deepEqual(snapshot(root), before);
+});
+
+// Modes don't close a folder to Windows or to root.
+const noModes = { skip: process.platform === 'win32' || process.getuid?.() === 0 };
+
+/** Runs `run` with `path` closed to writing. */
+function closed (path, run) {
+  chmodSync(path, 0o555);
+  try {
+    return run();
+  } finally {
+    chmodSync(path, 0o755);
+  }
+}
+
+/** `setup` started by a script that runs `before` in the same process first. */
+const runAfter = (cwd, before) => spawnSync(process.execPath, ['--input-type=module', '-e',
+  `${before}\nprocess.argv = [process.execPath, ${JSON.stringify(server)}, 'setup'];\nawait import(${JSON.stringify(pathToFileURL(server).href)});`,
+], { cwd, encoding: 'utf8' });
+
+test('a later run is not probed, since running it again repairs it', noModes, (t) => {
+  const root = readyRepo(t);
+  run(root);
+  rmSync(join(root, '.claude/skills/use-dialtone'), { recursive: true });
+  const result = closed(join(root, '.claude/skills'), () => run(root));
+  assert.match(result.out, /Skipped \.claude\/skills\/use-dialtone/);
+  assert.doesNotMatch(result.out, /Can't write/);
+});
+
+test('the probe leaves alone what setup does not write itself', noModes, (t) => {
+  // The app's folder belongs to the package manager.
+  const app = tempRepo(t, { 'package-lock.json': '{}', 'apps/web/package.json': manifest({ '@dialpad/dialtone': '10.0.0' }) });
+  const printed = closed(join(app, 'apps/web'), () => run(app, ['--app', 'apps/web', '--no-install']));
+  assert.equal(printed.code, 0, printed.out);
+  // An existing registration gets no approvals, so nothing goes in .claude.
+  const wired = readyRepo(t, { '.mcp.json': { mcpServers: { dialtone: { command: 'node', args: ['-e', FIND] } } } });
+  mkdirSync(join(wired, '.claude/skills'), { recursive: true });
+  const kept = closed(join(wired, '.claude'), () => run(wired));
+  assert.equal(kept.code, 0, kept.out);
+  // Someone's own skill copy is left as it is.
+  const own = readyRepo(t, { '.agents/skills/use-dialtone/SKILL.md': 'mine' });
+  const skipped = closed(join(own, '.agents/skills/use-dialtone'), () => run(own));
+  assert.match(skipped.out, /delete the folder and run setup again/);
+  assert.doesNotMatch(skipped.out, /Can't write/);
+});
+
+test('the probe removes only what it made', noModes, (t) => {
+  // A folder made under this mask refuses everything inside it, so making the next one fails partway.
+  const masked = readyRepo(t);
+  const refused = runAfter(masked, 'process.umask(0o222);');
+  assert.match(refused.stderr, /Can't write[\s\S]*Nothing was changed/);
+  for (const folder of ['.agents', '.claude', '.codex', '.dialtone']) assert.ok(!existsSync(join(masked, folder)), folder);
+  // A file already under the probe's own name survives.
+  const taken = readyRepo(t, { '.codex/keep': '' });
+  runAfter(taken, '(await import(\'node:fs\')).writeFileSync(`.codex/.dialtone-probe-${process.pid}`, \'ours\');');
+  assert.ok(readdirSync(join(taken, '.codex')).some((name) => name.startsWith('.dialtone-probe-')));
+});
+
+test('setup changes nothing when a folder it would write is closed to it, so the next run is still the first', noModes, (t) => {
+  const root = readyRepo(t, { '.codex/keep': '' });
+  chmodSync(join(root, '.codex'), 0o555);
+  const before = snapshot(root);
+  try {
+    const blocked = run(root);
+    assert.equal(blocked.code, 1, blocked.out);
+    assert.match(blocked.out, /Can't write \.codex\. .*outside the sandbox or with approval\.\nNothing was changed\./);
+    assert.deepEqual(snapshot(root), before);
+    // The snapshot holds files only; the probe must not leave the folders it made either.
+    assert.equal(existsSync(join(root, '.dialtone')), false);
+  } finally {
+    chmodSync(join(root, '.codex'), 0o755);
+  }
+  assert.match(run(root).out, /approves the Dialtone lookups/);
 });

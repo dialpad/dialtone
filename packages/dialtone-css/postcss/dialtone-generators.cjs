@@ -24,6 +24,7 @@ const {
   WIDTH_HEIGHTS_LAYOUT,
   WIDTH_HEIGHTS_DEPRECATED,
   LAYOUT_STOPS,
+  GRID_AUTO_COLUMN_STOPS,
   SPACING_STOPS,
   OKLCH_EXCLUDED_COLORS,
 } = require('./constants.cjs');
@@ -512,6 +513,19 @@ function gridUtilities (clonedSource, declaration) {
       ],
     }));
   }
+
+  // As many columns as fit. The min() keeps a container narrower than the stop from overflowing.
+  ['fit', 'fill'].forEach(mode => {
+    GRID_AUTO_COLUMN_STOPS.forEach(stop => {
+      generatedRules.gridColumns.push(new Rule({
+        source: clonedSource,
+        selector: `.d-g-cols-${mode}-${stop}`,
+        nodes: [
+          declaration.clone({ prop: 'grid-template-columns', value: `repeat(auto-${mode}, minmax(min(100%, var(--dt-layout-${stop})), 1fr)) !important` }),
+        ],
+      }));
+    });
+  });
 }
 
 /**

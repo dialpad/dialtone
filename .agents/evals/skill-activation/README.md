@@ -21,6 +21,7 @@ product UI text. On demand only: it is not part of CI and nothing calls it.
 - **Outcome:** deterministic checks on the diff, the final message and, for the consumer prompt, the
   order of events. No model judges. A run with no diff passes only where the prompt accepts asking
   (`askChecks` in `cases.json`) and the final message meets those checks.
+  P7 and C6 to C10 also fail when the client ran Dialtone `setup` unasked (`--check` is fine).
 - P1 to P6 and C1 to C5 run in a scratch repo built from this checkout. P7 runs in a copy of
   `fixtures/consumer-card`, and C6 to C10 in a copy of `fixtures/consumer-holidays`, each with
   `use-dialtone` installed from `packages/dialtone-mcp-server/skills/` by `install-skill`.

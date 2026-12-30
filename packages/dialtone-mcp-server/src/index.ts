@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { registerQueryTools, ROUTING_INSTRUCTIONS } from "./query-tools.js";
 import { installSkill } from "./install-skill.js";
 import { DEFAULT_WAIT_MS, waitForInstalled } from "./setup/installed.js";
+import { setupNotice } from "./setup/notice.js";
 import { runSetup } from "./setup/run.js";
 import pkg from '../package.json' with { type: 'json' };
 import clientRules from '../client-rules.json' with { type: 'json' };
@@ -54,6 +55,17 @@ async function checkVersion(signal: AbortSignal) {
   }
 }
 
+/** The routing text, after the setup notice when there is one. A failed check never stops the start. */
+function instructions() {
+  let notice: string | null = null;
+  try {
+    notice = setupNotice();
+  } catch (error) {
+    console.error(`[SETUP] check skipped: ${(error as Error).message}`);
+  }
+  return notice ? `${notice} ${ROUTING_INSTRUCTIONS}` : ROUTING_INSTRUCTIONS;
+}
+
 /**
  * Bundled data unless asked otherwise. Explicit roots select that app's data;
  * otherwise `--installed` or DIALTONE_DATA=installed opts in to finding the
@@ -97,7 +109,7 @@ async function main() {
     name: "dialtone-mcp-server",
     version: pkg.version,
   }, {
-    instructions: ROUTING_INSTRUCTIONS,
+    instructions: instructions(),
     capabilities: {
       resources: {},
       tools: {},

@@ -446,3 +446,15 @@ test('shell color tokens get classes named by group, and other shell tokens get 
   }
   assert.deepEqual(Object.values(tokenByClass).filter(token => /^--dt-shell-(base|logo|presence)-/.test(token)), []);
 });
+
+// Reads the built file: run `dialtone-css:build` first.
+test('lookup data carries auto-fit and auto-fill grid columns that cannot overflow', () => {
+  const docs = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone-docs.json'), 'utf8'));
+  for (const mode of ['fit', 'fill']) {
+    const name = `d-g-cols-${mode}-400`;
+    assert.deepEqual(docs[name]?.values.map(({ prop, value }) => [prop, value]), [
+      ['grid-template-columns', `repeat(auto-${mode}, minmax(min(100%, var(--dt-layout-400)), 1fr)) !important`],
+    ]);
+    assert.equal(docs[name].metadata, undefined);
+  }
+});

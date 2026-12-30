@@ -119,6 +119,9 @@ const DIRECTION_ALIASES = Object.entries({
 const KEYWORD_VALUE = /^(?:auto|unset|inherit|initial|revert)\b/i;
 const NEGATIVE_VALUE = /-negative\)/;
 const TOKEN_STOP = /var\(--dt-/;
+// Inside a grid track function a token sizes the layout; it is not the stop the class stands for.
+const TRACK_FUNCTION = /\b(?:repeat|minmax)\(/;
+const isTokenStop = (value: string) => TOKEN_STOP.test(value) && !TRACK_FUNCTION.test(value);
 const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
 // Logical side names (d-mis-100, d-pbe-50, d-iis-0): margin, padding or inset, block or inline, start or end.
 const LOGICAL_SIDE_NAME = /^d-[mpi][bi][se]-/;
@@ -186,7 +189,7 @@ function declarationRank(name: string, classData: ClassData, normalized: string,
   const keyword = declared.every(value => KEYWORD_VALUE.test(value.value || ''));
   const noStop = keyword
     ? !words.some(word => KEYWORD_VALUE.test(word))
-    : negative ? !words.includes('negative') : !declared.every(value => TOKEN_STOP.test(value.value || ''));
+    : negative ? !words.includes('negative') : !declared.every(value => isTokenStop(value.value || ''));
   const physical = LOGICAL_WORD.test(normalized) && isPhysicalSideTwin(name, data);
   return (properties.size > 1 ? 4 : 0) + (noStop ? 2 : 0) + (physical ? 1 : 0);
 }
@@ -204,6 +207,32 @@ function withLogicalNames(results: SearchResult[], data: UtilityClassesData, exa
       : { ...result, name, details: { properties: data[name].values }, metadata: data[name].metadata || null });
   }
   return [...rows.values()];
+}
+
+/** A property name and, for a padding, margin or inset side, its physical and logical names. */
+function propertyTexts(prop: string): string[] {
+  const texts = [prop];
+  if (/^(padding|margin|inset)-/.test(prop)) {
+    for (const [logical, physical] of DIRECTION_ALIASES) {
+      texts.push(prop.replace(logical, physical).replace(`-${physical}`, `-${logical}`));
+      texts.push(prop.replace(logical, physical));
+    }
+  }
+  return texts;
+}
+
+/**
+ * When the query spells out a property that a result sets (grid-auto-columns), results that hold those words only in
+ * their name parts or value (grid-template-columns: repeat(auto-fit, …)) go last. Other queries keep their order.
+ */
+function propertyMatchesFirst(results: SearchResult[], words: string[], regexArray: RegExp[]): SearchResult[] {
+  const properties = (result: SearchResult) => result.details.properties.map((value: { prop?: string }) => value.prop?.toLowerCase() ?? '');
+  const property = words.join('-');
+  if (words.length < 2 || !results.some(result => properties(result).includes(property))) return results;
+  const matches = (text: string) => regexArray.every(regex => regex.test(text));
+  const setsProperty = (result: SearchResult) =>
+    matches(result.name) || properties(result).some((prop: string) => matches(propertyTexts(prop).join(' ')));
+  return [...results.filter(setsProperty), ...results.filter(result => !setsProperty(result))];
 }
 
 const COMPONENT_CLASS_NAME = /^d-[a-z\d]+(?:-[a-z\d]+)*$/;
@@ -288,13 +317,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
 
     for (const valueObj of classData.values) {
       const prop = valueObj.prop?.toLowerCase() || '';
-      const declarationTexts = [prop];
-      if (/^(padding|margin|inset)-/.test(prop)) {
-        for (const [logical, physical] of DIRECTION_ALIASES) {
-          declarationTexts.push(prop.replace(logical, physical).replace(`-${physical}`, `-${logical}`));
-          declarationTexts.push(prop.replace(logical, physical));
-        }
-      }
+      const declarationTexts = propertyTexts(prop);
       declarationTexts.push(valueObj.value?.toLowerCase() || '');
       declarationTexts.push(valueObj.description?.toLowerCase() || '');
       searchableTexts.push(...declarationTexts);
@@ -337,7 +360,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
     return tier + (shell ? 0.8 + rank / 10 : rank);
   });
   // Ranked under the physical name first, so a logical name takes its twin's place.
-  const filtered = withLogicalNames(ranked, data, exactName);
+  const filtered = propertyMatchesFirst(withLogicalNames(ranked, data, exactName), words, regexArray);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {
     notes.push('Physical/logical direction matches assume horizontal-tb and left-to-right writing; verify the writing mode.');
   }
