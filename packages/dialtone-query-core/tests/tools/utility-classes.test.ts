@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { formatResults, searchUtilityClasses } from '../../src/tools/utility-classes.js';
-import { components as bundledComponents } from '../../src/data.js';
+import { components as bundledComponents, utilityClasses } from '../../src/data.js';
 import type { Component, Metadata, SearchResult, UtilityClassesData } from '../../src/types.js';
 
 const result = (name: string, metadata: Metadata | null): SearchResult => ({
@@ -130,12 +130,28 @@ test.each([
 });
 
 test.each([
-  ['inset-inline-start', '50%', 'd-l50p', 'd-iis50p'],
-  ['inset-block-start', 'calc(-100% + var(--fixed-value, 8px))', 'd-tn100p-calc', 'd-ibsn100p-calc'],
-])('a %s search ranks the logical percentage inset before its physical twin', (prop, value, physical, logical) => {
-  const data = { [physical]: declare(prop, value), [logical]: declare(prop, value) };
-  expect(names(prop, data)).toEqual([logical, physical]);
-  expect(names(physical, data)[0]).toBe(physical);
+  ['inset-block-start', 'ibs', 't'],
+  ['inset-inline-end', 'iie', 'r'],
+  ['inset-block-end', 'ibe', 'b'],
+  ['inset-inline-start', 'iis', 'l'],
+])('the bundled catalog ranks all %s percentage offsets before their physical twins', (prop, prefix, side) => {
+  const ranked = names(prop, utilityClasses);
+  for (const suffix of ['50p', '100p', '100p-calc', 'n50p', 'n100p', 'n100p-calc']) {
+    const logical = `d-${prefix}${suffix}`;
+    const physical = `d-${side}${suffix}`;
+    expect(ranked).toContain(logical);
+    expect(ranked.indexOf(physical)).toBeGreaterThan(ranked.indexOf(logical));
+    expect(names(logical, utilityClasses)[0]).toBe(logical);
+    expect(names(physical, utilityClasses)[0]).toBe(physical);
+  }
+});
+
+test('an exact percentage offset outranks a calc match even when the calc class comes first', () => {
+  const data = {
+    'd-l100p-calc': utilityClasses['d-l100p-calc'],
+    'd-l100p': utilityClasses['d-l100p'],
+  };
+  expect(names('d-l100p', data)).toEqual(['d-l100p', 'd-l100p-calc']);
 });
 
 test('a logical name takes the rank of the physical name it stands in for', () => {

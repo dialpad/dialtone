@@ -11,7 +11,9 @@ keywords: ["top","right","bottom","left","inset","position offset","inset inline
 
 ### Examples
 
-Use `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, `d-l-{stop}`, `d-x-{stop}`, `d-y-{stop}`, `d-all-{stop}` to offset positioned elements. Logical property aliases are also available: `d-ibs-{stop}` (inset-block-start), `d-iie-{stop}` (inset-inline-end), `d-ibe-{stop}` (inset-block-end), `d-iis-{stop}` (inset-inline-start).
+Use `d-ibs-{stop}` (inset-block-start), `d-iie-{stop}` (inset-inline-end), `d-ibe-{stop}` (inset-block-end), or `d-iis-{stop}` (inset-inline-start) to offset one side of a positioned element. The physical aliases are `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, and `d-l-{stop}`. Use `d-x-{stop}`, `d-y-{stop}`, or `d-all-{stop}` for both sides of an axis or all four sides.
+
+For percentage and calc offsets, append `50p`, `100p`, or `100p-calc` directly to a side prefix without a hyphen. For example, `d-ibs50p` sets `inset-block-start` to `50%`, and `d-ibs100p-calc` sets it to `calc(100% + 8px)` by default.
 
 Use coordinate utilities when you need positioning on non-DtBox elements, responsive modifiers, calc offsets such as `100p-calc`, CSS-wide resets, or coordinate values outside DtBox's prop surface.
 
@@ -75,7 +77,7 @@ Use coordinate utilities when you need positioning on non-DtBox elements, respon
 
 ### Examples
 
-Use `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, `d-l-{stop}`, `d-x-{stop}`, `d-y-{stop}`, `d-all-{stop}` to offset positioned elements. Logical property aliases are also available: `d-ibs-{stop}` (inset-block-start), `d-iie-{stop}` (inset-inline-end), `d-ibe-{stop}` (inset-block-end), `d-iis-{stop}` (inset-inline-start).
+For negative spacing stops, add `n` after the hyphen, as in `d-ibs-n25`. For percentages and calc offsets, put `n` directly after the side prefix, as in `d-ibsn50p` and `d-ibsn100p-calc`. The calc offset negates only the percentage, so its default value is `calc(-100% + 8px)`.
 
 ```vue demo
 <!-- @wrapper -->
@@ -94,6 +96,14 @@ Use `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, `d-l-{stop}`, `d-x-{stop}`, `d-y-{
 
 <script setup>
   import { coordinateDirections, coordinates } from '@data/spacing.json';
+
+  const negativeCoordinates = coordinates
+    .filter(({ negative }) => negative === 'yes')
+    .map(({ coordinate, combo, value }) => ({
+      coordinate,
+      combo,
+      value: value.startsWith('calc(') ? value.replace('calc(', 'calc(-') : `-${value}`,
+    }));
 </script>
 
 ### Classes
@@ -110,8 +120,8 @@ Use `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, `d-l-{stop}`, `d-x-{stop}`, `d-y-{
         </tr>
       </thead>
       <tbody>
-        <tr v-for="{coordinate, suffix, combo, negative, value } in coordinates">
-          <th v-if="negative === 'yes'" scope="row">
+        <tr v-for="{ coordinate, combo, value } in negativeCoordinates">
+          <th scope="row">
             <dt-text variant="code-xs" strength="bold">
               <dt-text v-if="value.endsWith('rem')">
                 {{ value }}
@@ -121,7 +131,7 @@ Use `d-t-{stop}`, `d-r-{stop}`, `d-b-{stop}`, `d-l-{stop}`, `d-x-{stop}`, `d-y-{
               <dt-text v-else>{{ value }}</dt-text>
             </dt-text>
           </th>
-          <template v-if="negative === 'yes'" v-for="{direction: dir, prefix: pre, percent} in coordinateDirections">
+          <template v-for="{direction: dir, prefix: pre, percent} in coordinateDirections">
             <td v-if="percent === 'no' && combo === 'no'" class="d-fc-muted d-fs-100 d-ta-center">
               N/A
             </td>

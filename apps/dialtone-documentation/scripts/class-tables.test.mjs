@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import { test } from 'vitest';
@@ -81,6 +82,41 @@ test('every class in the positive and negative coordinate tables ships in both C
   assert.deepEqual(names.filter(name => !builtClasses.has(name)), [], 'dialtone.css');
   assert.deepEqual(names.filter(name => !unlayered.has(name)), [], 'no-layers/dialtone.css');
   assert.deepEqual(names.filter(name => !builtDocs[name]), [], 'dialtone-docs.json');
+});
+
+// Use the token builder's PostCSS dependency, as in dialtone-css's build tests.
+const postcss = createRequire(new URL('../../../packages/dialtone-tokens/package.json', import.meta.url))('postcss');
+
+test.each(['dialtone.css', 'no-layers/dialtone.css'])('%s pairs each logical offset with the correct physical rule', (file) => {
+  const rules = new Map();
+  postcss.parse(built(file)).walkRules(rule => {
+    for (const selector of rule.selectors) rules.set(selector, rule);
+  });
+
+  const offsets = {
+    '50p': '50%',
+    '100p': '100%',
+    '100p-calc': 'calc(100% + var(--fixed-value, 8px))',
+    n50p: '-50%',
+    n100p: '-100%',
+    'n100p-calc': 'calc(-100% + var(--fixed-value, 8px))',
+  };
+  const sides = { ibs: 't', iie: 'r', ibe: 'b', iis: 'l' };
+  const directions = dataFile('spacing.json').coordinateDirections.filter(side => side.percent === 'yes');
+  assert.equal(directions.length, 4);
+  for (const { prefix, direction } of directions) {
+    for (const [suffix, value] of Object.entries(offsets)) {
+      const logical = `d-${prefix}${suffix}`;
+      const physical = `d-${sides[prefix]}${suffix}`;
+      const rule = rules.get(`.${logical}`);
+      assert.ok(rule, logical);
+      assert.ok(rule.selectors.includes(`.${physical}`), `${logical} should share a rule with ${physical}`);
+      const declarations = rule.nodes.map(({ prop, value, important }) => ({ prop, value, important }));
+      assert.deepEqual(declarations, [{ prop: direction, value, important: true }], logical);
+      assert.deepEqual(builtDocs[logical].values, builtDocs[physical].values, logical);
+      assert.deepEqual(builtDocs[logical].values, [{ prop: direction, value: `${value} !important` }], logical);
+    }
+  }
 });
 
 // The pages build their "Deprecated" badges from these sources; CLI/MCP lookup flags them in dialtone-css.
