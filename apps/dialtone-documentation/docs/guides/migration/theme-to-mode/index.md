@@ -7,7 +7,7 @@ keywords: ["dark mode", "light mode", "setTheme", "setMode", "brand", "contrast"
 ## TLDR
 
 > [!WARNING] Breaking change
-> `setTheme()` is deprecated and `data-dt-theme` no longer set by default. Projects adopting `next` must migrate to the layered API. Run the migration script to automate the transition.
+> `setTheme()` is deprecated and `data-dt-theme` no longer set by default. Projects adopting Dialtone 10 must migrate to the layered API. Run the migration script to automate the transition.
 
 - `setTheme()` still works but is deprecated. Migrate to `initDialtoneTheme()` for startup, `setMode()` / `setBrand()` / `setContrast()` / `setMaterial()` for runtime switching.
 - Root attributes: `data-dt-theme` is no longer set. New attributes are `data-dt-mode`, `data-dt-brand`, `data-dt-contrast`, and `data-dt-material`.

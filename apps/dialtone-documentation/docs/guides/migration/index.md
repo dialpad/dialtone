@@ -4,9 +4,9 @@ description: Step-by-step guides for migrating to the latest Dialtone major vers
 keywords: ["upgrade", "breaking changes", "deprecations", "codemod", "automated tooling"]
 ---
 
-This guide walks you through every breaking and deprecation change in the upcoming Dialtone major release. Work through each section that applies to your codebase, run the provided migration tools, and verify the results. Reviewing a migrated surface as a designer or QA? Start with [Visual Changes for Designers](./visual-changes/) — before/after imagery of the most significant intentional visual changes and how to tell a refresh from a regression.
+This guide walks you through every breaking and deprecation change in Dialtone 10. Work through each section that applies to your codebase, run the provided migration tools, and verify the results. Reviewing a migrated surface as a designer or QA? Start with [Visual Changes for Designers](./visual-changes/) — before/after imagery of the most significant intentional visual changes and how to tell a refresh from a regression.
 
-The component pages themselves are a comparison resource: the current docs and the Next preview render the same live examples, so you can put any component and prop combination side by side. For example, compare [DtButton today](https://dialtone.dialpad.com/components/button.html) with [DtButton on Next](https://dialtone.dialpad.com/components/button.html). Whenever you need to confirm an intended rendering, the Next docsite is the source of truth.
+To confirm how a component should look now, check its page, such as [DtButton](/components/button.md).
 
 > [!INFO] Automated tooling available
 > Most migrations ship with CLI tools or ESLint auto-fix rules. Run them first, then handle the manual cases flagged in each guide.
@@ -43,13 +43,14 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 17 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
 | 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
+| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. It lists most of what it can't convert, and the guide has a search for the rest. |
 
 ### Framework
 
 | # | Guide | Breaking? | Tool | Summary |
 | --- | --- | --- | --- | --- |
-| 20 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
-| 21 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
+| 21 | [Theme to mode](./theme-to-mode/) | **Yes** | `dialtone-migration-helper` | Legacy `setTheme` deprecated. New layered API uses `setMode` / `setBrand` / `setContrast` / `initDialtoneTheme`. Root attributes `data-dt-theme` → `data-dt-mode` + `data-dt-brand` + `data-dt-contrast`. |
+| 22 | [Vue 2 removal](./vue2-removal/) | **Yes** | — | Vue 2 support dropped. Last Vue 2 version: `9.154.0`. |
 
 ## Quick start
 
@@ -58,7 +59,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
-> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The pinned version below predates `--from-9` and converts every color stop and stack gap it runs on, so don't run color stops or stack gaps with it on an app already on Dialtone 9.192 or later, or on a folder whose colors or gaps were already converted. That includes `--all`: run the other migrations there by name (see "Color and gap values" below). The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. Version 9.10.0 doesn't include [DtIcon to icon components](./icon-components/): run that one from your installed package. The pinned version below predates `--from-9` and converts every color stop and stack gap it runs on, so don't run color stops or stack gaps with it on an app already on Dialtone 9.192 or later, or on a folder whose colors or gaps were already converted. That includes `--all`: run the other migrations there by name (see "Color and gap values" below). The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
 
 ```bash
 # Check which migrations your codebase still needs
@@ -89,7 +90,9 @@ npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone
 > [!INFO] Custom package name
 > Some teams run multiple versions of Dialtone side by side during an incremental migration by installing the new version under an alias such as `@dialpad/dialtone-next`. Pass `--package <path>` so migrations that inject component imports (Flex to Stack, Typography) use it. The value is written as the import path, so pass one that exports the components, such as `@dialpad/dialtone-next/vue`. Without it, they follow the imports your app already has and leave a file unchanged when they can't tell.
 >
-> Both import-injecting migrations are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
+> Flex to Stack and Typography are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
+>
+> [DtIcon to icon components](./icon-components/) also adds imports, but ignores `--package`: it picks the icon import path from your installed packages.
 
 ### Individual scripts
 
@@ -153,7 +156,10 @@ npx dialtone-migrate --only scrollbar-always --cwd ./src
 # 17. Typography utilities to DtText
 npx dialtone-migrate --only typography --cwd ./src
 
-# 18. ESLint auto-fix pass
+# 18. DtIcon to icon components (static <dt-icon> tags; lists the rest)
+npx dialtone-migrate --only icon-components --cwd ./src
+
+# 19. ESLint auto-fix pass
 npx eslint --fix "src/**/*.vue"
 ```
 

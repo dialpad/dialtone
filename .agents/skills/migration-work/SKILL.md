@@ -98,7 +98,7 @@ Model to copy: `dialtone_migrate_text_variant/` in `packages/dialtone-css/lib/bu
 - `id` (what `--only` takes), `name`, `description`. `--help` prints id and `name`; `description` shows in the interactive list and `--health-check`.
 - `category`: `'required'` (breaking; `--all` runs these) or `'opt-in'` (needs `--include-opt-in`, `--only` or a pick in the interactive list).
 - `type`: `'config'` (with `configName`), `'standalone'` (with `scriptDir`) or `'manual'` (only prints that manual work is needed).
-- `detectPatterns` (what the health check counts as pending; `text-variant` and `stack-wrap` have `[]`, and the check calls `text-variant`'s `transformContent` and `stack-wrap`'s `listCandidates`, which also checks the installed DtStack) and `fileExtensions`.
+- `detectPatterns` (what the health check counts as pending; `text-variant` and `stack-wrap` have `[]`, and the check calls the `transformContent` of `text-variant` and `icon-components`, and `stack-wrap`'s `listCandidates`, which also checks the installed DtStack) and `fileExtensions`.
 - Optional: `scale` (the two migrations planned by `scale_plan.mjs`; they run first), `after` (skipped while that scale migration leaves values), `supportsPackageArg` (only if it injects imports and accepts `--package`), `supportsLinkRenderingArgs` (link-rendering only), `reportOnly` (a standalone script that only lists changes, such as `stack-wrap`: the runner skips its confirmation when only such stages are selected and reports the run as manual work). `extraArgs` is typed but unused.
 
 **Write the transform** (standalone).

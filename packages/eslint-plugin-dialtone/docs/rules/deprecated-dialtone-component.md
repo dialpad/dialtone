@@ -6,7 +6,9 @@ This informs developers of deprecated Dialtone components and suggests what to u
 
 ### DtIcon
 
-`DtIcon` is a generic wrapper component that renders an icon by `name` prop. Import specific icon components directly from `@dialpad/dialtone-icons/vue3` instead — this avoids loading the entire icon registry and makes icon usage statically analyzable.
+`DtIcon` is a generic wrapper component that renders an icon by `name` prop. Import specific icon components directly from `@dialpad/dialtone-icons/vue` instead — this avoids loading the entire icon registry and makes icon usage statically analyzable.
+
+To convert your static `<dt-icon name="x">` tags, run `npx dialtone-migrate --only icon-components --cwd ./src`. The [DtIcon to icon components guide](https://dialtone.dialpad.com/guides/migration/icon-components/) covers what it leaves for you.
 
 ### DtRecipe* components
 
@@ -16,7 +18,7 @@ See the [migration guide](https://dialtone.dialpad.com/about/whats-new/) for det
 
 | Deprecated | Replacement | Package |
 | --- | --- | --- |
-| `DtIcon` | e.g. `DtIconPhoneHangUp` | `@dialpad/dialtone-icons/vue3` |
+| `DtIcon` | e.g. `DtIconPhoneHangUp` | `@dialpad/dialtone-icons/vue` |
 | `DtRecipeComboboxMultiSelect` | `DtComboboxMultiSelect` | `@dialpad/dialtone` |
 | `DtRecipeComboboxWithPopover` | `DtComboboxWithPopover` | `@dialpad/dialtone` |
 | `DtRecipeMotionText` | `DtMotionText` | `@dialpad/dialtone` |
@@ -60,7 +62,7 @@ Examples of **correct** code for this rule:
 **direct icon component import**:
 
 ```js
-import { DtIconPhoneHangUp } from '@dialpad/dialtone-icons/vue3';
+import { DtIconPhoneHangUp } from '@dialpad/dialtone-icons/vue';
 ```
 
 **import of the replacement UI-Kit component**:
