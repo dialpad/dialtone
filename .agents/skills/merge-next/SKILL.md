@@ -31,7 +31,7 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
 
 - Stop before changing branches when the worktree contains tracked or untracked changes. Do not stash, discard, stage, or rewrite user work.
 - Do not create a PR or squash this merge. The historical relationship between `staging` and `next` must be preserved. Push the merge commit directly to `next`.
-- Use CLI merge commands and keep the repository in a merge state through conflict resolution, migration, and thumbnail regeneration.
+- Use CLI merge commands and keep the repository in a merge state through conflict resolution and thumbnail regeneration.
 - Resolve only merge-introduced problems. Report pre-existing failures separately.
 - Do not create, update, assign, or transition Jira issues.
 - User approval is required before creating the merge commit.
@@ -70,15 +70,7 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
 
    Stage the resolved files. Verify `git diff --name-only --diff-filter=U` is empty and no conflict markers remain (`git diff --cached | grep -E '^[+](<<<<<<<|>>>>>>>)( |$)'` finds nothing).
 
-6. While the repository is still in the merge state, preview and apply the color-stop migration:
-
-   ```bash
-   node scripts/merge-migrate-color-stops.mjs --merge-from origin/staging --dry-run --verbose
-   echo "y" | node scripts/merge-migrate-color-stops.mjs --merge-from origin/staging --verbose
-   ```
-
-7. Resolve any overlap files reported by the migration, then stage its tracked changes with `git add -u`.
-8. Run one forced, dependency-aware thumbnail regeneration, then stage only the generated PNGs:
+6. Run one forced, dependency-aware thumbnail regeneration, then stage only the generated PNGs:
 
    ```bash
    pnpm nx run dialtone-documentation:thumbs -- --force
@@ -89,15 +81,15 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
 
    If generation fails, stop. Do not continue to review or commit with stale or partial thumbnail output.
 
-9. Present a conflict-resolution summary with one line per originally conflicted file saying what was chosen or combined and why, then show the staged diff for those files (`xargs -r git diff --cached -- < /tmp/dialtone-merge-next-conflicts.txt`) and the thumbnail generation result and artifact count. Wait for user confirmation before committing. Do not continue until approval is explicit.
-10. Create the default merge commit. Pre-commit hooks run here; the forced thumbnail pass already ran against the final staged state, so thumbnail generation should be a cache hit.
+7. Present a conflict-resolution summary with one line per originally conflicted file saying what was chosen or combined and why, then show the staged diff for those files (`xargs -r git diff --cached -- < /tmp/dialtone-merge-next-conflicts.txt`) and the thumbnail generation result and artifact count. Wait for user confirmation before committing. Do not continue until approval is explicit.
+8. Create the default merge commit. Pre-commit hooks run here; the forced thumbnail pass already ran against the final staged state, so thumbnail generation should be a cache hit.
 
     ```bash
     git commit --no-edit
     ```
 
-11. Fix only merge-introduced lint problems (for example extra blank lines in `.mdx` files, or imports left unused by a conflict resolution) in a separate, convention-compliant commit after receiving approval for those changes, such as `fix(<scope>): NO-JIRA fix lint issues from staging merge`.
-12. Run production, Storybook, documentation, test, and lint validation. For each failure, decide whether it also fails on `staging` (pre-existing) or was introduced by the merge; fix only the latter.
+9. Fix only merge-introduced lint problems (for example extra blank lines in `.mdx` files, or imports left unused by a conflict resolution) in a separate, convention-compliant commit after receiving approval for those changes, such as `fix(<scope>): NO-JIRA fix lint issues from staging merge`.
+10. Run production, Storybook, documentation, test, and lint validation. For each failure, decide whether it also fails on `staging` (pre-existing) or was introduced by the merge; fix only the latter.
 
     ```bash
     pnpm nx run dialtone:build
@@ -107,7 +99,7 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
     pnpm nx run dialtone:lint:all
     ```
 
-13. Report pass, fail, and pre-existing results. Ask for explicit permission before running:
+11. Report pass, fail, and pre-existing results. Ask for explicit permission before running:
 
     ```bash
     git push origin next
@@ -117,7 +109,7 @@ Merge current `origin/staging` into current `next` with a CLI merge commit, pres
 
 - The merge commit preserves `staging` and `next` history.
 - All original conflicts and their resolutions are reported.
-- The migration and forced dependency-aware thumbnail target run before user approval and commit.
+- The forced dependency-aware thumbnail target runs before user approval and commit.
 - Full validation results distinguish merge-introduced from pre-existing failures.
 - The branch is pushed only if the user explicitly approved it; otherwise it remains local.
 

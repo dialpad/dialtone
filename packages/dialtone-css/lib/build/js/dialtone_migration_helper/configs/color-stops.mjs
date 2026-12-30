@@ -10,6 +10,8 @@ const MAP = {
 };
 
 export default {
+  // Most stops exist on both scales, so dialtone-migrate changes them only with --from-9.
+  scale: 'color',
   // Old and new stop numbers overlap (e.g. purple 250→300, but 300 is itself
   // an old key that maps to 400, which maps to 600, then 950). The master
   // migration script re-applies expressions to already-rewritten content
@@ -24,8 +26,7 @@ export default {
       'eg. d-bgc-purple-350 to d-bgc-purple-500\n' +
     '- Includes HSL variants (-h, -s, -l, -a, -hsl, -hsla) and OKLCH variants (-h, -c, -l, -a, -oklch, -oklcha)\n' +
     '- Colors affected: purple, blue, magenta, gold, green, red. Other colors were already 12-stop.\n' +
-    '- SAFE TO RE-RUN: singlePass prevents the master script\'s convergence loop from\n' +
-      'cascading a value through multiple stop hops in the same run.\n',
+    '- Changes nothing without --from-9: only use it on an app from Dialtone 9.191 or earlier, not yet converted.\n',
   patterns: ['**/*.{css,less,html,vue,md,js,ts,jsx,tsx}'],
   expressions: [
     // CSS custom properties: var(--dt-color-{color}-{stop}) with optional HSL/OKLCH suffix
