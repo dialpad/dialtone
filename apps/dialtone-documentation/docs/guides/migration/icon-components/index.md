@@ -7,7 +7,7 @@ keywords: ["DtIcon", "dt-icon", "dialtone-icons", "icon", "codemod", "deprecatio
 ## TLDR
 
 > [!WARNING] Deprecation
-> `DtIcon` is deprecated. It still works, but you should import the icon components you use from `@dialpad/dialtone-icons` instead. The `icon-components` migration converts the static tags for you and lists the rest.
+> `DtIcon` is deprecated. It still works, but you should import the icon components you use from `@dialpad/dialtone-icons` instead. The `icon-components` migration converts the static tags for you and lists most of the rest.
 
 ## What Changed
 
@@ -61,7 +61,7 @@ The script ignores `--package`. With `--no-import` it changes nothing and only l
 
 ## What you change by hand
 
-What it can't convert is listed for you; search each listed file for `DtIcon`. Each line gives `file:line:column`, the reason and what to do, with one line for each tag left in a `.vue` file and one for a script file. Common cases:
+It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-icon>` tags to find the rest, such as a `DtIcon` that is registered globally or reached through a namespace or dynamic import. Each line gives `file:line:column`, the reason and what to do, with one line for each tag left in a `.vue` file and one for a script file. Common cases:
 
 - A bound name (`:name="icon"`), a `v-bind` object or a dynamic argument.
 - A name that isn't in your installed icons, such as a removed or renamed icon. Choose the icon yourself.

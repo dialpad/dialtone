@@ -6,7 +6,7 @@ keywords: ["upgrade", "breaking changes", "deprecations", "codemod", "automated 
 
 This guide walks you through every breaking and deprecation change in Dialtone 10. Work through each section that applies to your codebase, run the provided migration tools, and verify the results. Reviewing a migrated surface as a designer or QA? Start with [Visual Changes for Designers](./visual-changes/) — before/after imagery of the most significant intentional visual changes and how to tell a refresh from a regression.
 
-To confirm how a component should look now, check its page, such as [DtButton](/components/button.html).
+To confirm how a component should look now, check its page, such as [DtButton](/components/button.md).
 
 > [!INFO] Automated tooling available
 > Most migrations ship with CLI tools or ESLint auto-fix rules. Run them first, then handle the manual cases flagged in each guide.
@@ -43,7 +43,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 17 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
 | 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
-| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. What it can't convert is listed for you; search each listed file for `DtIcon`. |
+| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-icon>` tags to find the rest. |
 
 ### Framework
 
