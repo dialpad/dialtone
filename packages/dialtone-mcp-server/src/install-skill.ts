@@ -148,6 +148,10 @@ function stampedSkill(source: string, version: string): string {
   return addStamp(shipped, version, hashFolder(source, shipped));
 }
 
+/** True when `setup` would leave the copy at `destination` as it is, so writes nothing there. */
+export const leftAlone = (destination: string, version: string) =>
+  existsSync(destination) && !check(destination, shippedSkill(), version, true).ok;
+
 /** Where `install-skill` writes, and whether each copy is exactly what it would write now. */
 export function skillCopies(version: string, cwd: string): { path: string, files: string[], current: boolean }[] {
   const source = shippedSkill();

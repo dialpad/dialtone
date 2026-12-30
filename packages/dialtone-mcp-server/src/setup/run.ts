@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import semver from 'semver';
-import { installSkill, skillCopies } from '../install-skill.js';
+import { installSkill, leftAlone, skillCopies } from '../install-skill.js';
 import { declaredSpec, declaresDialtone, installedProblems, newerServerNeeded, toolProblems, versionProblem } from './installed.js';
 import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
 import {
@@ -77,35 +77,47 @@ export function packageManager(root: string, app: string): Manager {
 }
 
 // The folders among `dirs` this process isn't allowed to write in, as under Codex's sandbox. Only a real write
-// answers that, so each gets a file that is removed again, along with any folder made to hold it.
+// answers that, so each gets a new file that is removed again, along with the folders made to hold it.
 function closedFolders(root: string, dirs: string[]): string[] {
   return dirs.filter((dir) => {
-    const probe = join(root, dir, `.dialtone-probe-${process.pid}`);
-    let made: string | undefined;
+    const made: string[] = [];
+    let probe: string | undefined;
     try {
-      made = mkdirSync(dirname(probe), { recursive: true });
-      writeFileSync(probe, '');
-      rmSync(probe);
+      let folder = root;
+      // One level at a time, so a refusal partway still leaves a list of what to remove.
+      for (const part of dir.split('/')) {
+        folder = join(folder, part);
+        if (existsSync(folder)) continue;
+        mkdirSync(folder);
+        made.unshift(folder);
+      }
+      const file = join(folder, `.dialtone-probe-${process.pid}`);
+      writeFileSync(file, '', { flag: 'wx' });
+      probe = file;
       return false;
     } catch (error) {
       // Anything else, such as a file where the folder goes, is reported by the step that meets it.
       return ['EACCES', 'EPERM', 'EROFS'].includes((error as NodeJS.ErrnoException).code!);
     } finally {
-      if (made) rmSync(made, { recursive: true, force: true });
+      if (probe) rmSync(probe);
+      for (const folder of made) {
+        try { rmdirSync(folder); } catch { break; } // Someone else has put something in it.
+      }
     }
   });
 }
 
-// The folders a run would write in.
+// The folders a first run writes files in. The app's folder is the package manager's.
 function pendingFolders(root: string, appPath: string, version: string): string[] {
-  const manifest = readJson(join(root, appPath, 'package.json'));
-  const first = !existsSync(join(root, LAUNCHER));
-  const files = [launcherTarget(root, appPath), claudeRegistration(root), codexRegistration(root, first),
-    claudeApprovals(root, first), ...ruleTargets(root, appPath)];
+  const claude = claudeRegistration(root);
+  const files = [launcherTarget(root, appPath), claude, codexRegistration(root),
+    claudeApprovals(root, !!claude.added), ...ruleTargets(root, appPath)];
+  const copies = skillCopies(version, root)
+    .filter((copy) => !copy.current && !blockedLink(root, copy.path) && !leftAlone(join(root, copy.path), version));
   return [...new Set([
-    ...[SERVER, CLI].some((name) => declaredSpec(manifest, name) === null) ? [appPath] : [],
     ...files.filter((file) => file.write !== undefined).map((file) => dirname(file.path)),
-    ...skillCopies(version, root).filter((copy) => !copy.current && !blockedLink(root, copy.path)).map((copy) => copy.path),
+    // Replacing a copy removes it first, which writes in the folder above.
+    ...copies.flatMap(({ path }) => (existsSync(join(root, path)) ? [dirname(path), path] : [path])),
   ])];
 }
 
@@ -335,7 +347,8 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     const manager = packageManager(root, app);
     const preflight = launcherTarget(root, appPath);
     if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
-    const closed = closedFolders(root, pendingFolders(root, appPath, version));
+    // Only a first run stops halfway for good: its rerun finds the launcher and adds no approvals.
+    const closed = existsSync(join(root, LAUNCHER)) ? [] : closedFolders(root, pendingFolders(root, appPath, version));
     if (closed.length) {
       throw new Error(`Can't write ${closed.join(', ')}. Run the same command outside the sandbox or with approval.`);
     }
