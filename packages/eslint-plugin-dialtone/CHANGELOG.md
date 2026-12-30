@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.19.0...eslint-plugin-dialtone/v1.20.0) (2026-12-30)
+
+
+### Features
+
+* **Css:** DLT-4240 add a migration from DtIcon names to icon components ([#2005](https://github.com/dialpad/dialtone/issues/2005)) ([3141dd1](https://github.com/dialpad/dialtone/commit/3141dd1c5ee8e8db85e1f931748f9edd61058a8d))
+
 # [1.19.0](https://github.com/dialpad/dialtone/compare/eslint-plugin-dialtone/v1.18.1...eslint-plugin-dialtone/v1.19.0) (2026-12-30)
 
 
