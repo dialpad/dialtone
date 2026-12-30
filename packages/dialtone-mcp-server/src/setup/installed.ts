@@ -95,6 +95,10 @@ export function toolProblems(app: string, root: string): string[] {
   return [SERVER, CLI].flatMap((name) => {
     const spec = declaredSpec(manifest, name);
     if (spec === null) return [`${name} isn't declared in the app's package.json.`];
+    // `latest` and other tags pin nothing; `catalog:` and `workspace:` have a colon and aren't judged.
+    if (/^[a-z][\w.-]*$/i.test(spec) && !semver.validRange(spec)) {
+      return [`${name} is declared as "${spec}", a tag rather than a version; declare the version.`];
+    }
     const dir = findPackage(app, root, name);
     if (!dir) return [`${name} isn't installed.`];
     const installed = readJson(join(dir, 'package.json'));

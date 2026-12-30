@@ -35,7 +35,7 @@ pnpm nx run dialtone-mcp-server:build
 
 ## Provides
 
-5 search tools: `search_components`, `search_utility_classes`, `search_tokens`, `search_icons`, `search_documentation`
+7 lookup tools: `search_components`, `search_utility_classes`, `search_tokens`, `search_icons`, `search_documentation`, `get_component`, `get_documentation`
 6 resources: utility-classes, tokens, components, icons, client-rules, documentation
 
 ## Tool Interface Rules

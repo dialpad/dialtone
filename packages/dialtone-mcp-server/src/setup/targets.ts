@@ -1,5 +1,6 @@
 // Each file `setup` manages: what it holds now, what it should hold, and why not when it can't be changed.
 // `setup` writes the results; `--check` reports any that aren't already right.
+import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -58,8 +59,12 @@ export function blockedLink(root: string, path: string): string | null {
   return link && (link.inside ? `${link.step} is a link; setup doesn't write through it.` : outsideLink(root, path));
 }
 
-const readText = (root: string, path: string): string | null =>
-  existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null;
+// Null when there is no file; false when it isn't UTF-8, where writing it back would destroy it.
+const readText = (root: string, path: string): string | false | null => {
+  if (!existsSync(join(root, path))) return null;
+  const bytes = readFileSync(join(root, path));
+  return isUtf8(bytes) && bytes.toString('utf8');
+};
 const eolOf = (text: string) => (text.includes('\r\n') ? '\r\n' : '\n');
 const object = (value: unknown): value is Record<string, any> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -73,7 +78,8 @@ export function launcherTarget(root: string, app: string): Result {
   const path = LAUNCHER;
   const source = launcherSource(app);
   const wanted = `// setup stamp ${digest(source)}; edit nothing here, run setup again.\n${source}`;
-  const current = readText(root, path)?.replace(/\r\n/g, '\n') ?? null;
+  const raw = readText(root, path);
+  const current = raw === false ? '' : raw?.replace(/\r\n/g, '\n') ?? null;
   // Refused even when the content matches: the file it points to isn't this team's.
   const outside = outsideLink(root, path);
   if (outside) return { path, skip: outside };
@@ -101,6 +107,7 @@ interface Json { text: string, value: Record<string, any> }
 function readJsonc(root: string, path: string, strict = false): Json | null | 'invalid' {
   const raw = readText(root, path);
   if (raw === null) return null;
+  if (raw === false) return 'invalid';
   const text = raw.replace(/^\uFEFF/, '');
   const errors: ParseError[] = [];
   const value = parseJsonc(text, errors, { allowTrailingComma: !strict, disallowComments: strict });
@@ -147,9 +154,16 @@ function setJson(raw: string, path: string[], value: unknown, append = false): s
 
 const newJson = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
+// The edited text must read as the old values plus ours; anything else is left for a person.
+function reads(text: string, expected: unknown, strict = false): boolean {
+  const errors: ParseError[] = [];
+  const value = parseJsonc(text.replace(/^\uFEFF/, ''), errors, { allowTrailingComma: !strict, disallowComments: strict });
+  return !errors.length && isDeepStrictEqual(value, expected);
+}
+
 const entry = { command: 'node', args: ['-e', FIND] };
 const sameEntry = (found: Record<string, any>) => found.command === 'node' && isDeepStrictEqual(found.args, entry.args) &&
-  found.url === undefined && found.cwd === undefined && found.enabled !== false;
+  found.url === undefined && found.cwd === undefined;
 const runsDialtone = (server: unknown) => object(server) &&
   /dialtone-mcp-server|\.dialtone\/mcp-server/.test(`${server.command} ${[server.args].flat().join(' ')}`);
 // Why a registration must not be added: a link, or the server already registered under another name.
@@ -168,7 +182,7 @@ export function claudeRegistration(root: string): Registration {
   const path = '.mcp.json';
   const file = readJsonc(root, path, true);
   const byHand = `Add under mcpServers: "dialtone": ${JSON.stringify(entry)}`;
-  if (file === 'invalid') return { path, skip: `it isn't plain JSON (no comments or trailing commas), or repeats a key. ${byHand}` };
+  if (file === 'invalid') return { path, skip: `it isn't plain JSON in UTF-8 (no comments or trailing commas), or repeats a key. ${byHand}` };
   const servers = file?.value.mcpServers === undefined ? {} : file.value.mcpServers;
   if (!object(servers)) return { path, skip: `mcpServers is not an object. ${byHand}` };
   const found = servers.dialtone;
@@ -179,6 +193,9 @@ export function claudeRegistration(root: string): Registration {
     return { path, skip: `it has a different "dialtone" server; to replace it, delete that entry and run setup again, which adds ${JSON.stringify(entry)}` };
   }
   const write = !file ? newJson({ mcpServers: { dialtone: entry } }) : setJson(file.text, ['mcpServers', 'dialtone'], entry);
+  if (file && !reads(write, { ...file.value, mcpServers: { ...servers, dialtone: entry } }, true)) {
+    return { path, skip: `it can't be edited safely. ${byHand}` };
+  }
   return { path, write, added: true };
 }
 
@@ -191,7 +208,7 @@ const denies = (rules: unknown[], tool: string) => rules.some((rule) => typeof r
 export function claudeApprovals(root: string, add: boolean): Result {
   const path = '.claude/settings.json';
   const file = readJsonc(root, path);
-  if (file === 'invalid') return { path, ...(add && { skip: "it isn't valid JSON, or repeats a key, so nothing was approved." }) };
+  if (file === 'invalid') return { path, ...(add && { skip: "it isn't valid JSON in UTF-8, or repeats a key, so nothing was approved." }) };
   const settings = file?.value ?? {};
   const permissions = object(settings.permissions) ? settings.permissions : {};
   const allow: unknown[] = Array.isArray(permissions.allow) ? permissions.allow : [];
@@ -228,6 +245,14 @@ export function claudeApprovals(root: string, add: boolean): Result {
   }
   if (rules.length && permissions.allow === undefined) text = setJson(text, ['permissions', 'allow'], rules);
   else for (const rule of rules) text = setJson(text, ['permissions', 'allow'], rule, true);
+  const expected = {
+    ...settings,
+    ...(approveServer && { enabledMcpjsonServers: [...enabled, 'dialtone'] }),
+    ...(rules.length && { permissions: { ...permissions, allow: [...allow, ...rules] } }),
+  };
+  if (!reads(text, expected)) {
+    return { path, skip: "it can't be edited safely, so nothing was approved.", notes };
+  }
   return { path, write: text, notes };
 }
 
@@ -252,24 +277,27 @@ const codexTable = [
 
 export function codexRegistration(root: string, approve = true): Registration {
   const path = CODEX;
-  const text = readText(root, path);
-  const config = tryToml((text ?? '').replace(/^\uFEFF/, ''));
+  const raw = readText(root, path);
+  const config = raw === false ? null : tryToml((raw ?? '').replace(/^\uFEFF/, ''));
   const snippet = codexTable.join('\n');
-  if (!config) return { path, skip: `it isn't valid TOML. Add:\n${snippet}` };
+  if (!config) return { path, skip: `it isn't valid ${raw === false ? 'UTF-8' : 'TOML'}. Add:\n${snippet}` };
+  const text = raw || '';
   const servers = config.mcp_servers ?? {};
   const found = servers.dialtone;
   // A shorter timeout than ours gives up before the launcher has finished waiting.
   if (found && sameEntry(found) && found.startup_timeout_sec >= 60) {
     const unapproved = LOOKUP_TOOLS.filter((tool) => found.tools?.[tool]?.approval_mode !== 'approve');
-    return { path, notes: unapproved.length ? [`Codex: not approved by this project: ${unapproved.join(', ')}.`] : [] };
+    const notes = unapproved.length ? [`Codex: not approved by this project: ${unapproved.join(', ')}.`] : [];
+    if (found.enabled === false) notes.push(`${path} sets the dialtone server to enabled = false; left as it is.`);
+    return { path, notes };
   }
   const refused = refusal(root, path, servers);
   if (refused) return { path, skip: refused };
   if (found !== undefined) {
     return { path, skip: `it has a different "dialtone" server; to replace it, delete its tables and run setup again, which adds:\n${snippet}` };
   }
-  const eol = eolOf(text ?? '');
-  const header = '# Dialtone MCP server. Codex reads this only in a trusted project.';
+  const eol = eolOf(text);
+  const header ='# Dialtone MCP server. Codex reads this only in a trusted project.';
   const approvals = (approve ? LOOKUP_TOOLS : []).flatMap((tool) =>
     ['', `[mcp_servers.dialtone.tools.${tool}]`, 'approval_mode = "approve"']);
   const block = [header, ...codexTable, ...approvals, ''].join(eol);
@@ -305,7 +333,7 @@ export function ruleTargets(root: string, app: string): Result[] {
   const claudeText = readText(root, claude);
   const agentsText = readText(root, agents);
   const linked = claudeText !== null && realOf(join(root, claude)) === realOf(join(root, agents));
-  const imports = claudeText !== null && prose(claudeText).split(/\s+/).some((word) =>
+  const imports = !!claudeText && prose(claudeText).split(/\s+/).some((word) =>
     word.startsWith('@') && join(root, dirname(claude), word.slice(1)) === join(root, agents));
   // A link or import means one file serves both.
   const files = linked
@@ -314,6 +342,7 @@ export function ruleTargets(root: string, app: string): Result[] {
   const results: Result[] = files.map((path) => {
     const text = readText(root, path);
     const notes: string[] = [];
+    if (text === false) return { path, skip: `it isn't UTF-8. Add this line by hand: ${rule}` };
     if (text !== null && prose(text).includes('use-dialtone')) {
       const lines = prose(text).split(/\r?\n/).filter(generated);
       if (lines.length && !lines.includes(rule)) {
@@ -344,13 +373,16 @@ export function codexRuleProblems(root: string): string[] {
   if (existsSync(join(root, 'AGENTS.override.md'))) {
     return ['AGENTS.override.md replaces AGENTS.md for Codex; add the rule to it too.'];
   }
-  const read = prose(readText(root, 'AGENTS.md') ?? '');
+  const read = prose(readText(root, 'AGENTS.md') || '');
   if (!read.includes('use-dialtone')) return [];
   const bytes = Buffer.from(read);
-  let head = bytes.subarray(0, CODEX_BUDGET).toString();
+  const set = tryToml((readText(root, CODEX) || '').replace(/^\uFEFF/, ''))?.project_doc_max_bytes;
+  const budget = Number.isInteger(set) && set >= 0 ? set : CODEX_BUDGET;
+  let head = bytes.subarray(0, budget).toString();
   // A line cut short isn't a rule Codex can follow.
-  if (bytes.length > CODEX_BUDGET) head = head.slice(0, head.lastIndexOf('\n') + 1);
-  return head.includes('use-dialtone') ? [] : ['The rule in AGENTS.md is past the 32 KiB Codex reads; move it higher.'];
+  if (bytes.length > budget) head = head.slice(0, head.lastIndexOf('\n') + 1);
+  return head.includes('use-dialtone') ? []
+    : [`The rule in AGENTS.md is past the ${Math.round(budget / 1024)} KiB Codex reads; move it higher.`];
 }
 
 export const repoPath = (root: string, path: string) => relative(root, path).split(sep).join('/') || '.';

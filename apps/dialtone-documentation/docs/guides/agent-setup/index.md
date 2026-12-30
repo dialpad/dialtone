@@ -45,7 +45,7 @@ The app must declare `@dialpad/dialtone`, `@dialpad/dialtone-vue` or `@dialpad/d
 | `.mcp.json` | The `dialtone` server for Claude Code |
 | `.codex/config.toml` | The `dialtone` server for Codex |
 | `CLAUDE.md` and `AGENTS.md` | Dialtone's one-line rule, where each assistant reads it |
-| `.claude/skills/use-dialtone/` and `.agents/skills/use-dialtone/` | The [`use-dialtone` skill](/guides/mcp-server/) |
+| `.claude/skills/use-dialtone/` and `.agents/skills/use-dialtone/` | The [`use-dialtone` skill](/guides/getting-started/#add-the-use-dialtone-skill) |
 | `.claude/settings.json` | Approval for the `dialtone` server and its lookup tools |
 
 Existing content is kept. An edited launcher or skill copy, or a different `dialtone` server, is left alone, and setup prints what it skipped and why. To replace it, delete that file, entry or folder and run setup again. A second run changes nothing. A config that can't be edited safely, such as an `.mcp.json` with comments or a repeated key, is left as it is, with the entry to add by hand. Claude Code loads no servers from an `.mcp.json` that isn't plain JSON.
@@ -58,7 +58,7 @@ The first time setup registers the server, it also approves the server and its s
 
 Claude Code reads `.claude/settings.json` from the folder a session starts in. Start it at the repository root, or a session started in an app folder won't get these approvals.
 
-Once `.dialtone/mcp-server.mjs` exists, setup never adds approvals, so removing them sticks. That also applies if the first run couldn't register the server, or you add the second assistant later. To add them by hand, put this in `.claude/settings.json`, merged with what's there:
+Once `.dialtone/mcp-server.mjs` exists, setup never adds approvals, so removing them sticks. That also applies if the first run skipped a registration, such as for a different `dialtone` entry, or you add the second assistant later. To add them by hand, put this in `.claude/settings.json`, merged with what's there:
 
 ```json
 {
@@ -92,7 +92,7 @@ Repeat it for `search_tokens`, `search_utility_classes`, `search_icons`, `search
 2. Trust the folder when the assistant asks. Codex reads project configuration only in a trusted project.
 3. Start a new session.
 
-If you added a `dialtone` server by hand for this app, it takes priority over the shared one. In Claude Code, remove it with `claude mcp remove dialtone --scope local`. In Codex, a user-level `[mcp_servers.dialtone]` merges with the project's entry, so rename or remove it only if you know it was meant for this app.
+Check for a `dialtone` server you added by hand. In Claude Code, a local-scope entry overrides the shared one: remove it with `claude mcp remove dialtone --scope local`. A user-scope entry doesn't. In Codex, a user-level `[mcp_servers.dialtone]` mixes with the project's entry, so rename or remove it only if you added it for this app.
 
 To confirm it works, ask your assistant to look up a component with the Dialtone MCP server, or a token if the app uses only `@dialpad/dialtone-css`. The answer should name the Dialtone version the app has installed. In Claude Code, `/mcp` shows whether `dialtone` is connected.
 
@@ -110,13 +110,15 @@ It reads files only, and exits 1 when a dependency, the launcher, a registration
 
 ## Update
 
-Bump both packages with your package manager, install, then refresh the files with the app's own version:
+Bump `@dialpad/dialtone-mcp-server` and `@dialpad/dialtone-cli` with your package manager, install, then refresh the files with the app's own version:
 
 ```bash
 node .dialtone/mcp-server.mjs --setup
 ```
 
 Review the diff, commit it, and reconnect. A running server keeps the data it started with.
+
+Do the same after upgrading `@dialpad/dialtone`: `--check` fails when the app's server is older than the one your Dialtone depends on.
 
 ## Remove
 
@@ -126,6 +128,8 @@ Remove only what setup added; its commit shows what that was. That can be `.dial
 
 - One app per repository. Setup won't move the launcher to another app until you delete it.
 - A `catalog:` or `workspace:` version can't be checked, so the server starts on whatever is installed.
+- Documentation and examples come from the server release. A Vue-only or CSS-only app gets other lookups from bundled data, and the answer says so.
+- Windows isn't tested.
 - With `--no-install`, before the server is a dependency, setup doesn't check the installed Dialtone data. The server and `--check` still do.
 - The CI check runs the launcher itself, so a launcher emptied by a bad merge passes it.
 - A formatter that rewrites `.dialtone/mcp-server.mjs` or the skill copies makes them count as edited. Add those paths to its ignore list.

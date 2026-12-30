@@ -195,9 +195,11 @@ test('use-dialtone stop table and stop pixels match the spacing and layout token
   assert.ok(bulletByLabel(body, 'Layout stops are not spacing stops').includes(`\`--dt-spacing-550\` and DtBox \`padding="550"\` are ${px('spacing', 550)}; \`--dt-layout-550\` and DtBox \`inline-size="550"\` are ${px('layout', 550)}.`), 'the bullet should give the 550 stop in pixels for both families');
 });
 
-test('the package ships every skill file', () => {
+test('the package ships every skill file, the launcher and its command', () => {
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: packageRoot, encoding: 'utf8' }));
   const shipped = new Set(files.map((f) => f.path));
+  const { bin } = JSON.parse(read(join(packageRoot, 'package.json')));
+  for (const file of ['launcher/mcp-server.mjs', ...Object.values(bin)]) assert.ok(shipped.has(file), `${file} is not in the package`);
   for (const name of readdirSync(join(packageRoot, 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
     assert.ok(shipped.has(`skills/${name}/SKILL.md`), `skills/${name}/SKILL.md is not in the package`);
   }

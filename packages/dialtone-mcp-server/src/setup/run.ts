@@ -4,9 +4,9 @@ import { dirname, join } from 'node:path';
 import semver from 'semver';
 import { installSkill, skillCopies } from '../install-skill.js';
 import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versionProblem } from './installed.js';
-import { CLI, findInstalledServer, gitRoot, ownRoot, readJson, resolveApp, SERVER, within } from './paths.js';
+import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, within } from './paths.js';
 import {
-  claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
+  blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
   LOOKUP_TOOLS, outsideLink, repoPath, ruleTargets, type Result,
 } from './targets.js';
 
@@ -131,7 +131,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   const notes: string[] = [];
   const server = findInstalledServer(app, root);
   const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
-  if (server && needed && /^\d+\.\d+\.\d+$/.test(needed) && !semver.satisfies(server.version, `>=${needed}`)) {
+  if (server && needed && /^\d+\.\d+\.\d+$/.test(needed) && semver.lt(server.version, needed)) {
     failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
   const claude = claudeRegistration(root);
@@ -147,6 +147,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   for (const skill of skillCopies(version, root)) {
     if (!skill.current) failures.push(`${skill.path} is missing, edited or from another version.`);
   }
+  if (!hasCommand(app, root)) failures.push("The dialtone command isn't in node_modules/.bin; reinstall dependencies.");
   const installed = installedProblems(app);
   failures.push(...installed.problems);
   notes.push(...installed.notes);
@@ -156,6 +157,11 @@ function check(root: string, app: string, appPath: string, version: string): num
   for (const note of notes) console.log(`Note: ${note}`);
   for (const failure of new Set(failures)) console.log(`Missing or stale: ${failure}`);
   if (!failures.length) console.log('Dialtone agent setup is complete.');
+  else {
+    const command = existsSync(join(root, LAUNCHER)) ? `node ${LAUNCHER} --setup`
+      : `npx -y ${SERVER}@latest setup${appPath === '.' ? '' : ` --app ${appPath}`}`;
+    console.log(`To fix: install dependencies, then run ${command}`);
+  }
   return failures.length ? 1 : 0;
 }
 
@@ -165,7 +171,8 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   const manifest = readJson(manifestPath);
   const missing = [
     ...(declaredSpec(manifest, SERVER) === null ? [`${SERVER}@${version}`] : []),
-    ...(declaredSpec(manifest, CLI) === null ? [`${CLI}@latest`] : []),
+    // No `@latest`: Yarn 3 would save that word instead of the version it installed.
+    ...(declaredSpec(manifest, CLI) === null ? [CLI] : []),
   ];
   if (missing.length) {
     const args = [...manager.args, ...missing];
@@ -190,10 +197,12 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   // A launcher from an earlier run means approvals may have been removed on purpose.
   const repeat = existsSync(join(root, LAUNCHER));
   // Computed again: the install may have changed what is at the path.
-  const verified = apply(root, launcherTarget(root, appPath), lines);
+  // A first run that can't register writes no launcher, so the next one is still first and approves.
+  const verified = !(problems.length && !repeat) && apply(root, launcherTarget(root, appPath), lines);
   let ok = verified && !tools.length;
   lines.push(...tools.map((problem) => `Not ready: ${problem}`));
-  let approved = false;
+  // The files this run wrote approvals into.
+  const approved: string[] = [];
   if (problems.length || !verified) {
     ok = false;
     lines.push(...problems.map((problem) => `Not registered: ${problem}`));
@@ -215,7 +224,8 @@ function setup(root: string, app: string, appPath: string, version: string, opti
     const codex = codexRegistration(root, !repeat);
     const codexOk = apply(root, codex, lines);
     ok = approvalsOk && codexOk && ok;
-    approved = (approvalsOk && approvals.write !== undefined) || (codexOk && !!codex.added && !repeat);
+    if (approvalsOk && approvals.write !== undefined) approved.push(approvals.path);
+    if (codexOk && codex.added && !repeat) approved.push(codex.path);
     if (repeat && ((claudeOk && claude.added) || (codexOk && codex.added))) {
       lines.push(`Note: ${LAUNCHER} launcher was already there, so setup added no approvals. To add them by hand, see ` +
         'https://dialtone.dialpad.com/guides/agent-setup/#approvals');
@@ -233,7 +243,10 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   for (const line of lines) console.log(line);
 
   // One at a time: with the two folders linked, writing the first also makes the second current.
-  for (const { path } of skillCopies(version, root)) {
+  // A linked folder goes last: writing the folder it points to already fills it.
+  const copies = skillCopies(version, root)
+    .sort((a, b) => Number(!!blockedLink(root, a.path)) - Number(!!blockedLink(root, b.path)));
+  for (const { path } of copies) {
     if (skillCopies(version, root).find((copy) => copy.path === path)!.current) continue;
     ok = installSkill([], version, root, [dirname(path)], true) === 0 && ok;
   }
@@ -242,8 +255,8 @@ function setup(root: string, app: string, appPath: string, version: string, opti
   for (const path of ignored(root, shared.filter((path) => existsSync(join(root, path))))) {
     console.log(`Warning: ${path} is git-ignored, so your team won't get it.`);
   }
-  if (approved) {
-    console.log('Committing .claude/settings.json and .codex/config.toml approves the Dialtone lookups for everyone ' +
+  if (approved.length) {
+    console.log(`Committing ${approved.join(' and ')} approves the Dialtone lookups for everyone ` +
       'who trusts this folder. To leave approvals out, delete those entries before you commit; setup ' +
       "won't add them back.");
   }

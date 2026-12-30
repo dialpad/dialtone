@@ -2,8 +2,8 @@
 // packages and a stub package manager, so nothing is downloaded.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -29,6 +29,7 @@ function installedFiles (prefix = '') {
     [`${at}/dialtone-mcp-server/build/index.js`]: '//\n',
     [`${at}/dialtone-cli/package.json`]: { name: '@dialpad/dialtone-cli', version: '1.21.0', bin: { dialtone: 'build/index.js' } },
     [`${at}/dialtone-cli/build/index.js`]: '//\n',
+    [`${prefix}node_modules/.bin/dialtone`]: '#!/bin/sh\n',
   };
 }
 
@@ -74,6 +75,8 @@ test('a fresh app gets every piece, and the check passes', (t) => {
   const setup = run(root);
   assert.equal(setup.code, 0, setup.out);
   assert.deepEqual(json(join(root, '.mcp.json')).mcpServers.dialtone, { command: 'node', args: ['-e', FIND] });
+  // Without it, a browser-globals ESLint config reports the launcher's Node globals.
+  assert.match(read(join(root, '.dialtone/mcp-server.mjs')), /^\/\* eslint-disable \*\/$/m);
   const codex = toml(join(root, '.codex/config.toml')).mcp_servers.dialtone;
   assert.deepEqual([codex.command, codex.args, codex.startup_timeout_sec], ['node', ['-e', FIND], 60]);
   assert.deepEqual(codex.tools, Object.fromEntries(LOOKUP_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }])));
@@ -293,7 +296,86 @@ test('the check fails on an older server than Dialtone depends on', (t) => {
   const umbrella = json(join(root, 'node_modules/@dialpad/dialtone/package.json'));
   umbrella.dependencies['@dialpad/dialtone-mcp-server'] = '99.0.0';
   write(join(root, 'node_modules/@dialpad/dialtone/package.json'), umbrella);
-  assert.match(run(root, ['--check']).out, /older than .*99\.0\.0/);
+  assert.match(run(root, ['--check']).out, /older than .*99\.0\.0[\s\S]*run node \.dialtone\/mcp-server\.mjs --setup/);
+});
+
+test('a prerelease newer than Dialtone needs is not called older', (t) => {
+  const root = readyRepo(t);
+  run(root);
+  const next = '99.0.0-next.1';
+  write(join(root, 'package.json'), manifest({ ...declared().devDependencies, '@dialpad/dialtone-mcp-server': next }));
+  write(join(root, 'node_modules/@dialpad/dialtone-mcp-server/package.json'), { name: '@dialpad/dialtone-mcp-server', version: next });
+  const umbrella = json(join(root, 'node_modules/@dialpad/dialtone/package.json'));
+  umbrella.dependencies['@dialpad/dialtone-mcp-server'] = '1.0.0';
+  write(join(root, 'node_modules/@dialpad/dialtone/package.json'), umbrella);
+  const result = run(root, ['--check'], { DIALTONE_SETUP_HANDOFF: '1' });
+  assert.equal(result.code, 0, result.out);
+});
+
+test('the check fails a tool declared as a tag, or with no dialtone command', (t) => {
+  const tagged = readyRepo(t);
+  run(tagged);
+  write(join(tagged, 'package.json'), manifest({ ...declared().devDependencies, '@dialpad/dialtone-cli': 'latest' }));
+  failsCheck(tagged, /dialtone-cli is declared as "latest"/);
+
+  const unlinked = readyRepo(t);
+  run(unlinked);
+  rmSync(join(unlinked, 'node_modules/.bin/dialtone'));
+  failsCheck(unlinked, /node_modules\/\.bin/);
+});
+
+test('a file that is not UTF-8 is left byte for byte', (t) => {
+  // What Windows PowerShell 5.1 writes by default.
+  const bytes = Buffer.from('\uFEFF# Mine\r\n', 'utf16le');
+  for (const path of ['AGENTS.md', 'CLAUDE.md', '.mcp.json', '.codex/config.toml', '.claude/settings.json', '.dialtone/mcp-server.mjs']) {
+    const root = readyRepo(t);
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), bytes);
+    const result = run(root);
+    assert.equal(result.code, 1, `${path}: ${result.out}`);
+    assert.deepEqual(readFileSync(join(root, path)), bytes, path);
+    assert.ok(result.out.includes(`${path}: `), `${path}: ${result.out}`);
+  }
+});
+
+test('a disabled Codex entry is noted, never failed or rewritten', (t) => {
+  const root = readyRepo(t);
+  run(root);
+  const path = join(root, '.codex/config.toml');
+  write(path, read(path).replace('[mcp_servers.dialtone]\n', '[mcp_servers.dialtone]\nenabled = false\n'));
+  const before = snapshot(root);
+  assert.equal(run(root).code, 0);
+  assert.deepEqual(snapshot(root), before);
+  const check = run(root, ['--check']);
+  assert.equal(check.code, 0, check.out);
+  assert.match(check.out, /enabled = false/);
+});
+
+test('the check reads Codex’s own limit on project instructions', (t) => {
+  const long = { 'AGENTS.md': `${'x'.repeat(40000)}\n` };
+  const raised = readyRepo(t, { ...long, '.codex/config.toml': 'project_doc_max_bytes = 65536\n' });
+  assert.equal(run(raised).code, 0);
+  assert.equal(run(raised, ['--check']).code, 0);
+  const lowered = readyRepo(t, { '.codex/config.toml': 'project_doc_max_bytes = 10\n' });
+  run(lowered);
+  failsCheck(lowered, /past the/);
+});
+
+test('a run stopped by bad data leaves no launcher, so the next one still approves', (t) => {
+  const root = readyRepo(t);
+  const tokens = join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json');
+  rmSync(tokens);
+  assert.equal(run(root).code, 1);
+  assert.ok(!existsSync(join(root, '.dialtone/mcp-server.mjs')));
+  write(tokens, {});
+  const result = run(root);
+  assert.equal(result.code, 0, result.out);
+  assert.deepEqual(json(join(root, '.claude/settings.json')).permissions.allow, approvals);
+});
+
+test('the closing note names only the files that got approvals', (t) => {
+  const root = readyRepo(t, { '.claude/settings.json': { disabledMcpjsonServers: ['dialtone'] } });
+  assert.match(run(root).out, /Committing \.codex\/config\.toml approves/);
 });
 
 // A package manager that records its arguments and "installs" what a fixture says it should.
@@ -327,7 +409,8 @@ test('missing dependencies are added with the app’s package manager', (t) => {
     const root = tempRepo(t, { 'package.json': manifest({ '@dialpad/dialtone': '10.0.0' }), ...files });
     const result = run(root, [], manager.env);
     assert.equal(result.code, 0, result.out);
-    assert.deepEqual(manager.call().args, [...args, `@dialpad/dialtone-mcp-server@${version}`, '@dialpad/dialtone-cli@latest']);
+    // A bare name: Yarn 3 saves `@latest` as the word "latest", not as a version.
+    assert.deepEqual(manager.call().args, [...args, `@dialpad/dialtone-mcp-server@${version}`, '@dialpad/dialtone-cli']);
   }
 });
 
@@ -617,12 +700,15 @@ test('an example inside a longer fence does not count as the rule', (t) => {
   assert.ok(read(join(root, 'AGENTS.md')).includes(RULE));
 });
 
-test('skill folders linked to each other get one copy and no failure', (t) => {
-  const root = readyRepo(t, { '.claude/skills/.keep': '' });
-  mkdirSync(join(root, '.agents'));
-  symlinkSync('../.claude/skills', join(root, '.agents/skills'));
-  const result = run(root);
-  assert.equal(result.code, 0, result.out);
+test('skill folders linked to each other, either way, get one copy and no failure', (t) => {
+  for (const [link, target] of [['.agents', '.claude'], ['.claude', '.agents']]) {
+    const root = readyRepo(t, { [`${target}/skills/.keep`]: '' });
+    mkdirSync(join(root, link));
+    symlinkSync(`../${target}/skills`, join(root, link, 'skills'));
+    const result = run(root);
+    assert.equal(result.code, 0, `${link}: ${result.out}`);
+    assert.equal(run(root, ['--check']).code, 0, link);
+  }
 });
 
 test('the check repeats that a team’s own rule wording was kept', (t) => {

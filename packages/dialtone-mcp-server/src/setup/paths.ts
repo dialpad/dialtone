@@ -67,6 +67,15 @@ export function findPackage(app: string, root: string, name: string): string | n
   return null;
 }
 
+/** True when the `dialtone` command is linked into a node_modules/.bin the app can see. */
+export function hasCommand(app: string, root: string): boolean {
+  for (let dir = app; within(root, dir); dir = dirname(dir)) {
+    if (['dialtone', 'dialtone.cmd'].some((name) => existsSync(join(dir, 'node_modules/.bin', name)))) return true;
+    if (dir === root) break;
+  }
+  return false;
+}
+
 /** True when `path` is a file with something in it: a half-written install leaves neither. */
 export const hasContent = (path: string): boolean => {
   const stat = statSync(path, { throwIfNoEntry: false });
