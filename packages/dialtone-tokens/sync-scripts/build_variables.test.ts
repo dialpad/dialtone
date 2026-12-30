@@ -24,9 +24,14 @@ it('doubles only the standalone blur scale when exporting Figma variables', asyn
   }
 }, 30_000)
 
-it('creates the blur scale between shadows and component variables in a new Figma collection', async () => {
-  const { emit } = classify(await resolveCollectionTokens())
-  const { files } = convert(emit, { name: 'Test', fileKey: undefined })
+it('passes Figma export checks and creates blur between shadows and component variables', async () => {
+  const { emit, violations } = classify(await resolveCollectionTokens())
+  expect(violations).toEqual([])
+
+  const { files, unconvertible, unresolvedFonts } = convert(emit, { name: 'Test', fileKey: undefined })
+  expect(unconvertible).toEqual([])
+  expect(unresolvedFonts).toEqual([])
+
   const payload = generatePostVariablesPayload(files, {
     status: 200,
     error: false,
