@@ -1,3 +1,17 @@
+# [9.17.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.16.0...dialtone-css/v9.17.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Css:** DLT-3930 keep migration scripts off code they don't own ([#2002](https://github.com/dialpad/dialtone/issues/2002)) ([f576d57](https://github.com/dialpad/dialtone/commit/f576d576c96e04cc2fa8fb6f627b83f4115087c6))
+* **Notice, Toast:** DLT-3560 align icons with action controls ([#1834](https://github.com/dialpad/dialtone/issues/1834)) ([aeedc70](https://github.com/dialpad/dialtone/commit/aeedc704a0a9e0ecd530e4a2b754c555a6e4f420))
+
+
+### Features
+
+* **Css:** DLT-4238 add zero-size sizing classes ([#2000](https://github.com/dialpad/dialtone/issues/2000)) ([63deb7b](https://github.com/dialpad/dialtone/commit/63deb7b708b4ae24b64bc0be360dbae103b71a87))
+* **Input:** DLT-4221 stepButtons prop for number fields ([#1997](https://github.com/dialpad/dialtone/issues/1997)) ([68c95fd](https://github.com/dialpad/dialtone/commit/68c95fd774a0d9783e5fbf4d885ff3dcf9d50abe))
+
 # [9.16.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.15.0...dialtone-css/v9.16.0) (2026-12-24)
 
 
