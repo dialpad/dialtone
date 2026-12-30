@@ -158,6 +158,10 @@
               "link": "/guides/migration/accessible-name-props/"
             },
             {
+              "text": "DtIcon to icon components",
+              "link": "/guides/migration/icon-components/"
+            },
+            {
               "text": "Vue 2 removal",
               "link": "/guides/migration/vue2-removal/"
             }

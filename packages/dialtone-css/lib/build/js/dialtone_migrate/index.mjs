@@ -23,6 +23,9 @@
  *   --package <path>   Import path for injected component imports, written as given
  *                      (default: the path the app already imports from). Useful under
  *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
+                     Applies to flex-to-stack, typography.
+  --no-import        Don't add component imports: flex-to-stack, typography, and
+                     icon-components (which then only lists)
  *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
  *                      (button-nav, link-nav, underline; default: all)
  *   --include-markdown link-rendering only: also walk .md files
@@ -42,6 +45,7 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
 import { transformContent as transformTextVariant } from '../dialtone_migrate_text_variant/index.mjs';
+import { transformContent as transformIconComponents } from '../dialtone_migrate_icon_components/index.mjs';
 import { listCandidates as listStackWrap } from '../dialtone_migrate_stack_wrap/index.mjs';
 import { stackWrapSupport } from './stack_wrap_support.mjs';
 import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialtone_migrate_link_rendering/index.mjs';
@@ -359,6 +363,17 @@ const MIGRATIONS = [
     fileExtensions: ['.vue', '.html', '.md'],
   },
   {
+    id: 'icon-components',
+    name: 'DtIcon to Icon Components',
+    description: 'Convert static <dt-icon name="x"> to <dt-icon-x> with its import; list what it can\'t convert.',
+    category: 'opt-in',
+    type: 'standalone',
+    scriptDir: 'dialtone_migrate_icon_components',
+    // The health check runs the transform itself, so quoted tags aren't counted.
+    detectPatterns: [],
+    fileExtensions: ['.vue', '.js', '.ts', '.jsx', '.tsx', '.cjs', '.mjs', '.cts', '.mts'],
+  },
+  {
     id: 'physical-to-logical',
     name: 'Logical Naming',
     description: 'Slots, props, events: left/right becomes start/end.',
@@ -527,6 +542,9 @@ Options:
   --package <path>   Import path for injected component imports, written as given
                      (default: the path the app already imports from). Useful under
                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
+                     Applies to flex-to-stack, typography.
+  --no-import        Don't add component imports: flex-to-stack, typography, and
+                     icon-components (which then only lists)
   --link-transforms <list>
                      link-rendering only: comma-separated transforms to run
                      (${LINK_TRANSFORMS.join(', ')}; default: all)
@@ -663,6 +681,15 @@ async function healthCheck (cwd) {
 
     for (const [file, content] of fileContents) {
       if (!migration.fileExtensions.some(ext => file.endsWith(ext))) continue;
+
+      if (migration.id === 'icon-components') {
+        const result = transformIconComponents(content, { filePath: file });
+        if (result.count || result.diagnostics.length) {
+          matchedFiles.add(path.relative(cwd, file));
+          matchCount += result.count + result.diagnostics.length;
+        }
+        continue;
+      }
 
       if (migration.id === 'text-variant' || migration.id === 'stack-wrap') {
         const vue = file.endsWith('.vue');
@@ -1052,6 +1079,7 @@ async function main () {
   console.log(`\n  Target directory: ${opts.cwd}`);
   if (opts.packageName) {
     console.log(`  Import package:    ${opts.packageName}`);
+    if (selected.some(m => m.id === 'icon-components')) console.log('  ⚠ icon-components ignores --package.');
   }
   if (opts.linkTransforms || opts.includeMarkdown) {
     if (selected.some(m => m.supportsLinkRenderingArgs)) {
