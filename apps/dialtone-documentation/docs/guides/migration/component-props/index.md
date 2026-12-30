@@ -523,7 +523,7 @@ The migration script handles the following components automatically:
 > Four components are not in the auto-migration table: [DtAvatar](/components/avatar.html), [DtFilterPill](/components/filter-pill.html), [DtModeIsland](/components/mode-island.html), and [DtMotionText](/components/motion-text.html). The script warns for these. Move the class to the component tag manually.
 
 > [!WARNING]
-> The script merges `root-class` into `class` only when both are quoted strings, as in `root-class="a" class="b"`. For a binding, a bare or unquoted attribute or a JSX expression, it warns and leaves both as written. Merge them manually.
+> The script merges `root-class` into `class` only when both are quoted strings, as in `root-class="a" class="b"`. If both are bindings, or either is a bare or unquoted attribute or a JSX expression, it warns and leaves both as written. Merge them manually. A static `class` beside a bound `:root-class` needs no merge: the binding is renamed to `:class`.
 
 ## Slot renames
 

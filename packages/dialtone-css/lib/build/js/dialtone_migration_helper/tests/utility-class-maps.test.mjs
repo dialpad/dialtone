@@ -13,7 +13,10 @@ const map = name => extractMap(config, name);
 const entries = (list, toEntry) => Object.fromEntries(list.map(toEntry));
 const negatives = sizes => entries(
   Object.entries(sizes).filter(([px]) => px.startsWith('n')),
-  ([px, stop]) => [px.slice(1), stop.replace('-negative', '')],
+  ([px, stop]) => {
+    assert.match(stop, /-negative$/, `${px} no longer generates a negative value`);
+    return [px.slice(1), stop.replace('-negative', '')];
+  },
 );
 const positives = sizes => entries(Object.entries(sizes).filter(([px]) => !px.startsWith('n')), entry => entry);
 const drifted = name => `${name} has drifted from postcss/constants.cjs: ` +

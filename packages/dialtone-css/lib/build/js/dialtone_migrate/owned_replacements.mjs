@@ -3,7 +3,9 @@
 // file that String.replace passes last, and returns the match untouched when that
 // text isn't Dialtone's. Expressions using one must have no capture groups.
 
-import { camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner } from './markup.mjs';
+import {
+  camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner, unreadableWarnings,
+} from './markup.mjs';
 
 const PREFIX = /^(?::|v-bind:|@|v-on:)?/;
 
@@ -14,8 +16,10 @@ function tagsIn (content) {
   return cache.tags;
 }
 
-// The tag and attribute whose name covers `offset`.
-function attributeAt (content, offset) {
+// The tag and attribute whose name covers `offset`. A match may sit in a tag that
+// can't be read, so those are reported too.
+function attributeAt (context, content, offset) {
+  for (const warning of unreadableWarnings(tagsIn(content))) context?.warnings?.add(warning);
   for (const tag of tagsIn(content)) {
     const attr = tag.attrs.find(({ start, nameEnd }) => offset >= start && offset < nameEnd);
     if (attr) return { tag, attr };
@@ -31,9 +35,9 @@ const baseName = name => camelToKebab(name.replace(PREFIX, '').split('.')[0]);
  * alone when the owner already fills the new slot.
  */
 export function ownedSlot (to, owners) {
-  return (match, ...rest) => {
+  return function (match, ...rest) {
     const [offset, content] = rest.slice(-2);
-    const found = attributeAt(content, offset);
+    const found = attributeAt(this, content, offset);
     if (!found || found.attr.name !== match) return match;
     const owner = slotOwner(found.tag);
     if (!owner || !isDialtoneTag(owner.name) || (owners && !owners.has(owner.name))) return match;
@@ -54,7 +58,7 @@ const isAlreadySet = (tag, attr, name) =>
 export function ownedName (to) {
   return function (match, ...rest) {
     const [offset, content] = rest.slice(-2);
-    const found = attributeAt(content, offset);
+    const found = attributeAt(this, content, offset);
     if (!found || !isDialtoneTag(found.tag.name)) return match;
     const { tag, attr } = found;
     if (baseName(attr.name) !== baseName(match)) return match;
@@ -76,9 +80,9 @@ export function ownedName (to) {
 /** A literal value of the static prop `prop` (or its physical-named twin) on a Dialtone tag. */
 export function ownedValue (prop, to) {
   const names = new RegExp(`^(?:(?:start|end|alpha|omega)-)?${prop}$`);
-  return (match, ...rest) => {
+  return function (match, ...rest) {
     const [offset, content] = rest.slice(-2);
-    const found = attributeAt(content, offset);
+    const found = attributeAt(this, content, offset);
     if (!found || !isDialtoneTag(found.tag.name) || !names.test(found.attr.name)) return match;
     // A physical-named twin that kept its name, because the logical one is set, keeps its value too.
     const logical = found.attr.name.replace(/^alpha-/, 'start-').replace(/^omega-/, 'end-');

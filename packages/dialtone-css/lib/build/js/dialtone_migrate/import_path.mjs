@@ -9,8 +9,12 @@ const PACKAGES = '@dialpad/dialtone(?:-vue|-next)?';
 const SOURCE_FILE = /\.(?:vue|[cm]?[jt]sx?)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.nuxt', '.output']);
 // `import …clause… from 'specifier'`; type-only imports bind nothing at run time.
-// It starts a line, or follows `;` or the `>` of a one-line `<script>`.
-const IMPORT = /(?:^|(?<=[;>]))[ \t]*import\s+(?!type[\s{])([^'";]*?)\s*\bfrom\s*['"]([^'"]+)['"]/gm;
+// It starts a line, or follows `;` or the tag of a one-line `<script>`.
+const SCRIPT_TAG = /<script\b(?:[^<>"']|"[^"]*"|'[^']*')*>/.source;
+const IMPORT = new RegExp(
+  `(?:^|(?<=;|${SCRIPT_TAG}))` + /[ \t]*import\s+(?!type[\s{])([^'";]*?)\s*\bfrom\s*['"]([^'"]+)['"]/.source,
+  'gm',
+);
 // A comment opening its line. One opening mid-line may really be a regex or a string.
 const LINE_COMMENT = /^[ \t]*(?:\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*$)/gm;
 // Comments and template literals, which can hold lines that only look like code.

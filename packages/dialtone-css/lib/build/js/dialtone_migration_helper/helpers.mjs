@@ -170,8 +170,9 @@ export const modifyFileContents = async (content, expr) => {
           // A function `to` gets the offset and whole file, to judge what the match belongs to.
           const context = replacerContext(f.file);
           f.data = f.data.replace(e.from, (...args) => {
-            f.matches++;
-            return typeof e.to === 'function' ? e.to.apply(context, args) : args[0].replace(e.from, e.to);
+            const next = typeof e.to === 'function' ? e.to.apply(context, args) : args[0].replace(e.from, e.to);
+            if (next !== args[0]) f.matches++;
+            return next;
           });
           context.warnings.forEach(warning => console.log(`${chalk.yellow('⚠')} ${f.file}: ${warning}`));
         }

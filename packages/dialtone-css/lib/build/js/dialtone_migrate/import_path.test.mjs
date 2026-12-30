@@ -107,6 +107,8 @@ describe('import path detection', () => {
     }, script('import * as Dialtone from \'dt\';')],
     ['only text in a template literal imports it',
       { 'src/Doc.ts': 'const example = `\nimport { DtStack } from \'@/docs\';\n`;\n' }, script()],
+    ['only a <code> sample shows the import',
+      { 'src/Doc.vue': `<template><code>${from('@/docs', 'DtStack')}</code></template>\n` }, script()],
     ['only a nested package imports it', { 'sub/package.json': {}, 'sub/A.vue': script(from('@/a', 'DtStack')) }, script()],
   ]) {
     it(`returns null when ${why}`, () => {
@@ -127,6 +129,9 @@ describe('a file that already has the component', () => {
       '// import { DtStack } from \'@/a\';', 'import type { DtStack } from \'@/a\';',
       from('@/a', 'type DtStack'), from('@/a', 'DtStack as Panel'), 'const doc = `\nimport { DtStack } from \'x\';\n`;',
     ]) assert.equal(importsComponent(script(source), 'DtStack'), false, source);
+    assert.equal(importsComponent(`<template><code>${from('@/a', 'DtStack')}</code></template>`, 'DtStack'), false);
+    const generic = `<script setup lang="ts" generic="T extends Array<string>">${from('@/a', 'DtStack')}</script>`;
+    assert.equal(importsComponent(generic, 'DtStack'), true);
   });
 });
 
@@ -160,6 +165,13 @@ describe('a migration that can\'t tell the import path', () => {
         assert.match(output, new RegExp(`couldn't tell which path this app imports ${component}`));
         assert.equal(read(root), source);
       }
+    });
+
+    it(`${id} still adds its import beside a <code> sample of it`, () => {
+      const sample = `<code>${from('@/docs', component)}</code>`;
+      const root = app({ 'src/Target.vue': `${source}<template v-if="docs">${sample}</template>\n` });
+      run(root, '--package', '@dialpad/dialtone-vue');
+      assert.match(read(root), new RegExp(`import \\{ ${component} \\} from '@dialpad/dialtone-vue'`));
     });
 
     it(`${id} converts once --package or --no-import says how`, () => {

@@ -146,6 +146,12 @@ describe('tags in comments and interpolations don\'t own live slots', () => {
   });
 });
 
+describe('a removed hide-* prop it can\'t invert is left, and says so', () => {
+  for (const input of ['<dt-banner hide-close="true" />', '<DtBanner hideClose={true} />']) {
+    it(`warns about ${input}`, () => unchanged(input, ['Cannot auto-invert']));
+  }
+});
+
 describe('script code is never given new quotes', () => {
   for (const [input, file] of [
     ['const example = "<dt-link :kind />";', 'a.js'],

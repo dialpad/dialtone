@@ -20,6 +20,9 @@ const REGION = new RegExp(`${COMMENT}|${INTERPOLATION}`, 'y');
 const NEXT = /<|\{\{/g;
 
 export const isDialtoneTag = name => /^(?:dt-|Dt[A-Z])/.test(name ?? '');
+/** What to say about the Dialtone tags in `scanTags(content)` whose attributes couldn't be read. */
+export const unreadableWarnings = tags => tags.unreadable.filter(isDialtoneTag)
+  .map(name => `Left <${name}> unchanged: couldn't read its attributes. Migrate it manually.`);
 export const isScriptFile = filePath => /\.[cm]?[jt]sx?$/.test(filePath);
 export const kebabToCamel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 export const camelToKebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();

@@ -2,9 +2,7 @@
 // exact literal values of those attributes, and the slots that tag owns. Anything
 // else inside an attribute value is the app's own code and is never touched.
 
-import {
-  applyEdits, camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner,
-} from '../dialtone_migrate/markup.mjs';
+import { applyEdits, camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner, unreadableWarnings } from '../dialtone_migrate/markup.mjs';
 
 // Components where `show` → `open` and `update:show` → `update:open`
 const SHOW_TO_OPEN_COMPONENTS = new Set(['dt-modal', 'dt-toast', 'dt-tooltip']);
@@ -247,6 +245,8 @@ function migrateInverted (tag, attr, out) {
     out.warnings.push(needsQuotes(tag, attr, `:${newName}="false" (${newName}={false} in JSX)`));
   } else if (attr.prefix === '' && attr.value === undefined) {
     out.edits.push({ start: attr.start, end: attr.end, text: `:${newName}="false"` });
+  } else {
+    out.warnings.push(`Cannot auto-invert ${written(attr)} on <${tag.canonical}> — set ${newName} manually.`);
   }
   return true;
 }
@@ -386,9 +386,7 @@ export function transformContent (content, filePath = '') {
     if (isDialtoneTag(tag.name)) migrateAttributes(tag, out);
   }
   migrateSlots(tags, out);
-  for (const name of tags.unreadable.filter(isDialtoneTag)) {
-    out.warnings.push(`Left <${name}> unchanged: couldn't read its attributes. Migrate it manually.`);
-  }
+  out.warnings.push(...unreadableWarnings(tags));
 
   const count = out.edits.filter(edit => !edit.silent).length;
   return { transformed: applyEdits(content, out.edits), count, warnings: out.warnings };

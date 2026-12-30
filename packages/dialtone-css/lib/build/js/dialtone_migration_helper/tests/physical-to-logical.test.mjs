@@ -6,6 +6,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import config from '../configs/physical-to-logical.mjs';
+import { modifyFileContents } from '../helpers.mjs';
 import { applyConfigUntilStable } from '../../dialtone_migrate/config_migration.mjs';
 import { applyConfig } from './helpers.mjs';
 
@@ -96,6 +97,37 @@ describe('physical-to-logical leaves what the app owns', () => {
     '<dt-item-layout><template #left>a</template><template #start>b</template></dt-item-layout>',
   ]) {
     it(`leaves ${input}`, () => assert.equal(migrate(input), input));
+  }
+});
+
+describe('a Dialtone tag it can\'t read is left, and says so', () => {
+  for (const [input, filePath] of [
+    ['<dt-input left-class="a" onClick={() => s.replace(/{/g, "")} />', 'a.jsx'],
+    ['<dt-input left-class="a" onClick={() => { // {\n go(); }} />', 'a.tsx'],
+    ['const t = \'<dt-input left-class="a"\' + extra + \'>\';', 'a.js'],
+    ['<dt-input left-class="a" <%= attrs %>></dt-input>', 'a.html'],
+  ]) {
+    it(`warns about ${filePath}`, () => {
+      const { data, warnings } = applyConfigUntilStable(config, input, { filePath });
+      assert.equal(data, input);
+      assert.deepEqual(warnings, ['Left <dt-input> unchanged: couldn\'t read its attributes. Migrate it manually.']);
+    });
+  }
+});
+
+it('dialtone-migration-helper neither counts nor writes a file it leaves as it was', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dlt-p2l-helper-'));
+  const file = path.join(tmp, 'App.vue');
+  const data = '<template>\n  <my-card>\n    <template #leftIcon />\n  </my-card>\n</template>\n';
+  try {
+    fs.writeFileSync(file, data);
+    fs.utimesSync(file, 0, 0);
+    const entry = { file, data, matches: 0 };
+    await modifyFileContents([entry], config.expressions);
+    assert.equal(entry.matches, 0);
+    assert.equal(fs.statSync(file).mtimeMs, 0);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
