@@ -597,7 +597,7 @@ test('a committed file that links outside the checkout fails setup and the check
 test('the check does not count a rule mentioned early but stated past what Codex reads', (t) => {
   const root = readyRepo(t, { 'AGENTS.md': `<!-- use-dialtone -->\n${'é'.repeat(17000)}\n` });
   assert.equal(run(root).code, 1);
-  failsCheck(root, /32 KiB/);
+  failsCheck(root, /The rule in AGENTS\.md is past the 32 KiB Codex reads/);
 });
 
 test('a current skill copy is not rewritten while the other one is left alone', (t) => {

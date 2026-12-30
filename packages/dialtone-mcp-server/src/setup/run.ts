@@ -131,7 +131,7 @@ function check(root: string, app: string, appPath: string, version: string): num
   const notes: string[] = [];
   const server = findInstalledServer(app, root);
   const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
-  if (server && needed && semver.valid(needed) &&semver.lt(server.version, needed)) {
+  if (server && needed && semver.valid(needed) && semver.lt(server.version, needed)) {
     failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
   const claude = claudeRegistration(root);

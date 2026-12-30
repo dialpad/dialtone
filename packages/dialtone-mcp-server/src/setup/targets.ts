@@ -384,7 +384,7 @@ export function codexRuleProblems(root: string): string[] {
   // A line cut short isn't a rule Codex can follow.
   if (bytes.length > budget) head = head.slice(0, head.lastIndexOf('\n') + 1);
   return head.includes('use-dialtone') ? []
-    : [`The rule in ${file} is past the${Math.round(budget / 1024)} KiB Codex reads; move it higher.`];
+    : [`The rule in ${file} is past the ${Math.round(budget / 1024)} KiB Codex reads; move it higher.`];
 }
 
 export const repoPath = (root: string, path: string) => relative(root, path).split(sep).join('/') || '.';
