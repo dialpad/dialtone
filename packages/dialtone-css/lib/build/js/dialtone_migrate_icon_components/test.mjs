@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { iconSource } from './icon_source.mjs';
 import { transformContent } from './index.mjs';
@@ -435,6 +436,115 @@ test('a script file that imports DtIcon gets one diagnostic', t => {
   assert.equal(result.diagnostics[0].line, 1);
 });
 
+// ── Shapes that must not be rewritten ────────────────────────────────────────
+
+const CLOSE = '  <dt-icon name="close" />';
+const lines = result => result.diagnostics.map(found => found.line);
+
+test('an import written in a template literal or a commented-out script is neither edited nor evidence', t => {
+  const sample = `const example = \`\nimport { DtIconBell } from '${ICONS}';\n\`;`;
+  converts(t,
+    setup(CLOSE, `${IMPORT}\n${sample}`),
+    setup('  <dt-icon-close />', `${icons('DtIconClose')}\n${sample}`),
+    1);
+  const old = `<!--\n<script setup>\n${IMPORT}\n</script>\n-->\n`;
+  // The mention in the comment keeps the real import.
+  leaves(t, old + setup(CLOSE), /still used/, old + setup('  <dt-icon-close />', `${IMPORT}\n${icons('DtIconClose')}`));
+});
+
+test('DtIcon registered in a plain script beside <script setup> leaves the file', t => {
+  const plain = `<script>\n${IMPORT}\nexport default { components: { DtIcon } };\n</script>\n`;
+  const after = '<script setup>\nconst a = 1;\n</script>\n';
+  const template = `<template>\n${CLOSE}\n</template>\n`;
+  leaves(t, plain + after + template, /both/);
+  leaves(t, after + plain + template, /both/);
+});
+
+for (const [label, input] of [
+  ['the DtIcon import clause', setup(CLOSE, `import { DtIcon, /* keep me */ DtButton } from '${BUNDLE}';`)],
+  ['an icon import clause', setup(CLOSE, `${IMPORT}\nimport {\n  DtIconBell, // bell\n} from '${ICONS}';`)],
+  ['the components list', options(CLOSE,
+    `${IMPORT}\nexport default {\n  components: {\n    DtIcon /* old */,\n    DtButton,\n  },\n};`)],
+]) {
+  test(`a comment inside ${label} leaves the file`, t => leaves(t, input, /comment/));
+}
+
+for (const [label, script] of [
+  ['another icon under its name', `import { DtIconBell as DtIconClose } from '${ICONS}';`],
+  ['a default import of its name', `import DtIconClose from '${ICONS}/bell.vue';`],
+  ['its name from another package', 'import { DtIconClose } from \'other-icons\';'],
+  ['its camelCase name', 'import dtIconClose from \'./Mine.vue\';'],
+  ['dtIcon, which Vue reads for <dt-icon>', 'import dtIcon from \'./Mine.vue\';'],
+]) {
+  test(`a local binding of ${label} leaves the file`, t => {
+    leaves(t, setup(CLOSE, `${IMPORT}\n${script}`), /already/);
+  });
+}
+
+test('an icon component imported from another installed copy leaves the file', t => {
+  const root = makeApp(t);
+  iconsPackage(root, 'node_modules/@dialpad/dialtone/node_modules/@dialpad/dialtone-icons', { version: '5.0.0' });
+  const input = setup(CLOSE, `${IMPORT}\n${icons('DtIconClose')}`);
+  const result = transformContent(input, { filePath: path.join(root, 'src/App.vue') });
+  assert.equal(result.transformed, input);
+  assert.match(result.diagnostics[0].reason, /already/);
+});
+
+for (const [label, script] of [
+  ['a barrel re-export', `export { DtIcon } from '${BUNDLE}';`],
+  ['a namespace import', `import * as Dt from '${BUNDLE}';\nexport const a = () => h(Dt.DtIcon);`],
+  ['a dynamic import', `export const load = async () => (await import('${BUNDLE}')).DtIcon;`],
+  ['the standalone /lib/icon entry', 'import { DtIcon } from \'@dialpad/dialtone-vue/lib/icon\';'],
+  ['an import behind a BOM', `\uFEFF${IMPORT}`],
+]) {
+  test(`a script file with ${label} is listed`, t => {
+    const content = `${script}\n`;
+    const result = transformContent(content, { filePath: path.join(makeApp(t), 'src/a.ts') });
+    assert.equal(result.transformed, content);
+    assert.deepEqual(lines(result), [label === 'a namespace import' ? 2 : 1]);
+  });
+}
+
+test('a .vue file that reaches DtIcon only through <component :is> is listed', t => {
+  leaves(t, setup('  <component :is="DtIcon" />', 'import { DtIcon } from \'./barrel\';'), /component/);
+  leaves(t, setup('  <component :is="\'dt-icon\'" />', ''), /component/);
+});
+
+test('<dtIcon> keeps the import and is listed', t => {
+  const extra = '  <dtIcon name="bell" />';
+  leaves(t, setup(`${CLOSE}\n${extra}`), /still used/,
+    setup(`  <dt-icon-close />\n${extra}`, `${IMPORT}\n${icons('DtIconClose')}`));
+  leaves(t, setup(extra, ''), /no DtIcon import/);
+});
+
+test('<Component :is> keeps the registration', t => {
+  const input = options(`${CLOSE}\n  <Component :is="kind" />`, `${IMPORT}\nexport default {\n  components: { DtIcon },\n};`);
+  assert.match(migrate(t, input).transformed, /components: \{ DtIcon, DtIconClose \}/);
+});
+
+for (const shorthand of [':glyph', 'v-bind:glyph', ':glyph.prop']) {
+  test(`a ref forwarded by ${shorthand} is left and listed`, t => {
+    leaves(t, setup(`${REF}\n  <Inspector ${shorthand} />`, `${IMPORT}\nconst glyph = ref(null);`), /more than its \$el/);
+  });
+}
+
+for (const [label, template, extra] of [
+  ['--no-import', `${CLOSE}\n${CLOSE}`, { noImport: true }],
+  ['a file-wide reason', `${CLOSE}\n  <dt-icon name="bell" />`, {}],
+]) {
+  test(`${label} is listed once for each tag`, t => {
+    const script = extra.noImport ? IMPORT : `${IMPORT}\nimport dtIcon from './Mine.vue';`;
+    assert.deepEqual(lines(migrate(t, setup(template, script), extra)), [2, 3]);
+  });
+}
+
+test('a commented-out icon import does not choose the path', t => {
+  const root = makeApp(t);
+  write(root, 'src/Other.ts', '// import { DtIconBell } from \'@dialpad/dialtone/icons/vue\';\n' +
+    'const s = `\nimport { DtIconBell } from \'@dialpad/dialtone/icons/vue\';\n`;\n');
+  assert.equal(source(root).specifier, ICONS);
+});
+
 // ── CLI ──────────────────────────────────────────────────────────────────────
 
 const MASTER = fileURLToPath(new URL('../dialtone_migrate/index.mjs', import.meta.url));
@@ -473,6 +583,39 @@ test('build output, git-ignored files and nested repositories are not touched', 
   run(root, '--only', 'icon-components', '--yes');
   assert.match(app(root), /<dt-icon-close \/>/);
   for (const file of skipped) assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), tag, file);
+});
+
+test('--dry-run names each file it would change, and module files are listed', t => {
+  const root = appWithFiles(t);
+  write(root, 'src/b.mjs', `${IMPORT}\nexport const a = () => h(DtIcon);\n`);
+  const dry = run(root, '--only', 'icon-components', '--dry-run', '--yes');
+  assert.match(dry, /Would change src[/\\]App\.vue/);
+  assert.match(dry, /src[/\\]b\.mjs:1:1: /);
+});
+
+test('a file saved while the prompt waits is not overwritten', async t => {
+  const root = appWithFiles(t);
+  const script = fileURLToPath(new URL('./index.mjs', import.meta.url));
+  const child = spawn(process.execPath, [script, '--cwd', root]);
+  const edited = `${setup(CLOSE)}<!-- saved meanwhile -->\n`;
+  let output = '';
+  child.stdout.on('data', chunk => {
+    output += chunk;
+    if (!output.includes('(y/N)') || child.stdin.writableEnded) return;
+    write(root, 'src/App.vue', edited);
+    child.stdin.end('y\n');
+  });
+  await once(child, 'close');
+  assert.equal(app(root), edited);
+  assert.match(output, /App\.vue: changed/);
+});
+
+test('the master tool says it ignores --package here, and the help says which flags apply', t => {
+  const root = appWithFiles(t);
+  assert.match(run(root, '--only', 'icon-components', '--package', 'x', '--dry-run'), /icon-components ignores --package/);
+  const help = run(root, '--help');
+  assert.match(help, /--package <path>[\s\S]*flex-to-stack, typography/);
+  assert.match(help, /--no-import /);
 });
 
 test('--all does not select icon-components', t => {

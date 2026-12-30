@@ -23,6 +23,9 @@
  *   --package <path>   Import path for injected component imports, written as given
  *                      (default: the path the app already imports from). Useful under
  *                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
+                     Applies to flex-to-stack, typography.
+  --no-import        Don't add component imports: flex-to-stack, typography, and
+                     icon-components (which then only lists)
  *   --link-transforms <list>  link-rendering only: comma-separated transforms to run
  *                      (button-nav, link-nav, underline; default: all)
  *   --include-markdown link-rendering only: also walk .md files
@@ -362,13 +365,13 @@ const MIGRATIONS = [
   {
     id: 'icon-components',
     name: 'DtIcon to Icon Components',
-    description: 'Convert static <dt-icon name="x"> to <dt-icon-x> with its import; list every DtIcon use left.',
+    description: 'Convert static <dt-icon name="x"> to <dt-icon-x> with its import; list what it can\'t convert.',
     category: 'opt-in',
     type: 'standalone',
     scriptDir: 'dialtone_migrate_icon_components',
     // The health check runs the transform itself, so quoted tags aren't counted.
     detectPatterns: [],
-    fileExtensions: ['.vue', '.js', '.ts', '.jsx', '.tsx'],
+    fileExtensions: ['.vue', '.js', '.ts', '.jsx', '.tsx', '.cjs', '.mjs', '.cts', '.mts'],
   },
   {
     id: 'physical-to-logical',
@@ -539,6 +542,9 @@ Options:
   --package <path>   Import path for injected component imports, written as given
                      (default: the path the app already imports from). Useful under
                      a custom package alias (e.g. @dialpad/dialtone-next/vue).
+                     Applies to flex-to-stack, typography.
+  --no-import        Don't add component imports: flex-to-stack, typography, and
+                     icon-components (which then only lists)
   --link-transforms <list>
                      link-rendering only: comma-separated transforms to run
                      (${LINK_TRANSFORMS.join(', ')}; default: all)
@@ -1073,6 +1079,7 @@ async function main () {
   console.log(`\n  Target directory: ${opts.cwd}`);
   if (opts.packageName) {
     console.log(`  Import package:    ${opts.packageName}`);
+    if (selected.some(m => m.id === 'icon-components')) console.log('  ⚠ icon-components ignores --package.');
   }
   if (opts.linkTransforms || opts.includeMarkdown) {
     if (selected.some(m => m.supportsLinkRenderingArgs)) {

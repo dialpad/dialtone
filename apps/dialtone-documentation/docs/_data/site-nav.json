@@ -118,10 +118,6 @@
               "link": "/guides/migration/component-sizes/"
             },
             {
-              "text": "DtIcon to icon components",
-              "link": "/guides/migration/icon-components/"
-            },
-            {
               "text": "Avatar updates",
               "link": "/guides/migration/avatar-updates/"
             },
@@ -160,6 +156,10 @@
             {
               "text": "Accessible-name props",
               "link": "/guides/migration/accessible-name-props/"
+            },
+            {
+              "text": "DtIcon to icon components",
+              "link": "/guides/migration/icon-components/"
             },
             {
               "text": "Vue 2 removal",

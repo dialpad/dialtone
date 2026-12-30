@@ -43,7 +43,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 17 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
 | 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
-| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. Every other `DtIcon` use is listed for you. |
+| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. What it can't convert is listed for you; search each listed file for `DtIcon`. |
 
 ### Framework
 
@@ -59,7 +59,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
-> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. Version 9.10.0 doesn't include [DtIcon to icon components](./icon-components/): run that one from your installed package. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
 
 ```bash
 # Check which migrations your codebase still needs
@@ -90,7 +90,7 @@ npx dialtone-migrate --only flex-to-stack,typography --package @dialpad/dialtone
 > [!INFO] Custom package name
 > Some teams run multiple versions of Dialtone side by side during an incremental migration by installing the new version under an alias such as `@dialpad/dialtone-next`. Pass `--package <path>` so migrations that inject component imports (Flex to Stack, Typography) use it. The value is written as the import path, so pass one that exports the components, such as `@dialpad/dialtone-next/vue`. Without it, they follow the imports your app already has and leave a file unchanged when they can't tell.
 >
-> Both import-injecting migrations are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
+> Flex to Stack and Typography are opt-in, and `--all` runs only the required migrations — so `--all --package …` will not apply the alias. Select them explicitly with `--only flex-to-stack,typography`, add `--include-opt-in` to run every migration, or use the interactive prompt.
 >
 > [DtIcon to icon components](./icon-components/) also adds imports, but ignores `--package`: it picks the icon import path from your installed packages.
 

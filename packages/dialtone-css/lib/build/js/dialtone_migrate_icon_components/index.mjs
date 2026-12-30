@@ -2,7 +2,7 @@
 /* eslint-disable max-lines */
 
 // Turns a static <dt-icon name="x"> into <dt-icon-x>, adds the import, and lists
-// every DtIcon use it leaves. A tag changes only when it's clearly right.
+// what it leaves. A file changes only when its shape is plain.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,30 +11,24 @@ import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { gitEnvironment } from '../dialtone_migrate/git_environment.mjs';
 import { planImport } from '../dialtone_migrate/import_path.mjs';
-import { applyEdits, INTERPOLATION, isScriptFile, scanTags, skippedWarnings } from '../dialtone_migrate/markup.mjs';
+import { applyEdits, INTERPOLATION, isScriptFile, kebabToCamel, scanTags, skippedWarnings } from '../dialtone_migrate/markup.mjs';
 import { exportName, iconSource, packageName } from './icon_source.mjs';
+import { bare, blank, importMatches, scriptBlocks, withoutComments } from './script_blocks.mjs';
 
 const ICONS_PACKAGE = '@dialpad/dialtone-icons';
 const DIALTONE = ['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-next'];
 const ICON_TAGS = new Set(['dt-icon', 'DtIcon']);
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const RAW_TEXT_TAGS = new Set(['textarea', 'title']);
-const SCRIPT_BLOCK = /(<script\b(?:[^<>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)<\/script\s*>/g;
-// Strings are captured so a `//` inside one isn't read as a comment.
-const STRING_OR_COMMENT = new RegExp(
-  /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/.source + '|' +
-  /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*/.source,
-  'g',
-);
 const IMPORT = /(?<![^;\n])([ \t]*)import\s+(type\s+(?=[\w$*{]))?([^'";()]*?)\s*\bfrom\s*(['"])([^'"\n]+)\4([ \t]*;)?/g;
 // A mention of DtIcon by name, once the names of its own tags are blanked.
-const MENTION = /\bDtIcon\b|<\/?dt-icon(?![\w-])|(['"`])(?:dt-icon|dtIcon|DtIcon)\1/;
+const MENTION = /\bDtIcon\b|<\/?(?:dt-icon|dtIcon|Dt-[iI]con)(?![\w-])|(['"`])(?:dt-icon|dtIcon|DtIcon)\1/;
+// Other spellings Vue resolves to DtIcon. They're listed, not converted.
+const OTHER_SPELLING = /^(?:dtIcon|Dt-[iI]con)$/;
+const COMPONENT_TAG = /^[cC]omponent$/;
 const OWN_REGISTRATION = /[{,]\s*(?:(?:DtIcon|dtIcon)|\[?\s*(['"])(?:dt-icon|DtIcon|dtIcon)\1\s*\]?)\s*:/;
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const blank = text => text.replace(/[^\r\n]/g, ' ');
-const withoutComments = code => code.replace(STRING_OR_COMMENT, (match, string) => string ?? blank(match));
-const bare = code => code.replace(STRING_OR_COMMENT, blank);
 
 function readJson (file) {
   try {
@@ -64,7 +58,8 @@ function isDialtoneEntry (specifier, aliases) {
   const target = aliases.get(name) ?? name;
   if (!DIALTONE.includes(target)) return false;
   const entry = specifier.slice(name.length);
-  return /^\/vue3?(\/lib\/icon)?$/.test(entry) || (entry === '' && target === '@dialpad/dialtone-vue');
+  if (target === '@dialpad/dialtone-vue' && (entry === '' || entry === '/lib/icon')) return true;
+  return /^\/vue3?(\/lib\/icon)?$/.test(entry);
 }
 
 const isIconsEntry = (specifier, aliases) => {
@@ -74,19 +69,11 @@ const isIconsEntry = (specifier, aliases) => {
   return DIALTONE.includes(aliases.get(name) ?? name) && /^\/icons\/vue3?(\/|$)/.test(entry);
 };
 
-function scriptBlocks (content, filePath) {
-  if (isScriptFile(filePath)) return [{ start: 0, code: content, setup: false }];
-  return [...content.matchAll(SCRIPT_BLOCK)].map(match => ({
-    start: match.index + match[1].length,
-    code: match[2],
-    setup: /\ssetup(?=[\s=>])/.test(match[1]),
-  }));
-}
-
 // The import statements of a script block, with offsets into the file.
 function readImports (block) {
-  const code = withoutComments(block.code);
-  return [...code.matchAll(IMPORT)].map(match => {
+  // A BOM would hide an import on the first line; a space keeps the offsets.
+  const source = block.code.replace(/^\uFEFF/, ' ');
+  return importMatches(source, IMPORT).map(match => {
     const [statement, indent, typeOnly, clause] = match;
     const start = block.start + match.index + indent.length;
     const brace = statement.indexOf('{');
@@ -109,6 +96,7 @@ function readImports (block) {
       quote: match[4],
       specifier: match[5],
       semi: match[6] ? ';' : '',
+      commented: statement !== source.slice(match.index, match.index + statement.length),
     };
   });
 }
@@ -131,6 +119,7 @@ function componentsObject (block) {
         return {
           spread: body.includes('...'),
           multiline: body.includes('\n'),
+          commented: withoutComments(block.code).slice(open, at) !== block.code.slice(open, at),
           dtIcon: entry ? block.start + open + 1 + entry.index : null,
           names: body.split(',').map(name => name.trim()),
         };
@@ -159,8 +148,9 @@ function inertReason (tags, tag) {
 // Template code that could read a ref: bound attribute values and interpolations.
 function templateExpressions (content, tags) {
   return [
-    ...tags.flatMap(tag => tag.attrs.filter(attr => attr.value !== undefined && /^[:@#.]|^v-/.test(attr.name)))
-      .map(attr => attr.value),
+    ...tags.flatMap(tag => tag.attrs.filter(attr => /^[:@#.]|^v-/.test(attr.name)))
+      // `:glyph` alone is short for `:glyph="glyph"`.
+      .map(attr => attr.value ?? kebabToCamel(attr.name.replace(/^(?::|\.|v-bind:)|\..*$/g, ''))),
     ...(content.match(new RegExp(INTERPOLATION, 'g')) ?? []),
   ].join('\n');
 }
@@ -213,35 +203,56 @@ function tagReason (tag, context) {
   return null;
 }
 
-// Why the component's name can't be taken in this file, or null.
-function clashReason (component, kebab, context) {
-  const key = new RegExp(`[{,]\\s*(['"]?)(?:${component}|${kebab}|d${component.slice(1)})\\1\\s*:`);
+function diagnostic (content, index, reason, action) {
+  return { line: content.slice(0, index).split('\n').length, column: index - content.lastIndexOf('\n', index - 1), reason, action };
+}
+
+// Whether `component` is already imported as itself, from DtIcon's copy of the icons.
+const isImported = (context, source, component) => context.imports.some(found => !found.typeOnly &&
+  isIconsEntry(found.specifier, context.aliases) && source.sameCopy(found.specifier) &&
+  found.names.some(name => !name.type && name.imported === component && name.local === component));
+
+// Why `component`'s tag would not reach the icon, or `dtIcon` not DtIcon, or null.
+function nameReason ({ name, component }, context, source) {
+  const camel = `d${component.slice(1)}`;
+  const kebab = `dt-icon-${name}`;
+  const declared = local => new RegExp(`(?<![\\w$.])${local}(?![\\w$])`).test(context.identifiers);
+  const taken = [camel, 'dtIcon'].find(declared);
+  if (taken) return `${taken} is already declared in this file`;
+  const key = new RegExp(`[{,]\\s*(['"]?)(?:${component}|${kebab}|${camel})\\1\\s*:`);
   if (key.test(context.script)) return `${component} is already registered to something else`;
-  if (context.iconImports.has(component)) return null;
-  if (new RegExp(`(?<![\\w$.])${component}(?![\\w$])`).test(context.identifiers)) {
-    return `${component} is already declared in this file`;
-  }
+  if (isImported(context, source, component)) return null;
+  if (declared(component)) return `${component} is already declared in this file, as something else`;
   if (context.tags.some(tag => tag.name === component || tag.name === kebab)) {
     return `The file already uses <${kebab}> without importing it, so it may be a global component`;
   }
   return null;
 }
 
-function diagnostic (content, index, reason, action) {
-  return { line: content.slice(0, index).split('\n').length, column: index - content.lastIndexOf('\n', index - 1), reason, action };
-}
-
-// Why no tag in this file can change, or null.
-function fileReason (context) {
+// Why the file's shape isn't plain enough to rewrite, or null. Asked before any edit is planned.
+function fileReason (context, candidates, source) {
+  const { components, setup, dtIconImport } = context;
   if (OWN_REGISTRATION.test(context.script)) return 'This file registers its own DtIcon';
-  if (context.components?.spread) return 'The components list has a spread, which may replace DtIcon';
-  if (context.setup) return null;
-  if (!context.components) return 'There is no components object literal after export default';
-  return context.components.dtIcon === null ? 'DtIcon is imported but not registered in components' : null;
+  if (components?.spread) return 'The components list has a spread, which may replace DtIcon';
+  if (setup && components && components.dtIcon !== null) {
+    return 'DtIcon is registered in a file with both <script> and <script setup>';
+  }
+  if (!setup && !components) return 'There is no components object literal after export default';
+  if (!setup && components.dtIcon === null) return 'DtIcon is imported but not registered in components';
+  const edited = context.imports
+    .filter(found => found === dtIconImport || isIconsEntry(found.specifier, context.aliases));
+  if (edited.some(found => found.commented) || (!setup && components.commented)) {
+    return 'There is a comment inside an import or the components list';
+  }
+  return candidates.map(candidate => nameReason(candidate, context, source)).find(Boolean) ?? null;
 }
 
-const unresolvedComponent = tags => tags.find(tag => tag.name === 'component' &&
+const unresolvedComponent = tags => tags.find(tag => COMPONENT_TAG.test(tag.name) &&
   tag.attrs.some(attr => /^(?::|v-bind:)is$/.test(attr.name) && !/^\s*'[^']*'\s*$/.test(attr.value ?? '')));
+
+// A <component> that names DtIcon in its `is`.
+const namesDtIcon = tags => tags.find(tag => COMPONENT_TAG.test(tag.name) && tag.attrs.some(attr =>
+  /^(?::|v-bind:)?is$/.test(attr.name) && /\bDtIcon\b|\bdt-icon(?![\w-])|\bdtIcon\b/.test(attr.value ?? '')));
 
 // Where DtIcon is still needed apart from the tags and its own import, or null.
 function stillNeeded (content, context, dtIconImport) {
@@ -340,21 +351,28 @@ function readContext (content, filePath) {
   const imports = blocks.flatMap(readImports);
   const dtIcon = imports.filter(found => !found.typeOnly && isDialtoneEntry(found.specifier, aliases))
     .flatMap(found => found.names.filter(name => !name.type && name.imported === 'DtIcon').map(name => ({ found, name })));
-  const iconImports = new Set(imports
-    .filter(found => !found.typeOnly && isIconsEntry(found.specifier, aliases))
-    .flatMap(found => [found.defaultName, ...found.names.filter(name => !name.type).map(name => name.local)])
-    .filter(Boolean));
   const script = blocks.map(block => withoutComments(block.code)).join('\n');
   return {
+    aliases,
     blocks,
     imports,
-    iconImports,
     script,
     identifiers: blocks.map(block => bare(block.code)).join('\n'),
     dtIconImport: dtIcon.find(({ name }) => name.local === 'DtIcon')?.found,
     aliased: dtIcon.find(({ name }) => name.local !== 'DtIcon'),
     anyDtIcon: dtIcon[0]?.found,
   };
+}
+
+// Where a script file uses DtIcon, or null.
+function scriptUse (content, context) {
+  if (context.anyDtIcon) return context.anyDtIcon.start;
+  const code = withoutComments(content);
+  const mention = /\bDtIcon\b/.exec(code);
+  // Re-exports, namespace and dynamic imports name a Dialtone entry without the import above.
+  const dialtone = [...code.matchAll(/(['"`])([^'"`\n]+)\1/g)]
+    .some(([, , specifier]) => isDialtoneEntry(specifier, context.aliases));
+  return mention && dialtone ? mention.index : null;
 }
 
 /**
@@ -364,16 +382,15 @@ function readContext (content, filePath) {
  */
 export function transformContent (content, { filePath, noImport = false } = {}) {
   const unchanged = diagnostics => ({ transformed: content, count: 0, diagnostics });
-  if (!/DtIcon|dt-icon/.test(content)) return unchanged([]);
+  if (!/dt-?icon/i.test(content)) return unchanged([]);
   const context = readContext(content, filePath);
   const diagnostics = [];
   const report = (index, reason, action) => diagnostics.push(diagnostic(content, index, reason, action));
   const done = () => unchanged(diagnostics.sort((a, b) => a.line - b.line || a.column - b.column));
 
   if (isScriptFile(filePath)) {
-    if (context.anyDtIcon) {
-      report(context.anyDtIcon.start, 'A script file uses DtIcon, which is not rewritten', 'Change its h(DtIcon) and JSX uses by hand');
-    }
+    const index = scriptUse(content, context);
+    if (index !== null) report(index, 'A script file uses DtIcon, which is not rewritten', 'Search it for DtIcon and change each use by hand');
     return done();
   }
 
@@ -402,17 +419,14 @@ export function transformContent (content, { filePath, noImport = false } = {}) 
   }
   if (!dtIconImport) {
     const why = aliased ? `DtIcon is imported under the alias ${aliased.name.local}` : 'the file has no DtIcon import from Dialtone';
-    for (const tag of iconTags) report(tag.start, `<${tag.name}> left, as ${why}`, 'Change it by hand');
+    const left = [...iconTags, ...tags.filter(tag => OTHER_SPELLING.test(tag.name))];
+    for (const tag of left) report(tag.start, `<${tag.name}> left, as ${why}`, 'Change it by hand');
+    const dynamic = !left.length && !aliased && namesDtIcon(tags);
+    if (dynamic) report(dynamic.start, 'A <component :is> names DtIcon', 'Change it by hand');
     return done();
   }
   if (template?.attrs.some(attr => attr.name === 'lang' && attr.value !== 'html')) {
     report(template.start, 'A pug or other preprocessed template is not read', 'Change its DtIcon uses by hand');
-    return done();
-  }
-
-  const whole = iconTags.length ? fileReason(context) : null;
-  if (whole) {
-    report(iconTags[0].start, whole, 'Change the DtIcon tags in this file by hand');
     return done();
   }
 
@@ -427,39 +441,37 @@ export function transformContent (content, { filePath, noImport = false } = {}) 
     candidates.push({ tag, name, component: exportName(name) });
   }
 
+  // Leaves the whole file, listing each tag that would otherwise have changed.
+  const leave = (reason, action) => {
+    for (const { tag } of candidates) report(tag.start, `<${tag.name}> left: ${reason}`, action);
+    return done();
+  };
+  const byHand = 'Change the DtIcon tags in this file by hand';
+
   let source;
   if (candidates.length) {
     source = iconSource(filePath, dtIconImport.specifier, content);
-    if (source.problem) {
-      report(candidates[0].tag.start, source.problem, source.action);
-      return done();
-    }
-    candidates = candidates.filter(({ tag, name, component }) => {
-      if (!source.has(name)) {
-        report(tag.start, `\`${name}\` is not in ${ICONS_PACKAGE} ${source.version}`, 'Choose the icon by hand');
-        return false;
-      }
-      const clash = clashReason(component, `dt-icon-${name}`, context);
-      if (clash) report(tag.start, clash, 'Change the tag by hand');
-      return !clash;
+    if (source.problem) return leave(source.problem, source.action);
+    candidates = candidates.filter(({ tag, name }) => {
+      if (source.has(name)) return true;
+      report(tag.start, `\`${name}\` is not in ${ICONS_PACKAGE} ${source.version}`, 'Choose the icon by hand');
+      return false;
     });
   }
-
-  if (candidates.length && noImport) {
-    report(candidates[0].tag.start, `${candidates.length} DtIcon tag(s) left because of --no-import, as icon components need an import`,
-      'Rerun without --no-import, or change them by hand');
-    return done();
+  if (candidates.length) {
+    const reason = fileReason(context, candidates, source);
+    if (reason) return leave(reason, byHand);
+    if (noImport) {
+      return leave('icon components need an import, and --no-import is set', 'Rerun without --no-import, or change it by hand');
+    }
   }
 
   const names = [...new Set(candidates.map(candidate => candidate.component))]
-    .filter(component => !context.iconImports.has(component))
+    .filter(component => !isImported(context, source, component))
     .sort();
   for (const component of names) {
     const { problem } = planImport(content, { component, filePath, packageName: source.specifier });
-    if (problem) {
-      report(candidates[0].tag.start, problem.replace(/^Left unchanged: /, ''), 'Change the DtIcon tags in this file by hand');
-      return done();
-    }
+    if (problem) return leave(problem.replace(/^Left unchanged: |\.$/g, ''), byHand);
   }
 
   const needed = stillNeeded(content, context, dtIconImport);
@@ -496,7 +508,7 @@ function filesIn (dir) {
       const segments = `/${file.split(path.sep).join('/')}/`;
       if (IGNORE.some(ignored => segments.includes(`/${ignored}/`))) continue;
       if (entry.isDirectory()) walk(file);
-      else if (entry.isFile() && /\.(?:vue|[jt]sx?)$/.test(entry.name)) files.push(file);
+      else if (entry.isFile() && /\.(?:vue|[cm]?[jt]sx?)$/.test(entry.name)) files.push(file);
     }
   };
   walk(dir);
@@ -524,7 +536,7 @@ async function main () {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
     console.log('Usage: dialtone-migrate --only icon-components [--cwd <path>] [--dry-run] [--yes]\n' +
-      'Convert <dt-icon name="x"> to <dt-icon-x> and add the import. Everything else is listed.\n' +
+      'Convert <dt-icon name="x"> to <dt-icon-x> and add the import. What it can\'t convert is listed.\n' +
       'Nested Git repositories are skipped; target each explicitly with --cwd.');
     return;
   }
@@ -542,10 +554,11 @@ async function main () {
     for (const { line, column, reason, action } of result.diagnostics) {
       console.log(`${path.relative(cwd, file)}:${line}:${column}: ${reason}. ${action}.`);
     }
-    if (result.count) changes.push({ file, transformed: result.transformed });
+    if (result.count) changes.push({ file, content, transformed: result.transformed });
   }
   console.log(`Icon components: ${count} tag(s) to convert in ${changes.length} file(s), ${listed} left to review.`);
   if (args.includes('--dry-run')) {
+    for (const { file } of changes) console.log(`Would change ${path.relative(cwd, file)}`);
     console.log('--dry-run: No files were modified.');
     return;
   }
@@ -556,7 +569,10 @@ async function main () {
     prompt.close();
     if (!/^y(?:es)?$/i.test(answer.trim())) return;
   }
-  for (const { file, transformed } of changes) fs.writeFileSync(file, transformed, 'utf8');
+  for (const { file, content, transformed } of changes) {
+    if (fs.readFileSync(file, 'utf8') === content) fs.writeFileSync(file, transformed, 'utf8');
+    else console.log(`${path.relative(cwd, file)}: changed while this ran, so it was left. Rerun.`);
+  }
 }
 
 try {

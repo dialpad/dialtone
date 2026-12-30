@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { importMatches, scriptBlocks } from './script_blocks.mjs';
 
 const ICONS_PACKAGE = '@dialpad/dialtone-icons';
 const SOURCE_FILE = /\.(?:vue|[cm]?[jt]sx?)$/;
@@ -16,6 +17,7 @@ const ICON_IMPORT = new RegExp(
 );
 
 const appSpecifiers = new Map();
+const nameLists = new Map();
 
 export function exportName (name) {
   return `dt-icon-${name}`.toLowerCase()
@@ -73,7 +75,11 @@ function declares (name, dir) {
     .some(({ manifest }) => ['dependencies', 'devDependencies', 'peerDependencies'].some(field => manifest[field]?.[name]));
 }
 
-const iconImports = content => [...content.matchAll(ICON_IMPORT)].map(match => match[1]);
+// The icon imports in a file's code: one in a comment or a string is not evidence.
+function iconImports (content, filePath) {
+  return scriptBlocks(content, filePath)
+    .flatMap(block => importMatches(block.code, ICON_IMPORT).map(match => match[1]));
+}
 
 // Icon imports across the app holding `dir`, not counting packages nested inside it.
 function appImports (dir) {
@@ -92,7 +98,7 @@ function appImports (dir) {
     for (const entry of entries) {
       const full = path.join(current, entry.name);
       if (entry.isDirectory() && !SKIPPED_DIRS.has(entry.name)) walk(full);
-      else if (entry.isFile() && SOURCE_FILE.test(entry.name)) specifiers.push(...iconImports(read(full) ?? ''));
+      else if (entry.isFile() && SOURCE_FILE.test(entry.name)) specifiers.push(...iconImports(read(full) ?? '', full));
     }
   };
   walk(root);
@@ -116,6 +122,11 @@ function reaches (specifier, dir) {
 }
 
 function readNames (copy) {
+  if (!nameLists.has(copy.home)) nameLists.set(copy.home, loadNames(copy));
+  return nameLists.get(copy.home);
+}
+
+function loadNames (copy) {
   const list = /export default (\[[\s\S]*\])/.exec(read(path.join(copy.home, 'dist/icons.js')) ?? '')?.[1];
   const barrel = read(entryFile(copy, './vue'));
   if (!list || !barrel) return null;
@@ -127,8 +138,8 @@ function readNames (copy) {
  * @param {string} filePath the file being migrated
  * @param {string} dtIconSpecifier what the file imports DtIcon from
  * @param {string} content the file's content
- * @returns {{ specifier: string, version: string, has: (name: string) => boolean } |
- *   { problem: string, action: string }}
+ * @returns {{ specifier: string, version: string, has: (name: string) => boolean,
+ *   sameCopy: (specifier: string) => boolean } | { problem: string, action: string }}
  */
 export function iconSource (filePath, dtIconSpecifier, content) {
   const dir = path.dirname(path.resolve(filePath));
@@ -149,16 +160,17 @@ export function iconSource (filePath, dtIconSpecifier, content) {
     };
   }
 
-  const used = [...byFrequency(iconImports(content)), ...byFrequency(appImports(dir))]
+  const used = [...byFrequency(iconImports(content, filePath)), ...byFrequency(appImports(dir))]
     .filter(specifier => [ICONS_PACKAGE, dialtoneName].includes(packageName(specifier)));
   const candidates = [
     ...used,
     ...(declares(ICONS_PACKAGE, dir) ? [`${ICONS_PACKAGE}/vue`] : []),
     `${dialtoneName}/icons/vue`,
   ];
-  const specifier = candidates.find(candidate => reaches(candidate, dir)?.home === source.home);
+  const sameCopy = candidate => reaches(candidate, dir)?.home === source.home;
+  const specifier = candidates.find(sameCopy);
   const has = specifier && readNames(source);
-  if (has) return { specifier, version, has };
+  if (has) return { specifier, version, has, sameCopy };
 
   const other = installed(ICONS_PACKAGE, dir);
   if (other && other.home !== source.home) {
