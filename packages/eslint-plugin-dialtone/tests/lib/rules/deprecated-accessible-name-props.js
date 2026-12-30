@@ -151,6 +151,11 @@ ruleTester.run("deprecated-accessible-name-props (umbrella, no import)", ruleFor
       code: setup('import LocalTab from "./LocalTab.vue";\ndefineOptions({ components: { DtTab: LocalTab } });',
         '<dt-tab label="Inbox" />'),
     },
+    // A namespace member in `components` isn't followed.
+    {
+      code: '<script>import * as D from "@dialpad/dialtone/vue3"; export default { components: { Heading: D.DtTab } };</script>' +
+        template('<heading label="Inbox" />'),
+    },
     // A local namespace.
     { code: setup('import * as Local from "./components";', '<Local.DtTab label="Inbox" />') },
     // Options the rule can't fully read skip every tag that isn't a <script setup> binding.
