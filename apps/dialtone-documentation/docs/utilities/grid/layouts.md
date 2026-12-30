@@ -1,7 +1,7 @@
 ---
 title: Layouts
 description: Common grid layout patterns used throughout Dialpad and UberConference.
-keywords: ["css grid","grid layout","grid template","columns","rows"]
+keywords: ["css grid","grid layout","grid template","columns","rows","auto-fit","auto-fill","card grid"]
 ---
 
 ## Sidebar
@@ -93,6 +93,63 @@ Use `.d-g-cols{n}` to create a multi-column layout.
   <div>6</div>
   <div>7</div>
   <div>8</div>
+</div>
+```
+
+## Auto-fit and auto-fill columns
+
+Use `.d-g-cols-fit-{stop}` or `.d-g-cols-fill-{stop}` to lay out as many columns as fit, each at least as wide as the `--dt-layout-{stop}` token, so items wrap without breakpoints. Use `fit` when a few items should stretch to fill the row, and `fill` when each item should keep the same size as it would in a full row. In a container narrower than the stop, you get one column that shrinks to the container.
+
+### Classes
+
+<utility-class-table>
+  <template #content>
+    <tbody v-for="mode in ['fit', 'fill']">
+      <tr v-for="stop in [100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800]">
+        <th scope="row" class="d-code--sm d-docsite-code">.d-g-cols-{{ mode }}-{{ stop }}</th>
+        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important;</td>
+      </tr>
+    </tbody>
+  </template>
+</utility-class-table>
+
+### Fit
+
+The three items stretch to share the whole row.
+
+```vue demo
+<dt-stack as="header" align="center" justify="center" class="d-w100p d-hmn-350">
+  <div class="d-d-grid d-g-cols-fit-200 d-g-200 d-w100p d-bar-400 d-bgc-moderate">
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
+  </div>
+</dt-stack>
+<!-- @code -->
+<div class="d-d-grid d-g-200 d-g-cols-fit-200">
+  <div>1</div>
+  <div>2</div>
+  <div>3</div>
+</div>
+```
+
+### Fill
+
+The three items keep their column width and the rest of the row stays empty.
+
+```vue demo
+<dt-stack as="header" align="center" justify="center" class="d-w100p d-hmn-350">
+  <div class="d-d-grid d-g-cols-fill-200 d-g-200 d-w100p d-bar-400 d-bgc-moderate">
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
+  </div>
+</dt-stack>
+<!-- @code -->
+<div class="d-d-grid d-g-200 d-g-cols-fill-200">
+  <div>1</div>
+  <div>2</div>
+  <div>3</div>
 </div>
 ```
 
