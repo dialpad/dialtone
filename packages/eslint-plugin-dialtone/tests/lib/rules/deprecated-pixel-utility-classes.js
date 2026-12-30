@@ -27,6 +27,7 @@ ruleTester.run('deprecated-pixel-utility-classes', rule, {
     // Off-scale pixel-indexed classes from DLT-3330 (not deprecated — these are the target)
     { code: '<template><div class="d-w-1px d-h-2px d-size-8px" /></template>' },
     { code: '<template><div class="d-wmn-20px d-hmx-24px" /></template>' },
+    { code: '<template><div class="d-wmn-0 d-w0p d-w01 foo-d-w0" /></template>' },
     // Percentage classes (not deprecated)
     { code: '<template><div class="d-h100p d-w50p" /></template>' },
     // Viewport classes (not deprecated)
@@ -62,6 +63,12 @@ ruleTester.run('deprecated-pixel-utility-classes', rule, {
     {
       code: '<template><div class="d-hmn96 d-wmx512" /></template>',
       output: '<template><div class="d-hmn-150 d-wmx-800" /></template>',
+      errors: [{ messageId: 'deprecatedPixelClass' }],
+    },
+    // Zero sizing
+    {
+      code: '<template><div class="d-h0 d-w0 d-hmn0 d-wmn0 d-hmx0 d-wmx0" /></template>',
+      output: '<template><div class="d-h-0 d-w-0 d-hmn-0 d-wmn-0 d-hmx-0 d-wmx-0" /></template>',
       errors: [{ messageId: 'deprecatedPixelClass' }],
     },
     // Margin
