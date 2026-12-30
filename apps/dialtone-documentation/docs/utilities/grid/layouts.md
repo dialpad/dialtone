@@ -105,7 +105,7 @@ Fit and fill look the same when there are enough items to fill a row. They diffe
 - **Fit** (`.d-g-cols-fit-{stop}`) stretches the items to use the whole row. Three cards become three wide cards.
 - **Fill** (`.d-g-cols-fill-{stop}`) keeps the items at their normal column width and leaves the rest of the row empty. Three cards stay the same size as they would be in a full row.
 
-The `{stop}` is the smallest column width. It uses the [layout tokens](/tokens/#layout).
+The `{stop}` is the smallest column width. It uses the [layout tokens](/tokens/#layout). If the whole grid is narrower than that, you get one column that shrinks to fit.
 
 ### Classes
 
