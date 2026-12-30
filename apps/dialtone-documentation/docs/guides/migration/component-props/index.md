@@ -595,7 +595,8 @@ It leaves these as written and lists them for you:
 - A slot on a component of your own, even one nested inside a Dialtone component. Rename it yourself if your component passes it on to Dialtone.
 - A tag or component that already sets the new name, such as `title` beside `header-text`.
 - A second event handler that would take the same name, such as `@change` beside `@input` on `dt-select-menu`. Merge the two handlers.
-- A shorthand or bare attribute in a `.js` or `.ts` file, a `.jsx` or `.tsx` file, or a `<script>` block, where rewriting it would add quotes.
+- A shorthand or bare attribute in a `.js` or `.ts` file, a `.jsx` or `.tsx` file, a `<script>` block, a `{{ }}` interpolation or a comment, where rewriting it would add quotes.
+- A Dialtone tag inside a `{…}` attribute value, such as JSX `action={<DtLink kind="muted" />}`.
 
 It doesn't list these, so search for them after the run:
 

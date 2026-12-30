@@ -4,7 +4,7 @@
 // text isn't Dialtone's. Expressions using one must have no capture groups.
 
 import {
-  camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner, unreadableWarnings,
+  camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, skippedWarnings, slotOwner,
 } from './markup.mjs';
 
 const PREFIX = /^(?::|v-bind:|@|v-on:)?/;
@@ -16,10 +16,10 @@ function tagsIn (content) {
   return cache.tags;
 }
 
-// The tag and attribute whose name covers `offset`. A match may sit in a tag that
-// can't be read, so those are reported too.
+// The tag and attribute whose name covers `offset`. A match may sit in a tag the
+// scanner can't migrate, so those are reported too.
 function attributeAt (context, content, offset) {
-  for (const warning of unreadableWarnings(tagsIn(content))) context?.warnings?.add(warning);
+  for (const warning of skippedWarnings(tagsIn(content))) context?.warnings?.add(warning);
   for (const tag of tagsIn(content)) {
     const attr = tag.attrs.find(({ start, nameEnd }) => offset >= start && offset < nameEnd);
     if (attr) return { tag, attr };
@@ -42,7 +42,8 @@ export function ownedSlot (to, owners) {
     const owner = slotOwner(found.tag);
     if (!owner || !isDialtoneTag(owner.name) || (owners && !owners.has(owner.name))) return match;
     const taken = tagsIn(content).some(tag =>
-      slotOwner(tag) === owner && tag.attrs.some(attr => attr.name.replace(/^v-slot:/, '#') === to));
+      // A commented-out example fills nothing.
+      tag.region === found.tag.region && slotOwner(tag) === owner && tag.attrs.some(attr => attr.name.replace(/^v-slot:/, '#') === to));
     return taken ? match : to;
   };
 }

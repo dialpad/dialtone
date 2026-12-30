@@ -152,6 +152,19 @@ describe('a removed hide-* prop it can\'t invert is left, and says so', () => {
   }
 });
 
+it('leaves a shorthand written inside an interpolation string, and says so', () => {
+  unchanged('<code>{{ "<dt-link :kind />" }}</code>', ['would add quotes']);
+});
+
+it('leaves a Dialtone tag inside a JSX attribute value, and says so', () => {
+  unchanged('export const Card = () => (\n  <Panel action={<DtLink kind="muted" />} />\n);', ['<DtLink>']);
+});
+
+it('renames a slot that only a commented-out example already fills', () => {
+  const input = '<dt-input>\n  <!-- <template #label>Old experiment</template> -->\n  <template #labelSlot>Email</template>\n</dt-input>';
+  assert.equal(migrate(input), input.replace('#labelSlot', '#label'));
+});
+
 describe('script code is never given new quotes', () => {
   for (const [input, file] of [
     ['const example = "<dt-link :kind />";', 'a.js'],

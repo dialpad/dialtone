@@ -2,7 +2,7 @@
 // exact literal values of those attributes, and the slots that tag owns. Anything
 // else inside an attribute value is the app's own code and is never touched.
 
-import { applyEdits, camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, slotOwner, unreadableWarnings } from '../dialtone_migrate/markup.mjs';
+import { applyEdits, camelToKebab, isDialtoneTag, isScriptFile, kebabToCamel, scanTags, skippedWarnings, slotOwner } from '../dialtone_migrate/markup.mjs';
 
 // Components where `show` → `open` and `update:show` → `update:open`
 const SHOW_TO_OPEN_COMPONENTS = new Set(['dt-modal', 'dt-toast', 'dt-tooltip']);
@@ -174,7 +174,7 @@ const isQuoted = attr => attr.value !== undefined && (attr.quote === '"' || attr
 
 // Adding quotes to script code can end the string the markup sits in.
 const needsQuotes = (tag, attr, replacement) => `Left ${attr.name} on <${tag.name}> unchanged: ` +
-  `it's in script code, where rewriting it would add quotes. Change it to ${replacement} manually.`;
+  `it's in script code or a comment, where rewriting it would add quotes. Change it to ${replacement} manually.`;
 
 // Rename an attribute. A shorthand such as `:kind` names the app's variable too,
 // so it keeps reading that variable: `:tone="kind"`.
@@ -358,9 +358,10 @@ function slotFill (tag, attr) {
 }
 
 function migrateSlots (tags, out) {
-  const fills = tags.flatMap(tag => tag.attrs.map(attr => slotFill(tag, attr)).filter(Boolean));
+  const fills = tags.flatMap(tag => tag.attrs.map(attr => slotFill(tag, attr)).filter(Boolean)
+    .map(fill => ({ ...fill, region: tag.region })));
 
-  for (const { owner, name, written: slot, span } of fills) {
+  for (const { owner, name, written: slot, span, region } of fills) {
     if (!Object.hasOwn(SLOT_RENAMES, name)) continue;
     const newName = SLOT_RENAMES[name];
     if (!owner) {
@@ -368,7 +369,7 @@ function migrateSlots (tags, out) {
     } else if (!isDialtoneTag(owner.name)) {
       out.warnings.push(`Left ${slot} unchanged: it belongs to <${owner.name}>, not a Dialtone component. ` +
         `Rename it to ${newName} manually if <${owner.name}> passes it to one.`);
-    } else if (fills.some(other => other.owner === owner && other.name === newName)) {
+    } else if (fills.some(other => other.owner === owner && other.region === region && other.name === newName)) {
       out.warnings.push(`Left ${slot} unchanged: <${owner.name}> already fills #${newName}.`);
     } else {
       out.edits.push({ ...span, text: newName });
@@ -386,7 +387,7 @@ export function transformContent (content, filePath = '') {
     if (isDialtoneTag(tag.name)) migrateAttributes(tag, out);
   }
   migrateSlots(tags, out);
-  out.warnings.push(...unreadableWarnings(tags));
+  out.warnings.push(...skippedWarnings(tags));
 
   const count = out.edits.filter(edit => !edit.silent).length;
   return { transformed: applyEdits(content, out.edits), count, warnings: out.warnings };

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { detectImportPath, importsComponent } from './import_path.mjs';
+import { detectImportPath, importsComponent, planImport } from './import_path.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const made = [];
@@ -133,6 +133,18 @@ describe('a file that already has the component', () => {
     const generic = `<script setup lang="ts" generic="T extends Array<string>">${from('@/a', 'DtStack')}</script>`;
     assert.equal(importsComponent(generic, 'DtStack'), true);
   });
+});
+
+describe('an import that names the component another way', () => {
+  const plan = line => planImport(script(line), { component: 'DtStack', packageName: '@dialpad/dialtone-vue' });
+
+  it('counts the local name of an aliased import', () => {
+    assert.equal(importsComponent(script(from('@/components/stack', 'Stack as DtStack')), 'DtStack'), true);
+  });
+
+  for (const line of ['import { type DtStack } from \'./types\';', 'import type { DtStack } from \'./types\';']) {
+    it(`adds no second binding beside ${line}`, () => assert.match(plan(line).problem, /couldn't confirm/));
+  }
 });
 
 describe('a migration that can\'t tell the import path', () => {

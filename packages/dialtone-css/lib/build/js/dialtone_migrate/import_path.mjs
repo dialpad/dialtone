@@ -56,9 +56,13 @@ function readImports (source) {
 
 const parseImports = source => readImports(code(source));
 
-/** Whether the file imports `component` under its own name, so its markup can use it. */
+// The name a named import binds: `Stack as DtStack` binds DtStack. `type X` binds nothing.
+const localName = name => name.startsWith('type ') ? null : name.split(/\s+as\s+/).pop();
+
+/** Whether the file imports `component` under this name, so its markup can use it. */
 export function importsComponent (content, component) {
-  return parseImports(content).some(found => found.default === component || found.named.includes(component));
+  return parseImports(content)
+    .some(found => found.default === component || found.named.map(localName).includes(component));
 }
 
 // The same Dialtone entry point, pointed at `component`, or null for other imports.
@@ -178,8 +182,10 @@ export function detectImportPath (content, { component, filePath, packageName })
 // confirm it, as when the text around it reads like a comment. A second import
 // would not compile.
 function hasUnconfirmedImport (content, component) {
-  return !importsComponent(content, component) && readImports(content.replace(LINE_COMMENT, ''))
-    .some(found => found.default === component || found.named.some(name => name.split(/\s+as\s+/).pop() === component));
+  // A type-only import takes the name too, so its `type` is dropped before reading.
+  const statements = content.replace(LINE_COMMENT, '').replace(/\btype\s+(?=[\w${])/g, '');
+  return !importsComponent(content, component) && readImports(statements).some(found =>
+    found.default === component || found.named.some(name => name.split(/\s+as\s+/).pop() === component));
 }
 
 /**

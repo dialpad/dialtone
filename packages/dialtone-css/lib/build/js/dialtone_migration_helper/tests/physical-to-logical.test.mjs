@@ -100,6 +100,11 @@ describe('physical-to-logical leaves what the app owns', () => {
   }
 });
 
+it('renames a slot that only a commented-out example already fills', () => {
+  const input = '<dt-item-layout>\n  <!-- <template #start>Old</template> -->\n  <template #left>Email</template>\n</dt-item-layout>';
+  assert.equal(migrate(input), input.replace('#left', '#start'));
+});
+
 describe('a Dialtone tag it can\'t read is left, and says so', () => {
   for (const [input, filePath] of [
     ['<dt-input left-class="a" onClick={() => s.replace(/{/g, "")} />', 'a.jsx'],

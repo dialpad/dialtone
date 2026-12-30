@@ -20,9 +20,17 @@ const REGION = new RegExp(`${COMMENT}|${INTERPOLATION}`, 'y');
 const NEXT = /<|\{\{/g;
 
 export const isDialtoneTag = name => /^(?:dt-|Dt[A-Z])/.test(name ?? '');
-/** What to say about the Dialtone tags in `scanTags(content)` whose attributes couldn't be read. */
-export const unreadableWarnings = tags => tags.unreadable.filter(isDialtoneTag)
-  .map(name => `Left <${name}> unchanged: couldn't read its attributes. Migrate it manually.`);
+/**
+ * What to say about the Dialtone tags `scanTags(content)` can't migrate: those whose
+ * attributes couldn't be read, and those inside another tag's `{…}` value.
+ */
+export const skippedWarnings = tags => [
+  ...tags.unreadable.filter(isDialtoneTag)
+    .map(name => `Left <${name}> unchanged: couldn't read its attributes. Migrate it manually.`),
+  ...tags.flatMap(tag => tag.attrs.filter(attr => attr.quote === '{')
+    .flatMap(attr => [...attr.value.matchAll(/<(Dt[A-Z]\w*|dt-[\w-]+)/g)]
+      .map(([, name]) => `Left <${name}> inside ${attr.name}={…} on <${tag.name}> unchanged. Migrate it manually.`))),
+];
 export const isScriptFile = filePath => /\.[cm]?[jt]sx?$/.test(filePath);
 export const kebabToCamel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 export const camelToKebab = name => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
@@ -119,7 +127,8 @@ function closeTag (stack, name, match, floor) {
 /**
  * Every opening tag in `content`, in order. Markup inside an attribute value is part
  * of that value, not a tag. Each tag carries `owner`, its nearest ancestor other than
- * `<template>`, `closeStart`/`closeEnd` when it has a closing tag, and `inScript`.
+ * `<template>`, `closeStart`/`closeEnd` when it has a closing tag, `inScript`, and
+ * `region`, the comment or interpolation it's written in, or null.
  * Comments, interpolations and script strings are scanned too, since templates
  * written there are still migrated, but what they open or close stays inside them.
  * `unreadable` on the result names the tags whose attributes couldn't be read.
@@ -152,7 +161,9 @@ export function scanTags (content) {
       next = index + closing[0].length;
     } else if (tag && !(region && tag.end > region.end)) {
       tag.owner = stack.findLast(entry => entry.name !== 'template') ?? null;
-      tag.inScript = stack.some(entry => entry.name === 'script');
+      tag.region = region;
+      // In a comment or interpolation too, new quotes could end a string.
+      tag.inScript = Boolean(region) || stack.some(entry => entry.name === 'script');
       tags.push(tag);
       if (!tag.selfClosing && !VOID_TAGS.has(tag.name)) stack.push(tag);
       next = tag.end;
@@ -203,14 +214,16 @@ export function protectQuotedMarkup (content, { attributeText = false } = {}) {
     .flatMap(tag => tag.attrs)
     .filter(attr => attr.quote && attr.quote !== '{' && quotes(attr))
     .map(attr => {
-      const token = `\u0001${values.push(attr.value) - 1}\u0001`;
+      // A script that re-quotes an href or to still has to see the quote it holds.
+      const held = /(?:^|:)(?:href|to)$/.test(attr.name) && attr.value.includes('"') ? '"' : '';
+      const token = `\u0001${values.push(attr.value) - 1}${held}\u0001`;
       return { start: attr.valueStart, end: attr.valueEnd, text: token + '\n'.repeat(attr.value.split('\n').length - 1) };
     });
   return {
     content: applyEdits(content, edits),
     restore: result => result.replace(
       // eslint-disable-next-line no-control-regex
-      /\u0001(\d+)\u0001(\n*)/g,
+      /\u0001(\d+)"?\u0001(\n*)/g,
       (match, id, newlines) => values[id] + newlines.slice(values[id].split('\n').length - 1),
     ),
   };

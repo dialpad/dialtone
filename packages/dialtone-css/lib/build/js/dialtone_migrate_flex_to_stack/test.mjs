@@ -71,6 +71,13 @@ it('keeps an element whose ref is used on the DOM node across a line break', () 
   assert.equal(result, `<template>\n${template}\n</template>\n`);
 });
 
+it('leaves an element with a bound :ref, and says so', () => {
+  const template = '<button :ref="el => el && el.focus()" class="d-d-flex">Save</button>';
+  const { result, output } = migrate(template, '10.19.0');
+  assert.equal(result, `<template>\n${template}\n</template>\n`);
+  assert.match(output, /Bound :ref/);
+});
+
 it('suggests nothing where another flex-wrap value, a binding or the DtStack version rules the prop out', () => {
   const cases = [
 

@@ -384,6 +384,15 @@ function shouldSkipElement(element, fileContent = '') {
     };
   }
 
+  // A bound ref can be a callback that uses the DOM node, so it's never converted.
+  if (/\s(?:v-bind)?:ref(?=[\s=/>])/.test(element.fullMatch)) {
+    return {
+      reason: 'Bound :ref',
+      severity: 'warning',
+      message: `Skipping <${element.tagName}> - a bound :ref may use the DOM node, which a component ref isn't. Convert it manually.`,
+    };
+  }
+
   // Skip elements with ref attributes used for DOM manipulation
   // When converted to a component, refs return component instances instead of DOM elements
   const refMatch = element.fullMatch.match(/\bref="([^"]+)"/);

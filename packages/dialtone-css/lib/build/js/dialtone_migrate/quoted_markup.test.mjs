@@ -42,6 +42,14 @@ it('still lifts an href and a title that hold `=` text', async () => {
   );
 });
 
+it('keeps the quote style of a lifted href that holds markup', async () => {
+  const transform = await load('link_rendering');
+  assert.equal(
+    output(transform('<a class="d-link" :href=\'searchUrl("<strong>")\'>Find</a>')),
+    '<dt-link :href=\'searchUrl("<strong>")\'>Find</dt-link>',
+  );
+});
+
 it('typography still flags a dynamic class that compares with `<`', async () => {
   const { transformed } = (await load('typography'))('<p :class="i<max ? \'d-body--md\' : \'\'">a</p>');
   assert.match(transformed, /review dynamic class/);

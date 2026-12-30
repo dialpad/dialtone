@@ -224,7 +224,7 @@ The migration tool intelligently handles various edge cases:
 - `d-fl-col*` - Deprecated flex column system
 - `d-stack*`, `d-flow*` - Auto-spacing utilities (margin-based, incompatible with gap). Also flagged by the [`deprecated-stack-flow-classes`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-stack-flow-classes.md) ESLint rule, which suggests `<dt-stack>` with the equivalent `gap` prop. The rule's docs include a px → `gap` prop mapping table.
 - `d-d-inline-flex` - Inline flex containers (DtStack is block-level only)
-- Elements with `ref` attributes used for DOM manipulation (see [Ref attributes](#ref-attributes) below)
+- Elements with a bound `:ref`, and elements with `ref` attributes used for DOM manipulation (see [Ref attributes](#ref-attributes) below)
 - Dynamic `:class` bindings containing flex utilities (see [Dynamic class bindings](#dynamic-class-bindings))
 
 **Retained as Classes:**
@@ -258,6 +258,8 @@ The tool retains the following utilities as classes. Once you're on a DtStack wi
 #### Ref attributes
 
 Elements with `ref` attributes that are used for DOM manipulation are automatically skipped. When a native element is converted to a Vue component, the ref returns a component instance instead of a DOM element. This breaks code that expects DOM APIs.
+
+An element with a bound `:ref` is always skipped, because a callback ref can use the DOM node directly.
 
 **Example of what gets skipped:**
 
