@@ -106,7 +106,7 @@ Use this for utility classes that don't follow a generated pattern, or are singl
 **Choose the right file** based on category:
 
 - Spacing utilities → `lib/build/less/utilities/spacing.less`
-- Layout (display, position, overflow, z-index) → `lib/build/less/utilities/layout.less`
+- Layout (display, object-fit, position, overflow, z-index) → `lib/build/less/utilities/layout.less`
 - Sizing (width, height) → `lib/build/less/utilities/sizing.less`
 - Flexbox → `lib/build/less/utilities/flex.less`
 - Color → `lib/build/less/utilities/colors.less`

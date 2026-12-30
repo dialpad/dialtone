@@ -17,6 +17,7 @@ export const UTILITY_CLASS_MAPPING = {
 
   // Layout
   'layout/z-index': { prefixes: ['d-zi-'] },
+  'layout/object-fit': { prefixes: ['d-obf-'] },
   'layout/position': { prefixes: ['d-ps-'] },
   'layout/visibility': { prefixes: ['d-vi-'] },
   'layout/box-sizing': { prefixes: ['d-box-'], cssProperty: 'box-sizing' },
