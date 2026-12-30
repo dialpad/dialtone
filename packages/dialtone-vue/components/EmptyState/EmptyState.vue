@@ -111,10 +111,7 @@ const props = defineProps({
   headingLevel: {
     type: [String, Number],
     default: undefined,
-    validator: (level) => (
-      (typeof level === 'number' || typeof level === 'string') &&
-      EMPTY_STATE_HEADING_LEVELS.map(String).includes(String(level))
-    ),
+    validator: ordinalSizeValidator(EMPTY_STATE_HEADING_LEVELS),
   },
 
   /**
@@ -179,13 +176,8 @@ const contentClass = computed(() => EMPTY_STATE_CONTENT_SIZE_MODIFIERS[sizeKey.v
 
 const headlineSize = computed(() => EMPTY_STATE_HEADLINE_SIZES[sizeKey.value]);
 const headlineDensity = computed(() => EMPTY_STATE_HEADLINE_DENSITIES[sizeKey.value]);
-const validHeadingLevels = EMPTY_STATE_HEADING_LEVELS.map(String);
-const headerTag = computed(() => (
-  (typeof props.headingLevel === 'number' || typeof props.headingLevel === 'string') &&
-  validHeadingLevels.includes(String(props.headingLevel))
-    ? `h${props.headingLevel}`
-    : 'div'
-));
+const isValidHeadingLevel = ordinalSizeValidator(EMPTY_STATE_HEADING_LEVELS);
+const headerTag = computed(() => (isValidHeadingLevel(props.headingLevel) ? `h${props.headingLevel}` : 'div'));
 
 const bodySize = computed(() => EMPTY_STATE_BODY_SIZES[sizeKey.value]);
 const bodyDensity = computed(() => EMPTY_STATE_BODY_DENSITIES[sizeKey.value]);

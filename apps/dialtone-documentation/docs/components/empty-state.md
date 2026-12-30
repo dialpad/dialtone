@@ -383,7 +383,7 @@ Action: [Cancel] [Request access]
 
 ## Accessibility
 
-- Set `headingLevel` (`1` through `6`) when the empty state introduces a page or section so screen reader users can navigate to its title as a heading. Pick the level that fits the surrounding heading hierarchy without skipping levels, and leave `headingLevel` unset when another heading already labels the region.
+- Set `headingLevel` when the empty state introduces a page or section so screen reader users can navigate to its title as a heading. Pick the level that fits the surrounding heading hierarchy without skipping levels, and leave `headingLevel` unset when another heading already labels the region.
 
 ## Vue API
 

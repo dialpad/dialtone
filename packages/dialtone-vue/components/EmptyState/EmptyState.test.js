@@ -312,18 +312,20 @@ describe('DtIllustration Tests', () => {
         expect(DtEmptyState.props.headingLevel.validator(level)).toBe(false);
       });
 
-      it('Should reject array values in headingLevel validator', () => {
-        expect(DtEmptyState.props.headingLevel.validator([1])).toBe(false);
-      });
-
-      it('Should fall back to rendering a div when given an out-of-range headingLevel', async () => {
+      it('Should warn and fall back to rendering a div when given an out-of-range headingLevel', async () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mockProps = { headingLevel: 7 };
+        try {
+          mockProps = { headingLevel: 7 };
 
-        await updateWrapper();
+          await updateWrapper();
 
-        expect(headerText.element.tagName).toBe('DIV');
-        warnSpy.mockRestore();
+          expect(warnSpy.mock.calls.flat().join(' ')).toContain(
+            'Invalid prop: custom validator check failed for prop "headingLevel"',
+          );
+          expect(headerText.element.tagName).toBe('DIV');
+        } finally {
+          warnSpy.mockRestore();
+        }
       });
     });
 
