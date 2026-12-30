@@ -2,7 +2,7 @@
 // thing in a repo that otherwise hears a notice.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -332,6 +332,5 @@ test('behind: the installed Dialtone needs a newer server, which comes before ol
   write(umbrella, needs);
   await speaks('behind', root);
   // Said by any server, not only the app's own.
-  renameSync(join(root, '.claude'), join(root, 'claude-was'));
   await speaks('behind', root, { server: join(own, 'build/index.js') });
 });
