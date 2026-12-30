@@ -33,10 +33,12 @@ Use `d-divide-x{n}` to create a divider between an element's child items.
 Shell colors are for the frame around an app: the top bar, the side rail and the sidebar. For anything inside a page, use the other colors on this page. Dividers can't change color on hover, so this example changes the background of each row instead.
 
 ```vue demo
-<dt-stack class="d-bgc-shell-default d-fc-shell-primary d-divide-y d-divide-shell-default d-w100p">
-  <div class="d-p-200 h:d-bgc-shell-action-muted-hover">Inbox</div>
-  <div class="d-p-200 h:d-bgc-shell-action-muted-hover">Channels</div>
-</dt-stack>
+<dt-box class="d-bgc-shell-default d-fc-shell-primary" inline-size="100p">
+  <dt-stack class="d-divide-y d-divide-shell-default">
+    <dt-box class="h:d-bgc-shell-action-muted-hover" padding="200">Inbox</dt-box>
+    <dt-box class="h:d-bgc-shell-action-muted-hover" padding="200">Channels</dt-box>
+  </dt-stack>
+</dt-box>
 ```
 
 ## Classes

@@ -121,12 +121,11 @@ You can also change the border color opacity value on `:hover`
 Shell colors are for the frame around an app: the top bar, the side rail and the sidebar. For anything inside a page, use the other colors on this page.
 
 ```vue demo
-<!-- @wrapper -->
-<dt-stack direction="row" gap="200" class="d-p-200 d-bgc-shell-default d-bar-300" wrap>
+<dt-box class="d-bgc-shell-default" padding="200" border-radius="300">
   <dt-button kind="unstyled" class="d-p-200 d-ba d-baw2 d-fc-shell-primary d-bc-shell-subtle h:d-bc-shell-default">
     Hover over me
   </dt-button>
-</dt-stack>
+</dt-box>
 ```
 
 ## Classes

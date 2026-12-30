@@ -140,13 +140,14 @@ Use `d-fco{n}` to change an element's text color opacity. You can also change fo
 Shell colors are for the frame around an app: the top bar, the side rail and the sidebar. For anything inside a page, use the other colors on this page.
 
 ```vue demo
-<!-- @wrapper -->
-<dt-stack direction="row" align="center" gap="200" class="d-p-200 d-bgc-shell-default d-bar-300" wrap>
-  <span class="d-fc-shell-primary">Shell primary</span>
-  <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-action-muted-default h:d-fc-shell-action-primary-strong">
-    Hover over me
-  </dt-button>
-</dt-stack>
+<dt-box class="d-bgc-shell-default" padding="200" border-radius="300">
+  <dt-stack direction="row" align="center" gap="200" wrap>
+    <span class="d-fc-shell-primary">Shell primary</span>
+    <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-action-muted-default h:d-fc-shell-action-primary-strong">
+      Hover over me
+    </dt-button>
+  </dt-stack>
+</dt-box>
 ```
 
 ## Classes
