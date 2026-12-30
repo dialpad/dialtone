@@ -215,7 +215,7 @@ Replacement by context (migration: size-to-layout):
   layout → no token: no layout token at 4px
   border → --dt-size-border-300
   radius → --dt-size-radius-300
-Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
+Migrate with: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only size-to-layout --dry-run
 Guide: https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/
 ```
 

@@ -59,23 +59,23 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 The fastest path is the master migration script. It orchestrates all tools in the correct order and includes a health check to see what's left.
 
 > [!WARNING] Layout, spacing and success tokens: run the exact version
-> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. Version 9.10.0 doesn't include [DtIcon to icon components](./icon-components/): run that one from your installed package. The pinned version below predates `--from-9` and converts every color stop and stack gap it runs on, so don't run color stops or stack gaps with it on an app already on Dialtone 9.192 or later, or on a folder whose colors or gaps were already converted. That includes `--all`: run the other migrations there by name (see "Color and gap values" below). The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
+> The space-to-spacing, size-to-layout and success-to-positive migrations need fixes that only recent `@dialpad/dialtone-css` versions have. A `dialtone-migrate` already installed in your project can be older, so run these three, `--all`, `--include-opt-in` and the interactive selection at the exact version below. If `@dialpad/dialtone` below 10.25.0 is installed, upgrade it first or run the command from outside the project with `--cwd <project path>`: with both packages installed, `npx` can run that package's older `dialtone-migrate` instead. The first run asks before installing that version; in scripts, add `--yes` before `--package`. The [Stylelint](../stylelint/) and [ESLint](../eslint/) rules and `dialtone token --name=--dt-*` name the same command when the replacement they recommend is one these migrations make.
 
 ```bash
 # Check which migrations your codebase still needs
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --health-check --cwd ./src
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --health-check --cwd ./src
 
 # Run all required (breaking-change) migrations interactively
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --cwd ./src
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --cwd ./src
 
 # Run all required migrations non-interactively
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --yes --cwd ./src
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --all --yes --cwd ./src
 
 # Run required + opt-in migrations non-interactively
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --include-opt-in --yes --cwd ./src
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --all --include-opt-in --yes --cwd ./src
 
 # Dry run: list the files that would change, without writing them
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --all --dry-run --cwd ./src
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --all --dry-run --cwd ./src
 
 # Run specific migrations only
 npx dialtone-migrate --only border-radius,link-rendering --cwd ./src
@@ -115,11 +115,11 @@ npx dialtone-migration-helper --cwd ./src
 # (exact version; see the warning above). Each dry run lists the files it
 # would change; run the same command without --dry-run to apply it, then
 # review the diff. If @dialpad/dialtone
-# below 10.18.0 is installed, upgrade it first or run from outside the project
+# below 10.25.0 is installed, upgrade it first or run from outside the project
 # with --cwd <project path>.
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only space-to-spacing --dry-run
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run
-npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only space-to-spacing --dry-run
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only size-to-layout --dry-run
+npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only success-to-positive --dry-run
 
 # 7. Border-radius logical names
 npx dialtone-migrate --only border-radius --cwd ./src
@@ -170,7 +170,7 @@ After running all tools, review terminal output for warnings about skipped cases
 Color stops and `DtStack` / `DtDescriptionList` gap values changed scale in Dialtone 10, and most numbers exist on both: `gap="100"` was 1px and is now 8px. So `dialtone-migrate` changes neither unless you pass `--from-9`, which says the folder is on Dialtone 9.191 or earlier (7 and 8 too) and not yet converted. That includes `--all`.
 
 > [!CRITICAL] Check your version first
-> Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it, including the pinned version above, ignores the option and converts every value.
+> Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it ignores the option and converts every value.
 
 Without the option, these two migrations change no file (other migrations in the same run still do). The run reports values only the old scale has, or how many values exist on both scales. With the option, it says how many values it converted and lists what it left (it doesn't say the migration is finished), records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. A new-only value on either scale refuses both, in every run. To run both, use one command:
 

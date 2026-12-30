@@ -16,7 +16,7 @@ const ruleTester = new RuleTester({
 });
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
-const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only ${migration} --dry-run`;
+const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only ${migration} --dry-run`;
 const sizeMessage = (advice, name, command) => ({
   messageId: 'deprecatedToken',
   data: { message: `"${name}" is deprecated in Dialtone 10. ${advice} Migration: size-to-layout, ${GUIDE}${command}` },
