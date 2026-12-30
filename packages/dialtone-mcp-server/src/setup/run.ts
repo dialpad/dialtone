@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import semver from 'semver';
 import { installSkill, leftAlone, skillCopies } from '../install-skill.js';
 import { declaredSpec, declaresDialtone, installedProblems, newerServerNeeded, toolProblems, versionProblem } from './installed.js';
-import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
+import { CLI, findInstalledServer, gitRoot, hasCommand, ordinary, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
   LOOKUP_TOOLS, outsideLink, repoPath, ruleTargets, type Result,
@@ -68,7 +68,7 @@ export function packageManager(root: string, app: string): Manager {
       const workspace = atRoot && readJson(join(root, 'package.json'))?.workspaces !== undefined;
       return { command: 'yarn', args: ['add', '--dev', '--exact', ...(workspace ? ['-W'] : [])] };
     }
-    if (!existsSync(rc) || !/^nodeLinker:\s*["']?node-modules/m.test(readFileSync(rc, 'utf8'))) {
+    if (!existsSync(rc) || !/^nodeLinker:\s*["']?node-modules/m.test(readFileSync(ordinary(rc), 'utf8'))) {
       throw new Error("Yarn Plug'n'Play isn't supported; set nodeLinker: node-modules.");
     }
     return { command: 'yarn', args: ['add', '-D', '-E'] };

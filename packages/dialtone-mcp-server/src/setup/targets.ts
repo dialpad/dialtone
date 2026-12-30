@@ -8,7 +8,7 @@ import { findNodeAtLocation, parse as parseJsonc, parseTree, type Node, type Par
 import { parse as parseToml } from 'smol-toml';
 import { isDeepStrictEqual } from 'node:util';
 import { FIND, launcherSource } from './launcher.js';
-import { within } from './paths.js';
+import { ordinary, within } from './paths.js';
 
 // The server's lookup tools; tests/setup.test.mjs fails when they differ from what it serves.
 export const LOOKUP_TOOLS = [
@@ -62,7 +62,7 @@ export function blockedLink(root: string, path: string): string | null {
 // Null when there is no file; false when it isn't UTF-8, where writing it back would destroy it.
 const readText = (root: string, path: string): string | false | null => {
   if (!existsSync(join(root, path))) return null;
-  const bytes = readFileSync(join(root, path));
+  const bytes = readFileSync(ordinary(join(root, path)));
   return isUtf8(bytes) && bytes.toString('utf8');
 };
 const eolOf = (text: string) => (text.includes('\r\n') ? '\r\n' : '\n');

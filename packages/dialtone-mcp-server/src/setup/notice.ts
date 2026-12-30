@@ -1,13 +1,15 @@
 // What the server says at the start of its instructions when a repository's setup is missing or old.
 // It would rather say nothing than be wrong: the first doubt, or any error, is silence.
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import semver from 'semver';
-import { filesUnder, SKILL_FOLDERS, stampedCopy } from '../install-skill.js';
+import { SKILL_FOLDERS, stampedCopy } from '../install-skill.js';
 import {
   APP_PACKAGES, declaredSpec, declaresDialtone, installedProblems, newerServerNeeded, toolProblems, versionProblem,
 } from './installed.js';
-import { findInstalledServer, findPackage, gitRoot, ownRoot, readJson, resolveApp, SERVER, type InstalledServer } from './paths.js';
+import {
+  findInstalledServer, findPackage, gitRoot, ordinary, ownRoot, readJson, resolveApp, SERVER, type InstalledServer,
+} from './paths.js';
 import { packageManager } from './run.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, LAUNCHER_APP,
@@ -21,21 +23,6 @@ const NOTICES = {
   stale: 'Required in your final reply: say Dialtone setup is out of date and ask whether to run `node .dialtone/mcp-server.mjs --setup` at the repo root (updates files, restores removed ones; team approvals). Never run it unasked or ask again after a no.',
   behind: 'Required in your final reply: ask to update @dialpad/dialtone-mcp-server and @dialpad/dialtone-cli (old server), then run `node .dialtone/mcp-server.mjs --setup` at repo root (approvals cover the team). Never run it unasked or ask again after a no.',
 };
-
-// What the check reads in the folders from the session up to the root, and in the app.
-const READ = ['package.json', '.mcp.json', '.codex/config.toml', '.claude/settings.json', 'CLAUDE.md',
-  '.claude/CLAUDE.md', 'AGENTS.md', 'AGENTS.override.md', '.yarnrc.yml', LAUNCHER];
-const LIMIT = 1024 * 1024;
-
-// Throws on a named pipe, which would hold up the start, and on a file too big to read at one.
-function ordinary(paths: string[]) {
-  for (const path of paths) {
-    const stat = statSync(path, { throwIfNoEntry: false });
-    if (stat && !(stat.isFile() && stat.size <= LIMIT)) throw new Error(`not an ordinary file: ${path}`);
-  }
-}
-
-const readIn = (folders: string[]) => folders.flatMap((folder) => READ.map((file) => join(folder, file)));
 
 const isDialtoneApp = (dir: string) => declaresDialtone(readJson(join(dir, 'package.json')));
 
@@ -67,7 +54,7 @@ function wouldFinish(app: string, root: string, appPath: string, server: Install
 
 // The app the launcher starts, when it isn't a different one from the session's.
 function launchedApp(root: string, near: string | undefined): string | null {
-  const served = readFileSync(join(root, LAUNCHER), 'utf8').replace(/\r\n/g, '\n').match(LAUNCHER_APP);
+  const served = readFileSync(ordinary(join(root, LAUNCHER)), 'utf8').replace(/\r\n/g, '\n').match(LAUNCHER_APP);
   const app = served && resolveApp(root, JSON.parse(served[1]));
   return !app || (near && near !== app) ? null : app;
 }
@@ -80,10 +67,9 @@ function refresh(app: string, root: string, server: InstalledServer): string | n
   if (server.dir !== ownRoot()) return null;
   const copies = SKILL_FOLDERS.map((path) => join(root, path))
     .filter((folder) => lstatSync(folder, { throwIfNoEntry: false })?.isDirectory())
-    .flatMap((folder) => {
-      ordinary([join(folder, 'SKILL.md'), ...filesUnder(folder).map((file) => join(folder, file))]);
-      return stampedCopy(folder) ?? [];
-    });
+    .flatMap((folder) => stampedCopy(folder) ?? [])
+    // A stamp that names no version was edited, and must not hide the other copy.
+    .filter((copy) => semver.valid(copy.version));
   // Never offer to replace what a newer server wrote.
   if (copies.some((copy) => semver.gt(copy.version, server.version))) return null;
   return copies.some((copy) => !copy.edited && semver.lt(copy.version, server.version)) ? NOTICES.stale : null;
@@ -98,13 +84,11 @@ export function setupNotice(): string | null {
   if (!root) return null;
   const chain = [here];
   while (chain.at(-1) !== root) chain.push(dirname(chain.at(-1)!));
-  ordinary(readIn(chain));
   if (readJson(join(root, 'package.json'))?.name === '@dialpad/dialtone') return null;
   const near = chain.find(isDialtoneApp);
   const launched = existsSync(join(root, LAUNCHER));
   const app = launched ? launchedApp(root, near) : near;
   if (!app) return null;
-  ordinary(readIn([app]));
   if (!isDialtoneApp(app)) return null;
   const appPath = repoPath(root, app);
   // Throws where `setup` would refuse the package manager.

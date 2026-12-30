@@ -129,15 +129,29 @@ test('missingApp: the app is in a subfolder and the session is there', async (t)
   await silent(root, { server });
 });
 
-// The read hangs without the check. A root app's own check covers its package.json, so this needs a monorepo.
-test('silent: a named pipe above the app', { skip: process.platform === 'win32' }, async (t) => {
+/** Puts a named pipe at `path`: reading it would never return. */
+function pipeAt (path) {
+  rmSync(path, { force: true });
+  assert.equal(spawnSync('mkfifo', [path]).status, 0);
+}
+
+test('silent: a named pipe anywhere the check reads', { skip: process.platform === 'win32' }, async (t) => {
   const root = monorepo(t);
   const app = join(root, 'apps/web');
   const server = installed(app);
   await speaks('missingApp', app, { server });
-  rmSync(join(root, 'package.json'));
-  assert.equal(spawnSync('mkfifo', [join(root, 'package.json')]).status, 0);
+  // Only the package manager walk reads the folder between the app and the root.
+  pipeAt(join(root, 'apps/package.json'));
   await silent(app, { server });
+  rmSync(join(root, 'apps/package.json'));
+  pipeAt(join(root, 'package.json'));
+  await silent(app, { server });
+  // The app's installed server, read by a server from outside it.
+  const bare = bareApp(t);
+  const outside = { server: join(own, 'build/index.js') };
+  await speaks('missing', bare, outside);
+  pipeAt(join(bare, 'node_modules', SERVER, 'package.json'));
+  await silent(bare, outside);
 });
 
 const SILENT = {
@@ -275,10 +289,24 @@ test('stale: a monorepo app started by its launcher, silent in a second app', as
   write(join(root, 'apps/admin/package.json'), manifest({ '@dialpad/dialtone': '10.0.0' }));
   // Only a server started directly: the launcher moves into its own app before the server looks.
   await silent(join(root, 'apps/admin'), { server });
-  // From the root the app is off the session's path, so its files need their own check.
+  // From the root the app is off the session's path.
   await speaks('stale', root, { server });
-  write(join(root, 'apps/web/CLAUDE.md'), 'x'.repeat(2 * 1024 * 1024));
-  await silent(root, { server });
+});
+
+test('stale: an odd copy does not hide an older one', async (t) => {
+  const odd = {
+    'an edited copy': (root) => writeFileSync(join(root, COPIES[0]), `${read(join(root, COPIES[0]))}Ours.\n`),
+    'a link in a copy': (root) => symlinkSync('..', join(root, '.claude/skills/use-dialtone/up')),
+    'a stamp that is no version': (root) => restamp(root, 'soon', [COPIES[0]]),
+  };
+  for (const [name, change] of Object.entries(odd)) {
+    await t.test(name, async (t) => {
+      const root = setUp(t, bareApp);
+      change(root);
+      restamp(root, '0.0.1', [COPIES[1]]);
+      await speaks('stale', root);
+    });
+  }
 });
 
 test('behind: the installed Dialtone needs a newer server, which comes before old copies', async (t) => {

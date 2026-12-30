@@ -1,7 +1,17 @@
+// Run as TypeScript source by tests and the activation eval, so it imports no other module of this package.
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const LIMIT = 1024 * 1024;
+
+/** `path`, unless reading it could hold up a start: throws on a named pipe or a file too big to read then. */
+export function ordinary(path: string): string {
+  const stat = existsSync(path) ? statSync(path) : null;
+  if (stat && !(stat.isFile() && stat.size <= LIMIT)) throw new Error(`not an ordinary file: ${path}`);
+  return path;
+}
 
 // Claude Code reads project skills from .claude/skills/, Codex from .agents/skills/.
 const TARGETS = ['.claude/skills', '.agents/skills'];
@@ -29,7 +39,7 @@ both copies are exactly what this version would write.`;
 
 // Files and links in a skill folder; a link added inside a copy is an edit. Linked folders are listed as
 // links, never entered, so a check never reads outside the copy.
-export function filesUnder(root: string, dir = ''): string[] {
+function filesUnder(root: string, dir = ''): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     if (entry.isFile() && OS_FILES.has(entry.name)) continue;
@@ -48,7 +58,7 @@ function lf(bytes: Buffer): Buffer {
 // What a file holds for comparison: its text with LF endings, or for a link, where it points.
 function contentOf(root: string, path: string): Buffer {
   const full = join(root, path);
-  return lstatSync(full).isSymbolicLink() ? Buffer.from(`link:${readlinkSync(full)}`) : lf(readFileSync(full));
+  return lstatSync(full).isSymbolicLink() ? Buffer.from(`link:${readlinkSync(full)}`) : lf(readFileSync(ordinary(full)));
 }
 
 // Hash of a skill folder's files; `skillText` stands in for SKILL.md so the stamp can be left out.
@@ -91,7 +101,9 @@ function sameFiles(a: string, b: string): boolean {
 /** The version that stamped the skill copy in `folder` and whether it was edited since; null without a stamp. */
 export function stampedCopy(folder: string): { version: string, edited: boolean } | null {
   const skillFile = join(folder, 'SKILL.md');
-  const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
+  const stamped = existsSync(skillFile)
+    ? unstamped(readFileSync(ordinary(skillFile), 'utf8').replace(/\r\n/g, '\n'))
+    : null;
   if (!stamped) return null;
   // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
   const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(folder, stamped.text) !== stamped.digest;
