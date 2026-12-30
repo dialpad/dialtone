@@ -55,7 +55,7 @@ function classify (value, oldStops, newStops, changes) {
 }
 
 function collector (content) {
-  const found = { old: [], shared: [], new: [], bound: [], unmatched: [] };
+  const found = { old: [], shared: [], new: [], bound: [], unmatched: [], hidden: [] };
   return {
     found,
     add (kind, index, text) {
@@ -63,6 +63,11 @@ function collector (content) {
     },
   };
 }
+
+const renames = (color, stop) => {
+  const name = `var(--dt-color-${color}-${stop})`;
+  return applyConfigUntilStable(colorStops, name).data !== name;
+};
 
 function planColors (content, filePath) {
   const { found, add } = collector(content);
@@ -81,8 +86,10 @@ function planColors (content, filePath) {
     const kind = classify(stop, OLD_STOPS[color], NEW_STOPS, true);
     if (kind === 'new') add('new', match.index, text);
     // A var() with a fallback or spaces, a bare name: the rewrite misses it.
-    else if (kind === 'old' && !rewritten.some(([start, end]) => match.index >= start && match.index < end)) {
-      add('unmatched', match.index, text);
+    else if (!rewritten.some(([start, end]) => match.index >= start && match.index < end)) {
+      if (kind === 'old') add('unmatched', match.index, text);
+      // A stop on both scales counts only if the map renames it.
+      else if (kind === 'shared' && renames(color, stop)) add('hidden', match.index, text);
     }
   }
   const { data } = applyConfigUntilStable(colorStops, content, { filePath });
@@ -256,17 +263,20 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
     result.warnings.push(...plan.warnings.map(warning => `${name}: ${warning}`));
     const unrecorded = recorded === undefined;
 
+    // Stops on both scales that the rewrite misses: counted as shared, never as converted.
+    const hidden = plan.hidden ?? [];
     if (unrecorded) result.newOnly.push(...plan.new.map(at));
     if (!rewritable) {
-      result.unrewritten.push(...[...plan.old, ...plan.shared, ...plan.unmatched].map(at));
+      result.unrewritten.push(...[...plan.old, ...plan.shared, ...plan.unmatched, ...hidden].map(at));
       continue;
     }
     if (unrecorded) {
       result.old.push(...plan.old.map(at));
-      result.shared.push(...plan.shared.map(at));
+      result.shared.push(...[...plan.shared, ...hidden].map(at));
+      if (from9) result.unmatched.push(...hidden.map(at));
     } else {
       result.stale.push(...plan.old.map(entry => at({ ...entry, dir: recorded })));
-      result.noted.push(...plan.shared.map(entry => at({ ...entry, dir: recorded })));
+      result.noted.push(...[...plan.shared, ...hidden].map(entry => at({ ...entry, dir: recorded })));
     }
     if (plan.next === content) continue;
     if (isLikelyMinified(content)) result.short.push(name);
@@ -386,7 +396,7 @@ const undoLines = (scale, record, entries) => [...new Set(entries.map(({ dir }) 
   : `    If you undid that run, remove the \`from-9 ${dir}\` line from ${recordPath(scale)}, then run again.`);
 
 const notedLines = (scale, { noted, record }) => noted.length
-  ? [`○ Left ${noted.length} value(s) that exist on both scales: ${recordPath(scale)} says an earlier run converted them.`,
+  ? [`○ Left ${noted.length} value(s) that exist on both scales: ${recordPath(scale)} lists this folder as already covered by an earlier run.`,
     ...undoLines(scale, record, noted)]
   : [];
 

@@ -192,7 +192,7 @@ npx dialtone-migrate --only color-stops --from-9 --cwd ./src
 - **Needs a git repository**, so a run can be undone. If a run doesn't finish, undo its changes, remove the `started <folder>` line from the record file and run again.
 - **In a monorepo**, run it once for each package that is still on Dialtone 9.191 or earlier.
 - **Skips minified files** (3 line breaks or fewer) and lists them to convert by hand.
-- **Doesn't convert** SCSS, Sass, Stylus or `.mjs` files, or a `var()` with a fallback such as `var(--dt-color-purple-350, #000)`. Convert those by hand. The run lists the old-only stops it couldn't rewrite in the files it does read, such as that fallback, `var( --dt-color-purple-350 )` or a bare custom property name. With `--from-9`, it also lists the values in the SCSS, Sass, Stylus and `.mjs` files.
+- **Doesn't convert** SCSS, Sass, Stylus or `.mjs` files, or a `var()` with a fallback such as `var(--dt-color-purple-350, #000)`. Convert those by hand. The run lists the old-only stops it couldn't rewrite in the files it does read, such as that fallback, `var( --dt-color-purple-350 )` or a bare custom property name. With `--from-9`, it lists those for stops on both scales too, and it also lists the values in the SCSS, Sass, Stylus and `.mjs` files.
 
 `dialtone-migration-helper` no longer runs this migration.
 

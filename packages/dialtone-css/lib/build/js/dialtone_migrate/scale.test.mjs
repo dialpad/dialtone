@@ -605,6 +605,47 @@ describe('what a run claims', () => {
     assert.equal(record(dir, 'color-stops'), null);
   });
 
+  it('does not say an earlier run converted a short file it only noted', (t) => {
+    const dir = project(t, { 'b.vue': '<dt-stack gap="400" />' });
+    const flags = ['--only', 'stack-gap-to-spacing', '--yes', '--from-9'];
+    run(dir, ...flags);
+    const { out } = run(dir, ...flags);
+    assert.match(out, /lists this folder as already covered by an earlier run[\s\S]*remove the `from-9 \.` line/);
+    assert.doesNotMatch(out, /converted them/);
+  });
+
+  it('counts a shared color stop the rewrite misses, and lists it under --from-9', (t) => {
+    const files = { 'a.css': css('purple-400, #000') };
+    const dir = project(t, files);
+    const flags = ['--only', 'color-stops', '--yes'];
+    assert.match(run(dir, ...flags).out, /Left 1 values that exist on both scales/);
+    assert.match(scaleRows(run(dir, '--health-check').out), /\[KEPT\].*\(color-stops\)/);
+    const first = run(dir, ...flags, '--from-9').out;
+    assert.match(first, /Converted 0 value[\s\S]*by hand[\s\S]*a\.css:2/);
+    const second = run(dir, ...flags, '--from-9').out;
+    assert.match(second, /Left 1 value\(s\) that exist on both scales/);
+    assert.doesNotMatch(first + second, /No old values found/);
+    assert.deepEqual(contents(dir, files), files);
+  });
+
+  it('ends the run when a file changes while the prompt is open', async (t) => {
+    const both = (color, gap) => vue(`<div class="d-bgc-${color}" />`, `<dt-stack gap="${gap}" />`);
+    const dir = project(t, { 'a.vue': both('purple-400', '400') });
+    const edited = both('red-800', '100');
+    const { status, out } = await answerAfter([cli, '--cwd', dir, '--only', BOTH, '--from-9'],
+      [/Proceed\?/, /Apply changes/], () => write(dir, { 'a.vue': edited }));
+    assert.equal(status, 1);
+    assert.doesNotMatch(out, /\[2\/2\]|Apply changes[\s\S]*Apply changes/);
+    assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), edited);
+  });
+
+  it('says in the summary when a conversion left values', (t) => {
+    const dir = project(t, { 'a.vue': vue('<dt-stack gap="400" />', '<dt-stack :gap="{ md: \'625\' }" />'), 'a.css': css('purple-400') });
+    const { out } = migrate(dir, '--from-9');
+    assert.match(out, /• CONVERTED {2}Color/i);
+    assert.match(out, /• CONVERTED, SOME LEFT {2}.*gap/i);
+  });
+
   it('names both scales in the command the picker prints', (t) => {
     const dir = project(t, SHARED);
     write(dir, { 'a.css': css('purple-350') });

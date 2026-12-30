@@ -1025,13 +1025,15 @@ async function runScaleMigration (migration, opts) {
   if (changed.length) {
     printIndented(changedLines(changed));
     process.exitCode = 1;
-    return { ...result, left: true };
+    return { ...result, left: true, stop: true };
   }
   plan.writes.forEach(({ name }) => console.log(`  >> ${name}`));
   console.log(`\n  ${convertedLine(plan.writes)}`);
   printLeft();
   console.log(`\n  Recorded in ${plan.record.file}. Commit this file with your changes.\n`);
-  return { applied: true, left: result.left };
+  const someLeft = ['stale', 'noted', 'bound', 'unmatched', 'unrewritten', 'short', 'warnings']
+    .some(key => plan[key].length);
+  return { applied: true, left: result.left, someLeft };
 }
 
 /**
@@ -1227,6 +1229,11 @@ async function main () {
       const result = await runMigration(migration, opts);
       if (result.left) held.add(migration.id);
       results.push({ migration, ...result, success: true });
+      // Files moved under the run, so every later plan would rest on a stale scan.
+      if (result.stop) {
+        console.log('\n  No later migration ran.');
+        break;
+      }
     } catch (err) {
       // Set before the prompt: a closed stdin ends the process there.
       process.exitCode = 1;
@@ -1248,7 +1255,7 @@ async function main () {
 
   for (const r of results) {
     const status = r.success
-      ? (r.skipped ? '○ SKIPPED' : r.dryRun ? '◐ DRY RUN' : r.manual ? '⚠ MANUAL' : r.migration.scale ? '• CONVERTED' : '✓ DONE')
+      ? (r.skipped ? '○ SKIPPED' : r.dryRun ? '◐ DRY RUN' : r.manual ? '⚠ MANUAL' : r.migration.scale ? `• CONVERTED${r.someLeft ? ', SOME LEFT' : ''}` : '✓ DONE')
       : '✗ FAILED';
     console.log(`  ${status}  ${r.migration.name}`);
     if (!r.success && r.error) console.log(`         ${r.error}`);
