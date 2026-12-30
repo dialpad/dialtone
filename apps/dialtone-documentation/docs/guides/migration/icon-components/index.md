@@ -61,7 +61,7 @@ The script ignores `--package`. With `--no-import` it changes nothing and only l
 
 ## What you change by hand
 
-It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-icon>` tags to find the rest, such as a `DtIcon` that is registered globally or reached through a namespace or dynamic import. Each line gives `file:line:column`, the reason and what to do, with one line for each tag left in a `.vue` file and one for a script file. Common cases:
+It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-icon` to find the rest, such as a `DtIcon` that is registered globally or reached through a namespace or dynamic import. Each line gives `file:line:column`, the reason and what to do, with one line for each tag left in a `.vue` file and one for a script file. Common cases:
 
 - A bound name (`:name="icon"`), a `v-bind` object or a dynamic argument.
 - A name that isn't in your installed icons, such as a removed or renamed icon. Choose the icon yourself.
@@ -71,7 +71,7 @@ It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-i
 - A file where the icon component's name, or `dtIcon`, is already taken by something else.
 - A file with a comment inside an import or the `components` list being edited.
 - A file with both `<script>` and `<script setup>` where the plain one registers `DtIcon`.
-- A file the script can't read safely: a preprocessed template such as Pug, or a `components` object that's missing `DtIcon` or has a spread.
+- A file the script can't read safely: a preprocessed template such as Pug, or a `components` object that's missing `DtIcon` or has a spread in it or after it.
 
 It also leaves a file when your installed packages don't line up: `DtIcon` and the icon import must come from the same installed copy of `@dialpad/dialtone-icons`, and that copy needs a `/vue` entry (`@dialpad/dialtone-icons` 4.53.0 or later).
 
