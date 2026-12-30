@@ -75,12 +75,16 @@ describe('control_number.vue test', function () {
       _mountWrapper({ label: 'group', value: null });
       await wrapper.find('[aria-label^="Add value"]').trigger('click');
 
-      // A real mouse press: the step buttons act on it, before any click
+      // A mouse press steps on mousedown, before the release and click
+      const mouse = { button: 0, pointerId: 1, pointerType: 'mouse' };
       const button = wrapper.find('button[aria-label^="Increase"]');
-      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click']) {
-        await button.trigger(type, { button: 0 });
-      }
+      await button.trigger('pointerdown', mouse);
+      await button.trigger('mousedown', mouse);
+      expect(wrapper.emitted('update:value')).toEqual([[1]]);
+
       await wrapper.setProps({ value: 1 });
+      await button.trigger('pointerup', mouse);
+      await button.trigger('click', mouse);
 
       expect(wrapper.emitted('update:value')).toEqual([[1]]);
       expect(wrapper.find(inputSelector).exists()).toBe(true);
