@@ -61,7 +61,13 @@ The script ignores `--package`. With `--no-import` it changes nothing and only l
 
 ## What you change by hand
 
-It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-icon` to find the rest, such as a `DtIcon` that is registered globally or reached through a namespace or dynamic import. Each line gives `file:line:column`, the reason and what to do, with one line for each tag left in a `.vue` file and one for a script file. Common cases:
+The script lists most of what it can't convert. To find the rest, such as a `DtIcon` that is registered globally or reached through a namespace or dynamic import, run this search. It skips the converted icons:
+
+```bash
+grep -rnE "DtIcon([^A-Za-z0-9]|$)|<dt-icon([^-]|$)" ./src
+```
+
+Each line of its list gives `file:line:column`, the reason and what to do, with one line for each tag left in a `.vue` file and one for a script file. Common cases:
 
 - A bound name (`:name="icon"`), a `v-bind` object or a dynamic argument.
 - A name that isn't in your installed icons, such as a removed or renamed icon. Choose the icon yourself.

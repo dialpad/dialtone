@@ -43,7 +43,7 @@ Work through each applicable guide in order. Guides earlier in the list are prer
 | 17 | [DtModal native dialog](./modal-native-dialog/) | No | — | `DtModal` now uses a native `<dialog>` element. Popovers and tooltips inside modals auto-append to the dialog. Only affects consumers targeting internal DOM structure. |
 | 18 | [Typography utilities to DtText](./typography/) | Deprecation | `dialtone-migrate --only typography` | Replace legacy typography utility classes (`d-headline--*`, `d-body--*`, `d-label--*`, `d-code--md`, `d-fw-*`, `d-fc-*`, `d-lh-*`, `d-truncate`, `d-ta-*`, `d-ff-mono`) on text elements with `<dt-text>` variant and modifier props. |
 | 19 | [Accessible-name props](./accessible-name-props/) | Deprecation | ESLint (report only) | `label` on DtSegmentedControlItem, DtTab, DtTabGroup and DtTabOverflow becomes `aria-label`; DtCollapsible `ariaLabelledBy` becomes `aria-labelledby`. |
-| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. It lists most of what it can't convert. Search your code for `DtIcon` and `<dt-icon` to find the rest. |
+| 20 | [DtIcon to icon components](./icon-components/) | Deprecation | `dialtone-migrate --only icon-components` | A static `<dt-icon name="x">` becomes `<dt-icon-x>` with its import. It lists most of what it can't convert, and the guide has a search for the rest. |
 
 ### Framework
 
