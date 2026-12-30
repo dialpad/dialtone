@@ -251,6 +251,13 @@ describe('--health-check', () => {
     assert.match(output, /\[PENDING\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
 
+  it('reports a file whose only old sizing names are zero ones, counting adjacent names', () => {
+    const output = runHealthCheck({
+      'App.vue': '<template>\n  <div class="d-wmn0 d-hmn0" />\n</template>\n<!-- d-w0p d-w-0 -->\n',
+    });
+    assert.match(output, /\[PENDING\].*\(utility-class-to-token-stops\)\n.*\n\s*→ 2 pattern match/);
+  });
+
   it('does not flag gap="525" for stack-gap-to-spacing', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack gap="525"></dt-stack></template>',
