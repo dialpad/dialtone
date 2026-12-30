@@ -9,7 +9,7 @@ export const currentOutput = fileURLToPath(
 );
 export const currentInventoryFile = path.join(currentOutput, 'inventory.json');
 export const currentPolicy = Object.freeze({
-  version: 3,
+  version: 4,
   viewport: { width: 1280, height: 1024 },
   reducedMotion: 'no-preference',
   clock: 'native',

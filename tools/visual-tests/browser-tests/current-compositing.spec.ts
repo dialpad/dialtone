@@ -92,3 +92,53 @@ test('Tabs raster preparation rejects an unexpectedly open menu', async ({ page 
   for (const icon of await page.locator('svg').all())
     await expect(icon).toHaveCSS('will-change', 'auto');
 });
+
+const hovercard = 'components-hovercard--default';
+const avatar = `<button data-qa="dt-avatar" aria-label="Show profile" aria-expanded="false" style="position:relative;width:32px;height:32px;padding:0;border:0"><span class="d-avatar__canvas" style="display:block;width:32px;height:32px;mask-image:linear-gradient(black,black)">Photo</span><span data-qa="dt-presence" aria-label="Busy" style="position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:3px;background:red">−</span></button>`;
+
+test('Hovercard Default preserves the avatar mask, presence indicator and closed anchor focus', async ({
+  page,
+}) => {
+  await page.setContent(`<div id="storybook-root">${avatar}</div>`);
+  const anchor = page.locator('[data-qa="dt-avatar"]');
+  const presence = page.locator('[data-qa="dt-presence"]');
+  await anchor.focus();
+  const before = {
+    avatar: await anchor.boundingBox(),
+    presence: await presence.boundingBox(),
+    mask: await page.locator('.d-avatar__canvas').evaluate((e) => getComputedStyle(e).maskImage),
+  };
+  const result = await prepareCurrentPaint(page, hovercard);
+  expect(result).toHaveLength(1);
+  expect(result[0].willChange).toBe('filter');
+  expect(result[0].contentMask).toBe(before.mask);
+  expect(result[0].rect).toEqual(before.avatar);
+  expect(await presence.boundingBox()).toEqual(before.presence);
+  await expect(anchor).toBeFocused();
+  await expect(anchor).toHaveAttribute('aria-expanded', 'false');
+  await expect(presence).toHaveAttribute('aria-label', 'Busy');
+  await expect(presence).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+});
+
+test('Hovercard Default rejects a missing presence mask rather than inventing one', async ({
+  page,
+}) => {
+  await page.setContent(`<div id="storybook-root">${avatar}</div>`);
+  await page.locator('.d-avatar__canvas').evaluate((e) => {
+    (e as HTMLElement).style.maskImage = 'none';
+  });
+  await expect(prepareCurrentPaint(page, hovercard)).rejects.toThrow('Review changed avatar mask');
+  await expect(page.locator('[data-qa="dt-avatar"]')).toHaveCSS('will-change', 'auto');
+});
+
+test('Hovercard Default rejects changed avatar counts and leaves other stories untouched', async ({
+  page,
+}) => {
+  await page.setContent(`<div id="storybook-root">${avatar}${avatar}</div>`);
+  expect(await prepareCurrentPaint(page, 'components-hovercard--variants')).toEqual([]);
+  await expect(prepareCurrentPaint(page, hovercard)).rejects.toThrow(
+    'Review changed compositing targets',
+  );
+  for (const element of await page.locator('[data-qa="dt-avatar"]').all())
+    await expect(element).toHaveCSS('will-change', 'auto');
+});
