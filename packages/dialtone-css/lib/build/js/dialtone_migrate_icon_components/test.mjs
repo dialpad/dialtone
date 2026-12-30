@@ -242,6 +242,17 @@ export default {
     1);
 });
 
+test('a spread before components cannot replace it, so the file converts', t => {
+  converts(t,
+    options('  <dt-icon name="close" />', `${IMPORT}
+
+export default { ...shared, components: { DtIcon } };`),
+    options('  <dt-icon-close />', `${icons('DtIconClose')}
+
+export default { ...shared, components: { DtIconClose } };`),
+    1);
+});
+
 test('the Options API keeps a multi-line components list, and DtIcon while it is still needed', t => {
   const input = options('  <dt-icon name="close" />\n  <dt-icon :name="other" />', `${IMPORT}
 
@@ -305,6 +316,8 @@ for (const [label, input, reason] of [
     `${IMPORT}\nimport Local from './Local.vue';\nexport default {\n  components: { DtIcon, 'dt-icon': Local },\n};`), /registers its own/],
   ['a spread in components', options('  <dt-icon name="close" />',
     `${IMPORT}\nexport default {\n  components: { DtIcon, ...shared },\n};`), /spread/],
+  ['a spread after components', options('  <dt-icon name="close" />',
+    `${IMPORT}\nexport default { components: { DtIcon }, ...shared };`), /options have a spread/],
   ['an Options API file without a components literal', options('  <dt-icon name="close" />',
     `${IMPORT}\nexport default { data: () => ({}) };`), /components/],
   ['a globally registered icon component already in use', setup('  <dt-icon name="close" />\n  <dt-icon-close />'), /global/],

@@ -99,6 +99,16 @@ function readImports (block) {
   });
 }
 
+// Whether the object holding the value that closes at `end` spreads something after it.
+function spreadFollows (code, end) {
+  let depth = 0;
+  for (let at = end + 1; at < code.length && depth >= 0; at++) {
+    depth += /[{[(]/.test(code[at]) - /[}\])]/.test(code[at]);
+    if (depth === 0 && code.startsWith('...', at)) return true;
+  }
+  return false;
+}
+
 // The `components: {…}` literal of a script's `export default`, as offsets into the file.
 function componentsObject (block) {
   const code = bare(block.code);
@@ -116,6 +126,7 @@ function componentsObject (block) {
         const entry = /(?<=^\s*|,\s*)DtIcon(?=\s*(?:,|$))/.exec(body);
         return {
           spread: body.includes('...'),
+          overridden: spreadFollows(code, at),
           computed: body.includes('['),
           multiline: body.includes('\n'),
           commented: withoutComments(block.code).slice(open, at) !== block.code.slice(open, at),
@@ -238,6 +249,7 @@ function fileReason (context, candidates, source) {
   }
   if (OWN_REGISTRATION.test(context.script)) return 'This file registers its own DtIcon';
   if (components?.spread) return 'The components list has a spread, which may replace DtIcon';
+  if (components?.overridden) return 'The options have a spread after components, which may replace the list';
   if (components?.computed) return 'The components list has a computed name, which may replace DtIcon';
   if (setup && components && components.dtIcon !== null) {
     return 'DtIcon is registered in a file with both <script> and <script setup>';
