@@ -113,6 +113,14 @@ The tool is ideal for projects with many flex containers. For small, one-off cha
 
 The migration tool will log warnings for dynamic class bindings that contain flex utilities.
 
+It also skips an element that already sets a prop it would add (such as `:gap` or `as`), and one with no matching closing tag.
+
+### Where the `DtStack` import comes from
+
+The tool imports `DtStack` the way the file, or else your app, already imports Dialtone, for example `@dialpad/dialtone/vue3/lib/stack` beside `@dialpad/dialtone/vue3/lib/button`. It only writes a path your app already uses for `DtStack` or one the installed package has.
+
+When it can't tell, it leaves the whole file unchanged and lists it. Rerun with `--package <import path>`, or with `--no-import` if `DtStack` is registered globally.
+
 ### How the tool works
 
 #### Direction handling
@@ -216,7 +224,7 @@ The migration tool intelligently handles various edge cases:
 - `d-fl-col*` - Deprecated flex column system
 - `d-stack*`, `d-flow*` - Auto-spacing utilities (margin-based, incompatible with gap). Also flagged by the [`deprecated-stack-flow-classes`](https://github.com/dialpad/dialtone/blob/staging/packages/eslint-plugin-dialtone/docs/rules/deprecated-stack-flow-classes.md) ESLint rule, which suggests `<dt-stack>` with the equivalent `gap` prop. The rule's docs include a px → `gap` prop mapping table.
 - `d-d-inline-flex` - Inline flex containers (DtStack is block-level only)
-- Elements with `ref` attributes used for DOM manipulation (see [Ref attributes](#ref-attributes) below)
+- Elements with a bound `:ref`, and elements with `ref` attributes used for DOM manipulation (see [Ref attributes](#ref-attributes) below)
 - Dynamic `:class` bindings containing flex utilities (see [Dynamic class bindings](#dynamic-class-bindings))
 
 **Retained as Classes:**
@@ -250,6 +258,8 @@ The tool retains the following utilities as classes. Once you're on a DtStack wi
 #### Ref attributes
 
 Elements with `ref` attributes that are used for DOM manipulation are automatically skipped. When a native element is converted to a Vue component, the ref returns a component instance instead of a DOM element. This breaks code that expects DOM APIs.
+
+An element with a bound `:ref` is always skipped, because a callback ref can use the DOM node directly.
 
 **Example of what gets skipped:**
 
@@ -339,7 +349,7 @@ Options:
 - `--show-outline`: Add attribute for visual debugging
 - `--remove-outline`: Remove attributes after review
 - `--no-import`: Skip import injection (use when `DtStack` is globally registered)
-- `--package <name>`: Package name for injected `DtStack` imports (e.g. `@dialpad/dialtone-next`). Overrides import-path detection
+- `--package <path>`: Import path for injected `DtStack` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection
 - `--help` or `-h`: Show help
 
 **Process specific file extensions:**

@@ -347,7 +347,8 @@ Strips all `<!-- dt-text-migrate: review … -->` comments after you have review
 | `--yes`, `-y` | Apply all changes without prompting |
 | `--remove-markers` | Strip all `dt-text-migrate` review comments |
 | `--validate` | Read-only: scan existing `<dt-text>` for prop bugs |
-| `--package <name>` | Package name for injected `DtText` imports (e.g. `@dialpad/dialtone-next`). Overrides import-path detection |
+| `--no-import` | Add no `DtText` import, for apps that register it globally |
+| `--package <path>` | Import path for injected `DtText` imports, written as given (e.g. `@dialpad/dialtone-next/vue`). Overrides import-path detection |
 | `--help`, `-h` | Show help |
 
 Files processed: `.vue` and `.html`.
@@ -356,12 +357,14 @@ Files processed: `.vue` and `.html`.
 
 ### Add DtText imports
 
-When a file gains its first `<dt-text>`, the script prints a per-file notice on stdout if `DtText` is not already imported or registered. It infers the import path from the file's existing imports: files that already import from `@dialpad/dialtone-vue` (or `@dialpad/dialtone-icons`) get an `@dialpad/dialtone-vue` suggestion; otherwise it suggests the local `@/components/text` path. Follow the printed instructions:
+When a file gains its first `<dt-text>` and doesn't import `DtText`, the script imports it the way the file, or else your app, already imports Dialtone. It only writes a path your app already uses for `DtText` or one the installed package has. When it can't tell, it leaves the file unchanged and lists it: rerun with `--package <import path>`, or with `--no-import` if `DtText` is registered globally.
+
+Where it can't add the import or registration itself (for example, an Options API component with no `components` object), it prints what to add:
 
 **Options API (registered globally in your app):**
 
 ```js
-import { DtText } from '@dialpad/dialtone-vue';
+import { DtText } from '@dialpad/dialtone/vue';
 
 export default {
   components: { DtText },
@@ -373,16 +376,14 @@ export default {
 
 ```vue
 <script setup>
-import { DtText } from '@dialpad/dialtone-vue';
+import { DtText } from '@dialpad/dialtone/vue';
 </script>
 ```
 
-Projects that import Dialtone components locally will instead see `import { DtText } from '@/components/text';` — use whichever path matches your project's existing imports.
-
-If you run Dialtone under a custom package alias (for example `@dialpad/dialtone-next` while migrating incrementally), pass `--package` to force injected imports to use it:
+If you run Dialtone under a custom package alias (for example `@dialpad/dialtone-next` while migrating incrementally), pass `--package` with the full import path. It is written as given:
 
 ```bash
-npx dialtone-migrate --only typography --package @dialpad/dialtone-next --cwd ./src
+npx dialtone-migrate --only typography --package @dialpad/dialtone-next/vue --cwd ./src
 ```
 
 ### Remove review markers

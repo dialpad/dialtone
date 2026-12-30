@@ -7,6 +7,7 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { gitEnvironment } from '../dialtone_migrate/git_environment.mjs';
+import { INTERPOLATION } from '../dialtone_migrate/markup.mjs';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
 const KINDS = new Set(['headline', 'body', 'label', 'code']);
@@ -18,7 +19,7 @@ const SAFE_DIRECTIVES = /^v-(?:(?:if|else|else-if|for|show|once|memo|cloak|text|
 function * openingTags (content, vue) {
   const tokens = new RegExp([
     /<!--[\s\S]*?(?:-->|$)/.source,
-    /\{\{(?:[^'"`]|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)*?\}\}/.source,
+    INTERPOLATION,
     /<\/?([A-Za-z][\w:-]*)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/.source,
   ].join('|'), 'g');
   const stack = [];

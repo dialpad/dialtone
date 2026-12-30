@@ -279,6 +279,7 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'packages/dialtone-css/lib/build/less/utilities/flex.less'
               - 'packages/dialtone-css/postcss/migration-guidance.json'
+              - 'packages/dialtone-css/postcss/constants.cjs'
               - 'packages/dialtone-query-core/src/migration-commands.json'
               - 'packages/dialtone-tokens/tokens/**'
               - 'scripts/generate-migration-guidance.mjs'
@@ -515,6 +516,9 @@ jobs:
 
       - name: Test the shipped assistant skills
         run: pnpm --dir packages/dialtone-mcp-server test:skills
+
+      - name: Test the agent setup command
+        run: pnpm --dir packages/dialtone-mcp-server test:setup
 
       - name: Run existing documentation search scenarios
         run: node packages/dialtone-mcp-server/scripts/run-acceptance-scenarios.mjs

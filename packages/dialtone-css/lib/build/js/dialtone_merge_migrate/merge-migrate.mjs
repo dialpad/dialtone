@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import { existsSync } from 'fs';
 import { createInterface } from 'readline';
 import path from 'path';
+import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
 
 const RELEVANT_EXTENSIONS = new Set([
   '.css', '.less', '.html', '.vue', '.md',
@@ -19,9 +20,10 @@ const GIT_MAX_BUFFER = 200 * 1024 * 1024;
 // or manual quoting needed for refs/paths). Failures propagate by default;
 // pass { allowFailure: true } to convert a failed command into an empty
 // string instead (used only for the merge-base existence check).
-function git (args, cwd, { allowFailure = false } = {}) {
+function git (args, cwd, { allowFailure = false, trim = true } = {}) {
   try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER }).trim();
+    const output = execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
+    return trim ? output.trim() : output;
   } catch (err) {
     if (allowFailure) return '';
     throw err;
@@ -34,13 +36,20 @@ function getChangedFiles (ref1, ref2, cwd) {
   return out ? out.split('\n').filter(Boolean) : [];
 }
 
-// returns lines added on the source side for a single file
+// returns lines added on the source side for a single file, each with its
+// zero-based position in the source branch's copy
 function getStagingAddedLines (mergeBase, sourceBranch, filePath, cwd) {
   const diff = git(['diff', `${mergeBase}..${sourceBranch}`, '--', filePath], cwd);
-  return diff
-    .split('\n')
-    .filter(l => l.startsWith('+') && !l.startsWith('+++'))
-    .map(l => l.slice(1));
+  const added = [];
+  let index = null;
+  for (const line of diff.split('\n')) {
+    const hunk = /^@@ -\S+ \+(\d+)/.exec(line);
+    if (hunk) index = Number(hunk[1]) - 1;
+    else if (index === null) continue;
+    else if (line.startsWith('+')) added.push({ text: line.slice(1), index: index++ });
+    else if (line.startsWith(' ')) index++;
+  }
+  return added;
 }
 
 // returns true if applying the migration expressions to `line` would produce a
@@ -51,6 +60,14 @@ function lineNeedsMigration (line, expressions) {
     const re = new RegExp(expr.from.source, expr.from.flags);
     return line.replace(re, expr.to) !== line;
   });
+}
+
+// The positions of the lines the migration would change in a whole file. Some
+// expressions judge a match by the tags around it, which a single added line doesn't show.
+function linesChangedInFile (content, config) {
+  const lines = content.split('\n');
+  const migrated = applyConfigUntilStable({ ...config, singlePass: true }, content).data.split('\n');
+  return new Set(lines.flatMap((line, index) => line === migrated[index] ? [] : [index]));
 }
 
 function confirm (question) {
@@ -115,7 +132,12 @@ async function migrateSafeFiles ({
 
 function reportOverlapFile ({ file, mergeBase, sourceBranch, cwd, config, configLabel, verbose }) {
   const addedLines = getStagingAddedLines(mergeBase, sourceBranch, file, cwd);
-  const flaggedLines = addedLines.filter(line => lineNeedsMigration(line, config.expressions));
+  // Untrimmed, so line positions match the diff's.
+  const source = git(['show', `${sourceBranch}:${file}`], cwd, { allowFailure: true, trim: false });
+  const changed = linesChangedInFile(source, config);
+  const flaggedLines = addedLines
+    .filter(({ text, index }) => changed.has(index) || lineNeedsMigration(text, config.expressions))
+    .map(({ text }) => text);
 
   if (flaggedLines.length > 0) {
     console.log(`\n  ${file}`);

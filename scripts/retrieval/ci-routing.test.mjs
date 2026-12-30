@@ -372,6 +372,7 @@ test('migration script changes run every migration test', () => {
       'packages/dialtone-css/lib/build/js/dialtone_migration_helper/configs/hsl-to-oklch.mjs',
       'packages/dialtone-css/package.json',
       'packages/dialtone-vue/components/Text/TextConstants.js',
+      'packages/dialtone-css/postcss/constants.cjs',
       'pnpm-lock.yaml',
     ],
     [workflow.on.pull_request.paths, workflow.on.push.paths, filters.lint_plugins],

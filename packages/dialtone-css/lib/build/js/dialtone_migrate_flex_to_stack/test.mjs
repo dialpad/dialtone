@@ -38,6 +38,46 @@ it('keeps d-fw-wrap and suggests the wrap prop when the installed DtStack has it
   assert.match(output, suggestion);
 });
 
+it('leaves elements it does not own, or whose author already set a generated prop', () => {
+  for (const template of [
+    // markup quoted in an attribute, and a class= inside another attribute's text
+    '<my-code snippet=\'<div class="d-d-flex">x</div>\' />',
+    '<div title=\'Example class="d-d-flex"\'>x</div>',
+    // an app component that shares a native element's name
+    '<Button class="d-d-flex">x</Button>',
+    // explicit values the author already set
+    '<div class="d-d-flex d-g-100" :gap="userGap">x</div>',
+    '<div class="d-d-flex" direction="column">x</div>',
+    '<section class="d-d-flex" as="article">x</section>',
+  ]) {
+    const { result } = migrate(template, '10.19.0');
+    assert.equal(result, `<template>\n${template}\n</template>\n`);
+  }
+});
+
+it('closes the element it opened, past a self-closing child and quoted closing tags', () => {
+  const { result } = migrate('<div class="d-d-flex"><div /><div data-x="</div>">c</div></div>', '10.19.0');
+  assert.ok(result.includes('<dt-stack direction="row"><div /><div data-x="</div>">c</div></dt-stack>'), result);
+});
+
+it('converts an element with > inside an attribute value', () => {
+  const { result } = migrate('<li class="d-d-flex" :class="{ \'d-bt\': index > 0 }">x</li>', '10.19.0');
+  assert.ok(result.includes('<dt-stack as="li" direction="row" :class="{ \'d-bt\': index > 0 }">x</dt-stack>'), result);
+});
+
+it('keeps an element whose ref is used on the DOM node across a line break', () => {
+  const template = '<ul class="d-d-flex" ref="list">x</ul>\n<script setup>\nlist.value\n  ?.querySelector(\'li\');\n</script>';
+  const { result } = migrate(template, '10.19.0');
+  assert.equal(result, `<template>\n${template}\n</template>\n`);
+});
+
+it('leaves an element with a bound :ref, and says so', () => {
+  const template = '<button :ref="el => el && el.focus()" class="d-d-flex">Save</button>';
+  const { result, output } = migrate(template, '10.19.0');
+  assert.equal(result, `<template>\n${template}\n</template>\n`);
+  assert.match(output, /Bound :ref/);
+});
+
 it('suggests nothing where another flex-wrap value, a binding or the DtStack version rules the prop out', () => {
   const cases = [
 

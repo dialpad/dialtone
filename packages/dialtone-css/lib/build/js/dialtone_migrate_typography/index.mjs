@@ -29,6 +29,8 @@ import { realpathSync } from 'node:fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'node:url';
+import { importsComponent, planImport } from '../dialtone_migrate/import_path.mjs';
+import { leavingQuotedMarkup } from '../dialtone_migrate/markup.mjs';
 
 //------------------------------------------------------------------------------
 // Class-to-Prop Mapping Tables
@@ -320,7 +322,9 @@ function escapeRe (str) {
  * @param {string} [opts.filePath] - For warnings/notes
  * @returns {{ transformed: string, warnings: string[], notes: string[] }}
  */
-export function transformContent (content, opts = {}) {
+export const transformContent = leavingQuotedMarkup(transformLiveMarkup);
+
+function transformLiveMarkup (content, opts = {}) {
   const filePath = opts.filePath || '<input>';
 
   if (!FAST_PATH_RE.test(content)) {
@@ -1234,35 +1238,14 @@ async function validateAndResolveFiles (filePaths, extensions) {
 // Import detection (ported from flex-to-stack)
 //------------------------------------------------------------------------------
 
-export function detectImportPathFor (content, packageName) {
-  return detectImportPattern(content, packageName);
-}
+const hasDtTextImport = content => importsComponent(content, 'DtText');
+const countDtText = content => (content.match(/<dt-text\b/g) || []).length;
 
-/**
- * @param {string} content - File content
- * @param {string} [packageName] - Explicit package name (e.g. @dialpad/dialtone-next).
- *   When provided, it is used verbatim, overriding the heuristics below. This lets
- *   consumers running Dialtone under a custom package alias inject the correct import.
- */
-function detectImportPattern (content, packageName) {
-  // Explicit override: honor the caller-provided package name.
-  if (packageName) return packageName;
-
-  if (content.includes('from \'@/components/')) return '@/components/text';
-  if (content.includes('from \'./\'')) return './';
-  if (content.includes('from \'@dialpad/dialtone-vue') || content.includes('from \'@dialpad/dialtone-icons')) {
-    return '@dialpad/dialtone-vue';
-  }
-  return '@/components/text';
-}
-
-function detectMissingDtTextImport (content, usesText, packageName) {
-  if (!usesText) return null;
-  const hasImport = /import\s+(?:\{[^}]*\bDtText\b[^}]*\}|DtText)\s+from/.test(content);
-  if (hasImport) return null;
+function detectMissingDtTextImport (content, usesText, importPath) {
+  if (!usesText || hasDtTextImport(content)) return null;
   return {
     needsImport: true,
-    suggestedPath: detectImportPattern(content, packageName),
+    suggestedPath: importPath,
     hasComponentsObject: /components:\s*\{/.test(content),
   };
 }
@@ -1279,7 +1262,7 @@ function detectMissingDtTextImport (content, usesText, packageName) {
  *   - Options API without a components object: returns null (manual step required).
  */
 export function injectComponentImport (content, componentName, importPath) {
-  if (new RegExp(`import\\s+(?:\\{[^}]*\\b${componentName}\\b[^}]*\\}|${componentName})\\s+from`).test(content)) {
+  if (importsComponent(content, componentName)) {
     return null; // already imported
   }
 
@@ -1543,6 +1526,22 @@ async function processFile (filePath, options) {
 
   log.cyan(`\n📄 ${filePath}`);
 
+  // Only warn about missing DtText import when we actually INSERTED new <dt-text> elements
+  // — review-marker-only changes (eyebrow/d-code--sm/d-fs-* flags) don't require an import.
+  // Use a count delta (not boolean presence) so partial migrations on a file that already
+  // had a <dt-text> still warn when more are added.
+  const addedDtText = countDtText(transformed) > countDtText(content);
+  // Converting without an import path would leave a dt-text that renders nothing,
+  // so settle the path before changing the file.
+  const needsDtTextImport = !options.noImport && addedDtText && !hasDtTextImport(content);
+  const { importPath, problem } = needsDtTextImport
+    ? planImport(content, { component: 'DtText', filePath, packageName: options.package })
+    : {};
+  if (problem) {
+    console.log(log.yellow(`   ⚠ ${problem}`));
+    return { changes: 0, needsImport: false, problem };
+  }
+
   if (options.dryRun) {
     log.gray(`   Would apply changes`);
     return { changes: 1, needsImport: false };
@@ -1559,16 +1558,9 @@ async function processFile (filePath, options) {
 
   if (!shouldApply) return { changes: 0, needsImport: false };
 
-  // Only warn about missing DtText import when we actually INSERTED new <dt-text> elements
-  // — review-marker-only changes (eyebrow/d-code--sm/d-fs-* flags) don't require an import.
-  // Use a count delta (not boolean presence) so partial migrations on a file that already
-  // had a <dt-text> still warn when more are added.
-  const beforeCount = (content.match(/<dt-text\b/g) || []).length;
-  const afterCount = (transformed.match(/<dt-text\b/g) || []).length;
-  const addedDtText = afterCount > beforeCount;
   // Auto-inject DtText import before writing; fall back to manual instructions if needed.
   // Skipped entirely when --no-import is set (e.g. DtText is globally registered).
-  const importCheck = options.noImport ? null : detectMissingDtTextImport(transformed, addedDtText, options.package);
+  const importCheck = options.noImport ? null : detectMissingDtTextImport(transformed, addedDtText, importPath);
 
   let finalContent = transformed;
   if (importCheck?.needsImport) {
@@ -1637,9 +1629,10 @@ Options:
                       (object syntax, invalid values, size without a variant or kind,
                       mixed CSS classes)
   --no-import         Skip import injection (use when DtText is globally registered)
-  --package <name>    Package name for injected DtText imports
-                      (default: @dialpad/dialtone-vue when a Dialtone import is detected).
-                      Use when Dialtone runs under a custom alias, e.g. @dialpad/dialtone-next.
+  --package <path>    Import path for injected DtText imports, written as given
+                      (default: detected from the imports the app already has; a file
+                      whose path can't be told is left unchanged and listed).
+                      Under a custom alias, e.g. @dialpad/dialtone-next/vue.
   --help, -h          Show help
 
 Examples (installed script path: lib/dist/js/dialtone_migrate_typography/index.mjs in
@@ -1676,7 +1669,7 @@ Post-Migration Steps:
       // `--package --yes`) so an invalid alias is never recorded.
       const value = args[i + 1];
       if (!value || value.startsWith('-')) {
-        console.error('\n  --package requires a package name (e.g. --package @dialpad/dialtone-next)\n');
+        console.error('\n  --package requires an import path (e.g. --package @dialpad/dialtone-next/vue)\n');
         process.exit(1);
       }
       options.package = args[++i];
@@ -1723,6 +1716,7 @@ async function main () {
   let filesWithIssues = 0;
   let filesNeedingImports = 0;
   const importList = [];
+  const unresolved = [];
 
   for (const file of files) {
     const result = await processFile(file, { ...options });
@@ -1731,6 +1725,7 @@ async function main () {
       totalValidateIssues += result.validateIssues;
       filesWithIssues++;
     }
+    if (result.problem) unresolved.push(`${file}: ${result.problem}`);
     if (result.needsImport) {
       filesNeedingImports++;
       importList.push(file);
@@ -1752,6 +1747,11 @@ async function main () {
   if (filesNeedingImports > 0 && !options.dryRun) {
     console.log(log.yellow(`\n⚠️  ${filesNeedingImports} file(s) need DtText import/registration`));
     importList.forEach(f => log.gray(`   [ ] ${f}`));
+  }
+
+  if (unresolved.length > 0) {
+    console.log(log.yellow(`\n⚠️  ${unresolved.length} file(s) left unchanged`));
+    unresolved.forEach(line => log.gray(`   [ ] ${line}`));
   }
 
   if (options.dryRun && totalChanges > 0) {

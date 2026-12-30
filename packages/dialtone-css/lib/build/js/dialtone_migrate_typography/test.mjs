@@ -14,7 +14,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   transformContent,
-  detectImportPathFor,
   removeMarkersForTest,
   validateDtTextProps,
   injectComponentImport,
@@ -760,37 +759,6 @@ describe('import detection', () => {
     // Should not print import warning — we verify by confirming transform happened and no marker
     assert.ok(transformed.includes('<dt-text'), 'should still transform');
   });
-
-  it('uses @/components/text path when @/components/ imports exist', () => {
-    // We test the exported detectImportPathFor function
-    const content = `<script>\nimport { DtButton } from '@/components/button';\n</script>`;
-    const path = detectImportPathFor(content);
-    assert.equal(path, '@/components/text');
-  });
-
-  it('uses @dialpad/dialtone-vue path when dialtone-vue import exists', () => {
-    const content = `<script>\nimport { DtStack } from '@dialpad/dialtone-vue';\n</script>`;
-    const path = detectImportPathFor(content);
-    assert.equal(path, '@dialpad/dialtone-vue');
-  });
-
-  it('falls back to @/components/text when no imports present', () => {
-    const content = `<template><p class="d-headline--md">x</p></template>`;
-    const path = detectImportPathFor(content);
-    assert.equal(path, '@/components/text');
-  });
-
-  it('uses the explicit package name when provided, overriding detection', () => {
-    const content = `<script>\nimport { DtButton } from '@/components/button';\n</script>`;
-    const path = detectImportPathFor(content, '@dialpad/dialtone-next');
-    assert.equal(path, '@dialpad/dialtone-next');
-  });
-
-  it('explicit package name applies even when no imports are present', () => {
-    const content = `<template><p class="d-headline--md">x</p></template>`;
-    const path = detectImportPathFor(content, '@dialpad/dialtone-next');
-    assert.equal(path, '@dialpad/dialtone-next');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -850,7 +818,7 @@ describe('--package end-to-end', () => {
       assert.throws(
         () => execFileSync(process.execPath, [typographyCli, '--cwd', tmp, '--package', '--yes'],
           { stdio: ['ignore', 'ignore', 'pipe'] }),
-        err => err.status === 1 && /--package requires a package name/.test(String(err.stderr)),
+        err => err.status === 1 && /--package requires an import path/.test(String(err.stderr)),
       );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
