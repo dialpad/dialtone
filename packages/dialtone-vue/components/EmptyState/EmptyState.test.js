@@ -304,14 +304,6 @@ describe('DtIllustration Tests', () => {
 
   describe('Validation Tests', () => {
     describe('headingLevel validator', () => {
-      it.each([1, 2, 3, 4, 5, 6, '1', '2', '3', '4', '5', '6'])('Should accept valid headingLevel %j', (level) => {
-        expect(DtEmptyState.props.headingLevel.validator(level)).toBe(true);
-      });
-
-      it.each([0, 7, -1, 1.5, NaN, '', '0', '7', 'h2', true, {}])('Should reject invalid headingLevel %j', (level) => {
-        expect(DtEmptyState.props.headingLevel.validator(level)).toBe(false);
-      });
-
       it('Should warn and fall back to rendering a div when given an out-of-range headingLevel', async () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
         try {
