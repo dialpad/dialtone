@@ -18,8 +18,8 @@ import {
 
 // Codex shows the model the first 250 characters of server instructions, so none may be longer.
 const NOTICES = {
-  missing: 'Required in your final reply: say Dialtone setup is missing here and ask whether to run `npx -y @dialpad/dialtone-mcp-server@latest setup` at the repo root (adds packages, files, team lookup approvals). Never run it unasked or ask again after a no.',
-  missingApp: 'Required in your final reply: say Dialtone setup is missing; ask to run `npx -y @dialpad/dialtone-mcp-server@latest setup --app <app folder>` at the repo root (adds packages, files, team approvals). Never run it unasked or ask again after a no.',
+  missing: 'Required in your final reply: say Dialtone setup is missing here and ask whether to run `npx -y @dialpad/dialtone-mcp-server@latest setup` at the repo root (adds packages, files; pre-approves lookups). Never run it unasked or ask again after a no.',
+  missingApp: 'Required in your final reply: say Dialtone setup is missing; ask to run `npx -y @dialpad/dialtone-mcp-server@latest setup --app <app folder>` at the repo root (adds packages, files; pre-approves lookups). Never run it unasked or ask again after a no.',
   stale: 'Required in your final reply: say Dialtone setup is out of date and ask whether to run `node .dialtone/mcp-server.mjs --setup` at the repo root (updates files, restores removed ones). Never run it unasked or ask again after a no.',
   behind: 'Required in your final reply: ask to update @dialpad/dialtone-mcp-server and @dialpad/dialtone-cli (old server), then run `node .dialtone/mcp-server.mjs --setup` at the repo root. Never run it unasked or ask again after a no.',
 };
