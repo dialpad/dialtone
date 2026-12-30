@@ -455,6 +455,7 @@ export const cases = [
   topThree('mined-grid-columns-span', 'utilities', 'grid template columns column span', 'd-g-cols1'),
   leads('control-grid-template-columns', 'utilities', 'grid template columns', 'd-g-cols1'),
   topThree('grid-auto-fit-columns', 'utilities', 'auto-fit columns', 'd-g-cols-fit-100'),
+  leads('grid-auto-columns-property', 'utilities', 'grid-auto-columns', 'd-gl-header'),
   leads('mined-width-class', 'utilities', 'width d-w464', 'd-w464'),
   leads('control-width-class', 'utilities', 'd-w464', 'd-w464'),
   topThree('mined-flex-grow-value', 'utilities', 'flex grow 1 flex: 1', 'd-fl-grow1'),

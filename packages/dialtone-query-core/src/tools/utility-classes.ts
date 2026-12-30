@@ -208,6 +208,32 @@ function withLogicalNames(results: SearchResult[], data: UtilityClassesData, exa
   return [...rows.values()];
 }
 
+/** A property name and, for a padding, margin or inset side, its physical and logical names. */
+function propertyTexts(prop: string): string[] {
+  const texts = [prop];
+  if (/^(padding|margin|inset)-/.test(prop)) {
+    for (const [logical, physical] of DIRECTION_ALIASES) {
+      texts.push(prop.replace(logical, physical).replace(`-${physical}`, `-${logical}`));
+      texts.push(prop.replace(logical, physical));
+    }
+  }
+  return texts;
+}
+
+/**
+ * When the query spells out a property that a result sets (grid-auto-columns), results that hold those words only in
+ * their name parts or value (grid-template-columns: repeat(auto-fit, …)) go last. Other queries keep their order.
+ */
+function propertyMatchesFirst(results: SearchResult[], words: string[], regexArray: RegExp[]): SearchResult[] {
+  const properties = (result: SearchResult) => result.details.properties.map((value: { prop?: string }) => value.prop?.toLowerCase() ?? '');
+  const property = words.join('-');
+  if (words.length < 2 || !results.some(result => properties(result).includes(property))) return results;
+  const matches = (text: string) => regexArray.every(regex => regex.test(text));
+  const setsProperty = (result: SearchResult) =>
+    matches(result.name) || properties(result).some((prop: string) => matches(propertyTexts(prop).join(' ')));
+  return [...results.filter(setsProperty), ...results.filter(result => !setsProperty(result))];
+}
+
 const COMPONENT_CLASS_NAME = /^d-[a-z\d]+(?:-[a-z\d]+)*$/;
 const kebab = (name: string) => name.replace(/([a-z\d])([A-Z])/g, '$1-$2').toLowerCase();
 
@@ -290,13 +316,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
 
     for (const valueObj of classData.values) {
       const prop = valueObj.prop?.toLowerCase() || '';
-      const declarationTexts = [prop];
-      if (/^(padding|margin|inset)-/.test(prop)) {
-        for (const [logical, physical] of DIRECTION_ALIASES) {
-          declarationTexts.push(prop.replace(logical, physical).replace(`-${physical}`, `-${logical}`));
-          declarationTexts.push(prop.replace(logical, physical));
-        }
-      }
+      const declarationTexts = propertyTexts(prop);
       declarationTexts.push(valueObj.value?.toLowerCase() || '');
       declarationTexts.push(valueObj.description?.toLowerCase() || '');
       searchableTexts.push(...declarationTexts);
@@ -335,7 +355,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
     ? 0
     : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2);
   // Ranked under the physical name first, so a logical name takes its twin's place.
-  const filtered = withLogicalNames(ranked, data, exactName);
+  const filtered = propertyMatchesFirst(withLogicalNames(ranked, data, exactName), words, regexArray);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {
     notes.push('Physical/logical direction matches assume horizontal-tb and left-to-right writing; verify the writing mode.');
   }

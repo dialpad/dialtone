@@ -107,24 +107,7 @@ Fit and fill look the same when there are enough items to fill a row. They diffe
 
 The `{stop}` is the smallest column width. It uses the [layout tokens](/tokens/#layout). If the whole grid is narrower than that, you get one column that shrinks to fit.
 
-### Classes
-
-<script setup>
-  import { layout } from '@data/width-height.json';
-
-  const columnStops = layout.filter(({ stop }) => Number(stop) >= 100 && Number(stop) <= 800);
-</script>
-
-<utility-class-table data-table="auto-columns">
-  <template #content>
-    <tbody v-for="mode in ['fit', 'fill']">
-      <tr v-for="{ stop } in columnStops">
-        <th scope="row" class="d-code--sm d-docsite-code">.d-g-cols-{{ mode }}-{{ stop }}</th>
-        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important;</td>
-      </tr>
-    </tbody>
-  </template>
-</utility-class-table>
+Inside a flex row or a centered `dt-stack`, also add `d-w100p`. Without it, the grid can shrink to a single column.
 
 ### Fit
 
@@ -139,7 +122,7 @@ There is room for more columns, so the three items stretch to use the whole row.
   </div>
 </dt-stack>
 <!-- @code -->
-<div class="d-d-grid d-g-200 d-g-cols-fit-200">
+<div class="d-d-grid d-g-200 d-g-cols-fit-200 d-w100p">
   <div>1</div>
   <div>2</div>
   <div>3</div>
@@ -159,12 +142,31 @@ The three items keep their normal column width, and the rest of the row stays em
   </div>
 </dt-stack>
 <!-- @code -->
-<div class="d-d-grid d-g-200 d-g-cols-fill-200">
+<div class="d-d-grid d-g-200 d-g-cols-fill-200 d-w100p">
   <div>1</div>
   <div>2</div>
   <div>3</div>
 </div>
 ```
+
+### Classes
+
+<script setup>
+  import { layout } from '@data/width-height.json';
+
+  const columnStops = layout.filter(({ stop }) => Number(stop) >= 100 && Number(stop) <= 800);
+</script>
+
+<utility-class-table data-table="auto-columns">
+  <template #content>
+    <tbody v-for="mode in ['fit', 'fill']">
+      <tr v-for="{ stop } in columnStops">
+        <th scope="row" class="d-code--sm d-docsite-code">.d-g-cols-{{ mode }}-{{ stop }}</th>
+        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important;</td>
+      </tr>
+    </tbody>
+  </template>
+</utility-class-table>
 
 ## Nesting grids
 
