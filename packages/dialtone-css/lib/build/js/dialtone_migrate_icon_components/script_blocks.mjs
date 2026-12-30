@@ -5,9 +5,14 @@ import { isScriptFile } from '../dialtone_migrate/markup.mjs';
 
 // Comments are matched too, so a commented-out block is skipped.
 const SCRIPT_BLOCK = /<!--[\s\S]*?-->|(<script\b(?:[^<>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)<\/script\s*>/g;
-// Strings are captured so a `//` inside one isn't read as a comment.
+// A `/` after a value divides, and after `<` it closes a tag. A keyword isn't a value.
+const AFTER_KEYWORD = /(?<=\b(?:return|typeof|case|of|in|yield|await|delete|void|throw)\s*)/.source;
+const NOT_AFTER_VALUE = /(?<!(?:[\w$)\]}.'"`<]|\+\+|--|[\w$)\]]!)\s*)/.source;
+const REGEX_START = `(?:${AFTER_KEYWORD}|${NOT_AFTER_VALUE})`;
+const REGEX = /\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\//.source;
+// Strings and regular expressions are captured so a `//`, `/*` or quote inside one isn't read as code.
 const STRING_OR_COMMENT = new RegExp(
-  /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/.source + '|' +
+  '(' + /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/.source + '|' + REGEX_START + REGEX + ')|' +
   /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/.*/.source,
   'g',
 );

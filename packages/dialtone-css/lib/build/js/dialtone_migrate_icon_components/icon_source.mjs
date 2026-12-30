@@ -171,6 +171,12 @@ export function iconSource (filePath, dtIconSpecifier, content) {
   const specifier = candidates.find(sameCopy);
   const has = specifier && readNames(source);
   if (has) return { specifier, version, has, sameCopy };
+  if (specifier) {
+    return {
+      problem: `The icon names in ${ICONS_PACKAGE} ${version} couldn't be read`,
+      action: 'Reinstall or upgrade the icons package and rerun.',
+    };
+  }
 
   const other = installed(ICONS_PACKAGE, dir);
   if (other && other.home !== source.home) {

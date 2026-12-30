@@ -117,6 +117,14 @@ test('an icons package with only /vue3 asks for an upgrade', t => {
   assert.match(found.action, /Upgrade/);
 });
 
+test('an icons package whose names can\'t be read says so, not that the import path is missing', t => {
+  const root = makeApp(t);
+  fs.rmSync(path.join(root, 'node_modules/@dialpad/dialtone-icons/dist/icons.js'));
+  const found = source(root);
+  assert.match(found.problem, /names.*5\.6\.2 couldn't be read/);
+  assert.match(found.action, /Reinstall or upgrade/);
+});
+
 test('the DtIcon import picks which Dialtone package is read', t => {
   const root = makeApp(t, { dependencies: { '@dialpad/dialtone': '^9', '@dialpad/dialtone-next': 'npm:@dialpad/dialtone@^10' } });
   dialtonePackage(root, 'node_modules/@dialpad/dialtone-next');
@@ -430,6 +438,26 @@ test('an import written in a template literal or a commented-out script is neith
   const old = `<!--\n<script setup>\n${IMPORT}\n</script>\n-->\n`;
   // The mention in the comment keeps the real import.
   leaves(t, old + setup(CLOSE), /still used/, old + setup('  <dt-icon-close />', `${IMPORT}\n${icons('DtIconClose')}`));
+});
+
+test('a regular expression holding /* or a backtick doesn\'t hide the code after it', t => {
+  leaves(t, setup('  <dt-icon ref="glyph" name="close" />', `${IMPORT}
+const trim = s => s.replace(/\\/*$/, '');
+const name = () => glyph.value.name;
+/** Next function. */`), /more than its \$el/);
+  leaves(t, setup(CLOSE, `${IMPORT}
+const tick = s => { return /\`/.test(s); };
+const DtIconClose = 1;
+const label = \`x\`;`), /already declared/);
+});
+
+test('division isn\'t read as a regular expression, and a // comment still is a comment', t => {
+  leaves(t, setup(CLOSE, `${IMPORT}\nconst ratio = width / dtIcon / 2;`), /already declared/);
+  const script = 'const ratio = a / b / c; // glyph.value.name';
+  converts(t,
+    setup('  <dt-icon ref="glyph" name="close" />', `${IMPORT}\n${script}`),
+    setup('  <dt-icon-close ref="glyph" />', `${icons('DtIconClose')}\n${script}`),
+    1);
 });
 
 test('DtIcon registered in a plain script beside <script setup> leaves the file', t => {

@@ -42,7 +42,9 @@ import { DtIcon } from '@dialpad/dialtone/vue';
 <template>
   <dt-icon name="close" size="300" />
 </template>
+```
 
+```html
 <!-- After -->
 <script setup>
 import { DtIconClose } from '@dialpad/dialtone-icons/vue';
