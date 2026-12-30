@@ -123,6 +123,7 @@ const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
 // Logical side names (d-mis-100, d-pbe-50, d-iis-0): margin, padding or inset, block or inline, start or end.
 const LOGICAL_SIDE_NAME = /^d-[mpi][bi][se]-/;
 const LOGICAL_WORD = /\b(?:inline|block|start|end)\b/;
+const SHELL_TOKEN = /var\(--dt-shell-/;
 
 // Declaration signature -> class names, built once per catalog.
 const classesBySignature = new WeakMap<UtilityClassesData, Map<string, string[]>>();
@@ -328,9 +329,13 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
   // Apply smart filter (remove deprecated, swap discouraged with alternatives)
   const { results: ranked, notes } = applySmartFilterKeepingExact(results, data, exactName);
   // Keep exact/name matches first and preserve source order within each tier.
-  sortExactFirst(ranked, exactName, name => regexArray.every(regex => regex.test(name))
-    ? 0
-    : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2);
+  sortExactFirst(ranked, exactName, name => {
+    const tier = regexArray.every(regex => regex.test(name)) ? 0 : utilityMatches.has(name) ? 1 : 2;
+    const rank = tier === 1 ? declarationRank(name, data[name], normalized, words, data) / 10 : 0;
+    // Shell colors are only for app chrome: unless asked for, they follow the rest of their tier.
+    const shell = !words.includes('shell') && data[name].values.some(({ value }) => SHELL_TOKEN.test(value ?? ''));
+    return tier + (shell ? 0.8 + rank / 10 : rank);
+  });
   // Ranked under the physical name first, so a logical name takes its twin's place.
   const filtered = withLogicalNames(ranked, data, exactName);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {

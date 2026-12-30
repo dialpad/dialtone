@@ -183,9 +183,9 @@ const showMaterialDetails = ref(true);
 */
 // `-inverted` variants are deprecated in favor of the v-dt-mode directive,
 // so they're excluded from every table.
-const surfaceColorsExclusionList = ['box', 'text', 'success', 'inverted'];
-const borderColorsExclusionList = ['success', 'inverted'];
-const textColorsExclusionList = ['critical', 'positive', 'success', 'warning', 'info', 'inverted'];
+const surfaceColorsExclusionList = ['box', 'text', 'success', 'inverted', 'shell'];
+const borderColorsExclusionList = ['success', 'inverted', 'shell'];
+const textColorsExclusionList = ['critical', 'positive', 'success', 'warning', 'info', 'inverted', 'shell'];
 const statusTextColorsExclusionList = [
   'current',
   'transparent',
@@ -199,6 +199,7 @@ const statusTextColorsExclusionList = [
   'muted',
   'success',
   'inverted',
+  'shell',
 ];
 </script>
 
