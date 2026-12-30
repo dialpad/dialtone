@@ -95,9 +95,30 @@ const silent = async (cwd, options) => assert.equal(await instructions(cwd, opti
 
 const dialtoneEntry = { command: 'npx', args: ['-y', SERVER] };
 
+/** A dialtone CLI installed where an app at the root finds it. */
+const cliFiles = (prefix = '') => {
+  const at = `${prefix}node_modules/@dialpad/dialtone-cli`;
+  return {
+    [`${at}/package.json`]: { name: '@dialpad/dialtone-cli', version: '1.21.0', bin: { dialtone: 'build/index.js' } },
+    [`${at}/build/index.js`]: '//\n',
+  };
+};
+
+const declaring = (more) => manifest({ '@dialpad/dialtone': '10.0.0', ...more });
+const bothTools = declaring({ [SERVER]: version, '@dialpad/dialtone-cli': '1.21.0' });
+
+/** An umbrella that depends on a server newer than this one. */
+const needsNewerServer = {
+  'node_modules/@dialpad/dialtone/package.json': {
+    ...umbrellaFiles('10.0.0')['node_modules/@dialpad/dialtone/package.json'],
+    dependencies: { [SERVER]: '999.0.0', '@dialpad/dialtone-icons': '9.0.0' },
+  },
+};
+
 test('missing: an app at the root with no setup', async (t) => {
   await speaks('missing', bareApp(t));
   await speaks('missing', bareApp(t, { '.mcp.json': { mcpServers: { other: { command: 'other' } } } }));
+  await speaks('missing', bareApp(t, { 'package.json': bothTools, ...cliFiles() }));
 });
 
 test('missingApp: the app is in a subfolder and the session is there', async (t) => {
@@ -148,6 +169,27 @@ const SILENT = {
     change: (root) => assert.equal(spawnSync('mkfifo', [join(root, 'CLAUDE.md')]).status, 0),
   },
   'a 2 MiB rule file': { files: { 'CLAUDE.md': 'x'.repeat(2 * 1024 * 1024) } },
+  'a pinned lookup root': { options: (root) => ({ env: { DIALTONE_LOOKUP_ROOT: root } }) },
+  // Each of these is a state `setup` would stop on.
+  'Dialtone data half installed': {
+    change: (root) => rmSync(join(root, 'node_modules/@dialpad/dialtone/dist/css/tokens-docs.json')),
+  },
+  'Dialtone older than declared': { files: { 'package.json': manifest({ '@dialpad/dialtone': '11.0.0' }) } },
+  'a declared server that is not the installed one': {
+    files: { 'package.json': declaring({ [SERVER]: '999.0.0' }) },
+  },
+  'a declared CLI that is incomplete': {
+    files: { 'package.json': bothTools, ...cliFiles() },
+    change: (root) => rmSync(join(root, 'node_modules/@dialpad/dialtone-cli/build/index.js')),
+  },
+  'a declared server older than Dialtone needs': {
+    files: { 'package.json': declaring({ [SERVER]: version }), ...needsNewerServer },
+  },
+  'a Codex override that hides the rule': { files: { 'AGENTS.override.md': 'Ours.\n' } },
+  'a Codex budget the new rule falls outside': { files: { '.codex/config.toml': 'project_doc_max_bytes = 10\n' } },
+  // A team's no.
+  'a disabled dialtone server': { files: { '.claude/settings.json': { disabledMcpjsonServers: ['dialtone'] } } },
+  'a deny rule for the lookups': { files: { '.claude/settings.json': { permissions: { deny: ['mcp__dialtone'] } } } },
   'an approvals file setup would skip': { files: { '.claude/settings.json': '{' } },
   'a rule file setup would skip': { change: (root) => writeFileSync(join(root, 'CLAUDE.md'), Buffer.from([0xff])) },
 };

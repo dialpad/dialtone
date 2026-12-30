@@ -4,12 +4,14 @@ import { existsSync, lstatSync, readFileSync, realpathSync, statSync } from 'nod
 import { dirname, join } from 'node:path';
 import semver from 'semver';
 import { filesUnder, SKILL_FOLDERS, stampedCopy } from '../install-skill.js';
-import { APP_PACKAGES, declaredSpec, declaresDialtone, newerServerNeeded, versionProblem } from './installed.js';
+import {
+  APP_PACKAGES, declaredSpec, declaresDialtone, installedProblems, newerServerNeeded, toolProblems, versionProblem,
+} from './installed.js';
 import { findInstalledServer, findPackage, gitRoot, ownRoot, readJson, resolveApp, SERVER, type InstalledServer } from './paths.js';
 import { packageManager } from './run.js';
 import {
-  blockedLink, claudeApprovals, claudeRegistration, codexRegistration, LAUNCHER, LAUNCHER_APP, launcherTarget, repoPath,
-  ruleTargets,
+  blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, LAUNCHER_APP,
+  launcherTarget, repoPath, ruleTargets,
 } from './targets.js';
 
 // Codex shows the model the first 250 characters of server instructions, so none may be longer.
@@ -45,12 +47,22 @@ function ready(app: string, root: string, server: InstalledServer | null): boole
   return spec === null || (!!server?.capable && !versionProblem(SERVER, server.version, spec));
 }
 
-// Someone set part of it up by hand, or `setup` would leave part of it out.
+// Someone set part of it up by hand, the team said no, or `setup` would leave part of it out.
 function wiredByHand(folders: string[], root: string, appPath: string): boolean {
   const theirs = folders.some((dir) => SKILL_FOLDERS.some((path) => lstatSync(join(dir, path), { throwIfNoEntry: false })) ||
     // `added` means no dialtone entry is there and `setup` would write one.
     !claudeRegistration(dir).added || !codexRegistration(dir).added);
-  return theirs || !!claudeApprovals(root, true).skip || ruleTargets(root, appPath).some((rule) => rule.skip);
+  // When asked to write, approvals carry notes only for a disabled server or a deny rule.
+  const approvals = claudeApprovals(root, true);
+  return theirs || !!approvals.skip || !!approvals.notes?.length || ruleTargets(root, appPath).some((rule) => rule.skip);
+}
+
+// Whether `setup` would end without stopping on anything. It reads the data files, so only its offer asks.
+function wouldFinish(app: string, root: string, appPath: string, server: InstalledServer | null): boolean {
+  const declared = declaredSpec(readJson(join(app, 'package.json')), SERVER) !== null;
+  const rule = ruleTargets(root, appPath).find((target) => target.path === 'AGENTS.md')?.write;
+  return !installedProblems(app).problems.length && !toolProblems(app, root, true).length &&
+    !(declared && server && newerServerNeeded(app, root, server.version)) && !codexRuleProblems(root, rule).length;
 }
 
 // The app the launcher starts, when it isn't a different one from the session's.
@@ -103,6 +115,6 @@ export function setupNotice(): string | null {
     return null;
   }
   if (launched) return server && refresh(app, root, server);
-  if (wiredByHand([...new Set([...chain, app])], root, appPath)) return null;
+  if (wiredByHand([...new Set([...chain, app])], root, appPath) || !wouldFinish(app, root, appPath, server)) return null;
   return appPath === '.' ? NOTICES.missing : NOTICES.missingApp;
 }

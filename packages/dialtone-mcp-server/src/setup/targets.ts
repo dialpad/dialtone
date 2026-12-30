@@ -371,12 +371,12 @@ export function ruleTargets(root: string, app: string): Result[] {
   return results;
 }
 
-/** Why Codex won't see the rule even though a file holds it. */
-export function codexRuleProblems(root: string): string[] {
+/** Why Codex won't see the rule even though a file holds it. `proposed` is AGENTS.md as it is about to be. */
+export function codexRuleProblems(root: string, proposed?: string): string[] {
   // Codex reads an override instead of AGENTS.md, unless the override is empty.
   const override = readText(root, 'AGENTS.override.md');
   const file = override === false || override?.trim() ? 'AGENTS.override.md' : 'AGENTS.md';
-  const read = prose(readText(root, file) || '');
+  const read = prose((file === 'AGENTS.md' && proposed) || readText(root, file) || '');
   if (!read.includes('use-dialtone')) {
     return file === 'AGENTS.md' ? [] : ['AGENTS.override.md replaces AGENTS.md for Codex; add the rule to it too.'];
   }

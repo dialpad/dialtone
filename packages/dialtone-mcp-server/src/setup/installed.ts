@@ -102,11 +102,12 @@ export function installedProblems(app: string): Installation {
 }
 
 /** Why the server or CLI the app needs isn't declared, installed and runnable. */
-export function toolProblems(app: string, root: string): string[] {
+export function toolProblems(app: string, root: string, declaredOnly = false): string[] {
   const manifest = readJson(join(app, 'package.json'));
   return [SERVER, CLI].flatMap((name) => {
     const spec = declaredSpec(manifest, name);
-    if (spec === null) return [`${name} isn't declared in the app's package.json.`];
+    // `setup` adds an undeclared one itself.
+    if (spec === null) return declaredOnly ? [] : [`${name} isn't declared in the app's package.json.`];
     // `latest` and other tags pin nothing; `catalog:` and `workspace:` have a colon and aren't judged.
     if (/^[a-z][\w.-]*$/i.test(spec) && !semver.validRange(spec)) {
       return [`${name} is declared as "${spec}", a tag rather than a version; declare the version.`];
