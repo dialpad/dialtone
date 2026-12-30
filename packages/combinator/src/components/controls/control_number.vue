@@ -7,19 +7,21 @@
     :required="required"
     :clearable="clearable"
     align="end"
+    :field-class="label ? 'd-fl-equal' : undefined"
     @add="addValue"
     @clear="clearValue"
   >
     <template #label>
       <slot />
     </template>
+    <!-- Unlabeled fields sit in nested editor rows, which have no room for step buttons -->
     <dt-input
       ref="inputRef"
       class="d-fl1"
       :model-value="inputValue"
       :disabled="disabled"
       type="number"
-      step-buttons
+      :step-buttons="!!label"
       :aria-label="label ? undefined : 'Number'"
       :size="100"
       @update:model-value="updateValue"

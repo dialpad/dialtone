@@ -41,7 +41,7 @@
       gap="50"
       :align="align"
     >
-      <div class="d-fl-equal">
+      <div :class="fieldClass">
         <slot />
       </div>
       <dt-stack
@@ -100,6 +100,10 @@ const props = defineProps({
   align: {
     type: String,
     default: 'start',
+  },
+  fieldClass: {
+    type: String,
+    default: 'd-fl1',
   },
 });
 
