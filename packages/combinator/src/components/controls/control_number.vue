@@ -19,6 +19,7 @@
       :model-value="inputValue"
       :disabled="disabled"
       type="number"
+      step-buttons
       :size="100"
       @update:model-value="updateValue"
       @blur="collapseIfEmpty"

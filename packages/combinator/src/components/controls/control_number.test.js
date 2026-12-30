@@ -56,6 +56,31 @@ describe('control_number.vue test', function () {
     });
   });
 
+  describe('When stepping the value', function () {
+    const increase = () => wrapper.find('button[aria-label^="Increase"]').trigger('click');
+    const decrease = () => wrapper.find('button[aria-label^="Decrease"]').trigger('click');
+
+    it('Should emit the next and previous numbers', async function () {
+      _mountWrapper({ value: inputValue });
+
+      await increase();
+      await wrapper.setProps({ value: inputValue + 1 });
+      await decrease();
+
+      expect(wrapper.emitted('update:value')).toEqual([[inputValue + 1], [inputValue]]);
+    });
+
+    it('Should stay open when stepping an added, empty value', async function () {
+      _mountWrapper({ value: null });
+      await wrapper.find('[aria-label^="Add value"]').trigger('click');
+
+      await increase();
+
+      expect(wrapper.emitted('update:value')).toEqual([[1]]);
+      expect(wrapper.find(inputSelector).exists()).toBe(true);
+    });
+  });
+
   describe('When clearing the value', function () {
     it('Should disable the clear button for required values', function () {
       _mountWrapper({
