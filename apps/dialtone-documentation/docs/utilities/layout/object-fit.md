@@ -8,7 +8,7 @@ keywords: ["image", "video", "contain", "cover", "crop", "aspect ratio"]
 
 Each image is 1024 by 681 pixels, shown in a square box. `.d-of-contain` shows the whole image and leaves space around it. `.d-of-cover` fills the box and crops the sides. `.d-of-fill` stretches the image to the box, which is also the browser default. `.d-of-none` keeps the original size and crops to the center. `.d-of-scale-down` uses the smaller result of `none` and `contain`.
 
-Put the class on the `img` or `video` itself, and give that element a width and height. Without both, these classes have no visible effect.
+Put the class on the `img` or `video` itself, and give that element a width and height. `contain`, `cover` and `fill` only look different when the box and the image have different proportions.
 
 To reset object fit, replace the current class with `.d-of-fill`. `.d-of-unset` resets [overflow](/utilities/layout/overflow.md), not object fit.
 
