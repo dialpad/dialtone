@@ -11,7 +11,8 @@ const built = (file) => readFileSync(
   fileURLToPath(new URL(`../../../packages/dialtone-css/lib/dist/${file}`, import.meta.url)),
   'utf8',
 );
-const builtClasses = new Set([...built('dialtone.css').matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
+const classesIn = (file) => new Set([...built(file).matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
+const builtClasses = classesIn('dialtone.css');
 // dialtone-css's lookup data: classes its Less marks @deprecated and legacy Dialtone 9 utilities carry metadata.deprecated.
 const builtDocs = JSON.parse(built('dialtone-docs.json'));
 
@@ -61,6 +62,26 @@ test('a class table row for a class dialtone-css deprecates is marked legacy', (
 });
 
 const dataFile = (file) => JSON.parse(readFileSync(`${dataDir}${file}`, 'utf8'));
+
+test('every class in the positive and negative coordinate tables ships in both CSS builds and lookup', () => {
+  const { coordinateDirections, coordinates } = dataFile('spacing.json');
+  const names = [];
+  // Mirror coordinates.md: skip N/A cells and separate only numeric stops with a hyphen.
+  for (const { prefix, percent } of coordinateDirections) {
+    for (const { coordinate, negative, combo } of coordinates) {
+      if (percent === 'no' && combo === 'no') continue;
+      const base = `d-${prefix}${/^\d+$/.test(coordinate) ? '-' : ''}`;
+      names.push(`${base}${coordinate}`);
+      if (negative === 'yes') names.push(`${base}n${coordinate}`);
+    }
+  }
+
+  assert.notEqual(names.length, 0);
+  const unlayered = classesIn('no-layers/dialtone.css');
+  assert.deepEqual(names.filter(name => !builtClasses.has(name)), [], 'dialtone.css');
+  assert.deepEqual(names.filter(name => !unlayered.has(name)), [], 'no-layers/dialtone.css');
+  assert.deepEqual(names.filter(name => !builtDocs[name]), [], 'dialtone-docs.json');
+});
 
 // The pages build their "Deprecated" badges from these sources; CLI/MCP lookup flags them in dialtone-css.
 test('lookup flags the physical direction classes the docs badge, and no others', () => {

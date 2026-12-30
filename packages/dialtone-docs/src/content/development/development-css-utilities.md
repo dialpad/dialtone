@@ -75,7 +75,7 @@ d-fc-primary   font-color foreground-primary
 d-bgc-primary  background-color surface-primary
 d-p-0          padding 0
 d-h100p        block-size 100%
-d-t50p         inset-block-start 50% (position)
+d-ibs50p       inset-block-start 50% (position)
 ```
 
 Category abbreviations used:
@@ -95,7 +95,7 @@ Each family takes its stops from its own list in `postcss/constants.cjs`:
 - Height and width (`h`, `hmn`, `hmx`, `w`, `wmn`, `wmx`, and `size` for both at once): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`, plus a literal-zero `-0` class for each prefix except `size`. Layout stops scale from a 64px base, so `d-h-100` is `block-size: var(--dt-layout-100)` (64px), not 8px, and `d-h-25` is 16px. A few stops are pixel-indexed (`1px`, `2px`, `8px`, `20px`, `24px`).
 - Flex basis (`fl-basis`): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`, plus `d-fl-basis-auto` and `d-fl-basis-0`. There are no percentage classes.
 - Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
-- Percentage classes (`d-h100p`, `d-t50p`) and color classes (`d-fc-primary`) use their own suffixes, not stops.
+- Percentage classes (`d-h100p`, `d-ibs50p`), calc offsets (`d-iien100p-calc`) and color classes (`d-fc-primary`) use their own suffixes.
 
 Pixel suffixes such as `d-mt8` are legacy (deprecated); use `d-mbs-100`. The physical `d-mt-100` is an alias of the same rule and isn't for new code.
 

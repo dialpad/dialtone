@@ -120,8 +120,8 @@ const KEYWORD_VALUE = /^(?:auto|unset|inherit|initial|revert)\b/i;
 const NEGATIVE_VALUE = /-negative\)/;
 const TOKEN_STOP = /var\(--dt-/;
 const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
-// Logical side names (d-mis-100, d-pbe-50, d-iis-0): margin, padding or inset, block or inline, start or end.
-const LOGICAL_SIDE_NAME = /^d-[mpi][bi][se]-/;
+// Logical sides use a hyphen (d-mis-100, d-pbe-50, d-iis-0) except percentage insets (d-iis50p, d-ibsn100p-calc).
+const LOGICAL_SIDE_NAME = /^d-(?:[mpi][bi][se]-|i[bi][se]n?\d+p(?:-calc)?$)/;
 const LOGICAL_WORD = /\b(?:inline|block|start|end)\b/;
 
 // Declaration signature -> class names, built once per catalog.
@@ -153,7 +153,7 @@ function isCatalogValueWord(word: string, data: UtilityClassesData): boolean {
 
 /**
  * A physical side class (d-ml-100, d-l-0) shares its declarations with a logical twin (d-mis-100, d-iis-0), so the
- * twin is found in the catalog rather than from a list of physical prefixes. A literal like d-l50p has no twin.
+ * twin is found in the catalog rather than from a list of physical prefixes.
  */
 function isPhysicalSideTwin(name: string, data: UtilityClassesData): boolean {
   if (LOGICAL_SIDE_NAME.test(name)) return false;

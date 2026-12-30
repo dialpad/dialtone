@@ -129,6 +129,15 @@ test.each([
   expect(names(query, directions)).toEqual(expected);
 });
 
+test.each([
+  ['inset-inline-start', '50%', 'd-l50p', 'd-iis50p'],
+  ['inset-block-start', 'calc(-100% + var(--fixed-value, 8px))', 'd-tn100p-calc', 'd-ibsn100p-calc'],
+])('a %s search ranks the logical percentage inset before its physical twin', (prop, value, physical, logical) => {
+  const data = { [physical]: declare(prop, value), [logical]: declare(prop, value) };
+  expect(names(prop, data)).toEqual([logical, physical]);
+  expect(names(physical, data)[0]).toBe(physical);
+});
+
 test('a logical name takes the rank of the physical name it stands in for', () => {
   const data = { ...directions, 'd-bgg-pattern-html': declare('background-image', 'none') };
   expect(names('d-ml', data)[0]).toBe('d-mis-100');
