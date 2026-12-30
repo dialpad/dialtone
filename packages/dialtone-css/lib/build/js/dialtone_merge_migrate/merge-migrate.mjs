@@ -4,7 +4,8 @@ import { createInterface } from 'readline';
 import path from 'path';
 import { applyConfigUntilStable } from '../dialtone_migrate/config_migration.mjs';
 import {
-  SCALES, byHandLines, covers, parseRecord, planContent, planScale, recordPath, refusalLines,
+  SCALES, byHandLines, changedLines, changedSince, convertedLine, covers, parseRecord, planContent, planScale,
+  recordPath, refusalLines,
 } from '../dialtone_migrate/scale_plan.mjs';
 
 const RELEVANT_EXTENSIONS = new Set([
@@ -161,14 +162,19 @@ async function migrateScaleFiles ({ safeFiles, sourceBranch, cwd, dryRun, force,
     process.exit(1);
   }
   if (!plan.writes.length) {
-    console.log('  Nothing to convert.');
+    console.log(`  ${convertedLine(plan.writes)}`);
     return;
   }
   plan.writes.forEach(({ name }) => console.log(`  ${name}`));
 
   if (!await mayModify({ dryRun, force, configLabel })) return;
+  const drifted = changedSince(plan.writes);
+  if (drifted.length) {
+    changedLines(drifted).forEach(line => console.log(`  ${line}`));
+    process.exit(1);
+  }
   plan.writes.forEach(({ file, data }) => writeFileSync(file, data, 'utf8'));
-  console.log('\nMigration complete for safe files.');
+  console.log(`\n${convertedLine(plan.writes)}`);
 }
 
 async function migrateSafeFiles ({
@@ -209,7 +215,11 @@ function reportOverlapFile ({ file, mergeBase, sourceBranch, cwd, config, config
     return true;
   }
 
-  if (verbose) console.log(`  ${file}: no ${configLabel} changes needed in ${sourceBranch}-added lines`);
+  if (verbose) {
+    console.log(config.scale
+      ? `  ${file}: no changed lines found in ${sourceBranch}-added lines`
+      : `  ${file}: no ${configLabel} changes needed in ${sourceBranch}-added lines`);
+  }
   return false;
 }
 
@@ -229,6 +239,9 @@ function reportOverlapFiles ({ overlapFiles, mergeBase, sourceBranch, cwd, confi
     console.log(`\nAction required: manually apply the ${configLabel} migration in the flagged files above.`);
     console.log(`Reference config: ${configPath}`);
     if (config.scale) console.log('Check which scale each file is on first: most values exist on both.');
+  } else if (config.scale) {
+    console.log(`\nNo changed lines found for ${configLabel} in ${sourceBranch}-added lines.`);
+    console.log('Bindings aren\'t converted by line: check any bindings by hand.');
   } else {
     console.log(`\nNo pending ${configLabel} changes in ${sourceBranch}-added lines — overlap files are clean.`);
   }

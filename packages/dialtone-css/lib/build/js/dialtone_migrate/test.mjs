@@ -206,14 +206,14 @@ describe('--health-check', () => {
     const output = runHealthCheck({
       'App.vue': '<template><div data-gap="625"></div></template>',
     });
-    assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
+    assert.match(output, /\[NONE FOUND\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
 
   it('does not flag an @gap event-listener value as a pending gap prop', () => {
     const output = runHealthCheck({
       'App.vue': '<template><dt-stack @gap="625"></dt-stack></template>',
     });
-    assert.match(output, /\[DONE\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
+    assert.match(output, /\[NONE FOUND\].*Stack Gap to Spacing \(stack-gap-to-spacing\)/);
   });
 
   it('still flags a bound :gap= and v-bind:gap= as pending', () => {

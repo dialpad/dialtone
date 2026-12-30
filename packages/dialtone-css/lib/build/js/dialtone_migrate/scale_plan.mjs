@@ -86,7 +86,7 @@ function planColors (content, filePath) {
     }
   }
   const { data } = applyConfigUntilStable(colorStops, content, { filePath });
-  return { ...found, next: data, warnings: [] };
+  return { ...found, next: data, count: found.old.length + found.shared.length, warnings: [] };
 }
 
 const GAP_TAG_NAMES = '(?:dt-stack|DtStack|dt-description-list|DtDescriptionList)';
@@ -131,7 +131,7 @@ function planGaps (original) {
 
   const unread = new RegExp(`<${GAP_TAG_NAMES}>`);
   const warnings = skippedWarnings(tags).filter(warning => unread.test(warning));
-  return { ...found, next: guarded.restore(applyEdits(content, edits)), warnings };
+  return { ...found, next: guarded.restore(applyEdits(content, edits)), count: edits.length, warnings };
 }
 
 export const SCALES = {
@@ -153,7 +153,7 @@ export const SCALES = {
   },
 };
 
-/** One file: `{ next, old, shared, new, bound, warnings }`. */
+/** One file: `{ next, count, old, shared, new, bound, unmatched, warnings }`; `count` is what `next` converts. */
 export const planContent = (scale, content, filePath = '') => SCALES[scale].plan(content, filePath);
 
 // ── records ───────────────────────────────────────────────────────────────────
@@ -211,7 +211,9 @@ function updateRecord ({ scale, file }, change) {
   const { done, started } = change(readRecordFile(scale, file));
   const lines = [RECORD_HEADER, ...done.map(dir => `from-9 ${dir}`), ...started.map(dir => `started ${dir}`)];
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, lines.map(line => `${line}\n`).join(''), 'utf8');
+  // Renamed into place, so an interrupted write can't leave a record that reads as empty.
+  fs.writeFileSync(`${file}.tmp`, lines.map(line => `${line}\n`).join(''), 'utf8');
+  fs.renameSync(`${file}.tmp`, file);
 }
 
 // ── one scale over many files ─────────────────────────────────────────────────
@@ -219,16 +221,16 @@ function updateRecord ({ scale, file }, change) {
 /**
  * What a run would do to `files` (absolute paths) under `cwd`.
  * `newOnlyOn` is `{ scale, newOnly }` when the other scale has a new-only value here.
- * @returns {{ writes, old, shared, newOnly, stale, bound, unmatched, short, unreadable, warnings, refusal,
- *   record, converted }} `writes` is empty without `from9` or when `refusal` is set. `stale` is
- *   old-only values in folders recorded as converted.
+ * @returns {{ writes, old, shared, newOnly, stale, noted, bound, unmatched, unrewritten, short, unreadable,
+ *   warnings, refusal, record }} `writes` is empty without `from9` or when `refusal` is set. In folders
+ *   recorded as converted, `stale` holds old-only values and `noted` values on both scales.
  */
 export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readRecord(scale, cwd) }) {
   const lists = Object.fromEntries(
-    ['writes', 'old', 'shared', 'newOnly', 'stale', 'bound', 'unmatched', 'short', 'unreadable', 'warnings'].map(key => [key, []]),
+    ['writes', 'old', 'shared', 'newOnly', 'stale', 'noted', 'bound', 'unmatched', 'unrewritten', 'short', 'unreadable',
+      'warnings'].map(key => [key, []]),
   );
   const result = { record, ...lists, refusal: null };
-  result.converted = record.done.some(dir => covers(dir, record.dir));
   result.unfinished = record.started.filter(dir => covers(dir, record.dir) || covers(record.dir, dir));
 
   const { extensions, evidenceOnly = [] } = SCALES[scale];
@@ -243,6 +245,7 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
       content = fs.readFileSync(file, 'utf8');
     } catch {
       if (recorded === undefined) result.unreadable.push(name);
+      result.warnings.push(`${name}: couldn't read it`);
       continue;
     }
     const plan = planContent(scale, content, file);
@@ -254,16 +257,20 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
     const unrecorded = recorded === undefined;
 
     if (unrecorded) result.newOnly.push(...plan.new.map(at));
-    if (!rewritable) continue;
+    if (!rewritable) {
+      result.unrewritten.push(...[...plan.old, ...plan.shared, ...plan.unmatched].map(at));
+      continue;
+    }
     if (unrecorded) {
       result.old.push(...plan.old.map(at));
       result.shared.push(...plan.shared.map(at));
     } else {
       result.stale.push(...plan.old.map(entry => at({ ...entry, dir: recorded })));
+      result.noted.push(...plan.shared.map(entry => at({ ...entry, dir: recorded })));
     }
     if (plan.next === content) continue;
     if (isLikelyMinified(content)) result.short.push(name);
-    else if (unrecorded) result.writes.push({ file, name, data: plan.next });
+    else if (unrecorded) result.writes.push({ file, name, data: plan.next, before: content, count: plan.count });
   }
 
   if (from9) {
@@ -277,8 +284,27 @@ export function planScale (scale, { cwd, files, from9, newOnlyOn, record = readR
   return result;
 }
 
-/** Writes the planned files between a `started` line and the `from-9` line that replaces it. */
+/** Names of the planned files that no longer hold what was planned from. */
+export const changedSince = writes => writes.filter(({ file, before }) => {
+  try {
+    return fs.readFileSync(file, 'utf8') !== before;
+  } catch {
+    return true;
+  }
+}).map(({ name }) => name);
+
+export const changedLines = changed => [
+  '✗ Nothing written: these files changed since they were read. Run again:',
+  ...names(changed),
+];
+
+/**
+ * Writes the planned files between a `started` line and the `from-9` line that replaces it.
+ * Returns the files that changed since planning; when there are any, nothing is written.
+ */
 export function applyScalePlan ({ writes, record }) {
+  const changed = changedSince(writes);
+  if (changed.length) return changed;
   const { dir } = record;
   updateRecord(record, ({ done, started }) => ({ done, started: [...started, dir] }));
   for (const { file, data } of writes) fs.writeFileSync(file, data, 'utf8');
@@ -286,6 +312,7 @@ export function applyScalePlan ({ writes, record }) {
     done: [...new Set([...done, dir])],
     started: started.filter(other => other !== dir),
   }));
+  return changed;
 }
 
 // ── messages ──────────────────────────────────────────────────────────────────
@@ -345,22 +372,46 @@ const unmatchedLines = unmatched => unmatched.length
   ? [`⚠ ${unmatched.length} color value(s) to convert by hand:`, ...places(unmatched, 10)]
   : [];
 
-/** What a run leaves for the person to convert. */
-export const byHandLines = ({ bound, unmatched, short }) =>
-  [...boundLines(bound), ...unmatchedLines(unmatched), ...shortLines(short)];
+const unrewrittenLines = unrewritten => unrewritten.length
+  ? [`⚠ ${unrewritten.length} value(s) in files this doesn't rewrite. From Dialtone 9, convert them by hand:`,
+    ...places(unrewritten, 10)]
+  : [];
 
-export function staleLines (scale, { stale, record }) {
-  if (!stale.length) return [];
-  const undo = dir => record.legacy
-    ? `    If you undid that run, delete ${recordPath(scale)}, then run again.`
-    : `    If you undid that run, remove the \`from-9 ${dir}\` line from ${recordPath(scale)}, then run again.`;
-  return [
-    `⚠ Found ${stale.length} values only the old scale has in a folder recorded as converted:`,
+/** What a run leaves for the person to convert. */
+export const byHandLines = ({ bound, unmatched, unrewritten, short }) =>
+  [...boundLines(bound), ...unmatchedLines(unmatched), ...unrewrittenLines(unrewritten), ...shortLines(short)];
+
+const undoLines = (scale, record, entries) => [...new Set(entries.map(({ dir }) => dir))].map(dir => record.legacy
+  ? `    If you undid that run, delete ${recordPath(scale)}, then run again.`
+  : `    If you undid that run, remove the \`from-9 ${dir}\` line from ${recordPath(scale)}, then run again.`);
+
+const notedLines = (scale, { noted, record }) => noted.length
+  ? [`○ Left ${noted.length} value(s) that exist on both scales: ${recordPath(scale)} says an earlier run converted them.`,
+    ...undoLines(scale, record, noted)]
+  : [];
+
+const staleLines = (scale, { stale, record }) => stale.length
+  ? [`⚠ Found ${stale.length} values only the old scale has in a folder recorded as converted:`,
     ...places(stale, 3),
-    ...[...new Set(stale.map(({ dir }) => dir))].map(undo),
-    '    Otherwise fix them by hand.',
-  ];
-}
+    ...undoLines(scale, record, stale),
+    '    Otherwise fix them by hand.']
+  : [];
+
+/** Everything a scale's plan leaves as it is, and why. */
+export const leftLines = (scale, plan) => [
+  ...plan.warnings.map(warning => `⚠ ${warning}`),
+  ...notedLines(scale, plan),
+  ...staleLines(scale, plan),
+  ...byHandLines(plan),
+];
+
+export const convertedLine = writes =>
+  `Converted ${writes.reduce((sum, { count }) => sum + count, 0)} value(s) in ${writes.length} file(s).`;
+
+/** True only when the scan met nothing old or uncertain, so there's nothing to list either. */
+export const foundNothing = plan =>
+  ['old', 'shared', 'stale', 'noted', 'bound', 'unmatched', 'unrewritten', 'short', 'warnings', 'unfinished']
+    .every(list => !plan[list].length);
 
 /**
  * The one block that ends a run without --from-9, for both scales together.

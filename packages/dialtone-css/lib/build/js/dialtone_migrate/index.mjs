@@ -52,7 +52,8 @@ import { ALL_TRANSFORMS as LINK_TRANSFORMS, readLinkTransforms } from '../dialto
 import { gitEnvironment } from './git_environment.mjs';
 import { applyConfigUntilStable, isLikelyMinified } from './config_migration.mjs';
 import {
-  MIGRATE_COMMAND, SCALES, applyScalePlan, byHandLines, keptLines, planScale, refusalLines, staleLines, unfinishedLines,
+  MIGRATE_COMMAND, SCALES, applyScalePlan, changedLines, convertedLine, foundNothing, keptLines, leftLines, planScale,
+  covers, refusalLines, unfinishedLines,
 } from './scale_plan.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -616,13 +617,14 @@ async function healthCheck (opts) {
     let matchCount = 0;
     let keptCount = 0;
     let notes = [];
+    let noneFound = false;
     const matchedFiles = new Set();
 
     if (migration.scale) {
       const plan = planScale(migration.scale, { cwd, files, from9, newOnlyOn });
       const pending = [...(plan.writes.length ? [...plan.old, ...plan.shared] : plan.old), ...plan.stale];
       matchCount = pending.length + plan.unfinished.length;
-      keptCount = plan.writes.length ? 0 : plan.shared.length;
+      keptCount = (plan.writes.length ? 0 : plan.shared.length) + plan.noted.length;
       pending.forEach(entry => matchedFiles.add(entry.file));
       // A run that would refuse isn't done.
       if (plan.refusal) {
@@ -632,10 +634,10 @@ async function healthCheck (opts) {
       notes = [
         ...unfinishedLines(migration.scale, plan.unfinished),
         ...(plan.refusal && plan.refusal.reason !== 'unfinished' ? refusalLines(migration.scale, plan) : []),
-        ...staleLines(migration.scale, plan),
-        ...(from9 || plan.record.done.length ? byHandLines(plan) : []),
-        ...plan.warnings.map(warning => `⚠ ${warning}`),
+        ...leftLines(migration.scale, plan),
       ];
+      noneFound = foundNothing(plan);
+      if (noneFound && !matchCount) notes.push('No old values found.');
     }
 
     for (const [file, content] of fileContents) {
@@ -681,6 +683,7 @@ async function healthCheck (opts) {
       matchCount,
       keptCount,
       notes,
+      noneFound,
       fileCount: matchedFiles.size,
       files: [...matchedFiles].slice(0, 5), // Show up to 5 sample files
       totalFiles: matchedFiles.size,
@@ -709,13 +712,8 @@ async function healthCheck (opts) {
   console.log('  SUMMARY');
   console.log(`${'━'.repeat(70)}\n`);
 
-  const keptValues = [...requiredResults, ...optInResults]
-    .reduce((sum, r) => sum + (r.migration.scale ? r.keptCount : 0), 0);
-
   if (requiredPending.length === 0) {
-    console.log(keptValues
-      ? `  ✓ No required migrations are pending. ${keptValues} value(s) that exist on both scales were kept.\n`
-      : '  ✓ All required migrations are complete!\n');
+    console.log('  ✓ All other required migrations are complete. For Color Stops, see its lines above.\n');
   } else {
     console.log(`  ✗ ${requiredPending.length} required migration(s) still pending:\n`);
     for (const r of requiredPending) {
@@ -737,9 +735,12 @@ function printHealthResults (results) {
   for (const r of results) {
     // Uses kept until the installed DtStack can take the change are neither done nor pending.
     const kept = r.matchCount === 0 && r.keptCount > 0;
-    const status = kept ? '○' : r.matchCount === 0 ? '✓' : '✗';
-    const statusLabel = kept ? 'KEPT' : r.matchCount === 0 ? 'DONE' : 'PENDING';
-    const color = kept ? '\x1b[36m' : r.matchCount === 0 ? '\x1b[32m' : '\x1b[33m';
+    // The scale migrations are never called done: a scan can't show that every value was converted.
+    const unsaid = kept || (r.matchCount === 0 && r.migration.scale);
+    const status = unsaid ? '○' : r.matchCount === 0 ? '✓' : '✗';
+    const scaleLabel = r.noneFound ? 'NONE FOUND' : 'LISTED';
+    const statusLabel = kept ? 'KEPT' : unsaid ? scaleLabel : r.matchCount === 0 ? 'DONE' : 'PENDING';
+    const color = unsaid ? '\x1b[36m' : r.matchCount === 0 ? '\x1b[32m' : '\x1b[33m';
     const reset = '\x1b[0m';
 
     console.log(`  ${color}${status} [${statusLabel}]${reset} ${r.migration.name} (${r.migration.id})`);
@@ -971,7 +972,7 @@ async function newOnlyScale (opts) {
 
 /** Whether a scale migration leaves values that its dependent would misread. */
 function leavesValues (plan, from9) {
-  return Boolean(plan.refusal) || plan.stale.length > 0 ||
+  return Boolean(plan.refusal) || [plan.stale, plan.short, plan.bound, plan.unmatched].some(list => list.length) ||
     (!from9 && plan.old.length + plan.shared.length + plan.unfinished.length > 0);
 }
 
@@ -980,25 +981,26 @@ const printIndented = lines => lines.forEach(line => console.log(`  ${line}`));
 async function runScaleMigration (migration, opts) {
   const plan = await scanScale(migration, opts);
   const result = { skipped: true, left: leavesValues(plan, opts.from9), plan };
+  const printLeft = () => printIndented(leftLines(migration.scale, plan));
 
-  if (plan.converted) console.log(`  ✓ Already converted (${plan.record.file} records it).`);
-  printIndented(plan.warnings.map(warning => `⚠ ${warning}`));
-  printIndented(staleLines(migration.scale, plan));
-  if (opts.from9 || plan.record.done.length) printIndented(byHandLines(plan));
   if (plan.refusal) {
+    printLeft();
     printIndented(refusalLines(migration.scale, plan));
     process.exitCode = 1;
     return result;
   }
   if (!opts.from9) {
+    printLeft();
     printIndented(unfinishedLines(migration.scale, plan.unfinished));
     console.log('  No files changed.\n');
     return result;
   }
   if (!plan.writes.length) {
-    console.log('  Nothing to convert.\n');
-    // Recorded all the same: flex-to-stack writes new-scale gaps that mustn't convert later.
-    if (!opts.dryRun && !plan.converted) applyScalePlan(plan);
+    console.log(foundNothing(plan) ? '  No old values found.' : `  ${convertedLine(plan.writes)}`);
+    printLeft();
+    console.log();
+    // Recorded even so: flex-to-stack writes new-scale gaps that mustn't convert later.
+    if (!opts.dryRun && !plan.record.done.some(dir => covers(dir, plan.record.dir))) applyScalePlan(plan);
     return result;
   }
 
@@ -1007,20 +1009,29 @@ async function runScaleMigration (migration, opts) {
     console.log('  --dry-run: No files were modified.\n');
     plan.writes.slice(0, 10).forEach(({ name }) => console.log(`    ${name}`));
     if (plan.writes.length > 10) console.log(`    ... and ${plan.writes.length - 10} more`);
+    printLeft();
     return { dryRun: true };
   }
   if (!opts.autoYes) {
     const answer = await prompt(`  Apply changes to ${plan.writes.length} file(s)? (y/N) `);
     if (answer !== 'y' && answer !== 'yes') {
+      printLeft();
       console.log('  Skipped.\n');
       return { ...result, left: true };
     }
   }
 
-  applyScalePlan(plan);
+  const changed = applyScalePlan(plan);
+  if (changed.length) {
+    printIndented(changedLines(changed));
+    process.exitCode = 1;
+    return { ...result, left: true };
+  }
   plan.writes.forEach(({ name }) => console.log(`  >> ${name}`));
+  console.log(`\n  ${convertedLine(plan.writes)}`);
+  printLeft();
   console.log(`\n  Recorded in ${plan.record.file}. Commit this file with your changes.\n`);
-  return { applied: true };
+  return { applied: true, left: result.left };
 }
 
 /**
@@ -1035,7 +1046,7 @@ async function runWritingGaps (migration, opts) {
   const result = await runStandaloneMigration(migration, opts);
   const none = ['old', 'shared', 'newOnly', 'bound', 'warnings', 'unreadable', 'unfinished']
     .every(list => !before[list].length);
-  if (before.converted || !before.record.inRepo || !none) return result;
+  if (before.record.done.some(dir => covers(dir, before.record.dir)) || !before.record.inRepo || !none) return result;
   const after = await scanScale(gaps, opts);
   if (after.shared.length + after.newOnly.length) {
     applyScalePlan({ writes: [], record: after.record });
@@ -1095,7 +1106,8 @@ function printKeptValues (results, opts) {
   if (unfinished && !old.length) return;
   const args = process.argv.slice(2);
   // Picked interactively: name the migrations, or the command would open the picker again.
-  const picked = hasSelection(args) ? [] : ['--only', results.filter(r => r.plan).map(r => r.migration.id).join(',')];
+  // Both scales, so the command can't skip the new-only check across them.
+  const picked = hasSelection(args) ? [] : ['--only', MIGRATIONS.filter(m => m.scale).map(m => m.id).join(',')];
   const command = unfinished ? null : commandLine([...args, ...picked, '--from-9']);
   const lines = keptLines({ old, shared, command });
   if (lines.length) console.log(`\n${lines.map(line => `  ${line}`).join('\n')}`);
@@ -1236,7 +1248,7 @@ async function main () {
 
   for (const r of results) {
     const status = r.success
-      ? (r.skipped ? '○ SKIPPED' : r.dryRun ? '◐ DRY RUN' : r.manual ? '⚠ MANUAL' : '✓ DONE')
+      ? (r.skipped ? '○ SKIPPED' : r.dryRun ? '◐ DRY RUN' : r.manual ? '⚠ MANUAL' : r.migration.scale ? '• CONVERTED' : '✓ DONE')
       : '✗ FAILED';
     console.log(`  ${status}  ${r.migration.name}`);
     if (!r.success && r.error) console.log(`         ${r.error}`);

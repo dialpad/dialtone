@@ -5,7 +5,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,6 +57,31 @@ function run (cwd, ...flags) {
 }
 const migrate = (cwd, ...flags) => run(cwd, '--only', BOTH, '--yes', ...flags);
 
+// What neither scale migration may ever say about itself.
+const CLAIMS = /✓|DONE|complete|Already converted|Nothing to convert|\bclean\b/;
+// The health check's lines for the two, without the other migrations' rows.
+const scaleRows = out => out.split('\n\n').filter(block => /\((color-stops|stack-gap-to-spacing)\)/.test(block)).join('\n');
+
+// Says yes to each prompt in turn, running `before` ahead of the last answer.
+function answerAfter (args, questions, before) {
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, args, { env });
+    const waiting = [questions].flat();
+    let out = '';
+    const read = data => {
+      out += data;
+      if (!waiting.length || !waiting[0].test(out)) return;
+      waiting.shift();
+      if (!waiting.length) before();
+      child.stdin.write('y\n');
+      if (!waiting.length) child.stdin.end();
+    };
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+    child.on('close', status => resolve({ status, out }));
+  });
+}
+
 describe('without --from-9', () => {
   it('changes no byte, records nothing and reports the old-only values with the command', (t) => {
     const dir = project(t, OLD);
@@ -88,9 +113,8 @@ describe('--from-9', () => {
     assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 .\n');
     assert.equal(record(dir, 'stack-gap-to-spacing'), HEADER + 'from-9 .\n');
 
-    assert.match(migrate(dir, '--from-9').out, /Already converted/);
+    migrate(dir, '--from-9');
     assert.deepEqual(contents(dir, OLD), CONVERTED);
-    assert.doesNotMatch(migrate(dir).out, /both scales/);
   });
 
   it('changes only Dialtone\'s own gap, and lists bindings instead of converting them', (t) => {
@@ -225,7 +249,8 @@ describe('--from-9', () => {
 
   it('reads today\'s empty marker as the whole repo converted', (t) => {
     const dir = project(t, { 'app/a.css': css('purple-400'), '.dialtone-migrations/color-stops': '' });
-    assert.match(run(path.join(dir, 'app'), '--only', 'color-stops', '--yes', '--from-9').out, /Already converted/);
+    const { out } = run(path.join(dir, 'app'), '--only', 'color-stops', '--yes', '--from-9');
+    assert.match(out, /Left 1 value\(s\) that exist on both scales[\s\S]*delete \.dialtone-migrations\/color-stops/);
     assert.equal(fs.readFileSync(path.join(dir, 'app/a.css'), 'utf8'), css('purple-400'));
   });
 
@@ -388,8 +413,6 @@ describe('health check and dry run', () => {
     const plain = run(dir, '--health-check').out;
     assert.match(plain, /\[KEPT\].*\(color-stops\)/);
     assert.match(plain, /\[KEPT\].*\(stack-gap-to-spacing\)/);
-    assert.match(plain, /No required migrations are pending.*2 value/);
-    assert.doesNotMatch(plain, /All required migrations are complete/);
     assert.match(run(dir, '--health-check', '--from-9').out, /\[PENDING\].*\(color-stops\)/);
     assert.match(migrate(dir, '--from-9', '--dry-run').out, /1 file\(s\) queued[\s\S]*1 file\(s\) queued/);
     assert.deepEqual(contents(dir, SHARED), SHARED);
@@ -447,14 +470,54 @@ describe('dialtone-merge-migrate', () => {
 
     assert.equal(merge(dir, false).status, 1);
     assert.deepEqual(contents(dir, added), added);
-    assert.equal(merge(dir, true).status, 0);
+    const first = merge(dir, true);
+    assert.equal(first.status, 0);
+    assert.match(first.stdout, /Converted 1 value\(s\) in 1 file\(s\)/);
+    assert.doesNotMatch(first.stdout, CLAIMS);
     const converted = { 'a.vue': vue('<dt-stack gap="100" />', '<my-grid gap="400" />') };
     assert.deepEqual(contents(dir, added), converted);
 
     const again = merge(dir, true);
     assert.equal(again.status, 0);
     assert.match(again.stdout, /a\.vue[\s\S]*by hand/);
+    assert.doesNotMatch(again.stdout, CLAIMS);
     assert.deepEqual(contents(dir, added), converted);
+  });
+
+  it('does not call an overlap clean, and asks for a look at its bindings', (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'a.vue': vue('<p>Hi</p>') });
+    git(dir, 'branch', 'other');
+    git(dir, 'checkout', '--quiet', 'other');
+    commit(dir, { 'a.vue': vue('<dt-stack :gap="{ md: \'625\' }" />') });
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    commit(dir, { 'a.vue': vue('<p>Hello</p>') });
+
+    const { stdout } = merge(dir, true);
+    assert.match(stdout, /No changed lines found[\s\S]*bindings by hand/);
+    assert.doesNotMatch(stdout, CLAIMS);
+  });
+
+  it('writes nothing when a file changes while the prompt is open', async (t) => {
+    const dir = project(t, {});
+    commit(dir, { 'base.txt': 'x' });
+    git(dir, 'checkout', '--quiet', '-b', 'other');
+    commit(dir, { 'a.vue': vue('<dt-stack gap="400" />') });
+    git(dir, 'checkout', '--quiet', '-b', 'mine', 'other~1');
+    git(dir, 'checkout', 'other', '--', 'a.vue');
+    const edited = vue('<dt-stack gap="400" />', '<p>new</p>');
+
+    const script = `
+      import { runMergeMigration } from ${JSON.stringify(path.join(here, '../dialtone_merge_migrate/merge-migrate.mjs'))};
+      import config from ${JSON.stringify(path.join(here, '../dialtone_migration_helper/configs/stack-gap-to-spacing.mjs'))};
+      await runMergeMigration({ cwd: ${JSON.stringify(dir)}, sourceBranch: 'other', from9: true,
+        config, configLabel: 'stack-gap-to-spacing' });
+    `;
+    const { status, out } = await answerAfter(['--input-type=module', '--eval', script], /Proceed with/,
+      () => write(dir, { 'a.vue': edited }));
+    assert.equal(status, 1);
+    assert.match(out, /changed since[\s\S]*Run again[\s\S]*a\.vue/);
+    assert.equal(fs.readFileSync(path.join(dir, 'a.vue'), 'utf8'), edited);
   });
 
   it('leaves files the source branch records as converted', (t) => {
@@ -467,5 +530,96 @@ describe('dialtone-merge-migrate', () => {
     git(dir, 'checkout', 'other', '--', 'a.vue');
     assert.match(merge(dir, true).stdout, /records[\s\S]*converted/);
     assert.deepEqual(contents(dir, added), added);
+  });
+});
+
+describe('what a run claims', () => {
+  const both = (dir, ...flags) => [migrate(dir, ...flags).out, scaleRows(run(dir, '--health-check').out)];
+
+  it('counts what it converted and lists what it left, without calling anything done', (t) => {
+    const files = { ...OLD, 's.css': 'a{color:var(--dt-color-red-500)}', 'b.vue': vue('<dt-stack :gap="{ md: \'400\' }" />') };
+    const dir = project(t, files);
+    const [out, health] = both(dir, '--from-9');
+    assert.match(out, /Converted 2 value\(s\) in 1 file\(s\)[\s\S]*minified[\s\S]*s\.css/);
+    assert.match(out, /Converted 4 value\(s\) in 1 file\(s\)[\s\S]*by hand[\s\S]*b\.vue:3/);
+    for (const text of [out, health, ...both(dir, '--from-9')]) assert.doesNotMatch(text, CLAIMS);
+  });
+
+  it('says how many values a noted folder holds and how to undo the note, without converting them', (t) => {
+    const dir = project(t, SHARED);
+    migrate(dir, '--from-9');
+    const after = contents(dir, SHARED);
+    for (const flags of [[], ['--from-9']]) {
+      const [out, health] = both(dir, ...flags);
+      for (const id of ['color-stops', 'stack-gap-to-spacing']) {
+        assert.match(out, new RegExp(`Left 1 value\\(s\\) that exist on both scales.*\\.dialtone-migrations/${id}[\\s\\S]*remove the \`from-9 \\.\` line`));
+      }
+      assert.doesNotMatch(out, /No old values found/);
+      assert.doesNotMatch(out, CLAIMS);
+      assert.match(health, /\[KEPT\].*\(color-stops\)/);
+    }
+    assert.deepEqual(contents(dir, SHARED), after);
+  });
+
+  it('says no old values were found only when there were none', (t) => {
+    const clean = project(t, { 'a.vue': vue('<p>Hi</p>') });
+    const [out, health] = both(clean, '--from-9');
+    assert.match(out, /No old values found/);
+    assert.match(health, /No old values found/);
+    assert.doesNotMatch(out + health, CLAIMS);
+
+    const dir = project(t, { 'a.scss': css('purple-350') });
+    const scss = run(dir, '--only', 'color-stops', '--yes', '--from-9').out;
+    const colorRow = run(dir, '--health-check').out.split('\n\n').find(block => block.includes('(color-stops)'));
+    assert.match(scss, /doesn't rewrite[\s\S]*a\.scss:2/);
+    assert.match(colorRow, /\[LISTED\]/);
+    assert.doesNotMatch(scss + colorRow, /No old values found/);
+  });
+
+  it('does not call every required migration complete on the strength of color stops', (t) => {
+    const { out } = run(project(t, { 'a.vue': vue('<p>Hi</p>') }), '--health-check');
+    assert.match(out, /All other required migrations are complete/);
+    assert.doesNotMatch(out, /All required migrations are complete/);
+  });
+
+  for (const [name, files] of [
+    ['a short file', { 'b.css': 'a{color:var(--dt-color-red-500)}', 'b.vue': '<dt-stack gap="400" />' }],
+    ['a binding', { 'b.vue': vue('<dt-stack :gap="wide ? 400 : 200" />'), 'b.css': 'a {\n  b: var( --dt-color-purple-350 );\n}\n\n' }],
+  ]) {
+    it(`skips the dependents when ${name} still holds old values after --from-9`, (t) => {
+      const dir = project(t, { 'a.vue': vue('<div class="d-d-flex d-ai-center">x</div>'), ...files });
+      const { out } = run(dir, '--only', 'base-to-semantic,flex-to-stack,stack-gap-to-spacing,color-stops', '--yes', '--from-9');
+      assert.match(out, /Skipped Base to Semantic/);
+      assert.match(out, /Skipped Flex to DtStack/);
+    });
+  }
+
+  it('replaces a record instead of rewriting it in place', (t) => {
+    const dir = project(t, { 'a.css': css('purple-400'), '.dialtone-migrations/color-stops': 'from-9 other\n' });
+    const file = path.join(dir, '.dialtone-migrations/color-stops');
+    fs.linkSync(file, path.join(dir, 'kept'));
+    run(dir, '--only', 'color-stops', '--yes', '--from-9');
+    assert.equal(fs.readFileSync(path.join(dir, 'kept'), 'utf8'), 'from-9 other\n');
+    assert.equal(record(dir, 'color-stops'), HEADER + 'from-9 other\nfrom-9 .\n');
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ['color-stops']);
+  });
+
+  it('writes nothing when a file changes while the prompt is open', async (t) => {
+    const dir = project(t, { 'a.css': css('purple-400'), 'b.css': css('purple-400') });
+    const edited = css('red-800');
+    // The first answer is to the run's own "Proceed?"; the edit lands at the migration's prompt.
+    const { status, out } = await answerAfter([cli, '--cwd', dir, '--only', 'color-stops', '--from-9'],
+      [/Proceed\?/, /Apply changes/], () => write(dir, { 'b.css': edited }));
+    assert.equal(status, 1);
+    assert.match(out, /changed since[\s\S]*Run again[\s\S]*b\.css/);
+    assert.deepEqual(contents(dir, { 'a.css': 0, 'b.css': 0 }), { 'a.css': css('purple-400'), 'b.css': edited });
+    assert.equal(record(dir, 'color-stops'), null);
+  });
+
+  it('names both scales in the command the picker prints', (t) => {
+    const dir = project(t, SHARED);
+    write(dir, { 'a.css': css('purple-350') });
+    const picked = spawnSync(process.execPath, [cli, '--cwd', dir], { encoding: 'utf8', env, input: '1\n' }).stdout;
+    assert.match(picked, new RegExp(`--only ${BOTH} --from-9`));
   });
 });

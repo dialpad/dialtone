@@ -166,7 +166,7 @@ Color stops and `DtStack` / `DtDescriptionList` gap values changed scale in Dial
 > [!CRITICAL] Check your version first
 > Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it, including the pinned version above, ignores the option and converts every value.
 
-Without the option, these two migrations change no file (other migrations in the same run still do). The run reports values only the old scale has, or how many values exist on both scales. With the option, it records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. A new-only value on either scale refuses both, in every run. To run both, use one command:
+Without the option, these two migrations change no file (other migrations in the same run still do). The run reports values only the old scale has, or how many values exist on both scales. With the option, it says how many values it converted and lists what it left (it doesn't say the migration is finished), records each converted folder in `.dialtone-migrations/`, refuses a folder that already uses new-only values, and needs a git repository. A new-only value on either scale refuses both, in every run. To run both, use one command:
 
 ```bash
 npx dialtone-migrate --only color-stops,stack-gap-to-spacing --from-9 --cwd ./src
@@ -200,7 +200,7 @@ npx dialtone-migrate --only stack-gap-to-spacing --from-9 --cwd ./src
 
 It changes `gap` only on `DtStack` and `DtDescriptionList`, and their `d-stack--gap-*` (responsive ones too) and `d-description-list--gap-*` classes, matched as whole class names. A new-only gap class in a CSS, Less, SCSS, Sass or Stylus file also shows the folder is on the new scale; those files are never rewritten. Convert by hand:
 
-- object and ternary `:gap` bindings. With `--from-9`, and on later runs, the run lists every binding that holds a number; only quoted numbers count toward telling the scale;
+- object and ternary `:gap` bindings. The run lists every binding that holds a number; only quoted numbers count toward telling the scale;
 - JSX `gap={400}` and gaps held in variables (not listed).
 
 Run it before Flex to DtStack, which writes new-scale gaps. In one command the order is handled for you.
