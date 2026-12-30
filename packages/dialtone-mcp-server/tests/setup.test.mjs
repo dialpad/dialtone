@@ -75,8 +75,6 @@ test('a fresh app gets every piece, and the check passes', (t) => {
   const setup = run(root);
   assert.equal(setup.code, 0, setup.out);
   assert.deepEqual(json(join(root, '.mcp.json')).mcpServers.dialtone, { command: 'node', args: ['-e', FIND] });
-  // Without it, a browser-globals ESLint config reports the launcher's Node globals.
-  assert.match(read(join(root, '.dialtone/mcp-server.mjs')), /^\/\* eslint-disable \*\/$/m);
   const codex = toml(join(root, '.codex/config.toml')).mcp_servers.dialtone;
   assert.deepEqual([codex.command, codex.args, codex.startup_timeout_sec], ['node', ['-e', FIND], 60]);
   assert.deepEqual(codex.tools, Object.fromEntries(LOOKUP_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }])));

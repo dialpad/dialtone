@@ -14,6 +14,5 @@ export function launcherSource(app: string): string {
   const template = readFileSync(join(ownRoot(), 'launcher/mcp-server.mjs'), 'utf8');
   const slot = "const APP = '.';";
   if (!template.includes(slot)) throw new Error("The installed server's launcher template is incomplete; reinstall dependencies.");
-  // Added here, not in the template: this repo's `eslint --fix` removes a directive it doesn't need.
-  return `/* eslint-disable */\n${template.replace(slot, () => `const APP = ${JSON.stringify(app)};`)}`;
+  return template.replace(slot, () => `const APP = ${JSON.stringify(app)};`);
 }

@@ -7,6 +7,7 @@ import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { Linter } from 'eslint';
 import { installedProblems, packageProblem } from '../src/setup/installed.ts';
 import { findInstalledServer, resolveApp } from '../src/setup/paths.ts';
 import { FIND, launcherSource } from '../src/setup/launcher.ts';
@@ -211,6 +212,20 @@ test('installed check: every domain of a package must be the one declared versio
   const domains = { utilityClasses: at('8.0.0'), tokens: at('9.0.0') };
   assert.match(packageProblem('@dialpad/dialtone-css', '8.0.0', domains), /8\.0\.0, 9\.0\.0/);
   assert.match(packageProblem('@dialpad/dialtone-css', 'catalog:', domains), /8\.0\.0, 9\.0\.0/);
+});
+
+// A rewritten launcher counts as edited, so `--check` would fail on an app's own lint-staged run.
+test('eslint --fix leaves the launcher alone, with browser or Node globals', () => {
+  const source = launcherSource('.');
+  const browser = { console: 'readonly', setTimeout: 'readonly' };
+  for (const globals of [browser, { ...browser, process: 'readonly' }]) {
+    const result = new Linter().verifyAndFix(source, {
+      languageOptions: { globals },
+      linterOptions: { reportUnusedDisableDirectives: 'error' },
+      rules: { 'no-undef': 'error' },
+    });
+    assert.deepEqual([result.output, result.messages], [source, []]);
+  }
 });
 
 test('the launcher refuses an app folder that leads out of the checkout', (t) => {
