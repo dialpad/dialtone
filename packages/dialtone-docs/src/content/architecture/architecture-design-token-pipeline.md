@@ -3,7 +3,7 @@ type: architecture
 category: architecture
 keywords: [design-tokens, style-dictionary, figma, dialtone-tokens, css-custom-properties, less, themes, token-pipeline, rem, runtime-theming]
 ai_summary: How Dialtone tokens flow from Tokens Studio JSON through Style Dictionary into CSS, LESS, JS, Vue, Figma variables, and the runtime theming API.
-last_updated: 2026-12-05
+last_updated: 2026-12-29
 related_packages: [dialtone-tokens, dialtone-css, dialtone-vue]
 ---
 
@@ -33,7 +33,9 @@ dialtone-vue               — applies compiled CSS classes + runtime theme swit
 
 **Code is the source of truth.** The token files in `tokens/` decide what the Figma variables collection contains, and the sync only runs in that direction.
 
-`sync-scripts/` resolves the token sets through Style Dictionary, using the same set composition and transforms as the CSS build so a value in Figma cannot drift from what Dialtone ships, then writes the difference to a Figma collection over the REST API. Aliases survive at any depth, so a semantic variable arrives in Figma as a reference to the primitive underneath rather than a copy of its value.
+`sync-scripts/` resolves the token sets through Style Dictionary using the same set composition as the CSS build. It converts the resolved values for Figma and writes the differences over the REST API. Aliases survive at any depth, so a semantic variable can reference the primitive underneath.
+
+The Figma export doubles standalone `blur.*` radii for Layer blur and Background blur. For example, `blur.50` is 4 px in the source and 8 in Figma. Shadow radii and the web, Android and iOS outputs keep their original scale.
 
 ```bash
 cd packages/dialtone-tokens
@@ -257,6 +259,7 @@ All token output names follow the same hierarchy: `dt-{category}-{semantic-name}
 --dt-spacing-100                  # spacing scale
 --dt-size-radius-400              # border radius (8px)
 --dt-shadow-card-3-color          # shadow system
+--dt-blur-50                      # element and backdrop blur (4px)
 ```
 
-Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps, insets), `layout` (heights, widths, sizes and percentages such as `layout.100-percent`), `size` (border widths and radii under `size.border.*` and `size.radius.*`; the direct numeric stops such as `size.400` and the percentages such as `size.100-percent` are legacy), `opacity`, `shadow`, `text` (composite text styles; most `typography` composites are deprecated).
+Categories: `color`, `font-size`, `font-family`, `font-weight`, `spacing` (padding, margins, gaps, insets), `layout` (heights, widths, sizes and percentages such as `layout.100-percent`), `size` (border widths and radii under `size.border.*` and `size.radius.*`; the direct numeric stops such as `size.400` and the percentages such as `size.100-percent` are legacy), `opacity`, `shadow`, `blur` (radii for element and backdrop filters), `text` (composite text styles; most `typography` composites are deprecated).

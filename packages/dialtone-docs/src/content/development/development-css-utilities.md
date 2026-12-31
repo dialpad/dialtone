@@ -88,6 +88,7 @@ Category abbreviations used:
 - `h`, `w` — height, width
 - `ibs`, `iie`, `ibe`, `iis`, `x`, `y`, `all` — insets (position); physical `t`, `r`, `b`, `l` are aliases
 - `d` — display
+- `bd` — backdrop effects, as in `d-bd-blur-50`
 
 Each family takes its stops from its own list in `postcss/constants.cjs`:
 
@@ -96,6 +97,7 @@ Each family takes its stops from its own list in `postcss/constants.cjs`:
 - Auto-fit and auto-fill grid columns (`g-cols-fit`, `g-cols-fill`): `GRID_AUTO_COLUMN_STOPS`, the `LAYOUT_STOPS` from `100` to `800`, mapped to a minimum column width of `--dt-layout-{stop}`.
 - Flex basis (`fl-basis`): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`, plus `d-fl-basis-auto` and `d-fl-basis-0`. There are no percentage classes.
 - Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
+- Element blur and backdrop blur use `BLUR_STOPS` through `FILTER_EFFECTS`, mapped to `--dt-blur-{stop}`.
 - Percentage classes (`d-h100p`, `d-t50p`) and color classes (`d-fc-primary`) use their own suffixes, not stops.
 
 Pixel suffixes such as `d-mt8` are legacy (deprecated); use `d-mbs-100`. The physical `d-mt-100` is an alias of the same rule and isn't for new code.
@@ -192,6 +194,16 @@ const generatedRules = {
   // ... existing categories
 };
 ```
+
+### Composing filter utilities
+
+Add an effect to `FILTER_EFFECTS` in `postcss/constants.cjs` with its class variants and the CSS properties it supports. For each property, the generator applies functions in registration order and emits a non-inheriting custom property for each effect. Registrations sit outside the utility layer. The classes use separate lists for `filter` and `backdrop-filter`.
+
+An effect's `-none` class resets only its own custom property. Each active effect appends the next active effect. When all effects are reset, the filter declaration falls back to `revert-rule` so the component's own filter can apply. Keep this fallback on the whole property because a CSS-wide keyword cannot appear alongside a filter function.
+
+`d-filter-none` and `d-bd-filter-none` set the corresponding property to `none` and reset all its effect variables. This keeps a later responsive utility from reapplying an earlier effect.
+
+In browsers without `revert-rule`, leaving the active blur class in place alongside its reset can also clear the underlying filter. Remove the active blur class to restore a component filter across browsers. Put blur on a separate element to keep both effects active.
 
 ## Responsive Variants
 

@@ -180,6 +180,16 @@ const RAW_COLOUR_RAMP = /^(color|material)\.[a-z-]+\.(\d+|black|white|transparen
  */
 export const LINE_HEIGHT_FAMILY = /(^|\.)lineHeight($|\.)|(^|\.)font\.lineHeight\./;
 
+const BLUR_FAMILY = /^blur\./;
+
+/**
+ * Figma's Layer blur and Background blur match CSS blur() at twice the
+ * CSS radius. Shadow blur shares the EFFECT_FLOAT scope but keeps its value.
+ */
+export function figmaFloat (name: string, value: number | null): number | null {
+  return value !== null && BLUR_FAMILY.test(name) ? value * 2 : value;
+}
+
 interface ScopeRule {
   /** Why this rule exists, for the report. */
   label: string;
@@ -233,6 +243,7 @@ export const SCOPES: ScopeRule[] = [
   { label: 'corner radius', match: /(^|\.)size\.radius($|\.)|(^|\.)radius($|\.)/, scopes: ['CORNER_RADIUS'] },
   { label: 'border width', match: /(^|\.)size\.border($|\.)|(^|\.)borderWidth$/, scopes: ['STROKE_FLOAT'] },
   { label: 'shadow number', match: /^shadow\..*\.(blur|spread|offsetX|offsetY)$/, scopes: ['EFFECT_FLOAT'] },
+  { label: 'blur radius', match: BLUR_FAMILY, scopes: ['EFFECT_FLOAT'] },
   { label: 'opacity', match: /^opacity\./, scopes: ['OPACITY'] },
   { label: 'whitespace scale', match: /^spacing\./, scopes: ['GAP'] },
   { label: 'structural scale', match: /^layout\./, scopes: ['WIDTH_HEIGHT'] },

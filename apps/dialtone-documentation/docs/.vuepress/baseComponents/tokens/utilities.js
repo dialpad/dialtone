@@ -177,6 +177,11 @@ const addTokensToCategories = (token, format, structure) => {
     return;
   }
 
+  if (splitKeys[0] === 'blur') {
+    structure.blur._children.push(displayToken);
+    return;
+  }
+
   // SPACING (0-64px)
   if (key.startsWith('spacing') && key.endsWith('negative')) {
     structure.spacing.negative._children.push(displayToken);

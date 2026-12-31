@@ -21,7 +21,8 @@
     "test": {
       "executor": "nx:run-commands",
       "dependsOn": [
-        "dialtone-tokens:build"
+        "dialtone-tokens:build",
+        "dialtone-css:build"
       ],
       "options": {
         "cwd": "{projectRoot}/server",

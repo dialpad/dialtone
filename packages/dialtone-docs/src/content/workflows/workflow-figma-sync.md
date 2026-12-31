@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [figma, figma-sync, sync-scripts, design-tokens, figma-variables, style-dictionary, figma-api, personal-access-token, tokens-studio]
 ai_summary: How Dialtone tokens reach Figma variables — the resolver, the scope policy, the CSS check, how to run it locally, and how CI triggers it.
-last_updated: 2026-12-05
+last_updated: 2026-12-29
 related_packages: [dialtone-tokens]
 ---
 
@@ -50,6 +50,14 @@ The sync resolves the token sets itself, so it does not need `dialtone-tokens:bu
 
 `sync:variables` writes one parent collection, "Dialtone 2026", to the file in `FILE_KEY`. It keeps each token's `hiddenFromPublishing` flag, so tokens meant for internal use stay out of the published library. `sync:materials` reads that parent and writes the five material collections that extend it ("Dialtone 2026 / Steel", and so on). When `COLLECTION_NAME` is set, as in the preview file, it replaces the base name. `--file-key` points either script at another file, such as a scratch file. `sync:materials:check` verifies the file; `sync:variables:check` only compares the resolved values with the built CSS and never reads Figma, so it says nothing about the published collection.
 
+### Matching blur across Figma and CSS
+
+For Layer blur and Background blur, use the same token stop in Figma and CSS. For example, bind `blur/50` in Figma and use `--dt-blur-50` in CSS. The sync doubles the source radius so that a Figma value of 8 visually matches a CSS blur of 4 px at the reference font size.
+
+For shadows, bind the Blur field to a `shadow/*` variable such as `shadow/small/1/blur` to keep the source radius. A `blur/*` variable would apply the doubled value even on a shadow.
+
+`sync:variables:check` compares resolved values with CSS before this conversion. To verify the exported radius locally, run `pnpm exec vitest run sync-scripts/build_variables.test.ts` from `packages/dialtone-tokens`.
+
 ### What stays manual
 
 **Publishing the library.** Figma's REST API has no endpoint that publishes one. Someone has to click publish before any consuming file sees the change, and again after every update. CI writing variables does not put them in front of anyone on its own.
@@ -74,7 +82,7 @@ Everything lives in `packages/dialtone-tokens/sync-scripts/`.
 
 | File | What it does |
 |------|--------------|
-| `resolve_tokens.ts` | Runs Style Dictionary over the token sets to produce a per-mode list of variables. Uses the same set composition and transforms as the CSS build, so a value cannot drift from what Dialtone ships |
+| `resolve_tokens.ts` | Uses Style Dictionary to resolve each mode from the same token sets as the CSS build. Resolved values match CSS after unit normalization, before the export applies Figma-specific conversions |
 | `variable_policy.ts` | Two tables: which tokens are excluded, and which Figma pickers each variable appears in |
 | `build_variables.ts` | Converts the resolved tokens into a Figma payload, diffs it against the file, and posts the difference |
 | `build_materials.ts` | Writes the five material palettes as collections extending the main one |

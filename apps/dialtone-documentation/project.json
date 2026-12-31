@@ -63,7 +63,7 @@
     },
     "test-playground": {
       "executor": "nx:run-commands",
-      "dependsOn": ["dialtone-vue:build"],
+      "dependsOn": ["dialtone-vue:build", "dialtone-tokens:build"],
       "options": {
         "cwd": "{workspaceRoot}",
         "command": "vitest run --config apps/dialtone-documentation/vitest.config.js"

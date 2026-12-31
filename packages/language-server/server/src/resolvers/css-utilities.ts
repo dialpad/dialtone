@@ -32,7 +32,7 @@ function processDocumentation(docs: UtilityClassDoc) {
 
         if (values[0].description) {
             item.labelDetails = {
-                description: values.map(value => (`${value.prop}: ${value.description}`)).join(' ')
+                description: values.map(value => (`${value.prop}: ${value.description ?? value.value}`)).join(' ')
             }
         }
 

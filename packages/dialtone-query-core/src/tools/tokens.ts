@@ -2,6 +2,7 @@
 // TOKENS SEARCH TOOL
 // ============================================================================
 
+import { searchWordPattern } from '../utils/search-word.js';
 import { applySmartFilterKeepingExact, sortExactFirst } from '../utils/filters.js';
 import { formatTokenDeprecation } from '../deprecation-entry.js';
 import type {
@@ -68,35 +69,9 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   // A token name matches token names only and literally, with no px/rem conversion.
   const isTokenName = /^(--)?dt-/.test(exactName);
 
-  // Create regex for each word (handle px/rem conversion). A px or rem value
-  // must not continue a larger number: 8px is not the end of 48px.
-  const regexArray = words.map((word: string) => {
+  const regexArray = words.map(word => {
     const negative = word.startsWith('~');
-    const unsigned = negative ? word.slice(1) : word;
-    // .8rem is 0.8rem, so it gets the same boundary.
-    const value = unsigned.replace(/^\.(?=\d)/, '0.');
-    const start = /^\d/.test(value) ? `(?<![\\d.])${negative ? '-' : ''}` : '';
-    // For px values, match EITHER px OR rem
-    if (!isTokenName && value.endsWith('px')) {
-      const px = parseFloat(value);
-      const rem = `${px / 10}rem`;
-      const escapedPx = value.replace(/\./g, '\\.');
-      const escapedRem = rem.replace(/\./g, '\\.');
-      return new RegExp(`${start}(${escapedPx}|${escapedRem})`, 'i');
-    }
-
-    // For rem values, match EITHER rem OR px
-    if (!isTokenName && value.endsWith('rem')) {
-      const remValue = parseFloat(value);
-      const px = `${remValue * 10}px`;
-      const escapedRem = value.replace(/\./g, '\\.');
-      const escapedPx = px.replace(/\./g, '\\.');
-      return new RegExp(`${start}(${escapedRem}|${escapedPx})`, 'i');
-    }
-
-    // For other words, simple regex
-    const escaped = unsigned.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(escaped, 'i');
+    return searchWordPattern(negative ? word.slice(1) : word, { negative, literal: isTokenName });
   });
 
   console.error(`[TOKEN SEARCH DEBUG] Words:`, words);

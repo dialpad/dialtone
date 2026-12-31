@@ -40,6 +40,27 @@ const borders: UtilityClassesData = {
 };
 const names = (query: string, data: UtilityClassesData) => searchUtilityClasses(query, data).results.map(result => result.name);
 
+test('backdrop blur matches whole px and rem lengths, including converted values', () => {
+  const blur: UtilityClassesData = {
+    'd-bd-blur-1': { values: [{ prop: '--d-backdrop-filter-blur', value: 'blur(var(--dt-blur-1)) !important', description: 'blur(0.1rem)' }] },
+    'd-bd-blur-100': { values: [{ prop: 'backdrop-filter', value: 'blur(8px)' }] },
+    'd-bd-blur-600': { values: [{ prop: 'backdrop-filter', value: 'blur(48px)' }] },
+  };
+  expect(names('backdrop blur 10px', blur)).toEqual([]);
+  expect(names('backdrop blur 1rem', blur)).toEqual([]);
+  expect(names('backdrop blur 1px', blur)).toEqual(['d-bd-blur-1']);
+  expect(names('backdrop blur .8rem', blur)).toEqual(['d-bd-blur-100']);
+  expect(names('backdrop blur 8px', blur)).toEqual(['d-bd-blur-100']);
+});
+
+test.each(['.8rem', '0.8rem', '8px'])('backdrop blur %s matches a shorthand length but not a larger radius', query => {
+  const blur: UtilityClassesData = {
+    'd-bd-blur-100': { values: [{ prop: 'backdrop-filter', value: 'blur(.8rem)' }] },
+    'd-bd-blur-600': { values: [{ prop: 'backdrop-filter', value: 'blur(4.8rem)' }] },
+  };
+  expect(names(`backdrop blur ${query}`, blur)).toEqual(['d-bd-blur-100']);
+});
+
 test.each(['border solid', 'border default'])('"%s" names a value, so source order decides and d-ba stays first', query => {
   expect(names(query, borders)[0]).toBe('d-ba');
 });

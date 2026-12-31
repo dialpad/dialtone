@@ -9,6 +9,7 @@ const { Rule, AtRule } = require('postcss');
 // TODO: Move these constants to the _data directory
 const {
   RADIUS_STOPS,
+  FILTER_EFFECTS,
   FLEX_COLUMNS,
   OPACITIES,
   REGEX_OPTIONS,
@@ -46,6 +47,7 @@ const generatedRules = {
   backgroundOpacity: [],
   backgroundGradientFromOpacity: [],
   backgroundGradientToOpacity: [],
+  filter: [],
   flexColumn: [],
   flexColumnEveryChild: [],
   flexColumnNthChild: [],
@@ -1166,6 +1168,71 @@ function tokenPositionUtilities (clonedSource, declaration) {
 }
 
 /**
+ * Generate class-based filter lists and return their element-local registrations.
+ * @param { Source } clonedSource
+ * @param { Declaration } declaration
+ * @returns { AtRule[] } Registrations to emit outside the utilities layer.
+ */
+function filterUtilities (clonedSource, declaration) {
+  const registrations = [];
+  for (const [prefix, property] of [['d', 'filter'], ['d-bd', 'backdrop-filter']]) {
+    const effects = FILTER_EFFECTS.filter(effect => effect.properties.includes(property));
+    // Each active effect appends the next active one. Only an entirely empty
+    // list can fall back to revert-rule, which must stand alone in CSS.
+    const firstActive = (from, fallback) => effects.slice(from).reduceRight(
+      (next, { name }) => `var(--d-${property}-${name},${next})`, fallback,
+    );
+    const filterValue = firstActive(0, 'revert-rule');
+
+    for (const [index, { name, variants }] of effects.entries()) {
+      const variable = `--d-${property}-${name}`;
+      const remaining = firstActive(index + 1, '');
+      registrations.push(new AtRule({
+        name: 'property',
+        params: variable,
+        source: clonedSource,
+        nodes: [
+          declaration.clone({ prop: 'syntax', value: '"*"', important: false }),
+          declaration.clone({ prop: 'inherits', value: 'false', important: false }),
+        ],
+      }));
+
+      for (const [suffix, value] of variants) {
+        generatedRules.filter.push(new Rule({
+          source: clonedSource,
+          selector: `.${prefix}-${suffix}`,
+          nodes: [
+            declaration.clone({ prop: variable, value: remaining ? `${value} ${remaining}` : value, important: true }),
+            declaration.clone({ prop: property, value: filterValue, important: true }),
+          ],
+        }));
+      }
+
+      // A reset alone must not override a component's filter declaration.
+      generatedRules.filter.push(new Rule({
+        source: clonedSource,
+        selector: `.${prefix}-${name}-none`,
+        nodes: [declaration.clone({ prop: variable, value: 'initial', important: true })],
+      }));
+    }
+
+    // Clear the inputs too, so another effect at a later breakpoint cannot revive them.
+    generatedRules.filter.push(new Rule({
+      source: clonedSource,
+      selector: `.${prefix}-filter-none`,
+      nodes: [
+        ...effects.map(({ name }) => declaration.clone({
+          prop: `--d-${property}-${name}`, value: 'initial', important: true,
+        })),
+        declaration.clone({ prop: property, value: 'none', important: true }),
+      ],
+    }));
+  }
+
+  return registrations;
+}
+
+/**
  *
  * @param { Source } clonedSource
  * @param { Declaration } declaration
@@ -1250,6 +1317,7 @@ module.exports = () => {
       if (!declaration) return;
 
       _generateUtilities(clonedSource, declaration);
+      const registrations = filterUtilities(clonedSource, declaration);
 
       const rules = Object.values(generatedRules).flat();
 
@@ -1259,7 +1327,7 @@ module.exports = () => {
         source: clonedSource,
       });
       rules.forEach(rule => layerRule.append(rule));
-      root.append(layerRule);
+      root.append(...registrations, layerRule);
     },
     Root (root) {
       root.walkRules(rule => {

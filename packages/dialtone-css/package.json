@@ -95,6 +95,7 @@
     "gulp-svgmin": "^4.1.0",
     "less": "^4.2.0",
     "oslllo-svg-fixer": "^2.2.0",
+    "postcss": "8.5.8",
     "through2": "^4.0.2"
   },
   "peerDependencies": {

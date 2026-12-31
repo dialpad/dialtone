@@ -496,11 +496,12 @@ jobs:
       - name: Run bounded cross-adapter retrieval regressions
         run: node scripts/retrieval/run.mjs
 
-      - name: Test generated utility metadata and recommendations
+      - name: Test utility generation, metadata, and recommendations
         run: >-
           node --test
           scripts/tests/dialtone-recommendations.test.mjs
           packages/dialtone-css/postcss/dialtone-docs.test.cjs
+          packages/dialtone-css/postcss/dialtone-generators.test.cjs
           packages/dialtone-css/postcss/flex-basis.test.cjs
           packages/dialtone-css/postcss/zero-sizing.test.cjs
 

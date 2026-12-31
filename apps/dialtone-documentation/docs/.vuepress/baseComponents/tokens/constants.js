@@ -32,6 +32,7 @@ export const CATEGORY_MAP = {
   size: ['size'],
   shadow: ['shadow'],
   motion: ['motion'],
+  blur: ['blur'],
   component: ['topbar', 'sidebar', 'presence', 'mention', 'avatar', 'badge', 'checkbox', 'icon', 'inputs', 'action'],
 };
 
@@ -98,6 +99,9 @@ export const getTokensStructure = () => ({
     },
   },
   shadow: {
+    _children: [],
+  },
+  blur: {
     _children: [],
   },
   spacing: {

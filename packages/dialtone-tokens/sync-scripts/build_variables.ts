@@ -28,13 +28,14 @@
 
 import 'dotenv/config';
 import { writeFileSync } from 'fs';
+import { pathToFileURL } from 'node:url';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { generatePostVariablesPayload, FlattenedTokensByFile } from './token_import.js';
 import { gamutMapped, resetGamutLog, composedColorFor } from './color.js';
 import { resolveModes, compareTokenNames, ResolvedToken, ValueOf, TokenValue } from './resolve_tokens.js';
 import {
-  classify, Classified, ScopeViolation, figmaFontFamily, LINE_HEIGHT_FAMILY,
+  classify, Classified, ScopeViolation, figmaFloat, figmaFontFamily, LINE_HEIGHT_FAMILY,
   FigmaType, VariableScope,
 } from './variable_policy.js';
 import type { Token } from './token_types.js';
@@ -186,7 +187,9 @@ export function convert (classified: Classified[], { name: collection }: Collect
     if (figmaType === 'COLOR' || figmaType === 'STRING' || figmaType === 'BOOLEAN') return false;
     return toNumber(resolved) === null;
   };
-  const record = (figmaType: FigmaType, scopes: VariableScope[], name: string, mode: keyof typeof MODES, resolved: TokenValue) => {
+  const record = (
+    figmaType: FigmaType, scopes: VariableScope[], name: string, mode: keyof typeof MODES, resolved: TokenValue,
+  ) => {
     if (figmaType === 'STRING' && scopes.includes('FONT_FAMILY')) unresolvedFonts.push({ name, value: String(resolved) });
     else unconvertible.push({ name, mode, value: String(resolved) });
   };
@@ -305,7 +308,7 @@ export function convert (classified: Classified[], { name: collection }: Collect
         } else if (figmaType === 'BOOLEAN') {
           value = modeValue.resolved === true || modeValue.resolved === 'true';
         } else {
-          value = toNumber(modeValue.resolved)!;   // pre-verified above
+          value = figmaFloat(token.name, toNumber(modeValue.resolved))!;   // pre-verified above
         }
       }
 
@@ -346,6 +349,23 @@ function countPayload (payload: Record<string, unknown[]>): string {
     .join(', ') || 'nothing';
 }
 
+export async function resolveCollectionTokens (): Promise<ResolvedToken[]> {
+  const all: ResolvedToken[] = [];
+  for (const group of GROUPS) {
+    const { tokens, missing } = await resolveModes(group, Object.keys(MODES));
+    if (Object.keys(missing).length) {
+      console.warn(`${group}: ${Object.keys(missing).length} tokens absent from a mode, skipped`);
+    }
+    all.push(...tokens);
+  }
+
+  // Each group is sorted on its own, so the union has to be sorted again.
+  // Ordering is not cosmetic here: Figma has no ordering field, so a variable's
+  // position in the panel is the order its CREATE arrived in.
+  const valueOf = valueOfToken(all);
+  return all.sort((a, b) => compareTokenNames(a.name, b.name, valueOf));
+}
+
 async function main (target: CollectionTarget): Promise<void> {
   const COLLECTION = target.name;
   const args = process.argv.slice(2);
@@ -365,21 +385,7 @@ async function main (target: CollectionTarget): Promise<void> {
 
   resetGamutLog();
 
-  const all = [];
-  for (const group of GROUPS) {
-    const { tokens, missing } = await resolveModes(group, Object.keys(MODES));
-    if (Object.keys(missing).length) {
-      console.warn(`${group}: ${Object.keys(missing).length} tokens absent from a mode, skipped`);
-    }
-    all.push(...tokens);
-  }
-
-  // Each group is sorted on its own, so the union has to be sorted again.
-  // Ordering is not cosmetic here: Figma has no ordering field, so a variable's
-  // position in the panel is the order its CREATE arrived in.
-  const valueOf = valueOfToken(all);
-  all.sort((a, b) => compareTokenNames(a.name, b.name, valueOf));
-
+  const all = await resolveCollectionTokens();
   const { emit, excluded, unscoped, violations } = classify(all);
 
   // Refuse before the network call. Figma rejects the whole payload on the
@@ -494,10 +500,10 @@ async function main (target: CollectionTarget): Promise<void> {
   }
 }
 
-(async () => {
-  await main(collectionTarget());
-})().catch(error => {
-  const e = error as { response?: { status?: number; data?: unknown }; message?: string };
-  console.error(`failed: ${e.response?.status ?? ''} ${JSON.stringify(e.response?.data ?? e.message ?? error)}`.slice(0, 2000));
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main(collectionTarget()).catch(error => {
+    const e = error as { response?: { status?: number; data?: unknown }; message?: string };
+    console.error(`failed: ${e.response?.status ?? ''} ${JSON.stringify(e.response?.data ?? e.message ?? error)}`.slice(0, 2000));
+    process.exit(1);
+  });
+}

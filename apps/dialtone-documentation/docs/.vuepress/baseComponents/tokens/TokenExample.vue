@@ -34,6 +34,12 @@
     :style="getShadowStyle"
   />
   <div
+    v-if="category === 'blur'"
+    class="blurPreview d-ps-relative d-of-hidden d-h-50 d-bar-300 d-bgc-primary"
+    :style="getBlurStyle"
+    aria-hidden="true"
+  />
+  <div
     v-if="category === 'size' || category === 'layout'"
     class="sizeRectangle"
     :style="getSizeStyle"
@@ -58,6 +64,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { withBase } from 'vuepress/client';
 import { CATEGORY_MAP } from './constants';
 
 const TYPOGRAPHY_KEY_MAP = {
@@ -171,6 +178,13 @@ const getShadowStyle = computed(() => {
   return null;
 });
 
+const getBlurStyle = computed(() => {
+  return {
+    '--blur-radius': props.value,
+    '--blur-image': `url(${withBase('/assets/images/puffin.jpg')})`,
+  };
+});
+
 const getSizeStyle = computed(() => {
   if (props.name.includes('radius')) {
     if (props.name.includes('circle')) {
@@ -209,6 +223,17 @@ const isPercentage = computed(() => props.value.endsWith('%'));
 .link-example {
   border-block-end: var(--dt-size-border-200) solid;
   line-height: initial;
+}
+
+.blurPreview::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  // Extend the photo above and below the crop for large blur radii.
+  inset-block: calc(-3 * var(--blur-radius));
+  // Crop the photo instead of shrinking it enough to reveal a second tile.
+  background: var(--blur-image) center / max(100%, var(--dt-layout-100)) auto repeat-y;
+  filter: blur(var(--blur-radius));
 }
 
 .sizeRectangle {

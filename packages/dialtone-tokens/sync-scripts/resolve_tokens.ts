@@ -244,6 +244,7 @@ const GROUP_ORDER = [
   'typography',
   'opacity',
   'shadow',
+  'blur',
 
   // The component namespaces, last. These are whole namespaces rather than
   // colour groups, so they carry a component's floats as well as its colours:

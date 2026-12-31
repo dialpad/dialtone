@@ -120,6 +120,14 @@ describe('compareTokenNames', () => {
     expect(order[0]).toBe('color.surface.primary')
   })
 
+  it('orders standalone blur after shadows and before component variables', () => {
+    expect(sorted([
+      'inputs.size.border.default', 'blur.50', 'shadow.small.1.blur', 'blur.0',
+    ])).toEqual([
+      'shadow.small.1.blur', 'blur.0', 'blur.50', 'inputs.size.border.default',
+    ])
+  })
+
   it('keeps a component float behind the general scales', () => {
     // The component entries are whole namespaces, so `icon` catches
     // `icon.size.100` as well as any icon colour. Banding them with the colour
