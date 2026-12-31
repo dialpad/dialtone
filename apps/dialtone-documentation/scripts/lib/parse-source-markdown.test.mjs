@@ -106,8 +106,9 @@ test('exports blur declarations and distinguishes blur-only resets from full fil
   try {
     const markdown = parseSourceMarkdown(source, { filePath: '/' + page, utilitiesDir: '/docs/utilities' });
     assert.match(markdown, /src="\/assets\/images\/puffin\.jpg"/);
-    assert.match(markdown, /dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-50"/);
+    assert.match(markdown, /\sbackdrop-blur-surface d-fc-primary d-bd-blur-50"/);
     const fallback = source.match(/<style scoped>\n([\s\S]*?)<\/style>/)[1];
+    assert.match(fallback, /\.backdrop-blur-surface \{/);
     assert.ok(markdown.includes(fallback), 'the exported fallback CSS matches the live demo');
     assert.match(fallback, /background-color: var\(--dt-color-surface-overlay\);/);
     assert.match(fallback, /@supports \(backdrop-filter: blur\(0\)\)/);

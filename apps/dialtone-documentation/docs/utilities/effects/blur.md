@@ -24,7 +24,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. The example uses
     <dt-box
       border-radius="350"
       padding="100"
-      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-none"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 backdrop-blur-surface d-fc-primary d-bd-blur-none"
     >
       No blur
     </dt-box>
@@ -40,7 +40,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. The example uses
     <dt-box
       border-radius="350"
       padding="100"
-      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-50"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 backdrop-blur-surface d-fc-primary d-bd-blur-50"
     >
       4 px
     </dt-box>
@@ -56,7 +56,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. The example uses
     <dt-box
       border-radius="350"
       padding="100"
-      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-100"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 backdrop-blur-surface d-fc-primary d-bd-blur-100"
     >
       8 px
     </dt-box>
@@ -70,23 +70,25 @@ In circumstances where backdrop blur is not supported, details in the image can 
 
 The example starts with a solid overlay and switches to 85% opacity only when the browser supports backdrop blur and color mixing. The overlay stays solid in high contrast and forced colors modes, or when the browser reports a preference for reduced transparency. Check text and control contrast against the backgrounds users will see.
 
+Include the following CSS for the custom `backdrop-blur-surface` class used in this example.
+
 ```css
-.dialtone-backdrop-blur-surface {
+.backdrop-blur-surface {
   background-color: var(--dt-color-surface-overlay);
 }
 
 @supports (backdrop-filter: blur(0)) and (background-color: color-mix(in oklch, white 85%, transparent)) {
-  .dialtone-backdrop-blur-surface {
+  .backdrop-blur-surface {
     background-color: color-mix(in oklch, var(--dt-color-surface-overlay) 85%, transparent);
   }
 }
 
-[data-dt-contrast="high"] .dialtone-backdrop-blur-surface {
+[data-dt-contrast="high"] .backdrop-blur-surface {
   background-color: var(--dt-color-surface-overlay);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .dialtone-backdrop-blur-surface {
+  .backdrop-blur-surface {
     background-color: var(--dt-color-surface-overlay);
   }
 }
@@ -159,22 +161,22 @@ Filters create a stacking context and can change the containing block for fixed 
 </script>
 
 <style scoped>
-.dialtone-backdrop-blur-surface {
+.backdrop-blur-surface {
   background-color: var(--dt-color-surface-overlay);
 }
 
 @supports (backdrop-filter: blur(0)) and (background-color: color-mix(in oklch, white 85%, transparent)) {
-  .dialtone-backdrop-blur-surface {
+  .backdrop-blur-surface {
     background-color: color-mix(in oklch, var(--dt-color-surface-overlay) 85%, transparent);
   }
 }
 
-[data-dt-contrast="high"] .dialtone-backdrop-blur-surface {
+[data-dt-contrast="high"] .backdrop-blur-surface {
   background-color: var(--dt-color-surface-overlay);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .dialtone-backdrop-blur-surface {
+  .backdrop-blur-surface {
     background-color: var(--dt-color-surface-overlay);
   }
 }
