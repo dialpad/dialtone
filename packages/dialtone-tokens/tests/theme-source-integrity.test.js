@@ -33,7 +33,31 @@ const selectedThemePaths = (theme) => Object.entries(theme.selectedTokenSets)
   .map(([path]) => path)
   .sort();
 
+const dpShell = (mode) => JSON.parse(readFileSync(join(tokenRoot, 'theme', 'dp', `${mode}.json`), 'utf8')).shell;
+
+const modifierType = (token) => token?.$extensions?.['studio.tokens']?.modify?.type;
+
+const darkenedPaths = (node, path = []) => {
+  if (modifierType(node) === 'darken') return [path];
+  return Object.entries(node)
+    .filter(([key, child]) => !key.startsWith('$') && typeof child === 'object')
+    .flatMap(([key, child]) => darkenedPaths(child, [...path, key]));
+};
+
 describe('theme token source', () => {
+  // A color darkened in light mode with no dark entry stays darkened in dark mode.
+  it('dp dark Should override every shell color that dp default darkens', () => {
+    const dark = dpShell('dark');
+    const missing = darkenedPaths(dpShell('default'))
+      .filter((path) => {
+        const override = path.reduce((node, key) => node?.[key], dark);
+        return !override || modifierType(override) === 'darken';
+      })
+      .map((path) => `shell.${path.join('.')}`);
+
+    expect(missing).toEqual([]);
+  });
+
   it.each(themeGroups)('%s Should have one light and one dark record', (group) => {
     expect(recordsFor(group).records).toHaveLength(2);
   });
