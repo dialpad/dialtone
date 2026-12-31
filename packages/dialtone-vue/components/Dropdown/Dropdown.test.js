@@ -1002,12 +1002,16 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
 
       expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
-  });
 
-  it.each(['Enter', 'NumpadEnter'])('treats %s on the trigger as a keyboard open', async code => {
-    const popover = mountMenu({ open: null });
-    await wrapper.get('[data-qa="trigger"]').trigger('keydown', { key: 'Enter', code });
-    // The first-row focus that follows is timing-dependent in jsdom; the browser check covers it.
-    expect(popover.props('initialFocusElement')).toBe('first');
+    it.each(['Enter', 'NumpadEnter'])('focuses the first row when %s on the trigger opens the menu', async code => {
+      const popover = mountMenu({ open: null }, undefined, rowsOf());
+      const trigger = wrapper.get('[data-qa="trigger"]');
+      await trigger.trigger('keydown', { key: 'Enter', code });
+      // The click the browser sends for Enter on a button.
+      await trigger.trigger('click');
+      await settle(popover);
+
+      expect(document.activeElement.id).toBe('r1');
+    });
   });
 });
