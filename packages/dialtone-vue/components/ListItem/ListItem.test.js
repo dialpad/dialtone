@@ -402,6 +402,18 @@ describe('ListItem contextual roles', () => {
     });
   });
 
+  it.each(['Enter', 'Space'])('toggles a checkbox row once while %s is held, without scrolling', async code => {
+    const item = mount(DtListItem, {
+      props: { role: 'menuitemcheckbox', navigationType: 'arrow-keys' },
+    });
+    const key = code === 'Space' ? ' ' : code;
+    await item.trigger('keydown', { key, code });
+    await item.trigger('keydown', { key, code, repeat: true });
+    expect(item.emitted('click')).toHaveLength(1);
+    expect(item.emitted('keydown')[1][0].defaultPrevented).toBe(true);
+    item.unmount();
+  });
+
   it('preserves option highlight markup without inferring a radio', async () => {
     const item = mount(DtListItem, { props: { role: 'option', selected: true, navigationType: 'arrow-keys' } });
     expect(item.attributes('role')).toBe('option');

@@ -406,7 +406,8 @@ export default {
       const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
       if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {
         if (this.isCheckable) event.preventDefault();
-        this.onClick(event);
+        // A held key would flip a checkbox row on every repeat.
+        if (!(this.role === 'menuitemcheckbox' && event.repeat)) this.onClick(event);
       }
       this.$emit('keydown', event);
       // The row's own keydown listener canceled Enter, so the browser won't click: emit it here.
