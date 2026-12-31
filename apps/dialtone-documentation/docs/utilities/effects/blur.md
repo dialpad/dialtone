@@ -66,7 +66,9 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. The example uses
 
 ### Solid fallback
 
-Use this CSS with the backdrop example. Start with a solid overlay and apply an 85% tint only when the browser supports backdrop blur and color mixing. Keep the surface solid for reduced transparency, high contrast, and forced colors. Check text and control contrast against the backgrounds users will see.
+In circumstances where backdrop blur is not supported, details in the image can show through a translucent overlay and make the text hard to read. A solid overlay fallback keeps text contrast consistent even when the image changes.
+
+The example starts with a solid overlay and switches to 85% opacity only when the browser supports backdrop blur and color mixing. The overlay stays solid in high contrast and forced colors modes, or when the browser reports a preference for reduced transparency. Check text and control contrast against the backgrounds users will see.
 
 ```css
 .dialtone-backdrop-blur-surface {
