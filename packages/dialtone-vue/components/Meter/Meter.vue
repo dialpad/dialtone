@@ -119,12 +119,13 @@ const props = defineProps({
 
 const attrs = useAttrs();
 
-// A range that isn't one, like a storage total of 0 before it loads, collapses
+// A range that isn't one, like a storage total of 0 or NaN before it loads, collapses
 // to an empty meter so nothing divides by zero.
 const range = computed(() => {
-  const min = Number.isFinite(props.min) ? props.min : 0;
-  const max = Number.isFinite(props.max) ? props.max : 100;
-  return { min, max: Math.max(min, max) };
+  const { min, max } = props;
+  if (Number.isFinite(min) && Number.isFinite(max) && max > min) return { min, max };
+  const empty = Number.isFinite(min) ? min : 0;
+  return { min: empty, max: empty };
 });
 
 // NaN, or a value that hasn't loaded yet, falls back to min.

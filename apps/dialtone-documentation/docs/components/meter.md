@@ -1,7 +1,7 @@
 ---
 title: Meter
 description: A level within a known range, like storage used or microphone volume.
-keywords: ["level meter", "gauge", "strength meter", "audio level", "storage usage", "capacity bar", "d-meter", "DtMeter", "dt-meter"]
+keywords: ["level meter", "gauge", "strength meter", "password strength", "audio level", "storage usage", "capacity bar", "d-meter", "DtMeter", "dt-meter"]
 status: ready
 thumb: true
 storybook: https://dialtone.dialpad.com/vue/?path=/story/components-meter--default
@@ -51,7 +51,7 @@ If the sentence "it's 60% done" makes sense, use a progress bar. If you mean "it
 <!-- @wrapper -->
 <dt-box inline-size="100p">
   <dt-stack gap="300" align="center">
-    <dt-meter :value="demoLevel" :segments="12" size="400" kind="positive" aria-label="Microphone level" />
+    <dt-meter :value="demoLevel" :segments="12" size="400" aria-label="Microphone level" />
     <dt-stack direction="row" gap="100" align="center">
       <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoLevel <= 0" @click="setLevel(demoLevel - 10)">Quieter</dt-button>
       <dt-button :size="200" kind="muted" importance="outlined" :disabled="demoLevel >= 100" @click="setLevel(demoLevel + 10)">Louder</dt-button>
@@ -277,7 +277,7 @@ Some people can't tell the colors apart, screen readers don't announce them, and
 
 ### Out-of-range values
 
-A value below `min` or above `max` logs a warning in development and is clamped to the range, including `aria-valuenow`. If `max` isn't greater than `min`, like a storage total of 0 before it loads, the meter warns and shows as empty.
+A value below `min` or above `max` logs a warning in development and is clamped to the range, including `aria-valuenow`. A missing value shows as empty too. If `max` isn't greater than `min`, or either one isn't a real number, like a storage total before it loads, the meter warns and shows as empty.
 
 ### Ends of the range
 

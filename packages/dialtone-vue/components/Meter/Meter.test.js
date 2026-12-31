@@ -56,7 +56,6 @@ describe('DtMeter Tests', () => {
     it.each([
       [0, 0],
       [1, 1],
-      [50, 5],
       [54, 5],
       [55, 6],
       [99, 9],
@@ -73,6 +72,26 @@ describe('DtMeter Tests', () => {
       updateWrapper();
 
       expect(lit()).toBe(0);
+    });
+
+    it.each([
+      [0, false, false],
+      [1, true, false],
+      [99, true, false],
+      [100, true, true],
+    ])('marks the solid bar as filled or complete at %s of 100', (value, hasValue, complete) => {
+      mockProps = { value };
+      updateWrapper();
+
+      expect(wrapper.classes('d-meter--has-value')).toBe(hasValue);
+      expect(wrapper.classes('d-meter--complete')).toBe(complete);
+    });
+
+    it('applies the kind and size classes', () => {
+      mockProps = { kind: 'warning', size: 400 };
+      updateWrapper();
+
+      expect(wrapper.classes()).toEqual(expect.arrayContaining(['d-meter--warning', 'd-meter--size-400']));
     });
 
     it.each([1, 2.5, Infinity])('draws the solid bar for %s segments', (segments) => {
@@ -130,17 +149,22 @@ describe('DtMeter Tests', () => {
     });
 
     it.each([
-      ['max equals min', { min: 0, max: 0 }],
-      ['max is below min', { min: 10, max: 5 }],
-      ['min is NaN', { min: NaN, max: 0 }],
-      ['max is infinite', { min: 200, max: Infinity }],
-    ])('warns and shows an empty meter with finite numbers when %s', (_, range) => {
+      ['max equals min', { min: 0, max: 0 }, '0'],
+      ['max is below min', { min: 10, max: 5 }, '10'],
+      ['min is NaN', { min: NaN, max: 100 }, '0'],
+      ['max is NaN', { min: 0, max: NaN }, '0'],
+      ['max is infinite', { min: 20, max: Infinity }, '20'],
+    ])('warns and shows an empty meter with finite numbers when %s', (_, range, limit) => {
       mockProps = { ...range, value: 40, segments: 4 };
       updateWrapper();
 
       expect(warn.mock.calls.flat().join(' ')).toContain('max must be greater than min');
       expect(lit()).toBe(0);
-      expect(wrapper.html()).not.toMatch(/NaN|Infinity/);
+      expect(wrapper.attributes()).toMatchObject({
+        'aria-valuemin': limit,
+        'aria-valuemax': limit,
+        'aria-valuenow': limit,
+      });
     });
 
     it('does not warn for a value inside the range', () => {

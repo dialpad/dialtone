@@ -18,7 +18,8 @@
 //  ----------------------------------------------------------------------------
 @layer dialtone.components {
 .d-meter {
-  --meter-color: var(--dt-color-border-bold);
+  // Opaque, so a lit segment and the solid fill match, and 3:1 on the track in every theme
+  --meter-color: var(--dt-color-foreground-tertiary);
   --meter-size: calc(var(--dt-layout-25) / 4);
   --meter-radius: var(--dt-size-radius-pill);
   --meter-gap: var(--dt-spacing-25);
@@ -87,7 +88,7 @@
 //  so the edges of neighboring segments don't touch.
 //  ----------------------------------------------------------------------------
 @media (forced-colors: active) {
-  .d-meter { --meter-gap: var(--dt-spacing-100); }
+  .d-meter { --meter-gap: var(--dt-spacing-50); }
 
   .d-meter__track,
   .d-meter__segment { outline: var(--dt-size-border-100) solid GrayText; }
