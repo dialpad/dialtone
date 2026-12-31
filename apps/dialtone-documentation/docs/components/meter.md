@@ -277,7 +277,9 @@ Some people can't tell the colors apart, screen readers don't announce them, and
 
 ### Out-of-range values
 
-A value below `min` or above `max` logs a warning in development and is clamped to the range, including `aria-valuenow`. A missing value shows as empty too. If `max` isn't greater than `min`, or either one isn't a real number, like a storage total before it loads, the meter warns and shows as empty.
+A value below `min` or above `max` logs a warning in development and is clamped to the range, including `aria-valuenow`. A missing value shows as empty too. If `max` isn't greater than `min`, like a storage total of 0 or `NaN`, the meter warns and shows as empty.
+
+Leaving `max` undefined means 100, so wait until the real total has loaded before you show the meter.
 
 ### Ends of the range
 

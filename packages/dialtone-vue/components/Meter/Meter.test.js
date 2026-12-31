@@ -152,6 +152,7 @@ describe('DtMeter Tests', () => {
       ['max equals min', { min: 0, max: 0 }, '0'],
       ['max is below min', { min: 10, max: 5 }, '10'],
       ['min is NaN', { min: NaN, max: 100 }, '0'],
+      ['min is infinite', { min: -Infinity, max: 100 }, '0'],
       ['max is NaN', { min: 0, max: NaN }, '0'],
       ['max is infinite', { min: 20, max: Infinity }, '20'],
     ])('warns and shows an empty meter with finite numbers when %s', (_, range, limit) => {
@@ -165,6 +166,14 @@ describe('DtMeter Tests', () => {
         'aria-valuemax': limit,
         'aria-valuenow': limit,
       });
+    });
+
+    it('shows an empty meter for a null value when 0 is above min', () => {
+      mockProps = { value: null, min: -10, max: 10, segments: 4 };
+      updateWrapper();
+
+      expect(lit()).toBe(0);
+      expect(wrapper.attributes('aria-valuenow')).toBe('-10');
     });
 
     it('does not warn for a value inside the range', () => {
