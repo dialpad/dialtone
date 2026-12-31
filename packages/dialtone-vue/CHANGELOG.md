@@ -1,3 +1,16 @@
+# [4.20.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.19.0...dialtone-vue/v4.20.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **Dialtone Vue:** DLT-4255 activate rows with the number keypad's Enter ([#2021](https://github.com/dialpad/dialtone/issues/2021)) ([7a29941](https://github.com/dialpad/dialtone/commit/7a29941fd161d5f14fbfbc041bd2397a8393c2e6))
+
+
+### Features
+
+* **Empty State:** DLT-4223 add headingLevel prop ([#2010](https://github.com/dialpad/dialtone/issues/2010)) ([bfc81d4](https://github.com/dialpad/dialtone/commit/bfc81d46434bc3184078eb5e4e364b4ed4b9630a))
+* **List Item:** DLT-4224 add the menuitemcheckbox role ([#2018](https://github.com/dialpad/dialtone/issues/2018)) ([fad47d9](https://github.com/dialpad/dialtone/commit/fad47d9c84d35dbf333514e32f96dff55f5161ec))
+
 # [4.19.0](https://github.com/dialpad/dialtone/compare/dialtone-vue/v4.18.0...dialtone-vue/v4.19.0) (2026-12-30)
 
 
