@@ -82,7 +82,7 @@ required for the diagnostic or automatically part of the replacement baseline se
 
 A substantial speed improvement is a migration objective, not a property assumed
 from using test-goblin. Benchmark it together with paired detection quality before
-proposing cutover. The final workflow has no demonstrated speedup yet.
+proposing cutover. Matched end-to-end speedup over Percy remains unproven.
 
 The historical [287-case run](https://github.com/dialpad/dialtone/actions/runs/51661753040)
 took 17m 16s end to end, including 12m 12s for capture/comparison and about five
@@ -91,10 +91,12 @@ so it is a diagnostic reference, not the finished suite's performance claim.
 Even ideal fourfold capture scaling would leave that job near eight minutes;
 setup and build overhead must also improve for a much larger overall gain.
 
-Benchmark one, two and four capture workers first, increasing concurrency only
-when native runner CPU/memory and image stability support it. Profile repeated
-navigation/metadata work before removing duplication. Evaluate reuse of a
-verified Storybook build for the exact same source and capture inputs, plus
+The fixed-source native 1/2/4-worker campaign now passes the complete capture
+quality gate: [288 stories were identical across six runs](EVIDENCE.md#native-current-source-repeatability-confirmed).
+Four workers measured 1.96× capture scaling relative to one worker, with setup and
+build excluded. This does not measure Percy agreement or end-to-end speedup.
+Profile repeated navigation/metadata work before removing duplication. Evaluate reuse
+of a verified Storybook build for the exact same source and capture inputs, plus
 integrity-checked public fixture caching. Preserve provenance validation and
 private-package isolation; do not share private dependencies through caches.
 These are experiments to implement, not changed settings in this plan.
@@ -119,6 +121,30 @@ speedup and any shortfall explicitly rather than promising an unmeasured target.
 Both outputs must remain available during the validation period. The current
 historical `percy:capture` comparison is useful migration evidence; it does not
 compare how Percy and Playwright detect the same new change.
+
+The unchanged-source capture control is now complete for policy 4 on
+`104c7b348`: 288/288 stories and 1,728/1,728 captures passed, with matching PNGs
+and effective states across two runs each at 1/2/4 workers. Candidate content/state
+review and Playwright baseline approval are still separate gates. The current
+route produces no expected/actual pixel diffs or selective update workflow.
+The existing 69-reference pilot regression/update/restore evidence does not
+qualify those missing operations for the 288-story current-source route.
+
+The next implementation is a maintainer-only comparison/review route using
+test-goblin's existing screenshot assertions and reports. Bind expected and
+actual images to reviewed source commits, capture policy and story/state coverage;
+retain expected/actual/diff evidence and support explicit selective approval.
+Use disposable copies to prove unchanged controls, deliberate regression
+detection, intended updates and restoration before treating that route as ready.
+Keep the 69 pilot PNGs and 287 exported originals read-only throughout.
+
+The archive is source `9aa6e9eb4`, while the successful native control is source
+`104c7b348`. All 287 archive story IDs are in the native selection, with Textarea
+Scrollbar as one additional native story. Matching IDs are not proof of matching
+source or rendered state. Select an actual existing Percy comparison, inspect
+its real baseline/head source pair and map the states before collecting the
+corresponding Playwright results. Missing baseline provenance remains a gap;
+never assume Percy's baseline equals the GitHub PR base.
 
 For each evaluated change, retain:
 
