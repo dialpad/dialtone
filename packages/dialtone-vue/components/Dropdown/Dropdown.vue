@@ -96,7 +96,7 @@ export default {
       indexKey: 'highlightIndex',
       idKey: 'highlightId',
       listElementKey: 'getListElement',
-      listItemRole: ['menuitem', 'menuitemradio'],
+      listItemRole: ['menuitem', 'menuitemradio', 'menuitemcheckbox'],
       afterHighlightMethod: 'afterHighlight',
       beginningOfListMethod: 'beginningOfListMethod',
       endOfListMethod: 'endOfListMethod',

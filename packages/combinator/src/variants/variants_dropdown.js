@@ -186,6 +186,39 @@ append-to="root" keeps this preview in its host; choose the append target for yo
     },
   },
 
+  'multiple choices': {
+    props: {
+      navigationType: { initialValue: 'arrow-keys' },
+      open: { initialValue: true },
+      modal: { initialValue: false },
+      appendTo: { initialValue: 'root' },
+    },
+    slots: {
+      anchor: { initialValue: `<dt-button
+  :aria-expanded="anchorAttrs['aria-expanded']"
+  :aria-controls="anchorAttrs['aria-controls']"
+  :aria-haspopup="anchorAttrs['aria-haspopup']"
+  importance="clear"
+  kind="muted"
+>
+  Apps
+  <template #endIcon="{ iconSize }">
+    <dt-icon-chevron-down :size="iconSize" />
+  </template>
+</dt-button>
+<dt-box block-size="200"><!-- holding space... delete me... --> </dt-box>` },
+      list: {
+        initialValue: `<!-- Bind selected to application state and flip that state on click.
+append-to="root" keeps this preview in its host; choose the append target for your application. -->
+<dt-list-item-group heading="Show apps">
+  <dt-list-item role="menuitemcheckbox" navigation-type="arrow-keys" selected>Calendar</dt-list-item>
+  <dt-list-item role="menuitemcheckbox" navigation-type="arrow-keys" selected>Notes</dt-list-item>
+  <dt-list-item role="menuitemcheckbox" navigation-type="arrow-keys" :selected="false">Tasks</dt-list-item>
+</dt-list-item-group>`,
+      },
+    },
+  },
+
   'above another layer': {
     metadata: { copyNotice: SCROLLBAR_COPY_NOTICE },
     props: {

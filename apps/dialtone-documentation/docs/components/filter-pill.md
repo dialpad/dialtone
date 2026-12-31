@@ -584,7 +584,7 @@ Cancel, Escape, or clicking outside discards pending changes.
 
 Setting `use-dropdown` switches the overlay from a popover to a dropdown with keyboard-navigable
 list items. This provides arrow key navigation, highlight management, and Enter/Space selection
-out of the box — ideal for single-select filter patterns. Use `role="menuitemradio"` with `:selected` for persistent, mutually exclusive choices; use `menuitem` for actions. The radio role exposes `aria-checked` independently of keyboard highlight. Built-in dropdown rows reserve space for the selected checkmark. For custom content, keep a decorative checkmark in each row and use `d-vi-hidden` on unselected markers, as shown below, to retain its layout space.
+out of the box. It suits single-select filters. To pick one, use `role="menuitemradio"`. For several choices, use the default popover. Rows you write in the `content` slot can use `menuitemcheckbox`, with your app keeping the state. Set `:selected` on either role to show what's on. Use `menuitem` for actions. Built-in dropdown rows reserve space for the selected checkmark. For custom content, keep a decorative checkmark in each row and use `d-vi-hidden` on unselected markers, as shown below, to retain its layout space.
 
 ```vue demo
 <dt-stack direction="row" gap="100">

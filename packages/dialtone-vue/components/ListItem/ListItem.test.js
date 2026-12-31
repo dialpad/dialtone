@@ -359,37 +359,58 @@ describe('ListItem contextual roles', () => {
     item.unmount();
   });
 
-  it('keeps checked state independent of menu radio highlight', async () => {
-    const item = mount(DtListItem, {
-      props: { id: 'radio', role: 'menuitemradio', selected: true, navigationType: 'arrow-keys' },
+  describe.each(['menuitemradio', 'menuitemcheckbox'])('as a %s', role => {
+    it('keeps checked state independent of highlight', async () => {
+      const item = mount(DtListItem, {
+        props: { id: 'choice', role, selected: true, navigationType: 'arrow-keys' },
+      });
+      expect(item.attributes('role')).toBe(role);
+      expect(item.attributes('aria-checked')).toBe('true');
+      expect(item.attributes('aria-selected')).toBeUndefined();
+      expect(item.find('[data-qa="dt-item-layout-selected-wrapper"]').exists()).toBe(true);
+      await item.trigger('mousemove');
+      expect(item.classes()).toContain('d-list-item--highlighted');
+      expect(item.attributes('aria-checked')).toBe('true');
+      await item.setProps({ selected: false });
+      expect(item.attributes('aria-checked')).toBe('false');
+      expect(item.find('[data-qa="dt-item-layout-selected-wrapper"]').exists()).toBe(false);
+      await item.setProps({ selected: null });
+      expect(item.attributes('aria-checked')).toBe('false');
+      item.unmount();
     });
-    expect(item.attributes('aria-checked')).toBe('true');
-    expect(item.attributes('aria-selected')).toBeUndefined();
-    await item.trigger('mousemove');
-    expect(item.classes()).toContain('d-list-item--highlighted');
-    expect(item.attributes('aria-checked')).toBe('true');
-    await item.setProps({ selected: false });
-    expect(item.attributes('aria-checked')).toBe('false');
-    item.unmount();
+
+    it.each(['Enter', 'Space'])('activates a row once on %s with the default action prevented', async code => {
+      const item = mount(DtListItem, {
+        props: { id: 'choice', role, navigationType: 'arrow-keys' },
+      });
+      await item.trigger('keydown', { key: code === 'Space' ? ' ' : code, code });
+      expect(item.emitted('click')).toHaveLength(1);
+      expect(item.emitted('click')[0][0].defaultPrevented).toBe(true);
+      expect(item.attributes('aria-checked')).toBe('false');
+      item.unmount();
+    });
+
+    it.each(['Enter', 'Space'])('refuses %s on a disabled row with the default action still prevented', async code => {
+      const item = mount(DtListItem, {
+        props: { id: 'choice', role, navigationType: 'arrow-keys', disabled: true, selected: true },
+      });
+      await item.trigger('keydown', { key: code === 'Space' ? ' ' : code, code });
+      expect(Object.keys(item.emitted())).toEqual(['keydown']);
+      expect(item.emitted('keydown')[0][0].defaultPrevented).toBe(true);
+      expect(item.attributes('aria-checked')).toBe('true');
+      item.unmount();
+    });
   });
 
-  it.each(['Enter', 'Space'])('activates a menu radio once on %s with the default action prevented', async code => {
+  it.each(['Enter', 'Space'])('toggles a checkbox row once while %s is held, without scrolling', async code => {
     const item = mount(DtListItem, {
-      props: { id: 'radio', role: 'menuitemradio', navigationType: 'arrow-keys' },
+      props: { role: 'menuitemcheckbox', navigationType: 'arrow-keys' },
     });
-    await item.trigger('keydown', { key: code === 'Space' ? ' ' : code, code });
+    const key = code === 'Space' ? ' ' : code;
+    await item.trigger('keydown', { key, code });
+    await item.trigger('keydown', { key, code, repeat: true });
     expect(item.emitted('click')).toHaveLength(1);
-    expect(item.emitted('click')[0][0].defaultPrevented).toBe(true);
-    item.unmount();
-  });
-
-  it.each(['Enter', 'Space'])('refuses %s on a disabled menu radio with the default action still prevented', async code => {
-    const item = mount(DtListItem, {
-      props: { id: 'radio', role: 'menuitemradio', navigationType: 'arrow-keys', disabled: true },
-    });
-    await item.trigger('keydown', { key: code === 'Space' ? ' ' : code, code });
-    expect(Object.keys(item.emitted())).toEqual(['keydown']);
-    expect(item.emitted('keydown')[0][0].defaultPrevented).toBe(true);
+    expect(item.emitted('keydown')[1][0].defaultPrevented).toBe(true);
     item.unmount();
   });
 

@@ -348,6 +348,11 @@
       "name": "Components/Input: With Split Step Buttons",
       "action": "include",
       "reason": "Input story added with stepButtons after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Dropdown: Menu Checkboxes",
+      "action": "include",
+      "reason": "Dropdown story added with menuitemcheckbox after the observed capture run; keep visible as pending migration coverage."
     }
   ]
 }
