@@ -1895,3 +1895,69 @@ generation, instruction contracts and export verification. The stale ignored
 preset intermediate was refreshed with its owning generator; the full Nx
 dependency build was not rerun. Markdown added no findings and all 365 protected
 files were unchanged. Host results do not replace the post-merge native campaign.
+
+## Native current-source repeatability confirmed
+
+PR #2012 merged as `545607370c625e21ee459893e3bca2babbfb13db`. Native AMD64
+run [52812083686](https://github.com/dialpad/dialtone/actions/runs/52812083686)
+used that harness and capture policy 4 with fixed source
+`104c7b3487f406ec3e83edcbbbe29d550e0472c9`. Its 298-story inventory selected
+288 and retained the same ten explicit skips. All six interleaved 1/2/4-worker
+runs passed **288/288 capture checks** and saved all **1,728 PNG/state pairs**.
+Every selected story had identical PNG bytes and effective args/globals across
+the six runs. There were no capture failures or unstable stories; the aggregate
+quality gate passed. This confirms the Hovercard Default fix as well as the
+previous avatar, Emoji Text Wrapper and Tabs compositor fixes for this source.
+
+Independent offline verification recomputed every candidate's PNG hash, dimensions,
+state/health contract, single-attempt Playwright result, source provenance and the
+aggregate comparison. The renderer was native AMD64 with Playwright 1.64.1,
+`mcr.microsoft.com/playwright:v1.64.1-noble`, Chrome `156.0.8078.80` and four
+available CPUs. All **43 native browser contracts** passed without skipped,
+flaky or unexpected cases. Source/protected-input checks, artifact upload,
+browser-container cleanup and private dependency removal all passed.
+All 365 protected file hashes matched, including Percy, the 69 canonical pilot
+PNGs and the 287 exported originals plus their manifest. No baseline was accepted
+or updated. Custom Emoji continues to assert its documented invalid-code fallback;
+the successful run does not validate a functioning custom emoji asset.
+
+| Workers | Runs | Capture median | Capture range | Scaling vs. one worker |
+| --- | --- | --- | --- | --- |
+| 1 | 2 | 637.51 s | 632.36–642.66 s | 1.00× |
+| 2 | 2 | 391.06 s | 389.42–392.70 s | 1.63× |
+| 4 | 2 | 325.31 s | 324.77–325.84 s | 1.96× |
+
+Per-run timing includes browser startup, capture and reporting. The shared
+uncached source build took **176.39 s**; inventory took **6.49 s** and is included
+in the **2,717.09 s** benchmark phase. The complete six-run job took **51m03s**,
+excluding queue time and including setup/build, evidence upload and cleanup.
+The compressed artifact was **212,229,146 bytes**. This was one four-CPU runner
+job with shared preparation and a warmed renderer image, not six independent
+cold CI runs or a completed expected/actual comparison workflow. The measured
+1.96× is capture scaling within this campaign, not speedup over Percy. No matched
+end-to-end Percy comparison or substantial overall speed improvement is proven.
+
+The successful candidates remain review inputs. Before replacement sign-off,
+review their content/states and implement the current-source expected/actual/diff
+and selective approval/update route, including deliberate regression/update/restore
+with disposable copies. The existing 69-reference pilot regression evidence is
+separate from those 288-story operations. Native repeatability does not prove
+baseline acceptance, correct detection of every possible future change, or
+agreement with Percy on real changes.
+
+A read-only pairing audit found that the 287-image Percy archive belongs to
+source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`, not the native control's
+`104c7b348` source. All 287 archive IDs are present in the native selection;
+`components-input--textarea-scrollbar` is the additional native case. The fixed
+source and harness commits have no Percy-related GitHub status/check-run result,
+consistent with the unchanged Visual Tests workflow's path filters. An older
+archive and a later native control are not a matched detection comparison.
+Use the actual baseline/head pair from an existing Percy UI-change comparison,
+retain source/state mappings and both systems' outputs, then evaluate unchanged
+controls, real changes and deliberate regressions. Candidate-only capture, canonical
+comparison/update and paired detection reporting must remain distinct claims.
+
+CI artifacts have seven-day retention. Retain the downloaded PNG/state/report
+and provenance bundle before expiry when using this campaign for image review
+or later comparisons. Required-check changes, Percy retirement and credential
+removal remain outside this work and need separate explicit authorization.
