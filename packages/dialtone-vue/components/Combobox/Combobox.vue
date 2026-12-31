@@ -1,6 +1,7 @@
 <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
 <template>
   <div
+    data-dt-combobox-root
     @keydown.esc="onEscapeKeydown"
     @keydown.enter.exact="onKeyValidation($event, 'onEnterKey')"
     @keydown.up.stop.prevent="onKeyValidation($event, 'onUpKey')"
@@ -8,6 +9,7 @@
     @keydown.home.stop.prevent="onKeyValidation($event, 'onHomeKey')"
     @keydown.end.stop.prevent="onKeyValidation($event, 'onEndKey')"
   >
+    <!-- data-dt-combobox-root: DtListItem looks for it and leaves the keypad's Enter to onEnterKey here. -->
     <div data-qa="dt-combobox-input-wrapper">
       <!-- @slot Slot for the combobox input element -->
       <slot

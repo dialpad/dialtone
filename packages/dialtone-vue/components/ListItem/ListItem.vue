@@ -82,6 +82,10 @@ const NoLinkWrapper = (_, { slots }) => {
   return children.length === 1 ? children[0] : children;
 };
 
+// Elements the browser activates or types into on Enter.
+const OWN_ENTER_SELECTOR =
+  'a[href], button, summary, input, select, textarea, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])';
+
 /**
  * A list item is an element that can be used to represent individual items in a list.
  * @see https://dialtone.dialpad.com/components/list_item.html
@@ -401,7 +405,14 @@ export default {
     },
 
     onKeydown (event) {
-      const code = event.code.toLowerCase();
+      // The keypad's Enter has its own code. A button, link, field or media player keeps its own Enter, the row itself
+      // included; a link row is handled below. Inside a combobox, the combobox handles it.
+      const row = event.currentTarget;
+      const control = event.target.closest(OWN_ENTER_SELECTOR);
+      const isLinkRow = control === row && row.tagName === 'A';
+      const isRowEnter = event.key === 'Enter' && !row.closest('[data-dt-combobox-root]') &&
+        (isLinkRow || !row.contains(control));
+      const code = isRowEnter ? 'enter' : event.code.toLowerCase();
       // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
       const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
       if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {

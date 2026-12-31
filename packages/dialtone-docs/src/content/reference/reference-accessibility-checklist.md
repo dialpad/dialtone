@@ -104,6 +104,8 @@ Components use `EVENT_KEYNAMES` from `packages/dialtone-vue/common/constants/ind
 | ArrowUp/Down | `EVENT_KEYNAMES.arrowup/arrowdown` | List navigation |
 | Home/End | `EVENT_KEYNAMES.home/end` | Jump to first/last item |
 
+Match Enter on `event.key`: the number keypad sends `code: NumpadEnter`.
+
 ## CSS Accessibility Utilities
 
 ### Screen Reader Only
