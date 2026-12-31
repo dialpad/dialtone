@@ -829,6 +829,8 @@ describe('ListItem links', () => {
       ['<button>More</button>', 'button', 0],
       ['<a href="#more">More</a>', 'a', 0],
       ['<input>', 'input', 0],
+      ['<audio controls></audio>', 'audio', 0],
+      ['<video controls></video>', 'video', 0],
       ['<span tabindex="0">More</span>', 'span', 1],
     ])('on %s inside a row', (html, selector, clicks) => {
       const item = mount(DtListItem, { slots: { default: html } });

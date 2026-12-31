@@ -16,7 +16,7 @@ export const LIST_ITEM_NAVIGATION_TYPES = {
 
 // Elements the browser activates or types into on Enter.
 export const LIST_ITEM_OWN_ENTER_SELECTOR =
-  'a[href], button, summary, input, select, textarea, [contenteditable]:not([contenteditable="false"])';
+  'a[href], button, summary, input, select, textarea, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])';
 
 export default {
   LIST_ITEM_ROLES,

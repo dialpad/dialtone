@@ -403,7 +403,7 @@ export default {
     },
 
     onKeydown (event) {
-      // The keypad's Enter has its own code. A button, link or field keeps its own Enter, the row itself
+      // The keypad's Enter has its own code. A button, link, field or media player keeps its own Enter, the row itself
       // included; a link row is handled below. Inside a combobox, the combobox handles it.
       const row = event.currentTarget;
       const control = event.target.closest(LIST_ITEM_OWN_ENTER_SELECTOR);
