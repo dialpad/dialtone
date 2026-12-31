@@ -1617,6 +1617,38 @@
         }
       }
     },
+    "action": {
+      "color": {
+        "foreground": {
+          "muted-hover": {
+            "value": "{shell.action.color.foreground.muted-default}",
+            "type": "color",
+            "$extensions": {
+              "studio.tokens": {
+                "modify": {
+                  "type": "lighten",
+                  "value": ".4",
+                  "space": "oklch"
+                }
+              }
+            }
+          },
+          "muted-selected": {
+            "value": "{shell.action.color.foreground.muted-default}",
+            "type": "color",
+            "$extensions": {
+              "studio.tokens": {
+                "modify": {
+                  "type": "lighten",
+                  "value": "0.6",
+                  "space": "oklch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "mention": {
       "color": {
         "surface": {
