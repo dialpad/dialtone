@@ -1,8 +1,7 @@
-import { flushPromises } from '@vue/test-utils';
-import { h } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { h, nextTick, ref, Teleport } from 'vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtListItemGroup } from '@/components/ListItemGroup';
-import { mount } from '@vue/test-utils';
 import DtCombobox from './Combobox.vue';
 import DtInput from '@/components/Input/Input.vue';
 
@@ -661,6 +660,38 @@ describe('DtCombobox Tests', () => {
     };
 
     afterEach(() => combobox.unmount());
+
+    // Its Vue parent is outside the combobox, but the key still bubbles to the combobox's handler.
+    it.each([
+      [true, ['t']],
+      [false, []],
+    ])('with clickOnSelect %s, leaves a row teleported into the list to the combobox', async (clickOnSelect, clicks) => {
+      rowClicks = [];
+      const teleport = ref(false);
+      const row = id => h(DtListItem, {
+        id, role: 'option', navigationType: 'arrow-keys', onClick: () => rowClicks.push(id),
+      }, () => id);
+      const onSelect = vi.fn();
+      combobox = mount({
+        render: () => [
+          h(DtCombobox, { showList: true, label: 'Choose', listId: 'teleport-list', clickOnSelect, onSelect }, {
+            input: () => h('input'),
+            list: ({ listProps }) => h('ol', listProps, [row('a')]),
+          }),
+          teleport.value ? h(Teleport, { to: '#teleport-list' }, [row('t')]) : null,
+        ],
+      }, { attachTo: document.body });
+      await flushPromises();
+      teleport.value = true;
+      await nextTick();
+      const target = document.getElementById('t');
+      target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      target.focus();
+      expect(document.activeElement).toBe(target);
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true }));
+      expect(rowClicks).toEqual(clicks);
+      expect(onSelect.mock.calls).toEqual([[1]]);
+    });
 
     it.each([
       [true, '#b', ['b']],

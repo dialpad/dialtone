@@ -402,11 +402,11 @@ describe('ListItem contextual roles', () => {
     });
   });
 
-  it.each(['Enter', 'Space'])('toggles a checkbox row once while %s is held, without scrolling', async code => {
+  it.each(['Enter', 'NumpadEnter', 'Space'])('toggles a checkbox row once while %s is held, without scrolling', async code => {
     const item = mount(DtListItem, {
       props: { role: 'menuitemcheckbox', navigationType: 'arrow-keys' },
     });
-    const key = code === 'Space' ? ' ' : code;
+    const key = { Space: ' ', NumpadEnter: 'Enter' }[code] ?? code;
     await item.trigger('keydown', { key, code });
     await item.trigger('keydown', { key, code, repeat: true });
     expect(item.emitted('click')).toHaveLength(1);
@@ -801,49 +801,64 @@ describe('ListItem links', () => {
       expect(item.attributes('href')).toBeUndefined();
     });
   });
+});
 
-  describe('keypad Enter', () => {
-    const press = el => {
-      const event = new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true, cancelable: true });
-      el.dispatchEvent(event);
-      return event;
-    };
+describe('ListItem keypad Enter', () => {
+  const press = el => {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event;
+  };
 
-    it.each([
-      ['a menu row', { role: 'menuitem' }, 1, false],
-      ['a menu radio', { role: 'menuitemradio', id: 'radio' }, 1, true],
-      ['an option', { role: 'option' }, 1, false],
-      ['a disabled row', { role: 'menuitem', disabled: true }, 0, true],
-      ['a link row, left to the browser', { role: 'menuitem', href: '#settings' }, 0, false],
-      ['a button row, left to the browser', { elementType: 'button' }, 0, false],
-      ['a summary row, left to the browser', { elementType: 'summary' }, 0, false],
-    ])('on %s', (name, props, clicks, prevented) => {
-      const item = mount(DtListItem, { props: { navigationType: 'arrow-keys', ...props } });
-      const event = press(item.element);
-      expect(item.emitted('click') ?? []).toHaveLength(clicks);
-      expect(event.defaultPrevented).toBe(prevented);
-      item.unmount();
-    });
+  it.each([
+    ['a menu row', { role: 'menuitem' }, 1, false],
+    ['a menu radio', { role: 'menuitemradio', id: 'radio' }, 1, true],
+    ['a menu checkbox', { role: 'menuitemcheckbox', id: 'checkbox' }, 1, true],
+    ['an option', { role: 'option' }, 1, false],
+    ['a disabled row', { role: 'menuitem', disabled: true }, 0, true],
+    ['a link row, left to the browser', { role: 'menuitem', href: '#settings' }, 0, false],
+    ['a button row, left to the browser', { elementType: 'button' }, 0, false],
+    ['a summary row, left to the browser', { elementType: 'summary' }, 0, false],
+  ])('on %s', (name, props, clicks, prevented) => {
+    const item = mount(DtListItem, { props: { navigationType: 'arrow-keys', ...props } });
+    const event = press(item.element);
+    expect(item.emitted('click') ?? []).toHaveLength(clicks);
+    expect(event.defaultPrevented).toBe(prevented);
+    item.unmount();
+  });
 
-    it.each([
-      ['<button>More</button>', 'button', 0],
-      ['<a href="#more">More</a>', 'a', 0],
-      ['<input>', 'input', 0],
-      ['<audio controls></audio>', 'audio', 0],
-      ['<video controls></video>', 'video', 0],
-      ['<span tabindex="0">More</span>', 'span', 1],
-    ])('on %s inside a row', (html, selector, clicks) => {
-      const item = mount(DtListItem, { slots: { default: html } });
-      press(item.find(selector).element);
-      expect(item.emitted('click') ?? []).toHaveLength(clicks);
-      item.unmount();
-    });
+  it.each([
+    ['<button>More</button>', 'button', 0],
+    ['<a href="#more">More</a>', 'a', 0],
+    ['<input>', 'input', 0],
+    ['<select></select>', 'select', 0],
+    ['<textarea></textarea>', 'textarea', 0],
+    ['<div contenteditable="true">More</div>', '[contenteditable]', 0],
+    ['<audio controls></audio>', 'audio', 0],
+    ['<video controls></video>', 'video', 0],
+    ['<span tabindex="0">More</span>', 'span', 1],
+  ])('on %s inside a row', (html, selector, clicks) => {
+    const item = mount(DtListItem, { slots: { default: html } });
+    press(item.find(selector).element);
+    expect(item.emitted('click') ?? []).toHaveLength(clicks);
+    item.unmount();
+  });
 
-    it('emits click once when the row keydown listener cancels it on a link row', () => {
-      const item = mount(DtListItem, { props: { href: '#settings' }, attrs: { onKeydown: e => e.preventDefault() } });
-      press(item.element);
-      expect(item.emitted('click')).toHaveLength(1);
-      item.unmount();
-    });
+  // Only the row's own content decides: an editable ancestor isn't the row's control.
+  it('clicks a row that sits inside an editable element', () => {
+    const editor = document.body.appendChild(document.createElement('div'));
+    editor.setAttribute('contenteditable', 'true');
+    const item = mount(DtListItem, { attachTo: editor });
+    press(item.element);
+    expect(item.emitted('click')).toHaveLength(1);
+    item.unmount();
+    editor.remove();
+  });
+
+  it('emits click once when the row keydown listener cancels it on a link row', () => {
+    const item = mount(DtListItem, { props: { href: '#settings' }, attrs: { onKeydown: e => e.preventDefault() } });
+    press(item.element);
+    expect(item.emitted('click')).toHaveLength(1);
+    item.unmount();
   });
 });

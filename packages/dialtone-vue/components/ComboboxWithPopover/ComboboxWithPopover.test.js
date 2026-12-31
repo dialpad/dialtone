@@ -712,20 +712,24 @@ describe('DtComboboxWithPopover Tests', () => {
     });
   });
 
-  it('lets a row in a body-appended list act on keypad Enter itself', async () => {
+  // A body-appended list is outside the combobox, so the row acts; a parent-appended one is inside it.
+  it.each([
+    ['body', 'lets the row act'],
+    ['parent', 'leaves it to the combobox'],
+  ])('with a %s-appended list, %s on keypad Enter', async (appendTo) => {
     const onClick = vi.fn();
-    const combobox = mount(DtComboboxWithPopover, {
+    wrapper.unmount();
+    wrapper = mount(DtComboboxWithPopover, {
       attachTo: document.body,
-      props: { showList: true, label: 'Choose' },
+      props: { showList: true, label: 'Choose', appendTo },
       slots: {
         input: '<input />',
-        list: ({ listProps }) => h('ol', listProps, [h(DtListItem, { id: 'body-row', role: 'option', onClick })]),
+        list: ({ listProps }) => h('ol', listProps, [h(DtListItem, { id: 'appended-row', role: 'option', onClick })]),
       },
     });
     await flushPromises();
-    const row = document.getElementById('body-row');
+    const row = document.getElementById('appended-row');
     row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true }));
-    expect(onClick).toHaveBeenCalledTimes(1);
-    combobox.unmount();
+    expect(onClick).toHaveBeenCalledTimes(appendTo === 'body' ? 1 : 0);
   });
 });

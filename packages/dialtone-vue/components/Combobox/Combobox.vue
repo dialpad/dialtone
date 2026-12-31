@@ -1,7 +1,7 @@
 <!-- eslint-disable vuejs-accessibility/no-static-element-interactions -->
 <template>
   <div
-    ref="root"
+    data-dt-combobox-root
     @keydown.esc="onEscapeKeydown"
     @keydown.enter.exact="onKeyValidation($event, 'onEnterKey')"
     @keydown.up.stop.prevent="onKeyValidation($event, 'onUpKey')"
@@ -9,6 +9,7 @@
     @keydown.home.stop.prevent="onKeyValidation($event, 'onHomeKey')"
     @keydown.end.stop.prevent="onKeyValidation($event, 'onEndKey')"
   >
+    <!-- data-dt-combobox-root: DtListItem looks for it and leaves the keypad's Enter to onEnterKey here. -->
     <div data-qa="dt-combobox-input-wrapper">
       <!-- @slot Slot for the combobox input element -->
       <slot
@@ -82,14 +83,6 @@ export default {
       activeItemKey: 'activeItemEl',
     }),
   ],
-
-  // Enter from anywhere inside already reaches onEnterKey, the keypad's included. A row in here must not also
-  // act on the keypad's Enter: it would click twice, or click the focused row instead of the highlighted one.
-  provide () {
-    return {
-      isInsideCombobox: element => Boolean(this.$refs.root?.contains(element)),
-    };
-  },
 
   props: {
     /**

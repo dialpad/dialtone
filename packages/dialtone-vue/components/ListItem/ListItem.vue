@@ -69,7 +69,6 @@ import {
   LIST_ITEM_ROLES,
   LIST_ITEM_TYPES,
   LIST_ITEM_NAVIGATION_TYPES,
-  LIST_ITEM_OWN_ENTER_SELECTOR,
 } from './ListItemConstants';
 import { getCurrentInstance, resolveDynamicComponent, unref, warn } from 'vue';
 import utils from '@/common/utils';
@@ -82,6 +81,10 @@ const NoLinkWrapper = (_, { slots }) => {
   const children = slots.default({});
   return children.length === 1 ? children[0] : children;
 };
+
+// Elements the browser activates or types into on Enter.
+const OWN_ENTER_SELECTOR =
+  'a[href], button, summary, input, select, textarea, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])';
 
 /**
  * A list item is an element that can be used to represent individual items in a list.
@@ -100,7 +103,6 @@ export default {
    */
   inject: {
     highlightId: { default: null },
-    isInsideCombobox: { default: null },
   },
 
   // Attributes go on the row element, not on the RouterLink wrapper.
@@ -406,9 +408,10 @@ export default {
       // The keypad's Enter has its own code. A button, link, field or media player keeps its own Enter, the row itself
       // included; a link row is handled below. Inside a combobox, the combobox handles it.
       const row = event.currentTarget;
-      const control = event.target.closest(LIST_ITEM_OWN_ENTER_SELECTOR);
-      const isRowEnter = event.key === 'Enter' && !this.isInsideCombobox?.(row) &&
-        !(row.contains(control) && !(control === row && row.tagName === 'A'));
+      const control = event.target.closest(OWN_ENTER_SELECTOR);
+      const isLinkRow = control === row && row.tagName === 'A';
+      const isRowEnter = event.key === 'Enter' && !row.closest('[data-dt-combobox-root]') &&
+        (isLinkRow || !row.contains(control));
       const code = isRowEnter ? 'enter' : event.code.toLowerCase();
       // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
       const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
