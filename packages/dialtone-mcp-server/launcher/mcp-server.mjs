@@ -57,6 +57,27 @@ function installed () {
   return null;
 }
 
+// False while the server at `entry` isn't the version the app declares, as during an upgrade. Only an
+// exact, ^ or ~ version is judged; `catalog:`, a tag or an unreadable app manifest counts as fitting.
+function fits (entry) {
+  const read = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+  let spec, version;
+  try {
+    const manifest = read(join(app, 'package.json'));
+    spec = ['dependencies', 'devDependencies', 'peerDependencies']
+      .map((field) => manifest[field]?.['@dialpad/dialtone-mcp-server']).find((value) => typeof value === 'string');
+  } catch { /* judged below as declaring nothing */ }
+  const [, range, wanted] = /^=?([~^]?)(\d+\.\d+\.\d+(?:-[\w.-]+)?)$/.exec(spec) ?? [];
+  if (!wanted) return true;
+  // A failed read is a server being replaced: look again.
+  try { version = read(join(entry, '../../package.json')).version.split('+')[0]; } catch { return false; }
+  if (!range) return version === wanted;
+  // A range with a prerelease on either side isn't judged.
+  if (`${wanted}${version}`.includes('-')) return true;
+  const line = (value) => (range === '~' ? /^\d+\.\d+/ : /^(?:0\.){0,2}\d+/).exec(value)?.[0];
+  return line(version) === line(wanted) && version.localeCompare(wanted, 'en', { numeric: true }) >= 0;
+}
+
 const flag = process.argv[2];
 if (flag !== undefined && flag !== '--check' && flag !== '--setup') {
   console.error(`Unknown option: ${flag}\nUsage: node .dialtone/mcp-server.mjs [--check | --setup]`);
@@ -65,7 +86,8 @@ if (flag !== undefined && flag !== '--check' && flag !== '--setup') {
 const command = flag === '--check' ? ['--check'] : flag === '--setup' ? ['--no-install'] : null;
 const until = Number(process.env.DIALTONE_WAIT_UNTIL) || Date.now() + 25000;
 let entry = installed();
-while (!entry && !command && Date.now() < until) {
+// At the deadline whatever is installed starts, and the server says what doesn't match.
+while (!command && !(entry && fits(entry)) && Date.now() < until) {
   await new Promise((resolve) => setTimeout(resolve, 500));
   entry = installed();
 }

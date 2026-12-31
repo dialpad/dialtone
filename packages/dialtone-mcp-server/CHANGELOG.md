@@ -1,3 +1,40 @@
+# [1.26.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.25.0...dialtone-mcp-server/v1.26.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Css:** DLT-4241 convert color stops and stack gaps only with --from-9 ([#2007](https://github.com/dialpad/dialtone/issues/2007)) ([cb3ed89](https://github.com/dialpad/dialtone/commit/cb3ed8965238bbacf574fc84ee88c89ceab4f631))
+
+
+### Documentation
+
+* NO-JIRA call it Dialtone 10 in the migration guide ([#2008](https://github.com/dialpad/dialtone/issues/2008)) ([effc223](https://github.com/dialpad/dialtone/commit/effc223f31ead13a794a986c9a66d96d030fc915))
+* NO-JIRA use step buttons for number fields in component examples ([#2009](https://github.com/dialpad/dialtone/issues/2009)) ([383fca8](https://github.com/dialpad/dialtone/commit/383fca8669993b027048f855ed47ded154c68c43))
+
+
+### Features
+
+* **Combinator:** DLT-4235 step buttons on number controls ([#2004](https://github.com/dialpad/dialtone/issues/2004)) ([9afce5c](https://github.com/dialpad/dialtone/commit/9afce5ca7bdeb8fc4c892ffe92967a3e82200db5))
+* **Css:** DLT-4240 add a migration from DtIcon names to icon components ([#2005](https://github.com/dialpad/dialtone/issues/2005)) ([3141dd1](https://github.com/dialpad/dialtone/commit/3141dd1c5ee8e8db85e1f931748f9edd61058a8d))
+
+# [1.25.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.24.0...dialtone-mcp-server/v1.25.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **Css:** DLT-3930 keep migration scripts off code they don't own ([#2002](https://github.com/dialpad/dialtone/issues/2002)) ([f576d57](https://github.com/dialpad/dialtone/commit/f576d576c96e04cc2fa8fb6f627b83f4115087c6))
+* **Notice, Toast:** DLT-3560 align icons with action controls ([#1834](https://github.com/dialpad/dialtone/issues/1834)) ([aeedc70](https://github.com/dialpad/dialtone/commit/aeedc704a0a9e0ecd530e4a2b754c555a6e4f420))
+* **Tooltip:** DLT-4236 stop hovering a tooltip from freezing a page with an element named host ([#1999](https://github.com/dialpad/dialtone/issues/1999)) ([1b59272](https://github.com/dialpad/dialtone/commit/1b592727ff5e4762f0791b2f08165d5a5d443ba2))
+
+
+### Features
+
+* **Css:** DLT-4238 add zero-size sizing classes ([#2000](https://github.com/dialpad/dialtone/issues/2000)) ([63deb7b](https://github.com/dialpad/dialtone/commit/63deb7b708b4ae24b64bc0be360dbae103b71a87))
+* **Dialtone Mcp Server:** DLT-4237 add one command to set up Dialtone for coding agents ([#2003](https://github.com/dialpad/dialtone/issues/2003)) ([7a6476d](https://github.com/dialpad/dialtone/commit/7a6476d2ba05e854714fde0288fec9dea1b05fd7))
+* **Eslint Plugin Dialtone:** DLT-4239 report any deprecated prop on a Dialtone component ([#2001](https://github.com/dialpad/dialtone/issues/2001)) ([5af39e4](https://github.com/dialpad/dialtone/commit/5af39e4a0c03b655571f12822c31557964c16adc))
+* **Input:** DLT-4221 stepButtons prop for number fields ([#1997](https://github.com/dialpad/dialtone/issues/1997)) ([68c95fd](https://github.com/dialpad/dialtone/commit/68c95fd774a0d9783e5fbf4d885ff3dcf9d50abe))
+* **Popover:** DLT-2267 add zIndex prop to set a popover's stacking level ([#1996](https://github.com/dialpad/dialtone/issues/1996)) ([ce9ea40](https://github.com/dialpad/dialtone/commit/ce9ea4007e7e08a42af39a021c76bad23120c01d))
+
 # [1.24.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.23.0...dialtone-mcp-server/v1.24.0) (2026-12-24)
 
 

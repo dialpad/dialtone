@@ -16,6 +16,10 @@
           "link": "/dialtone/whats-new/"
         },
         {
+          "text": "Agent setup",
+          "link": "/guides/agent-setup/"
+        },
+        {
           "text": "Getting started",
           "link": "/guides/getting-started/",
           "navigateToFirstChildWhenPersistent": true,
@@ -42,10 +46,6 @@
           "text": "Tooling",
           "link": "/guides/mcp-server/",
           "children": [
-            {
-              "text": "Agent setup",
-              "link": "/guides/agent-setup/"
-            },
             {
               "text": "Dialtone CLI",
               "link": "/guides/cli/"
@@ -156,6 +156,10 @@
             {
               "text": "Accessible-name props",
               "link": "/guides/migration/accessible-name-props/"
+            },
+            {
+              "text": "DtIcon to icon components",
+              "link": "/guides/migration/icon-components/"
             },
             {
               "text": "Vue 2 removal",
@@ -852,6 +856,10 @@
             {
               "text": "Display",
               "link": "/utilities/layout/display.html"
+            },
+            {
+              "text": "Object fit",
+              "link": "/utilities/layout/object-fit.html"
             },
             {
               "text": "Overflow",

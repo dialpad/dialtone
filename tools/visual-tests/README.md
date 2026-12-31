@@ -193,7 +193,7 @@ colors during first mount and restores normal randomness after rendering.
 Unexpected source/parameter changes fail the repair.
 These candidates still need human state/content review before baseline acceptance.
 
-Capture policy version 2 uses the pinned native AMD64 test-goblin browser,
+Capture policy version 4 uses the pinned native AMD64 test-goblin browser,
 1280×1024 viewport, normal-motion media preference, native clock, full-height
 framing, existing progress CSS, verified public fixtures and first-frame loaded
 GIFs. Looping Motion Text demos use their public `skipToEnd()` method; finite
@@ -202,9 +202,14 @@ complete declared sequence. Finite transitions settle before capture. Playwright
 finishes finite CSS animations and captures infinite CSS motion at its first
 frame, then the harness requires two consecutive byte-identical paints. The
 full-height clip is remeasured after animation-driven layout changes; asset/GIF
-readiness is rechecked between paints. Custom Avatar and Hovercard With Input
+readiness is rechecked between paints. Custom Avatar, Hovercard Default and Hovercard With Input
 promote their existing avatar filter/mask to consistent compositor layers with
-`will-change: filter`, asserting unchanged filter, mask and geometry. Focus is preserved. No masks, pixel tolerances or new font/renderer flags are introduced.
+`will-change: filter`. Emoji Text Wrapper Variants promotes its critical rounded
+button and Tabs Overflow Menu Clipped promotes its three chevrons with
+`will-change: transform`. Guards assert the expected target counts and chevron
+identities, existing styles, target/descendant geometry, content, closed-menu state
+and focus. The hints do not replace source transforms, colors, filters or masks.
+No masks, pixel tolerances or new font/renderer flags are introduced.
 An unstable last PNG remains diagnostic evidence and cannot pass the quality gate.
 
 Custom Emoji's source currently uses an unregistered `:shipit:` shortcode. Its
@@ -323,10 +328,10 @@ property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
 story added with `descriptionPosition`, two Input stories added with
-`stepButtons` and the Tabs overflow arrows story are recorded as explicit
-includes in `intentionalDifferences`.
-The current inventory therefore accounts for 290 selected stories: 41 pilot and
-249 pending. Ten stories are excluded, including two Tabs overflow interaction
+`stepButtons`, the Tabs overflow arrows story and the Dropdown Menu Checkboxes
+story are recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 291 selected stories: 41 pilot and
+250 pending. Ten stories are excluded, including two Tabs overflow interaction
 checks and the Popover Z Index story added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -532,7 +537,7 @@ sizing; Pinned matches Default at the initial scroll position. These observation
 do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 249 pending and ten excluded. Regression validation rejects focused
+41 pilot, 250 pending and ten excluded. Regression validation rejects focused
 batches and restores all 69 references. The complete suite
 [passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
 (207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)

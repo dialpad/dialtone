@@ -27,6 +27,8 @@ import { DtIconUserPlus } from '@dialpad/dialtone-icons/vue';
 
 ### Without tree shaking (deprecated)
 
+Convert static `name` usage with the [DtIcon to icon components migration](/guides/migration/icon-components/).
+
 ```js
 import { DtIcon } from '@dialpad/dialtone/vue'
 

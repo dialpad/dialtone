@@ -1,7 +1,7 @@
 ---
 title: Layouts
 description: Common grid layout patterns used throughout Dialpad and UberConference.
-keywords: ["css grid","grid layout","grid template","columns","rows"]
+keywords: ["css grid","grid layout","grid template","columns","rows","auto-fit","auto-fill","card grid"]
 ---
 
 ## Sidebar
@@ -95,6 +95,78 @@ Use `.d-g-cols{n}` to create a multi-column layout.
   <div>8</div>
 </div>
 ```
+
+## Auto-fit and auto-fill columns
+
+Use these classes when you don't know how many columns will fit, such as a page of cards. You choose the smallest width a column can be, and the browser adds as many columns as there is room for. As the space gets narrower, items move down to the next row on their own.
+
+Fit and fill look the same when there are enough items to fill a row. They differ when there are only a few:
+
+- **Fit** (`.d-g-cols-fit-{stop}`) stretches the items to use the whole row. Three cards become three wide cards.
+- **Fill** (`.d-g-cols-fill-{stop}`) keeps the items at their normal column width and leaves the rest of the row empty. Three cards stay the same size as they would be in a full row.
+
+The `{stop}` is the smallest column width. It uses the [layout tokens](/tokens/#layout). If the whole grid is narrower than that, you get one column that shrinks to fit.
+
+Inside a flex row or a centered `dt-stack`, also add `d-w100p`. Without it, the grid can shrink to a single column.
+
+### Fit
+
+There is room for more columns, so the three items stretch to use the whole row.
+
+```vue demo
+<dt-stack as="header" align="center" justify="center" class="d-w100p d-hmn-350">
+  <div class="d-d-grid d-g-cols-fit-200 d-g-200 d-w100p d-bar-400 d-bgc-moderate">
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
+  </div>
+</dt-stack>
+<!-- @code -->
+<div class="d-d-grid d-g-200 d-g-cols-fit-200 d-w100p">
+  <div>1</div>
+  <div>2</div>
+  <div>3</div>
+</div>
+```
+
+### Fill
+
+The three items keep their normal column width, and the rest of the row stays empty.
+
+```vue demo
+<dt-stack as="header" align="center" justify="center" class="d-w100p d-hmn-350">
+  <div class="d-d-grid d-g-cols-fill-200 d-g-200 d-w100p d-bar-400 d-bgc-moderate">
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">1</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">2</dt-stack>
+    <dt-stack direction="row" align="center" justify="center" class="d-p-200 d-bgc-moderate-opaque d-bar-300">3</dt-stack>
+  </div>
+</dt-stack>
+<!-- @code -->
+<div class="d-d-grid d-g-200 d-g-cols-fill-200 d-w100p">
+  <div>1</div>
+  <div>2</div>
+  <div>3</div>
+</div>
+```
+
+### Classes
+
+<script setup>
+  import { layout } from '@data/width-height.json';
+
+  const columnStops = layout.filter(({ stop }) => Number(stop) >= 100 && Number(stop) <= 800);
+</script>
+
+<utility-class-table data-table="auto-columns">
+  <template #content>
+    <tbody v-for="mode in ['fit', 'fill']">
+      <tr v-for="{ stop } in columnStops">
+        <th scope="row" class="d-code--sm d-docsite-code">.d-g-cols-{{ mode }}-{{ stop }}</th>
+        <td class="d-code--sm">grid-template-columns: repeat(auto-{{ mode }}, minmax(min(100%, var(--dt-layout-{{ stop }})), 1fr)) !important;</td>
+      </tr>
+    </tbody>
+  </template>
+</utility-class-table>
 
 ## Nesting grids
 

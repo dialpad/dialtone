@@ -1,13 +1,13 @@
 ---
 title: Visual changes for designers
-description: What changed visually in Dialtone Next, what should look identical, and how to tell an intended change from a migration bug during design QA.
+description: What changed visually in Dialtone 10, what should look identical, and how to tell an intended change from a migration bug during design QA.
 status: ready
 ---
 
-This guide is for **designers and QA reviewing product surfaces that migrated to Dialtone Next**. It shows the most significant intentional visual changes, lists what must look identical, and catalogs the problems that have actually come up during migrations, so you can tell a refresh from a regression before filing a bug. It is not exhaustive: smaller changes aren't pictured, and the guide gets updated as migrations surface more.
+This guide is for **designers and QA reviewing product surfaces that migrated to Dialtone 10**. It shows the most significant intentional visual changes, lists what must look identical, and catalogs the problems that have actually come up during migrations, so you can tell a refresh from a regression before filing a bug. It is not exhaustive: smaller changes aren't pictured, and the guide gets updated as migrations surface more.
 
 > [!WARNING] Do not QA against the Figma library
-> The DT9 Component Library in Figma has **not** been updated to Dialtone Next visuals. Comparing a migrated screen against Figma will flag intentional changes as bugs. The reference is this guide plus the running Next build.
+> The DT9 Component Library in Figma has **not** been updated to Dialtone 10 visuals. Comparing a migrated screen against Figma will flag intentional changes as bugs. The reference is this guide plus the [component pages](/components/).
 
 The quick triage flow:
 
@@ -29,7 +29,7 @@ The type scale was rebuilt. Default body text grows from 15px to 16px; this alon
   alt="Type scale specimen showing measured pixel sizes per token stop"
 />
 
-The specimen shows the five stops that exist on both versions and how each one moved. It is not the full Next scale: five intermediate stops (75, 125, 150, 250, 350) are new and have no "before" to compare against. The [font size reference](/utilities/typography/font-size.html) lists every stop.
+The specimen shows the five stops that exist on both versions and how each one moved. It is not the full Dialtone 10 scale: five intermediate stops (75, 125, 150, 250, 350) are new and have no "before" to compare against. The [font size reference](/utilities/typography/font-size.html) lists every stop.
 
 Expect: text wraps differently, rows get slightly taller, dense layouts breathe differently. This is correct. Flag text that becomes **clipped or truncated** because a fixed-height container didn't accommodate the new size.
 
@@ -75,7 +75,7 @@ Every focused control shows a more saturated, slightly darker blue ring, in both
 
 ### Layered components sit on a new overlay surface
 
-Next introduces an `overlay` surface color that did not exist before, and layered components (Popover, Dropdown, Hovercard, Modal, menus, toasts) now render on it. Nothing changes in product code. The point is depth: the layered element reads as nearer than the page behind it. In light mode the difference is barely perceptible; in dark mode the overlay is **clearly lighter than the page**. This is the single most-reported "looks like a bug" change.
+Dialtone 10 introduces an `overlay` surface color that did not exist before, and layered components (Popover, Dropdown, Hovercard, Modal, menus, toasts) now render on it. Nothing changes in product code. The point is depth: the layered element reads as nearer than the page behind it. In light mode the difference is barely perceptible; in dark mode the overlay is **clearly lighter than the page**. This is the single most-reported "looks like a bug" change.
 
 <before-after
   before="/assets/images/migration-visual/token-overlay-surface-before-dark.png"
@@ -85,7 +85,7 @@ Next introduces an `overlay` surface color that did not exist before, and layere
 
 ### Disabled controls change their translucency treatment
 
-Disabled controls let the background show through on both versions. The pair below renders on Dialtone's AI-surface gradient (identical on both sides) so the translucency is easy to see. What changes in Next: the fade is now a **desaturating color-mix** rather than a plain opacity drop, so disabled fills read lighter and grayer, and input surfaces shift from fully transparent to a frosted translucent white.
+Disabled controls let the background show through on both versions. The pair below renders on Dialtone's AI-surface gradient (identical on both sides) so the translucency is easy to see. What changes in Dialtone 10: the fade is now a **desaturating color-mix** rather than a plain opacity drop, so disabled fills read lighter and grayer, and input surfaces shift from fully transparent to a frosted translucent white.
 
 <before-after
   before="/assets/images/migration-visual/token-disabled-states-before-light.png"
@@ -107,7 +107,7 @@ These components changed on purpose (each links to its engineering guide where o
 
 ### Avatars
 
-Redesigned color system (12 hue families, deterministically assigned per person), and **group avatars now render at full size**. Current Dialtone always draws group avatars at the smallest size, and avatars that small never show initials. If you can read initials on a group avatar, that's Next working as intended, not a bug ([guide](/guides/migration/avatar-updates/)). Photo avatars keep their crop; presence indicators move to the new squircle shapes.
+Redesigned color system (12 hue families, deterministically assigned per person), and **group avatars now render at full size**. Dialtone 9 always draws group avatars at the smallest size, and avatars that small never show initials. If you can read initials on a group avatar, that's Dialtone 10 working as intended, not a bug ([guide](/guides/migration/avatar-updates/)). Photo avatars keep their crop; presence indicators move to the new squircle shapes.
 
 <before-after
   before="/assets/images/migration-visual/component-avatar-before-light.png"
@@ -119,7 +119,7 @@ Redesigned color system (12 hue families, deterministically assigned per person)
 
 Squarer corners (8px→6px radius), label weight drops from semibold to medium, adjusted label sizes, softer outlined borders, and slightly darker primary hover/active states. The restyle applies across every kind, size, and icon placement. The pair below covers the severity kinds (the destructive kind is also *renamed*: `danger` is now `critical`), the muted treatment, three sizes, and start/end/icon-only placements.
 
-Grouped buttons pick up the same restyle and gain built-in spacing. Current Dialtone's button group has no gap of its own, so products added their own spacing. The Confirm/Cancel row below normalizes that spacing to make the chrome changes comparable.
+Grouped buttons pick up the same restyle and gain built-in spacing. Dialtone 9's button group has no gap of its own, so products added their own spacing. The Confirm/Cancel row below normalizes that spacing to make the chrome changes comparable.
 
 <before-after
   before="/assets/images/migration-visual/component-button-before-light.png"
@@ -149,7 +149,7 @@ Selected/hover colors are re-mapped, and the selected-tab indicator now **slides
 
 ### Chips and badges
 
-DtChip and DtBadge are still being restyled; what renders on Next today is not the final treatment, so this guide doesn't picture them yet. A dedicated section will land here once the new styling ships. One behavior change already applies: display-only chips no longer react to hover or show a pointer cursor, and only chips marked `:interactive="true"` keep the button affordance ([guide](/guides/migration/chip-interactive/)).
+DtChip and DtBadge are still being restyled; what renders on Dialtone 10 today is not the final treatment, so this guide doesn't picture them yet. A dedicated section will land here once the new styling ships. One behavior change already applies: display-only chips no longer react to hover or show a pointer cursor, and only chips marked `:interactive="true"` keep the button affordance ([guide](/guides/migration/chip-interactive/)).
 
 ### Inputs
 
@@ -215,7 +215,7 @@ Status indicators change from color-only circles to squircles with **internal sh
 
 Link rendering is mostly stable. Two changes matter during review.
 
-**Links that hide their underline now show one on hover.** Some links are styled without their usual underline: "quiet" links, done with `:underline="false"` on Dialtone Next (previously with utility classes like `d-td-none`). On current Dialtone these stay underline-free in every state; on Next, the underline appears while the pointer is over the link ([guide](/guides/migration/link-and-button-navigation/)). The right-hand link in each pair below is captured with the pointer over it; an underline appearing on hover is intentional, not a bug.
+**Links that hide their underline now show one on hover.** Some links are styled without their usual underline: "quiet" links, done with `:underline="false"` on Dialtone 10 (previously with utility classes like `d-td-none`). On Dialtone 9 these stay underline-free in every state; on Dialtone 10, the underline appears while the pointer is over the link ([guide](/guides/migration/link-and-button-navigation/)). The right-hand link in each pair below is captured with the pointer over it; an underline appearing on hover is intentional, not a bug.
 
 <before-after
   before="/assets/images/migration-visual/component-link-before-light.png"
@@ -223,7 +223,7 @@ Link rendering is mostly stable. Two changes matter during review.
   alt="Quiet link at rest and with the pointer over it"
 />
 
-**Underlines are redrawn.** The line is twice as thick (0.5px → 1px) and sits closer to the text (3px → 2px below the baseline). Because it sits closer, it now overlaps the space descenders occupy, and the browser breaks the line around letters like g, j, p, and y. This is most visible at body-text sizes, where the old hairline ran continuously below the descenders. Gaps in an underline around descenders are expected on Next, not a rendering bug.
+**Underlines are redrawn.** The line is twice as thick (0.5px → 1px) and sits closer to the text (3px → 2px below the baseline). Because it sits closer, it now overlaps the space descenders occupy, and the browser breaks the line around letters like g, j, p, and y. This is most visible at body-text sizes, where the old hairline ran continuously below the descenders. Gaps in an underline around descenders are expected on Dialtone 10, not a rendering bug.
 
 <before-after
   before="/assets/images/migration-visual/component-link-descenders-before-light.png"
@@ -260,7 +260,7 @@ Patterns from real migration QA (primarily the ubervoice migration, June–July 
 
 | What you see | Likely cause | What to do |
 | --- | --- | --- |
-| Spacing collapsed, elements misaligned, buttons invisible, raw class names visible in the UI, whole pages unstyled | CSS layering conflicts between Dialtone Next and app CSS, the dominant early-migration failure. Dialtone keeps cascade layers in its main build; apps whose own CSS conflicts with the layered cascade can load the `no-layers` CSS build instead (`@dialpad/dialtone-css/no-layers`) | If you see these symptoms, escalate in #dialtone-next immediately; don't spend time self-diagnosing |
+| Spacing collapsed, elements misaligned, buttons invisible, raw class names visible in the UI, whole pages unstyled | CSS layering conflicts between Dialtone 10 and app CSS, the dominant early-migration failure. Dialtone keeps cascade layers in its main build; apps whose own CSS conflicts with the layered cascade can load the `no-layers` CSS build instead (`@dialpad/dialtone-css/no-layers`) | If you see these symptoms, escalate in #dialtone immediately; don't spend time self-diagnosing |
 | Colors don't change when switching theme/mode; "material" setting does nothing | App-level theme tokens not yet migrated to the new theming API | File under your team's migration epic, note which theme you switched from/to |
 | Dropdown/popover clipped behind a sidebar or panel | An ancestor gained an overflow-hidden utility; z-index can't save a popup once its container clips it | File it with the exact page; note what the popup was anchored to |
 | Charts or embedded content render blank | Downstream code that can't parse OKLCH color values (e.g. analytics charts) | File it; this needs an engineering fix in the embedding code |
@@ -275,16 +275,16 @@ One more pattern: **half-expected, half-bug**. An intentional color shift can co
 
 ## How to review and file
 
-**Source of truth**: this guide + the running Next build. Not the Figma library (pre-Next), not screenshots from before June 2026. The Dialtone doc site shows every component's intended rendering.
+**Source of truth**: this guide + the [component pages](/components/). Not the Figma library (pre-Dialtone 10), not screenshots from before June 2026. The Dialtone doc site shows every component's intended rendering.
 
 **Priorities** while migration QA is running: critical visual breakage first (unstyled, invisible, unusable), behavior-affecting changes second, pixel nits last. Small spacing/wrapping differences are mostly the type-scale change doing its job.
 
 When you file, include:
 
 1. Page URL and the exact surface (component, section).
-2. Screenshots in **both light and dark mode**; several Next changes are mode-specific.
+2. Screenshots in **both light and dark mode**; several Dialtone 10 changes are mode-specific.
 3. A before screenshot or stable-environment comparison, if you have one.
 4. A line confirming you checked this guide ("not listed as expected").
-5. File under **your team's Dialtone Next migration epic**, not a general bug board; that's where the migration engineers triage.
+5. File under **your team's Dialtone 10 migration epic**, not a general bug board; that's where the migration engineers triage.
 
-Questions or unsure about a diff? Ask in **#dialtone-next**; a quick check there has repeatedly saved multi-day triage loops.
+Questions or unsure about a diff? Ask in **#dialtone**; a quick check there has repeatedly saved multi-day triage loops.

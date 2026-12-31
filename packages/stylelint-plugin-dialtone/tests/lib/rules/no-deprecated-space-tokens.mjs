@@ -7,7 +7,7 @@ const {
 } = plugin;
 
 const GUIDE = 'https://dialtone.dialpad.com/guides/migration/layout-and-spacing-tokens/';
-const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only ${migration} --dry-run`;
+const run = migration => `. Run: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only ${migration} --dry-run`;
 const advice = (name, text) =>
   messages.deprecated(`"${name}" is deprecated in Dialtone 10. ${text} Migration: space-to-spacing, ${GUIDE}${run('space-to-spacing')}`);
 

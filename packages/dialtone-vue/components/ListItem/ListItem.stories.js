@@ -101,7 +101,7 @@ export const argTypesData = {
     },
   },
   role: {
-    description: 'listitem: ordinary list content; menuitem: menu action; menuitemradio: persistent mutually exclusive menu choice with selected/aria-checked; option: listbox choice. See Dropdown Menu Roles for parent context.',
+    description: 'listitem: ordinary list content; menuitem: menu action; menuitemradio: persistent mutually exclusive menu choice with selected/aria-checked; menuitemcheckbox: persistent on/off menu choice with selected/aria-checked; option: listbox choice. See Dropdown Menu Roles for parent context.',
     options: LIST_ITEM_ROLES,
     table: {
       type: { summary: 'string' },

@@ -459,3 +459,7 @@ module.exports = {
     1340: '1130',  // 1340px → --dt-size-1130
   },
 };
+
+// Minimum column widths for d-g-cols-fit-* and d-g-cols-fill-*: 64px to 512px.
+module.exports.GRID_AUTO_COLUMN_STOPS = module.exports.LAYOUT_STOPS
+  .filter(stop => typeof stop === 'number' && stop >= 100 && stop <= 800);

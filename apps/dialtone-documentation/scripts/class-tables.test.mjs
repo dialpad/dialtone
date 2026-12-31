@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 import { test } from 'vitest';
 
+import { parseSourceMarkdown } from './lib/parse-source-markdown.mjs';
+import { setUtilityClassDocs } from './lib/transform-utility-class-table.mjs';
+
 // The class tables on component docs pages (<component-class-table>, <component-accessible-table>) come from these files.
 const dataDir = fileURLToPath(new URL('../docs/_data/', import.meta.url));
 // Built by dialtone-css:build, which this project's test target depends on.
@@ -90,4 +93,17 @@ test('the resize and overflow tables show what the built CSS declares', () => {
     ...dataFile('overflow.json').map(row => [`d-of-${row.class}`, row.output]),
   ];
   assert.deepEqual(shown, shown.map(([name]) => [name, declared(name)]));
+});
+
+test('a page with two utility tables lists each table\'s own classes in its markdown', () => {
+  setUtilityClassDocs(builtDocs);
+  const utilitiesDir = fileURLToPath(new URL('../docs/utilities/', import.meta.url));
+  const filePath = `${utilitiesDir}grid/layouts.md`;
+  const markdown = parseSourceMarkdown(readFileSync(filePath, 'utf8'), { dataDir, filePath, utilitiesDir });
+  const [numbered, autoColumns] = markdown.split('## Auto-fit and auto-fill columns');
+  const listed = section => [...section.matchAll(/^\|[^|]*?(d-g-cols[\w-]*)/gm)].map(match => match[1]);
+  assert.equal(listed(numbered).length, 12);
+  assert.ok(listed(numbered).every(name => /^d-g-cols\d+$/.test(name)));
+  assert.equal(listed(autoColumns).length, 34);
+  assert.ok(listed(autoColumns).every(name => /^d-g-cols-(?:fit|fill)-/.test(name)));
 });

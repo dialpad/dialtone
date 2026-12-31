@@ -90,14 +90,98 @@ test('--require-installed starts once an install finishes while it waits', async
   await run.closed;
 });
 
-// A stand-in for the installed server: reports how it was started.
-const stubServer = {
+// A stand-in server at `version`, which answers with that version unless given another script.
+const versionedServer = (version, script = `process.stdout.write('${version}');\n`) => ({
   'node_modules/@dialpad/dialtone-mcp-server/package.json':
-    { name: '@dialpad/dialtone-mcp-server', version: '2.0.0', type: 'module' },
-  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': 'const { DIALTONE_PROJECT_ROOT: roots = null } = process.env;\n' +
-    'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), roots }));\n',
+    { name: '@dialpad/dialtone-mcp-server', version, type: 'module' },
+  'node_modules/@dialpad/dialtone-mcp-server/build/index.js': script,
   'node_modules/@dialpad/dialtone-mcp-server/launcher/mcp-server.mjs': '//\n',
-};
+});
+
+// Runs the launcher in an app declaring `spec` with server `version` installed.
+function launch (t, spec, version, waitMs, { args = [], nodeArgs = [], files = {} } = {}) {
+  const root = tempRepo(t, {
+    '.dialtone/mcp-server.mjs': launcherSource('.'),
+    'package.json': manifest({ '@dialpad/dialtone-mcp-server': spec }),
+    ...versionedServer(version),
+    ...files,
+  });
+  const until = Date.now() + waitMs;
+  const child = spawn(process.execPath, [...nodeArgs, '.dialtone/mcp-server.mjs', ...args], {
+    cwd: root, env: { ...process.env, DIALTONE_WAIT_UNTIL: String(until) },
+  });
+  let answer = '';
+  child.stdout.on('data', (chunk) => { answer += chunk; });
+  let errors = '';
+  child.stderr.on('data', (chunk) => { errors += chunk; });
+  const done = once(child, 'close').then(() => ({ answer, waited: Date.now() >= until }));
+  return { root, done, errors: () => errors };
+}
+
+// Preloaded to report each read of the server's manifest. Read number `goneOn` fails, as in a reinstall.
+const manifestReads = (goneOn = 0) => `data:text/javascript,${encodeURIComponent(`
+  import fs from 'node:fs';
+  import { syncBuiltinESMExports } from 'node:module';
+  const real = fs.readFileSync;
+  let reads = 0;
+  fs.readFileSync = (path, ...rest) => {
+    if (!/dialtone-mcp-server.package\\.json$/.test(path)) return real(path, ...rest);
+    if (++reads === ${goneOn}) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    const content = real(path, ...rest);
+    process.stderr.write('manifest read ' + reads + '\\n');
+    return content;
+  };
+  syncBuiltinESMExports();
+  process.on('exit', () => process.stderr.write('manifest reads: ' + reads));
+`)}`;
+
+test('the launcher waits for the declared server to replace an older one', async (t) => {
+  const run = launch(t, '2.1.0', '2.0.0', 10000, { nodeArgs: ['--import', manifestReads()] });
+  // The second read is the old server's version: replace it only once the launcher has seen that.
+  for (let i = 0; i < 100 && !/manifest read 2\n/.test(run.errors()); i += 1) await pause(100);
+  assert.match(run.errors(), /manifest read 2\n/);
+  for (const [path, content] of Object.entries(versionedServer('2.1.0'))) write(join(run.root, path), content);
+  assert.deepEqual(await run.done, { answer: '2.1.0', waited: false });
+});
+
+test('the launcher starts what is installed at the deadline when it never fits', async (t) => {
+  const stale = [['2.1.0', '2.0.0'], ['^2.1.0', '2.0.0'], ['^2.0.0', '3.0.0'], ['~2.0.0', '2.1.0'],
+    ['2.0.0-next.2', '2.0.0-next.1'], ['2.0.0', '2.1.0'],
+    ['^0.2.0', '0.3.0'], ['^0.0.2', '0.0.3']];
+  await Promise.all(stale.map(async ([spec, version]) => {
+    assert.deepEqual(await launch(t, spec, version, 1500).done, { answer: version, waited: true }, spec);
+  }));
+});
+
+test('the launcher starts at once on a build suffix or a prerelease range', async (t) => {
+  const fitting = [['2.10.0', '2.10.0+ci.1'], ['^2.10.0', '2.10.0+ci.1'], ['^2.1.0-next.1', '2.0.0'], ['^0.2.0', '0.2.1']];
+  await Promise.all(fitting.map(async ([spec, version]) => {
+    assert.deepEqual(await launch(t, spec, version, 10000).done, { answer: version, waited: false }, `${spec} ${version}`);
+  }));
+  const unreadable = launch(t, '2.1.0', '2.0.0', 10000, { files: { 'package.json': '{' } });
+  assert.deepEqual(await unreadable.done, { answer: '2.0.0', waited: false });
+});
+
+test('the launcher looks again when the server’s manifest is gone mid-read', async (t) => {
+  const run = launch(t, '2.1.0', '2.1.0', 10000, { nodeArgs: ['--import', manifestReads(2)] });
+  assert.deepEqual(await run.done, { answer: '2.1.0', waited: false });
+  // Each look reads it twice: to see that it's complete, then for its version.
+  assert.match(run.errors(), /manifest reads: 4$/);
+});
+
+test('the launcher starts at once when the server fits or the spec can’t be judged', async (t) => {
+  const specs = ['2.10.0', '=2.10.0', '^2.9.0', '~2.10.0', 'catalog:', 'workspace:*', 'latest', '>=3'];
+  await Promise.all(specs.map(async (spec) => {
+    assert.deepEqual(await launch(t, spec, '2.10.0', 10000).done, { answer: '2.10.0', waited: false }, spec);
+  }));
+  // --check reports the mismatch itself.
+  const check = launch(t, '2.1.0', '2.0.0', 10000, { args: ['--check'] });
+  assert.deepEqual(await check.done, { answer: '2.0.0', waited: false });
+});
+
+// A stand-in for the installed server: reports how it was started.
+const stubServer = versionedServer('2.0.0', 'const { DIALTONE_PROJECT_ROOT: roots = null } = process.env;\n' +
+  'process.stdout.write(JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), roots }));\n');
 const within = (prefix, files) =>
   Object.fromEntries(Object.entries(files).map(([path, content]) => [prefix + path, content]));
 const runFind = (cwd, env = {}) => spawnSync(process.execPath, ['-e', FIND], {

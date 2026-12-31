@@ -711,4 +711,35 @@ describe('DtComboboxWithPopover Tests', () => {
       expect(dialog.classList.contains('custom-dialog-class')).toBe(true);
     });
   });
+
+  // A body-appended list is outside the combobox, so the row acts; a parent-appended one is inside it,
+  // so only the combobox clicks the highlighted row.
+  it.each([
+    ['body', 'lets the row act', 0],
+    ['parent', 'leaves it to the combobox', 1],
+  ])('with a %s-appended list, %s on keypad Enter', async (appendTo, _, selects) => {
+    const onClick = vi.fn();
+    wrapper.unmount();
+    wrapper = mount(DtComboboxWithPopover, {
+      attachTo: document.body,
+      attrs: { onSelect: selectStub },
+      props: { showList: true, label: 'Choose', appendTo, clickOnSelect: true },
+      slots: {
+        input: ({ inputProps }) => h(DtInput, inputProps),
+        list: ({ listProps }) => h('ol', listProps, [
+          h(DtListItem, { id: 'appended-row', role: 'option', navigationType: 'arrow-keys', onClick }),
+        ]),
+      },
+      global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
+    });
+    await flushPromises();
+    const list = wrapper.findComponent(DtPopover).findComponent({ ref: 'content' });
+    list.vm.$emit('after-enter');
+    await flushPromises();
+    const row = list.get('#appended-row');
+    await row.trigger('mousemove');
+    await row.trigger('keydown', { key: 'Enter', code: 'NumpadEnter' });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(selectStub).toHaveBeenCalledTimes(selects);
+  });
 });

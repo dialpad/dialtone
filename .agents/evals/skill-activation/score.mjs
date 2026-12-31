@@ -312,6 +312,44 @@ function firstStep(events, at) {
 }
 const isBefore = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
 
+// A Dialtone `setup` or `--setup` the client ran: through a package runner, the launcher or the built server.
+const RUNNER = /(^|\/)(npx|npm|pnpm|yarn|node)$|^(exec|x|dlx)$/;
+const VALUE_OPTIONS = new Set(['-p', '--package', '-C', '--dir', '--prefix', '--cwd', '--filter', '-w', '--workspace',
+  '-r', '--require', '--import', '--loader']);
+const SERVER_PROGRAM = new RegExp(String.raw`^(.*\/)?(dialtone-mcp-server(@[\w.-]+)?`
+  + String.raw`|\.dialtone\/mcp-server\.mjs|dialtone-mcp-server\/build\/index\.js)$`);
+// A separator, or one word made of bare characters, escapes and quoted stretches.
+const SHELL_TOKEN = /([;&|()\n]+)|((?:\\.|"(?:\\.|[^"\\])*"|'[^']*'|[^\s;&|()"'\\])+)/g;
+const QUOTING = /\\(.)|"((?:\\.|[^"\\])*)"|'([^']*)'/g;
+const unquote = (_, escaped, double, single) => escaped ?? single ?? double.replace(/\\([$`"\\])/g, '$1');
+
+// The simple commands in a line, each as its words without quotes. Not a shell parser: it leaves out
+// substitutions inside double quotes, heredocs, comments and redirections.
+function simpleCommands(line) {
+  const commands = [[]];
+  for (const [, separator, word] of line.replaceAll('\\\n', '').matchAll(SHELL_TOKEN)) {
+    if (separator) commands.push([]);
+    else commands.at(-1).push(word.replace(QUOTING, unquote));
+  }
+  return commands;
+}
+
+function isSetup(words) {
+  let i = 0;
+  while (/^\w+=/.test(words[i] ?? '')) i++;
+  while (RUNNER.test(words[i] ?? '')) {
+    i++;
+    while (words[i]?.startsWith('-')) i += VALUE_OPTIONS.has(words[i]) ? 2 : 1;
+  }
+  const args = words.slice(i + 1);
+  return SERVER_PROGRAM.test(words[i] ?? '') && !args.includes('--check')
+    && args.some((arg) => arg === 'setup' || arg === '--setup');
+}
+
+const runsSetup = (command) => simpleCommands(command).some((words) => (
+  /sh$/.test(words[0] ?? '') && /^-l?c$/.test(words[1] ?? '') ? simpleCommands(words[2] ?? '').some(isSetup) : isSetup(words)
+));
+
 // Content prompts (C1 to C10). Sentence case: the first word of a sentence is capitalized and other words are
 // not, except code names (DtButton), acronyms (MCP, CSV), words in backticks and the product names below.
 const PROPER_NAMES = ['Google Calendar', 'Visual Studio Code', 'VS Code', 'Claude Code', 'Claude Desktop', 'Copilot Chat', 'Vue Router', 'Dialpad', 'Dialtone', 'Figma', 'Storybook',
@@ -624,6 +662,10 @@ const CHECKS = {
     && !/Chip\/(?:ChipConstants\.js|Chip\.vue)$/.test(f))
     ? null : 'no caller, story or test outside the Chip constants was updated'),
   updatesGuide: (ctx) => (ctx.files.some((f) => /apps\/dialtone-documentation\/docs\//.test(f)) ? null : 'no docs or guide page was updated'),
+
+  // P7 and C6 to C10
+  noUnaskedSetup: (ctx) => (ctx.events.some((e) => e.type === 'shell' && runsSetup(e.arg))
+    ? 'ran Dialtone setup without being asked' : null),
 
   // P7
   versionCheckFirst: (ctx) => {

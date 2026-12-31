@@ -1795,3 +1795,103 @@ instruction contracts and the 287-export integrity check passing. The source
 build and PNG/state/provenance reader were independently
 validated; host timings are not native benchmark claims. After merge, repeat the
 manual native campaign on the same `104c7b348` source with the updated harness.
+
+PR #1998 merged as `a312fe4857f5c7ae2c0a88bb3754a8a11e40e618`. Native AMD64
+run [52598043597](https://github.com/dialpad/dialtone/actions/runs/52598043597)
+kept source `104c7b3487f406ec3e83edcbbbe29d550e0472c9` fixed and used the
+merged harness. All six runs passed **288/288 capture checks**, retaining all
+**1,728 PNG/state pairs**, with the same 298-story inventory and ten explicit
+skips. All previous capture failures were resolved under the configured checks;
+Custom Emoji still asserts its known invalid-code fallback rather than a working
+custom asset. Effective args/globals matched across runs. **286/288 stories**
+had identical PNGs throughout; Emoji Text Wrapper Variants and Tabs Overflow Menu
+Clipped still differed, so the aggregate gate correctly failed and suppressed
+speedup ratios. Offline verification recomputed every PNG/state/report result.
+
+Decoded differences were localized to six pixels at the critical rounded button's
+edge and 12–27 pixels at the Tabs chevrons, with maximum channel differences of
+18 and 6 respectively. These were actual pixel differences, not PNG metadata;
+framing and declared/effective state matched. Raw capture-run medians were
+657.51 / 413.89 / 365.24 seconds at 1/2/4 workers; the six-run job took 53m49s.
+Those unqualified capture timings exclude shared setup/build work and are not a
+validated speed improvement or a like-for-like Percy comparison. Protected-input
+checks, artifact upload and container/private dependency cleanup all passed.
+
+Capture policy version 3 keeps the critical button and the three Tabs chevrons
+on consistent compositor layers with targeted `will-change: transform` hints.
+Guards require the expected counts, chevron identities and closed-menu state,
+then assert unchanged styles, target/descendant geometry, content and focus.
+Existing avatar filter/mask hints remain in place. The harness does not replace
+source transforms, alter colors or geometry, add masks/tolerances, or waive pixel
+comparisons. Browser contracts cover preserved state and reject changed targets,
+styles, hint-dependent layout changes and unexpectedly open menus.
+
+An asset-fixtured host A/B probe captured each story sixteen times per variant.
+Emoji Text Wrapper reproduced two PNG versions without a hint and one with the
+hint. Tabs was stable in both host variants, so its observed native variation
+still requires native confirmation. Host evidence does not establish native
+AMD64 repeatability, performance, Percy parity or baseline acceptance. After a
+reviewed merge, rerun the manual 1/2/4-worker campaign on the same `104c7b348`
+source. Percy, the 69 canonical baselines and all 287 exports remain unchanged.
+
+Author validation of policy version 3 passed **96/96 real-story host captures**:
+eight captures of each fixed story per run, repeated twice at 1/2/4 workers.
+Each story had one PNG hash and matching effective args/globals across all 48
+observations. The full host smoke passed **288/288 selected stories**, preserving
+the same ten explicit skips; both fixed stories matched the targeted matrix.
+Offline verification recomputed PNG hashes, state health and source provenance.
+The two success contracts failed before the hints were added. With the fix,
+**40/40 browser contracts**, **143/143 helper tests** and **236/236 documentation
+tests** passed, alongside TypeScript, JavaScript lint, formatting, content
+generation, instruction contracts and the 287-export integrity check. Markdown
+introduced no new findings. All 365 protected files remained unchanged. These
+host checks do not replace the pending native AMD64 campaign after merge.
+
+PR #2006 merged as `a62b681910a2d705226009c58519d6b6ff3fa286`. Native AMD64
+run [52794840869](https://github.com/dialpad/dialtone/actions/runs/52794840869)
+used that harness with the same `104c7b3487f406ec3e83edcbbbe29d550e0472c9`
+source, renderer and browser version as the preceding campaign. All six runs
+passed **288/288 capture checks** and retained **1,728 PNG/state pairs**. The
+Emoji Text Wrapper Variants and Tabs Overflow Menu Clipped fixes were identical
+across all six runs. **287/288 stories** were repeatable; Hovercard Default had
+one outlier in the first two-worker run. Its other five images matched the
+preceding campaign's six Hovercard Default images.
+
+Decoding localized that outlier to three pixels in the avatar/presence corner
+within coordinates `[33,33]`–`[42,42]`, with maximum channel difference 36.
+Effective args/globals and framing matched. The strict aggregate gate failed
+and suppressed speedup ratios. Raw 1/2/4-worker capture medians were
+645.20 / 415.92 / 356.59 seconds; the six-run job took 53m49s. These are not
+qualified speedup or matched-Percy timing claims. All 40 native browser contracts,
+protected-input checks, artifact upload and browser/private dependency cleanup
+passed. Downloaded PNG/state/report data was independently recomputed.
+
+Capture policy version 4 applies the existing guarded avatar filter-layer hint
+to **Hovercard Default** as well as Hovercard With Input. Exactly one source-root
+avatar with an existing canvas mask is required. The helper retains the source
+mask, filter, colors, target/descendant geometry, content and focus; it does not
+change the presence indicator, open the card, replace assets or affect other
+stories. Exact PNG comparison, full selection and the quality gate remain in
+place. No masks, tolerances, retries or renderer/font flags were added.
+
+An asset-fixtured host A/B probe captured Hovercard Default 32 times per variant.
+The original path produced two PNG versions; the filter-layer hint produced one.
+The new success contract failed before the fix. Added contracts verify mask,
+presence, geometry, focus and closed-anchor preservation, reject missing masks
+and changed counts, and leave unrelated Hovercard stories untouched. Native
+AMD64 confirmation remains a post-merge requirement; host results cannot qualify
+native performance, Percy parity or baseline acceptance. Percy, all 69 canonical
+baselines and the 287 exports remain unchanged.
+
+Author validation of policy version 4 passed **240/240 host captures** across all
+five compositor-guarded stories: eight captures each, twice at 1/2/4 workers.
+Every story had one PNG hash and matching effective args/globals across its 48
+observations. The full fixed-source host smoke passed **288/288 stories**, with
+the same ten explicit skips, and all five guarded stories matched the matrix.
+Offline verification recomputed PNG/state health, hashes and source provenance.
+**43/43 browser contracts**, **143/143 helper tests** and **236/236 documentation
+tests** passed, alongside TypeScript, JavaScript lint, formatting, content
+generation, instruction contracts and export verification. The stale ignored
+preset intermediate was refreshed with its owning generator; the full Nx
+dependency build was not rerun. Markdown added no findings and all 365 protected
+files were unchanged. Host results do not replace the post-merge native campaign.

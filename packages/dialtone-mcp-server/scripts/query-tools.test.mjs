@@ -60,7 +60,7 @@ test('search_tokens gives --dt-size-825 per-context advice and the pinned comman
     assert.match(text, /Replacement by context \(migration: size-to-layout\):/);
     assert.ok(text.includes('layout → ≈ --dt-layout-250 (164px → 160px)'), projection);
     assert.ok(text.includes('spacing → no token: no spacing token at 164px'), projection);
-    assert.ok(text.includes('Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run'), projection);
+    assert.ok(text.includes('Migrate with: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only size-to-layout --dry-run'), projection);
   }
 });
 test('example discovery follows subjects/source sections and unknown IDs retain recovery', () => {

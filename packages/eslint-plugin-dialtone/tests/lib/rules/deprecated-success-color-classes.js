@@ -54,7 +54,7 @@ ruleTester.run('deprecated-success-color-classes', rule, {
       errors: [{
         message: '`d-bgc-success-...` is deprecated. Use `d-bgc-positive-...` instead ' +
           '(utility docs: https://dialtone.dialpad.com/utilities/backgrounds/color.html). ' +
-          'Run: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only success-to-positive --dry-run',
+          'Run: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only success-to-positive --dry-run',
       }],
     },
     // Border with `-subtle` suffix.

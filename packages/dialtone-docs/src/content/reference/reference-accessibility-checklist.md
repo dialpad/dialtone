@@ -3,7 +3,7 @@ type: reference
 category: reference
 keywords: [accessibility, a11y, wcag, aria, focus-management, keyboard-navigation, screen-reader, data-qa, focus-visible, reduced-motion, forced-colors]
 ai_summary: Accessibility checklist for Dialtone components — ARIA patterns, focus management, keyboard navigation, and CSS utilities.
-last_updated: 2026-12-23
+last_updated: 2026-12-30
 related_packages: [dialtone-vue, dialtone-css]
 ---
 
@@ -62,6 +62,7 @@ For the full accessibility guide with P.O.U.R. principles and role-specific resp
 - `role="menu"` on the positioned surface; the `ul` list wrapper has `role="none"` so it does not interrupt the menu context
 - `role="menuitem"` on action items
 - Explicit `role="menuitemradio"` for persistent mutually exclusive menu choices; consumer-owned `selected` sets `aria-checked` independently of focus/highlight
+- Explicit `role="menuitemcheckbox"` for persistent on/off menu choices; same `selected` and `aria-checked` contract, Enter and Space toggle once, and the menu stays open unless the handler calls `close()`
 - ListItem still defaults to `listitem` for ordinary lists; listbox rows remain `option`. A checkmark never infers a radio role
 - `aria-expanded` on the trigger
 - With DtDropdown's or DtPopover's `scrollbar` prop (v-dt-scrollbar's self-viewport mode), the two bars are `aria-hidden` and not focusable, the `ul` and its rows are unchanged, and the handle draws in `CanvasText` under forced colors. These apply to that mode and DtInput's textarea only: in the wrapper mode (`v-dt-scrollbar` on a wrapper element, as DtBox's `scrollbar` uses), the bars aren't `aria-hidden` and the forced-colors rule doesn't apply
@@ -84,8 +85,8 @@ Focusable selector used: `button, [href], input, select, textarea, details, [tab
 `packages/dialtone-vue/common/mixins/keyboard_list_navigation.js` provides arrow-key navigation for dropdowns and selects:
 
 - Up/Down arrow keys move highlight through list items
-- `listItemRole` accepts a string or array of roles (defaults to `'option'`); Dropdown uses `menuitem` and `menuitemradio` in document order
-- Built-in ListItem IDs are stable; hand-authored `menuitemradio` rows require a nonempty unique ID to participate in keyboard/mouse navigation
+- `listItemRole` accepts a string or array of roles (defaults to `'option'`); Dropdown uses `menuitem`, `menuitemradio` and `menuitemcheckbox` in document order
+- Built-in ListItem IDs are stable; hand-authored `menuitemradio` and `menuitemcheckbox` rows require a nonempty unique ID to participate in keyboard/mouse navigation
 - Headings and separators stay outside the navigable collection
 - `focusOnKeyboardNavigation` flag controls whether items receive DOM focus on arrow
 - `scrollToOnHighlight` scrolls the active item into view
@@ -102,6 +103,8 @@ Components use `EVENT_KEYNAMES` from `packages/dialtone-vue/common/constants/ind
 | Space | `EVENT_KEYNAMES.space` | Toggle checkboxes, activate buttons |
 | ArrowUp/Down | `EVENT_KEYNAMES.arrowup/arrowdown` | List navigation |
 | Home/End | `EVENT_KEYNAMES.home/end` | Jump to first/last item |
+
+Match Enter on `event.key`: the number keypad sends `code: NumpadEnter`.
 
 ## CSS Accessibility Utilities
 

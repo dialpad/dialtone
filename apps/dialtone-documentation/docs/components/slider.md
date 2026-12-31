@@ -91,6 +91,7 @@ Pair a range slider with number inputs for precise entry. Bind the slider to an 
       label-size="200"
       label="Start"
       type="number"
+      step-buttons
       :min="8"
       :max="meetingHours[1] - 1"
     />
@@ -100,6 +101,7 @@ Pair a range slider with number inputs for precise entry. Bind the slider to an 
       label-size="200"
       label="End"
       type="number"
+      step-buttons
       :min="meetingHours[0] + 1"
       :max="18"
     />

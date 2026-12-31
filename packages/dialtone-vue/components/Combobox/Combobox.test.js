@@ -1,7 +1,7 @@
-import { h } from 'vue';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
+import { h, nextTick, ref, Teleport } from 'vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtListItemGroup } from '@/components/ListItemGroup';
-import { mount } from '@vue/test-utils';
 import DtCombobox from './Combobox.vue';
 import DtInput from '@/components/Input/Input.vue';
 
@@ -638,6 +638,76 @@ describe('DtCombobox Tests', () => {
         // The browser default stays, so a type="search" input still clears.
         expect(event.defaultPrevented).toBe(false);
       });
+    });
+  });
+
+  // Regression guard: the combobox handles this key, so a row in here must not act on it as well.
+  describe('keypad Enter on a row inside an inline combobox', () => {
+    let combobox;
+    let rowClicks;
+    const mountRows = async (props) => {
+      rowClicks = [];
+      const row = id => h(DtListItem, {
+        id, role: 'option', navigationType: 'arrow-keys', onClick: () => rowClicks.push(id),
+      }, () => [h('span', { tabindex: 0 }, id)]);
+      combobox = mount(DtCombobox, {
+        attachTo: document.body,
+        props: { showList: true, label: 'Choose', ...props },
+        slots: { input: '<input />', list: ({ listProps }) => h('ol', listProps, [row('a'), row('b')]) },
+      });
+      await flushPromises();
+      await combobox.find('#b').trigger('mousemove');
+    };
+
+    afterEach(() => combobox.unmount());
+
+    // Its Vue parent is outside the combobox, but the key still bubbles to the combobox's handler.
+    it.each([
+      [true, ['t']],
+      [false, []],
+    ])('with clickOnSelect %s, leaves a row teleported into the list to the combobox', async (clickOnSelect, clicks) => {
+      rowClicks = [];
+      const teleport = ref(false);
+      const row = id => h(DtListItem, {
+        id, role: 'option', navigationType: 'arrow-keys', onClick: () => rowClicks.push(id),
+      }, () => id);
+      const onSelect = vi.fn();
+      combobox = mount({
+        render: () => [
+          h(DtCombobox, { showList: true, label: 'Choose', listId: 'teleport-list', clickOnSelect, onSelect }, {
+            input: () => h('input'),
+            list: ({ listProps }) => h('ol', listProps, [row('a')]),
+          }),
+          teleport.value ? h(Teleport, { to: '#teleport-list' }, [row('t')]) : null,
+        ],
+      }, { attachTo: document.body });
+      await flushPromises();
+      teleport.value = true;
+      await nextTick();
+      const target = document.getElementById('t');
+      target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      target.focus();
+      expect(document.activeElement).toBe(target);
+      // Not dispatchEvent: Vue skips the combobox's listener when the event lands in the millisecond it was attached.
+      await new DOMWrapper(target).trigger('keydown', { key: 'Enter', code: 'NumpadEnter' });
+      expect(rowClicks).toEqual(clicks);
+      expect(onSelect.mock.calls).toEqual([[1]]);
+    });
+
+    it.each([
+      [true, '#b', ['b']],
+      [true, '#b span', ['b']],
+      [true, '#a', ['b']],
+      [false, '#b', []],
+      [false, '#a', []],
+    ])('with clickOnSelect %s, from %s, selects the highlighted row', async (clickOnSelect, selector, clicks) => {
+      await mountRows({ clickOnSelect });
+      const target = combobox.find(selector);
+      target.element.focus();
+      expect(document.activeElement).toBe(target.element);
+      await target.trigger('keydown', { key: 'Enter', code: 'NumpadEnter' });
+      expect(rowClicks).toEqual(clicks);
+      expect(combobox.emitted('select')).toEqual([[1]]);
     });
   });
 });

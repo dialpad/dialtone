@@ -1,10 +1,19 @@
+// Run as TypeScript source by tests and the activation eval, so it imports no other module of this package.
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** `path`, unless reading it could hold up a start: throws on anything but a file, such as a named pipe. */
+export function ordinary(path: string): string {
+  if (existsSync(path) && !statSync(path).isFile()) throw new Error(`not an ordinary file: ${path}`);
+  return path;
+}
+
 // Claude Code reads project skills from .claude/skills/, Codex from .agents/skills/.
 const TARGETS = ['.claude/skills', '.agents/skills'];
+/** The skill folders, from the repository root. */
+export const SKILL_FOLDERS = TARGETS.map((target) => `${target}/use-dialtone`);
 
 // The stamp names the package version, so a stale copy is visible, and a hash of the files as written,
 // so a later edit is detected and kept.
@@ -46,7 +55,7 @@ function lf(bytes: Buffer): Buffer {
 // What a file holds for comparison: its text with LF endings, or for a link, where it points.
 function contentOf(root: string, path: string): Buffer {
   const full = join(root, path);
-  return lstatSync(full).isSymbolicLink() ? Buffer.from(`link:${readlinkSync(full)}`) : lf(readFileSync(full));
+  return lstatSync(full).isSymbolicLink() ? Buffer.from(`link:${readlinkSync(full)}`) : lf(readFileSync(ordinary(full)));
 }
 
 // Hash of a skill folder's files; `skillText` stands in for SKILL.md so the stamp can be left out.
@@ -86,6 +95,18 @@ function sameFiles(a: string, b: string): boolean {
     files.every((path, i) => path === other[i] && contentOf(a, path).equals(contentOf(b, path)));
 }
 
+/** The version that stamped the skill copy in `folder` and whether it was edited since; null without a stamp. */
+export function stampedCopy(folder: string): { version: string, edited: boolean } | null {
+  const skillFile = join(folder, 'SKILL.md');
+  const stamped = existsSync(skillFile)
+    ? unstamped(readFileSync(ordinary(skillFile), 'utf8').replace(/\r\n/g, '\n'))
+    : null;
+  if (!stamped) return null;
+  // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
+  const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(folder, stamped.text) !== stamped.digest;
+  return { version: stamped.version, edited };
+}
+
 // Whether an existing copy may be replaced without --force, and the message when it may not.
 function check(destination: string, source: string, version: string, byHand: boolean): { ok: true, note: string } | { ok: false, why: string } {
   const replace = byHand ? 'To replace it, delete it and run setup again.' : '--force replaces it.';
@@ -94,12 +115,9 @@ function check(destination: string, source: string, version: string, byHand: boo
   const keep = (what: string) => (byHand ? `${move}, delete the folder and run setup again.`
     : `${move} and rerun; --force replaces the folder and drops ${what}.`);
   try {
-    const skillFile = join(destination, 'SKILL.md');
-    const stamped = existsSync(skillFile) ? unstamped(readFileSync(skillFile, 'utf8').replace(/\r\n/g, '\n')) : null;
+    const stamped = stampedCopy(destination);
     if (stamped) {
-      // SKILL.md swapped for a link counts as an edit, even if the text it points to still matches.
-      const edited = lstatSync(skillFile).isSymbolicLink() || hashFolder(destination, stamped.text) !== stamped.digest;
-      if (edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep('the edits')}` };
+      if (stamped.edited) return { ok: false, why: `edited since install-skill ${stamped.version} wrote it (this is ${version}). ${keep('the edits')}` };
       return { ok: true, note: `replaced ${stamped.version}, unedited` };
     }
     if (sameFiles(destination, source)) return { ok: true, note: 'replaced, matches the shipped files' };
@@ -138,6 +156,10 @@ function stampedSkill(source: string, version: string): string {
   const shipped = readFileSync(join(source, 'SKILL.md'), 'utf8');
   return addStamp(shipped, version, hashFolder(source, shipped));
 }
+
+/** True when `setup` would leave the copy at `destination` as it is, so writes nothing there. */
+export const leftAlone = (destination: string, version: string) =>
+  existsSync(destination) && !check(destination, shippedSkill(), version, true).ok;
 
 /** Where `install-skill` writes, and whether each copy is exactly what it would write now. */
 export function skillCopies(version: string, cwd: string): { path: string, files: string[], current: boolean }[] {

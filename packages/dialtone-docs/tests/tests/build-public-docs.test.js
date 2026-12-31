@@ -240,7 +240,8 @@ describe('buildRecords — edge cases', () => {
   test('the component index opens with the live Newest components in site order', () => {
     const entries = JSON.parse(readFileSync(resolve(docsRoot, '_data/new-items.json'), 'utf8'));
     const selected = selectNewItems(entries);
-    const pages = selected.map(({ page }) => {
+    // A guide can be New too, but only components belong in this list.
+    const pages = selected.filter(({ page }) => page.startsWith('/components/')).map(({ page }) => {
       const pattern = page.slice(1).replace(/\.html$/, '{.md,/index.md}');
       const [file] = globSync(pattern, { cwd: docsRoot, absolute: true });
       return { path: page, frontmatter: matter.read(file).data };

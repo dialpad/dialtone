@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import semver from 'semver';
-import { installSkill, skillCopies } from '../install-skill.js';
-import { declaredSpec, installedProblems, installedUmbrella, toolProblems, versionProblem } from './installed.js';
-import { CLI, findInstalledServer, gitRoot, hasCommand, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
+import { installSkill, leftAlone, skillCopies } from '../install-skill.js';
+import { declaredSpec, declaresDialtone, installedProblems, newerServerNeeded, toolProblems, versionProblem } from './installed.js';
+import { CLI, findInstalledServer, gitRoot, hasCommand, ordinary, ownRoot, readJson, resolveApp, SERVER, shellArg, within } from './paths.js';
 import {
   blockedLink, claudeApprovals, claudeRegistration, codexRegistration, codexRuleProblems, LAUNCHER, launcherTarget,
   LOOKUP_TOOLS, outsideLink, repoPath, ruleTargets, type Result,
@@ -42,7 +43,7 @@ function parse(args: string[]): Options {
 interface Manager { command: string, args: string[] }
 
 // packageManager, else the lockfile nearest the app. Throws for layouts setup doesn't support.
-function packageManager(root: string, app: string): Manager {
+export function packageManager(root: string, app: string): Manager {
   let name: string | undefined;
   let major: string | undefined;
   for (let dir = app; within(root, dir); dir = dirname(dir)) {
@@ -68,12 +69,58 @@ function packageManager(root: string, app: string): Manager {
       const workspace = atRoot && readJson(join(root, 'package.json'))?.workspaces !== undefined;
       return { command: 'yarn', args: ['add', '--dev', '--exact', ...(workspace ? ['-W'] : [])] };
     }
-    if (!existsSync(rc) || !/^nodeLinker:\s*["']?node-modules/m.test(readFileSync(rc, 'utf8'))) {
+    if (!existsSync(rc) || !/^nodeLinker:\s*["']?node-modules/m.test(readFileSync(ordinary(rc), 'utf8'))) {
       throw new Error("Yarn Plug'n'Play isn't supported; set nodeLinker: node-modules.");
     }
     return { command: 'yarn', args: ['add', '-D', '-E'] };
   }
   throw new Error("Couldn't tell which package manager this app uses: add packageManager to package.json or commit a lockfile.");
+}
+
+// The folders among `dirs` this process isn't allowed to write in, as under Codex's sandbox. Only a real write
+// answers that, so each gets a new file that is removed again, along with the folders made to hold it.
+function closedFolders(root: string, dirs: string[]): string[] {
+  return dirs.filter((dir) => {
+    const made: string[] = [];
+    let probe: string | undefined;
+    try {
+      let folder = root;
+      // One level at a time, so a refusal partway still leaves a list of what to remove.
+      for (const part of dir.split('/')) {
+        folder = join(folder, part);
+        if (existsSync(folder)) continue;
+        mkdirSync(folder);
+        made.unshift(folder);
+      }
+      // A random name, so a file left by an earlier run can't answer for the folder.
+      const file = join(folder, `.dialtone-probe-${randomUUID()}`);
+      writeFileSync(file, '', { flag: 'wx' });
+      probe = file;
+      return false;
+    } catch (error) {
+      // Anything else, such as a file where the folder goes, is reported by the step that meets it.
+      return ['EACCES', 'EPERM', 'EROFS'].includes((error as NodeJS.ErrnoException).code!);
+    } finally {
+      if (probe) rmSync(probe);
+      for (const folder of made) {
+        try { rmdirSync(folder); } catch { break; } // Someone else has put something in it.
+      }
+    }
+  });
+}
+
+// The folders a first run writes files in. The app's folder is the package manager's.
+function pendingFolders(root: string, appPath: string, version: string): string[] {
+  const claude = claudeRegistration(root);
+  const files = [launcherTarget(root, appPath), claude, codexRegistration(root),
+    claudeApprovals(root, !!claude.added), ...ruleTargets(root, appPath)];
+  const copies = skillCopies(version, root)
+    .filter((copy) => !copy.current && !blockedLink(root, copy.path) && !leftAlone(join(root, copy.path), version));
+  return [...new Set([
+    ...files.filter((file) => file.write !== undefined).map((file) => dirname(file.path)),
+    // Replacing a copy removes it first, which writes in the folder above.
+    ...copies.flatMap(({ path }) => (existsSync(join(root, path)) ? [dirname(path), path] : [path])),
+  ])];
 }
 
 // Writes a temporary file beside the target and renames it over, so a failed write leaves the old one whole.
@@ -130,8 +177,8 @@ function check(root: string, app: string, appPath: string, version: string): num
   const failures = toolProblems(app, root);
   const notes: string[] = [];
   const server = findInstalledServer(app, root);
-  const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
-  if (server && needed && semver.valid(needed) && semver.lt(server.version, needed)) {
+  const needed = server && newerServerNeeded(app, root, server.version);
+  if (needed) {
     failures.push(`${SERVER} ${server.version} is older than the ${needed} your @dialpad/dialtone depends on.`);
   }
   const claude = claudeRegistration(root);
@@ -279,7 +326,7 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     const app = resolveApp(root, options.app);
     const appPath = repoPath(root, app);
     const manifest = readJson(join(app, 'package.json'));
-    if (!['@dialpad/dialtone', '@dialpad/dialtone-vue', '@dialpad/dialtone-css'].some((name) => declaredSpec(manifest, name) !== null)) {
+    if (!declaresDialtone(manifest)) {
       throw new Error(`${join(appPath, 'package.json')} declares none of @dialpad/dialtone, -vue or -css; pass --app <folder>.`);
     }
     const spec = declaredSpec(manifest, SERVER);
@@ -302,6 +349,11 @@ export function runSetup(args: string[], version: string, cwd = process.cwd()): 
     const manager = packageManager(root, app);
     const preflight = launcherTarget(root, appPath);
     if (preflight.skip) throw new Error(`${preflight.path}: ${preflight.skip}`);
+    // Only a first run stops halfway for good: its rerun finds the launcher and adds no approvals.
+    const closed = existsSync(join(root, LAUNCHER)) ? [] : closedFolders(root, pendingFolders(root, appPath, version));
+    if (closed.length) {
+      throw new Error(`Can't write ${closed.join(', ')}. Run the same command outside the sandbox or with approval.`);
+    }
     writing = true;
     return setup(root, app, appPath, version, options, manager);
   } catch (error) {

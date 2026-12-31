@@ -152,7 +152,7 @@ A disabled card says why in its description. An action in `end` stays usable, li
         <template #blockEnd>Up to 20 seats</template>
         <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
         <template #details>
-          <dt-input label="Number of seats" type="number" size="200" />
+          <dt-input label="Number of seats" type="number" step-buttons min="1" max="20" size="200" />
         </template>
       </dt-choice-card>
     </dt-choice-card-group>
@@ -184,7 +184,7 @@ A disabled card says why in its description. An action in `end` stays usable, li
     <template #blockEnd>Up to 20 seats</template>
     <template #end><dt-text variant="label-sm" strength="medium">$12</dt-text></template>
     <template #details>
-      <dt-input label="Number of seats" type="number" size="200" />
+      <dt-input label="Number of seats" type="number" step-buttons min="1" max="20" size="200" />
     </template>
   </dt-choice-card>
 </dt-choice-card-group>

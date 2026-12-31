@@ -42,7 +42,7 @@ next:
       </DtBox>
       <DtStack>
         <dt-text as="h3" kind="headline" size="200">Migration guide</dt-text>
-        <dt-text as="p" kind="body" size="200" wrap="pretty">Codemods and linting for Dialtone Next</dt-text>
+        <dt-text as="p" kind="body" size="200" wrap="pretty">Codemods and linting for Dialtone 10</dt-text>
       </DtStack>
     </DtStack>
   </DtLink>

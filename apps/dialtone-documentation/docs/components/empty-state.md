@@ -298,6 +298,28 @@ A few rules to keep in nothing-to-see-here when choosing a size variant.
 </dt-empty-state>
 ```
 
+### With heading level
+
+Set `headingLevel` (`1` through `6`) to render the title as a semantic heading element (`<h1>` through `<h6>`) while keeping the visual styling of the selected `size`. When omitted, the title renders as a `<div>`.
+
+```vue demo
+<dt-empty-state
+  :heading-level="2"
+  header-text="Nothing to see here"
+  body-text="Looks like there is no data to display here."
+>
+  <template #body>
+    <dt-stack direction="row" gap="50">
+      <dt-button importance="clear">Cancel</dt-button>
+      <dt-button>Create item</dt-button>
+    </dt-stack>
+  </template>
+  <template #illustration>
+    <dt-illustration-nothing-to-see-here></dt-illustration-nothing-to-see-here>
+  </template>
+</dt-empty-state>
+```
+
 ## Writing guidelines
 
 ### Empty state parts
@@ -358,6 +380,10 @@ Title: Restricted access
 Description: Permission required. You can request access from the owner.
 Action: [Cancel] [Request access]
 ```
+
+## Accessibility
+
+- Set `headingLevel` when the empty state introduces a page or section so screen reader users can navigate to its title as a heading. Pick the level that fits the surrounding heading hierarchy without skipping levels, and leave `headingLevel` unset when another heading already labels the region.
 
 ## Vue API
 

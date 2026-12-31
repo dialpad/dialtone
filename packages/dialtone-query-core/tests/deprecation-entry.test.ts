@@ -24,7 +24,7 @@ test('prints one line per context, marking approximate, manual and gap entries, 
     '  layout → ≈ --dt-layout-250 (164px → 160px)',
     '  border → --dt-size-border-300 (manual)',
     '  radius → no token: above the largest layout token (value 1140px)',
-    'Migrate with: npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run',
+    'Migrate with: npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only size-to-layout --dry-run',
   ]);
 });
 

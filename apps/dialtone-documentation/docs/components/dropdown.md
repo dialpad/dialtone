@@ -11,7 +11,7 @@ combinator: DtDropdown
 
 ## Usage
 
-Use Dropdown for menu actions or persistent menu choices. Use `role="menuitem"` for actions and explicitly choose `role="menuitemradio"` for mutually exclusive persistent choices. Use a native select or [Combobox](/components/combobox.md) for form-value selection; listbox choices keep `role="option"`.
+Use Dropdown for menu actions or choices that stay set. Use `role="menuitem"` for actions, `role="menuitemradio"` to pick one, and `role="menuitemcheckbox"` to turn several things on and off. Use a native select or [Combobox](/components/combobox.md) for form-value selection; listbox choices keep `role="option"`.
 
 - The dropdown component provides accessibility controls when using with List item component.
 - The dropdown has two major pieces that are provided as required named slots: the anchor and the list.
@@ -313,6 +313,111 @@ const newestFirst = ref(true);
 </template>
 ```
 
+### Multiple choices
+
+Use this for a menu where you can turn several apps on and off. Each row is its own on/off switch.
+
+A radio row is for picking one. A checkbox row lets you turn on as many as you like.
+
+Give each row `role="menuitemcheckbox"`. Set `selected` to say whether it's on, and flip that value on `@click`. A click, Enter or Space does the same thing.
+
+The menu stays open after each click, so people can change several rows. Escape or a click outside closes it. To close it from a row instead, get `close` from the list slot (`#list="{ close }"`) and call it in `@click`.
+
+<!-- @example {"id":"examples/docs/components/dropdown/multiple-menu-choices"} -->
+
+```vue demo
+<dt-dropdown>
+  <template #anchor="anchorAttrs">
+    <dt-button
+      :aria-expanded="anchorAttrs['aria-expanded']"
+      :aria-controls="anchorAttrs['aria-controls']"
+      :aria-haspopup="anchorAttrs['aria-haspopup']"
+    >
+      Apps
+    </dt-button>
+  </template>
+  <template #list>
+    <dt-list-item-group heading="Show apps">
+      <dt-list-item
+        role="menuitemcheckbox"
+        navigation-type="arrow-keys"
+        :selected="showCalendar"
+        @click="showCalendar = !showCalendar"
+      >
+        Calendar
+      </dt-list-item>
+      <dt-list-item
+        role="menuitemcheckbox"
+        navigation-type="arrow-keys"
+        :selected="showNotes"
+        @click="showNotes = !showNotes"
+      >
+        Notes
+      </dt-list-item>
+      <dt-list-item
+        role="menuitemcheckbox"
+        navigation-type="arrow-keys"
+        :selected="showTasks"
+        @click="showTasks = !showTasks"
+      >
+        Tasks
+      </dt-list-item>
+    </dt-list-item-group>
+  </template>
+</dt-dropdown>
+<!-- @code -->
+<script setup>
+import { ref } from 'vue';
+import { DtButton, DtDropdown, DtListItem, DtListItemGroup } from '@dialpad/dialtone/vue';
+
+const showCalendar = ref(true);
+const showNotes = ref(false);
+const showTasks = ref(false);
+</script>
+
+<template>
+  <dt-dropdown>
+    <template #anchor="anchorAttrs">
+      <dt-button
+        :aria-expanded="anchorAttrs['aria-expanded']"
+        :aria-controls="anchorAttrs['aria-controls']"
+        :aria-haspopup="anchorAttrs['aria-haspopup']"
+      >
+        Apps
+      </dt-button>
+    </template>
+    <template #list>
+      <dt-list-item-group heading="Show apps">
+        <dt-list-item
+          role="menuitemcheckbox"
+          navigation-type="arrow-keys"
+          :selected="showCalendar"
+          @click="showCalendar = !showCalendar"
+        >
+          Calendar
+        </dt-list-item>
+        <dt-list-item
+          role="menuitemcheckbox"
+          navigation-type="arrow-keys"
+          :selected="showNotes"
+          @click="showNotes = !showNotes"
+        >
+          Notes
+        </dt-list-item>
+        <dt-list-item
+          role="menuitemcheckbox"
+          navigation-type="arrow-keys"
+          :selected="showTasks"
+          @click="showTasks = !showTasks"
+        >
+          Tasks
+        </dt-list-item>
+      </dt-list-item-group>
+    </template>
+  </dt-dropdown>
+</template>
+```
+
 ## Menu links
 
 For a menu row that navigates, give the `menuitem` row `href` or `to`, and close the menu from `@click`. See [List item links](list-item.md#links) for how link rows behave.
@@ -329,15 +434,15 @@ With a boolean `open` prop, anchor arrows remain silent by default. Set `forward
 
 ## Accessibility
 
-The list wrapper uses `role="none"` to preserve the containing menu context. Use explicit `menuitem` rows for actions and `menuitemradio` for persistent single choices; `listitem` and listbox `option` rows are not Dropdown menu patterns. Hovering headings does not move menu focus or change checked state.
+The list wrapper uses `role="none"` to preserve the containing menu context. Use explicit `menuitem` rows for actions, `menuitemradio` for persistent single choices and `menuitemcheckbox` for on/off choices; `listitem` and listbox `option` rows are not Dropdown menu patterns. Hovering headings does not move menu focus or change checked state.
 
 A screen reader visible only close button is added by default.
 
-The dropdown surface has `role="menu"`; action rows use `menuitem` and persistent mutually exclusive choices use `menuitemradio`. See [W3C guidelines](https://www.w3.org/WAI/ARIA/apg/#menubutton) for more information.
+The dropdown surface has `role="menu"`; action rows use `menuitem`, persistent mutually exclusive choices use `menuitemradio` and on/off choices use `menuitemcheckbox`. See [W3C guidelines](https://www.w3.org/WAI/ARIA/apg/#menubutton) for more information.
 
 ### List
 
-The positioned surface supplies `role="menu"`. Its `<ul role="none">` list wrapper adds no implicit list role between that menu and its rows. Use `menuitem` for actions and `menuitemradio` for persistent mutually exclusive choices; optional ListItemGroup headings keep their labelled `group` context. Use [List item](/components/list-item.md) for the row interactions.
+The positioned surface supplies `role="menu"`. Its `<ul role="none">` list wrapper adds no implicit list role between that menu and its rows. Use `menuitem` for actions, `menuitemradio` for persistent mutually exclusive choices and `menuitemcheckbox` for on/off choices; optional ListItemGroup headings keep their labelled `group` context. Use [List item](/components/list-item.md) for the row interactions.
 
 ### Focus & keyboard
 
@@ -349,13 +454,16 @@ The built-in Close command is not part of arrow, `HOME` or `END` navigation. The
 
 Keyboard opening starts on the first application row, or on the row named by `initialHighlightId` ([Opening on a row](#opening-on-a-row)). An empty menu keeps focus on the menu itself, or on the visible Close with `showCloseButton`. `ESC` closes the menu and returns focus to the trigger. `ENTER` and `SPACE` activate the focused command. Activating Close does not emit an application-row `highlight` index or activate a row; existing row indexes and checked choices stay unchanged. Dismissal still clears the highlight with `-1`.
 
-The shared keyboard-navigation mixin accepts a string or array of roles through `listItemRole`; its default remains `option`. Dropdown collects `menuitem` and `menuitemradio` in document order. Built-in ListItem IDs are generated and remain stable. Use `li` rows, or ListItem [link rows](list-item.md#links), for pointer-driven Dropdown navigation. A hand-authored `menuitemradio` must have a nonempty unique ID to participate; id-less radio rows are excluded. Other non-`li` rows retain their existing pointer behavior: hover does not transfer menu focus or emit `highlight`. Headings and separators stay outside the navigable collection. Hovering an ID-bearing group heading clears the navigation highlight and emits `highlight(-1)` without moving focus or changing the checked choice. Hovering a ListItem with `disabled` moves the highlight to it but gives focus to the menu instead of the row, so no keyboard focus ring appears under the pointer and Enter can't activate a different row; the arrow keys continue from the hovered row. If the menu can't take focus (`content-tabindex` set to `null`), the hovered row takes focus instead, so its focus ring can appear. Opening with the keyboard focuses the first row even when it's a disabled ListItem, or the row named by `initialHighlightId` when it matches a row ([Opening on a row](#opening-on-a-row)). Setting `initial-focus-element` overrides both. Direct calls to the exported mixin's `setHighlightId` retain legacy behavior: a nonempty ID is stored even before its row renders; an unmatched ID in a rendered collection clears the highlighted index.
+The shared keyboard-navigation mixin accepts a string or array of roles through `listItemRole`; its default remains `option`. Dropdown collects `menuitem`, `menuitemradio` and `menuitemcheckbox` in document order. Built-in ListItem IDs are generated and remain stable. Use `li` rows, or ListItem [link rows](list-item.md#links), for pointer-driven Dropdown navigation. A hand-authored `menuitemradio` or `menuitemcheckbox` must have a nonempty unique ID to participate; id-less radio and checkbox rows are excluded. Other non-`li` rows retain their existing pointer behavior: hover does not transfer menu focus or emit `highlight`. Headings and separators stay outside the navigable collection. Hovering an ID-bearing group heading clears the navigation highlight and emits `highlight(-1)` without moving focus or changing the checked choice. Hovering a ListItem with `disabled` moves the highlight to it but gives focus to the menu instead of the row, so no keyboard focus ring appears under the pointer and Enter can't activate a different row; the arrow keys continue from the hovered row. If the menu can't take focus (`content-tabindex` set to `null`), the hovered row takes focus instead, so its focus ring can appear. Opening with the keyboard focuses the first row even when it's a disabled ListItem, or the row named by `initialHighlightId` when it matches a row ([Opening on a row](#opening-on-a-row)). Setting `initial-focus-element` overrides both. Direct calls to the exported mixin's `setHighlightId` retain legacy behavior: a nonempty ID is stored even before its row renders; an unmatched ID in a rendered collection clears the highlighted index.
 
 <script setup>
 import { DtIconChevronDown } from '@dialpad/dialtone-icons/vue';
 import { ref } from 'vue';
 
 const newestFirst = ref(true);
+const showCalendar = ref(true);
+const showNotes = ref(false);
+const showTasks = ref(false);
 
 const items = [
   { name: 'Menu item 1', id: 1 },

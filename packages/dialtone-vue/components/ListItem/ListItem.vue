@@ -21,7 +21,7 @@
         :tabindex="rowTabindex"
         :role="rowRole"
         :aria-selected="ariaSelected"
-        :aria-checked="isMenuItemRadio ? selected : undefined"
+        :aria-checked="isCheckable ? Boolean(selected) : undefined"
         :aria-disabled="disabled ? 'true' : undefined"
         :aria-current="ariaCurrent(routerLink)"
         v-bind="{ ...linkAttrs(routerLink), ...$attrs }"
@@ -65,6 +65,7 @@
 
 <script>
 import {
+  LIST_ITEM_CHECKABLE_ROLES,
   LIST_ITEM_ROLES,
   LIST_ITEM_TYPES,
   LIST_ITEM_NAVIGATION_TYPES,
@@ -80,6 +81,10 @@ const NoLinkWrapper = (_, { slots }) => {
   const children = slots.default({});
   return children.length === 1 ? children[0] : children;
 };
+
+// Elements the browser activates or types into on Enter.
+const OWN_ENTER_SELECTOR =
+  'a[href], button, summary, input, select, textarea, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])';
 
 /**
  * A list item is an element that can be used to represent individual items in a list.
@@ -114,9 +119,9 @@ export default {
 
     /**
      * Contextual role: listitem for ordinary lists, menuitem for menu actions,
-     * menuitemradio for persistent mutually exclusive menu choices, option for listboxes.
-     * selected never changes the role automatically.
-     * @values listitem, menuitem, option, menuitemradio
+     * menuitemradio to pick one choice in a menu, menuitemcheckbox to turn several choices on and
+     * off, option for listboxes. selected never changes the role automatically.
+     * @values listitem, menuitem, option, menuitemradio, menuitemcheckbox
      */
     role: {
       type: String,
@@ -208,7 +213,8 @@ export default {
     },
 
     /**
-     * Shows a selected checkmark. For menuitemradio, also sets aria-checked independently of highlight.
+     * Shows a selected checkmark. For menuitemradio and menuitemcheckbox, also sets aria-checked
+     * independently of highlight. The row never changes it: update it from click.
      */
     selected: {
       type: Boolean,
@@ -285,8 +291,8 @@ export default {
   },
 
   computed: {
-    isMenuItemRadio () {
-      return this.role === 'menuitemradio';
+    isCheckable () {
+      return LIST_ITEM_CHECKABLE_ROLES.includes(this.role);
     },
 
     // Highlight is a listbox option's selection; menuitem rows don't support aria-selected.
@@ -399,12 +405,20 @@ export default {
     },
 
     onKeydown (event) {
-      const code = event.code.toLowerCase();
+      // The keypad's Enter has its own code. A button, link, field or media player keeps its own Enter, the row itself
+      // included; a link row is handled below. Inside a combobox, the combobox handles it.
+      const row = event.currentTarget;
+      const control = event.target.closest(OWN_ENTER_SELECTOR);
+      const isLinkRow = control === row && row.tagName === 'A';
+      const isRowEnter = event.key === 'Enter' && !row.closest('[data-dt-combobox-root]') &&
+        (isLinkRow || !row.contains(control));
+      const code = isRowEnter ? 'enter' : event.code.toLowerCase();
       // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
       const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
       if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {
-        if (this.isMenuItemRadio) event.preventDefault();
-        this.onClick(event);
+        if (this.isCheckable) event.preventDefault();
+        // A held key would flip a checkbox row on every repeat.
+        if (!(this.role === 'menuitemcheckbox' && event.repeat)) this.onClick(event);
       }
       this.$emit('keydown', event);
       // The row's own keydown listener canceled Enter, so the browser won't click: emit it here.

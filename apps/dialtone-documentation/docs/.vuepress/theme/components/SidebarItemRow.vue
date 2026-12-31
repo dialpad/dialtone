@@ -57,10 +57,11 @@
       class="d-w100p"
     >
       {{ item.text }}
+      <!-- d-mie-n1 offsets the promoted group's d-px-1 (SidebarGroup), so badges share one edge. -->
       <dt-badge
         v-bind="getBadge(item.status)"
         class="d-mis-50"
-        :class="{ 'd-mie-300': !collapsible && depth === 0 }"
+        :class="{ 'd-mie-n1': presentation === 'promoted' && !collapsible && depth === 0 }"
       />
     </dt-stack>
     <template v-else>

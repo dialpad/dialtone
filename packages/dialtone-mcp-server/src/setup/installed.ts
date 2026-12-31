@@ -15,6 +15,9 @@ const REQUIRED: Record<string, Domain[]> = {
 };
 export const DEFAULT_WAIT_MS = 25000;
 
+/** The packages that make an app a Dialtone app. */
+export const APP_PACKAGES = [UMBRELLA, '@dialpad/dialtone-vue', '@dialpad/dialtone-css'];
+
 /** The version spec of the first dependency field declaring `name`, as the data resolver reads it. */
 export function declaredSpec(manifest: Record<string, unknown> | null, name: string): string | null {
   for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) {
@@ -23,6 +26,9 @@ export function declaredSpec(manifest: Record<string, unknown> | null, name: str
   }
   return null;
 }
+
+export const declaresDialtone = (manifest: Record<string, unknown> | null) =>
+  APP_PACKAGES.some((name) => declaredSpec(manifest, name) !== null);
 
 // Why an installed version doesn't fit what was asked for, or null. `catalog:`, `workspace:` and tags
 // aren't ranges, so they can't be judged.
@@ -46,6 +52,12 @@ export function installedUmbrella(app: string, root: string): { dependencies?: R
   if (declaredSpec(readJson(join(app, 'package.json')), UMBRELLA) === null) return null;
   const dir = findPackage(app, root, UMBRELLA);
   return dir ? readJson(join(dir, 'package.json')) : null;
+}
+
+/** The server version the installed umbrella depends on, when `version` is older than it. */
+export function newerServerNeeded(app: string, root: string, version: string): string | null {
+  const needed = installedUmbrella(app, root)?.dependencies?.[SERVER];
+  return needed && semver.valid(needed) && semver.lt(version, needed) ? needed : null;
 }
 
 export interface Installation {
@@ -90,11 +102,12 @@ export function installedProblems(app: string): Installation {
 }
 
 /** Why the server or CLI the app needs isn't declared, installed and runnable. */
-export function toolProblems(app: string, root: string): string[] {
+export function toolProblems(app: string, root: string, declaredOnly = false): string[] {
   const manifest = readJson(join(app, 'package.json'));
   return [SERVER, CLI].flatMap((name) => {
     const spec = declaredSpec(manifest, name);
-    if (spec === null) return [`${name} isn't declared in the app's package.json.`];
+    // `setup` adds an undeclared one itself.
+    if (spec === null) return declaredOnly ? [] : [`${name} isn't declared in the app's package.json.`];
     // `latest` and other tags pin nothing; `catalog:` and `workspace:` have a colon and aren't judged.
     if (/^[a-z][\w.-]*$/i.test(spec) && !semver.validRange(spec)) {
       return [`${name} is declared as "${spec}", a tag rather than a version; declare the version.`];

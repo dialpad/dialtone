@@ -15,7 +15,7 @@ keywords:
     breakpoints,
   ]
 ai_summary: How CSS utility classes are structured and added in dialtone-css — static LESS files, PostCSS generators, naming conventions, and Gulp build.
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 related_packages: [dialtone-css, dialtone-tokens, postcss-responsive-variations]
 ---
 
@@ -33,7 +33,7 @@ The same command writes each deprecated size, space and success token's deprecat
 
 Legacy Dialtone 9 names and Dialtone 10 conventions use different stops. For spacing properties, the legacy `--dt-space-400` resolves to `0.8rem` with the token build's 10px base and maps to `--dt-spacing-100` (`8px`); the negative pair preserves `-8px`. Verify the installed target supports each replacement. Standalone package major versions do not identify the umbrella migration version.
 
-Run space-to-spacing, size-to-layout and success-to-positive at the exact version pinned by `HELPER_VERSION` in `scripts/lib/migration-guidance.mjs`, for example `npx --package @dialpad/dialtone-css@9.10.0 dialtone-migrate --only size-to-layout --dry-run`; an older installed helper lacks fixes these three need. If `@dialpad/dialtone` below 10.18.0 is installed, upgrade it first or run from outside the project with `--cwd`, because `npx` can otherwise run that package's older `dialtone-migrate`. `size-to-layout` routes each token by the property of its own declaration, with the layout map as the fallback for other properties, including exact mappings, approved nearest-stop value changes, and 0.5px → 1px spacing rounding. Tokens above the layout scale and negative tokens outside spacing properties stay as is with follow-up review comments; unmapped tokens pass through unchanged. Legacy flex gutters and gap compatibility rules affect child margins and `--fl-gap`, so replacing them with native gap also requires layout review. In particular, the legacy `d-flg2` resolves to 1px despite its suffix and has no automatic replacement recommendation.
+Run space-to-spacing, size-to-layout and success-to-positive at the exact version pinned by `HELPER_VERSION` in `scripts/lib/migration-guidance.mjs`, for example `npx --package @dialpad/dialtone-css@9.18.0 dialtone-migrate --only size-to-layout --dry-run`; an older installed helper lacks fixes these three need. If `@dialpad/dialtone` below 10.25.0 is installed, upgrade it first or run from outside the project with `--cwd`, because `npx` can otherwise run that package's older `dialtone-migrate`. `size-to-layout` routes each token by the property of its own declaration, with the layout map as the fallback for other properties, including exact mappings, approved nearest-stop value changes, and 0.5px → 1px spacing rounding. Tokens above the layout scale and negative tokens outside spacing properties stay as is with follow-up review comments; unmapped tokens pass through unchanged. Legacy flex gutters and gap compatibility rules affect child margins and `--fl-gap`, so replacing them with native gap also requires layout review. In particular, the legacy `d-flg2` resolves to 1px despite its suffix and has no automatic replacement recommendation.
 
 ## Package Structure
 
@@ -94,6 +94,7 @@ Each family takes its stops from its own list in `postcss/constants.cjs`:
 
 - Spacing (margin `m*`, padding `p*`, gap `g`, `rg`, `cg`, and inset `ibs`, `iie`, `ibe`, `iis`, `x`, `y`, `all`, with physical aliases `t`, `r`, `b`, `l`): `SPACING_STOPS`, mapped to `--dt-spacing-{stop}`. Margins and insets also take negative stops, such as `d-mbs-n100`. Stops are `0`, `1`, `25`, `50`, `75`, `100`, `125`, `150`, `175`, `200`, `250`, `300`, `350`, `400`, `450`, `500`, `525`, `550`, `600`, `650`, `700`, `750`, `800`.
 - Height and width (`h`, `hmn`, `hmx`, `w`, `wmn`, `wmx`, and `size` for both at once): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`, plus a literal-zero `-0` class for each prefix except `size`. Layout stops scale from a 64px base, so `d-h-100` is `block-size: var(--dt-layout-100)` (64px), not 8px, and `d-h-25` is 16px. A few stops are pixel-indexed (`1px`, `2px`, `8px`, `20px`, `24px`).
+- Auto-fit and auto-fill grid columns (`g-cols-fit`, `g-cols-fill`): `GRID_AUTO_COLUMN_STOPS`, the `LAYOUT_STOPS` from `100` to `800`, mapped to a minimum column width of `--dt-layout-{stop}`.
 - Flex basis (`fl-basis`): `LAYOUT_STOPS`, mapped to `--dt-layout-{stop}`, plus `d-fl-basis-auto` and `d-fl-basis-0`. There are no percentage classes.
 - Border radius (`bar` and its corner and side variants): `RADIUS_STOPS`, mapped to `--dt-size-radius-{stop}`. Stops are `0`, `100`, `200`, `300`, `350`, `400`, `450`, `500`, `550`, `600`, `pill` and `circle`.
 - Element blur and backdrop blur use `BLUR_STOPS` through `FILTER_EFFECTS`, mapped to `--dt-blur-{stop}`.
@@ -108,7 +109,7 @@ Use this for utility classes that don't follow a generated pattern, or are singl
 **Choose the right file** based on category:
 
 - Spacing utilities → `lib/build/less/utilities/spacing.less`
-- Layout (display, position, overflow, z-index) → `lib/build/less/utilities/layout.less`
+- Layout (display, object-fit, position, overflow, z-index) → `lib/build/less/utilities/layout.less`
 - Sizing (width, height) → `lib/build/less/utilities/sizing.less`
 - Flexbox → `lib/build/less/utilities/flex.less`
 - Color → `lib/build/less/utilities/colors.less`

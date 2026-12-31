@@ -5,12 +5,12 @@ keywords: ["color tokens", "base colors", "semantic colors", "palette", "12-stop
 ---
 
 > [!WARNING] Breaking Change
-> This requires migration. Use the [Color Stops Migration Tool](#migration-tool-color-stops).
+> This requires migration. If your app is on Dialtone 9.191 or earlier and hasn't been converted, use the [Color Stops Migration Tool](#migration-tool-color-stops) with `--from-9`.
 
 ## TLDR
 
 - Base color stops (black, white, gray, red, green, blue, yellow, orange, purple, magenta, gold) are >renamed to a standard 12-stop scale.
-- Use the [Color Stops Migration Tool](#migration-tool-color-stops) to rename old stops.
+- On an app on Dialtone 9.191 or earlier that hasn't been converted, use the [Color Stops Migration Tool](#migration-tool-color-stops) with `--from-9` to rename old stops. Without it, nothing changes.
 - Use the [Base to Semantic Migration Tool](#migration-tool-base-to-semantic) to upgrade base color utilities and CSS tokens to semantic equivalents.
 - Deprecated stops have been removed and will no longer resolve, e.g. `var(--dt-color-purple-350)`.
 
@@ -159,31 +159,46 @@ Stops not listed (e.g. `50`, `100`, `200`, `1000`) are unchanged for all colors.
 
 ## Migration tool: color stops
 
-`dialtone-migration-helper` scans your files for old color stop references and renames them to the new standard scale. It's included with `@dialpad/dialtone-css`.
+`dialtone-migrate` renames old color stop references to the new standard scale. It's included with `@dialpad/dialtone-css`.
+
+Most stop numbers exist on both scales: `purple-400` is valid before and after, as two different colors. The tool can't tell which one your app means, so **it changes nothing unless you pass `--from-9`**. Pass it only for an app that was on Dialtone 9.191 or earlier (7 and 8 too) and hasn't been converted yet. Don't pass it for an app that started on Dialtone 9.192 or later, or one already converted by hand.
+
+> [!CRITICAL] Check your version first
+> Run `npx dialtone-migrate --help` and look for `--from-9`. A version that doesn't list it ignores the option and converts every value, including ones already on the new scale.
 
 **The tool migrates:**
 
 - `var(--dt-color-{color}-{oldStop})` → `var(--dt-color-{color}-{newStop})`
 - Utility classes: `d-bgc-{color}-{oldStop}`, `d-fc-*`, `d-bc-*`, `d-bgg-from-*`, `d-bgg-to-*`
-- HSL variants: `-h`, `-s`, `-l`, `-hsl`
+- HSL and OKLCH variants: `-h`, `-s`, `-c`, `-l`, `-a`, `-hsl`, `-hsla`, `-oklch`, `-oklcha`
 
 ### Usage
 
 ```bash
-npx dialtone-migration-helper --cwd ./src
-# Select "color stops" from the config list
+# Report only: lists values that only the old scale has, and changes nothing
+npx dialtone-migrate --only color-stops --cwd ./src
+
+# Preview, then convert
+npx dialtone-migrate --only color-stops --from-9 --dry-run --cwd ./src
+npx dialtone-migrate --only color-stops --from-9 --cwd ./src
 ```
 
-#### Apply all changes
+### What `--from-9` does
 
-```bash
-npx dialtone-migration-helper --cwd ./src --force
-# Select "color stops" from the config list
-```
+- **Records the folder** in `.dialtone-migrations/color-stops` at the repository root, even when there was nothing to convert. Commit that file. A later run doesn't convert values in a recorded folder: it says how many it left, and still reports values only the old scale has. If you undid the run that recorded it, remove its `from-9 <folder>` line and run again.
+- **Doesn't say the migration is finished.** A run says how many values it converted and lists what it left. Check those, and check your app.
+- **Refuses a folder that already uses a new-only stop** (such as `red-800`), and lists where. Use `--cwd` on folders without them and convert the rest by hand. A new-only stack gap refuses colors too, in every run. `--only color-stops` judges colors alone: use it only if the folder's stack gaps were already converted.
+- **Refuses when it can't read a file**, since it can't tell which scale that file is on.
+- **Needs a git repository**, so a run can be undone. If a run doesn't finish, undo its changes, remove the `started <folder>` line from the record file and run again.
+- **In a monorepo**, run it once for each package that is still on Dialtone 9.191 or earlier.
+- **Skips minified files** (3 line breaks or fewer) and lists them to convert by hand.
+- **Doesn't convert** SCSS, Sass, Stylus or `.mjs` files, or a `var()` with a fallback such as `var(--dt-color-purple-350, #000)`. Convert those by hand. The run lists the old-only stops it couldn't rewrite in the files it does read, such as that fallback, `var( --dt-color-purple-350 )` or a bare custom property name. With `--from-9`, it lists those for stops on both scales too, and it also lists the values in the SCSS, Sass, Stylus and `.mjs` files.
+
+`dialtone-migration-helper` no longer runs this migration.
 
 ### File types processed
 
-- **Stylesheets**: CSS, LESS, SCSS, SASS, Stylus
+- **Stylesheets**: CSS, LESS
 - **Templates**: HTML, Vue, Markdown
 - **Scripts**: JavaScript, TypeScript, JSX, TSX
 
@@ -283,6 +298,8 @@ Notice that the same base color `red-600` maps to **different semantics** depend
 
 ## Migration tool: base to semantic
 
+Convert the color stops first: this tool reads every stop as a new-scale one.
+
 ```bash
 npx dialtone-migration-helper --cwd ./src
 # Select "base to semantic" from the config list
@@ -368,4 +385,4 @@ These tables list the most common mappings and are partial. The migration tool a
 ## Breaking changes
 
 > [!WARNING]
-> Old color stops have been **removed**. Consumers must run the color stops migration tool before upgrading. Base color usage is deprecated. Adopt semantic tokens for theme compatibility.
+> Old color stops have been **removed**. Consumers on Dialtone 9.191 or earlier must run the color stops migration tool with `--from-9` when upgrading. Base color usage is deprecated. Adopt semantic tokens for theme compatibility.

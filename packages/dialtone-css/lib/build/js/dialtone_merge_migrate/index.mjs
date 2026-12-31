@@ -23,7 +23,7 @@ const CONFIG_FOLDER = fileURLToPath(new URL('../dialtone_migration_helper/config
   const argv = yargs(hideBin(process.argv))
     .scriptName('dialtone-merge-migrate')
     .usage(
-      '$0 --config color-stops --merge-from staging\n\n' +
+      '$0 --config color-stops --merge-from staging --from-9\n\n' +
       'Runs a dialtone_migration_helper migration config scoped only to files changed on\n' +
       '--merge-from, relative to your currently checked out branch. Files changed only on\n' +
       '--merge-from are safe to auto-migrate; files also touched on your current branch are\n' +
@@ -49,6 +49,11 @@ const CONFIG_FOLDER = fileURLToPath(new URL('../dialtone_migration_helper/config
       'dry-run': {
         boolean: true,
         description: 'Preview without modifying files.',
+        default: false,
+      },
+      'from-9': {
+        boolean: true,
+        description: 'color-stops and stack-gap-to-spacing only: the files on --merge-from are on Dialtone 9.191 or earlier.',
         default: false,
       },
       force: {
@@ -99,6 +104,7 @@ const CONFIG_FOLDER = fileURLToPath(new URL('../dialtone_migration_helper/config
     dryRun: argv['dry-run'],
     force: argv.force,
     verbose: argv.verbose,
+    from9: argv['from-9'],
     config: configData,
     configLabel: configFile.replace(/\.mjs$/, ''),
     configPath: `dialtone_migration_helper/configs/${configFile}`,
