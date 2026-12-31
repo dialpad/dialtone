@@ -5,6 +5,7 @@ import DtDropdown from './Dropdown.vue';
 import DtDropdownDefaultTemplate from './DropdownDefault.story.vue';
 import DtDropdownControlledArrowsTemplate from './DropdownControlledArrows.story.vue';
 import DtDropdownMenuRolesTemplate from './DropdownMenuRoles.story.vue';
+import DtDropdownMenuCheckboxesTemplate from './DropdownMenuCheckboxes.story.vue';
 import DtDropdownLinkRowsTemplate from './DropdownLinkRows.story.vue';
 import DtDropdownVariantsTemplate from './DropdownVariants.story.vue';
 import DtDropdownScrollbarTemplate from './DropdownScrollbar.story.vue';
@@ -243,6 +244,18 @@ export const MenuRoles = {
     docs: {
       description: {
         story: 'ListItem defaults to ordinary list content. Menu actions explicitly use menuitem; persistent mutually exclusive menu choices explicitly use menuitemradio and consumer-owned selected state. Highlight moves focus without changing checked state. Listbox choices remain option.',
+      },
+    },
+  },
+};
+
+export const MenuCheckboxes = {
+  render: (args, { argTypes }) => createTemplateFromVueFile(args, argTypes, DtDropdownMenuCheckboxesTemplate),
+  args: { visibilityChangeCallback: action('logical-visibility') },
+  parameters: {
+    docs: {
+      description: {
+        story: 'A menu where you can turn several apps on and off. A radio row picks one; checkbox rows turn on as many as you like. Each row uses role="menuitemcheckbox" and selected, and the menu stays open while you change them.',
       },
     },
   },

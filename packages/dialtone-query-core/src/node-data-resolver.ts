@@ -129,7 +129,12 @@ function tryRead(fromDir: string, specifier: string, domain: Domain, policy?: Re
     // The real path keeps the check below valid when Node preserves symlinks.
     const root = realpathSync(dirname(manifest));
     if (policy && (!authorizedPath(policy.boundary, root) || !within(root, realpathSync(manifest)))) return fail('outside-lookup-boundary');
-    const file = realpathSync(createRequire(manifest).resolve(specifier));
+    const { name, version, exports, module, dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf-8'));
+    // Node remembers where a link first led, so ask from the folder it leads to now, or a
+    // reinstall is never seen. A package can only name itself through its exports map, under
+    // its own name; any other is found through the link.
+    const from = exports && name === packageName ? join(root, 'package.json') : manifest;
+    const file = realpathSync(createRequire(from).resolve(specifier));
     // Without an exports map, resolve() falls back to Node's full lookup,
     // NODE_PATH included, so only accept the package's own files.
     if (!file.startsWith(root + sep)) return fail('outside-lookup-boundary');
@@ -137,7 +142,6 @@ function tryRead(fromDir: string, specifier: string, domain: Domain, policy?: Re
     const bytes = readFileSync(file);
     const data = JSON.parse(bytes.toString('utf-8'));
     if (data === null || (domain === 'components' && !Array.isArray(data))) return fail('malformed-or-unsupported-dataset');
-    const { name, version, exports, module, dependencies } = JSON.parse(readFileSync(manifest, 'utf-8'));
     if (policy && (name !== packageName || typeof version !== 'string' || !version || !validData(domain, data)))
       return fail('malformed-or-unsupported-dataset');
     // Only the CLI reads without validData, so only its records need unreadable parts dropped.

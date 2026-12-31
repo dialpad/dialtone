@@ -75,15 +75,18 @@ Choose the role from the surrounding widget. A checkmark or `selected=true` neve
 | Ordinary `ul` or `ol` | `listitem` (default) | `selected` shows a visual checkmark. |
 | Action inside a Dropdown menu | `menuitem` | Activating performs an action. |
 | Persistent, mutually exclusive choice inside a Dropdown menu | `menuitemradio` | The consumer sets `selected`; it controls both the checkmark and `aria-checked`. |
+| Turn several things on and off in a Dropdown menu | `menuitemcheckbox` | You set `selected`. It shows the checkmark and sets `aria-checked`. |
 | Choice inside a listbox, such as Combobox | `option` | Preserve the parent widget's selection and keyboard contract. |
 
-Menu radios are menu choices, not native form radio inputs. Keep exactly one row selected when the menu represents one committed choice. Moving keyboard or mouse highlight does not change `aria-checked`; activation requests the consumer's update. Only `option` rows carry `aria-selected`, which follows the keyboard or mouse highlight; `menuitem` and `menuitemradio` rows don't, because those roles don't support it. The highlight looks the same for every role.
+A checkbox row is for something like a menu where you can turn several apps on and off. A radio row is for picking one; checkbox rows let you turn on as many as you like. Neither is a form input.
 
-Use [Dropdown's persistent-choice example](dropdown.md#persistent-menu-choices) for the menu parent, optional ListItemGroup heading, and selection handlers. Listbox choices remain `option`, even when only one value can be selected. See also the [Menu Roles story](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-roles).
+For radio rows, keep exactly one selected when the menu represents one committed choice. A checkbox row is either on or off, with no in-between state. Enter and Space each emit `click` once and don't scroll the page. Holding the key down doesn't toggle a checkbox row again. Moving keyboard or mouse highlight does not change `aria-checked`; activation requests the consumer's update. Only `option` rows carry `aria-selected`, which follows the keyboard or mouse highlight; `menuitem`, `menuitemradio` and `menuitemcheckbox` rows don't, because those roles don't support it. The highlight looks the same for every role.
+
+Dropdown has full examples of [picking one](dropdown.md#persistent-menu-choices) and [turning several on and off](dropdown.md#multiple-choices), with the menu, an optional heading, and the click handlers. Listbox choices remain `option`, even when only one value can be selected. See also the [Menu Roles](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-roles) and [Menu Checkboxes](https://dialtone.dialpad.com/vue/?path=/story/components-dropdown--menu-checkboxes) stories.
 
 ## Disabled
 
-Set `disabled` on a row that can't be activated right now. The row renders `aria-disabled="true"` and the disabled style, and it doesn't emit `click` for pointer, Enter or Space, and cancels the native default. A disabled [link row](#links) renders without its destination, so no mouse button opens it. It still emits `keydown`, `mousemove` and `mouseleave`, and stays focusable and reachable with the arrow keys, Home, End and typeahead, so keyboard and screen reader users can find it and learn why it's unavailable. This follows the WAI-ARIA Authoring Practices guidance on [focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols), which keeps disabled menu items focusable. Use it on interactive rows (`menuitem`, `menuitemradio` or `option`), where assistive technology announces the state.
+Set `disabled` on a row that can't be activated right now. The row renders `aria-disabled="true"` and the disabled style, and it doesn't emit `click` for pointer, Enter or Space, and cancels the native default. A disabled [link row](#links) renders without its destination, so no mouse button opens it. It still emits `keydown`, `mousemove` and `mouseleave`, and stays focusable and reachable with the arrow keys, Home, End and typeahead, so keyboard and screen reader users can find it and learn why it's unavailable. This follows the WAI-ARIA Authoring Practices guidance on [focusability of disabled controls](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#focusabilityofdisabledcontrols), which keeps disabled menu items focusable. Use it on interactive rows (`menuitem`, `menuitemradio`, `menuitemcheckbox` or `option`), where assistive technology announces the state.
 
 Put the reason in the `subtitle` slot, hide that text from the row's name with `aria-hidden`, and point `aria-describedby` at it. Interactive rows take their name from their content, so without `aria-hidden` the reason would be repeated in the name; `aria-describedby` still reads it as the description.
 
@@ -118,7 +121,7 @@ The style comes from the `disabled` prop. A row that sets `aria-disabled` withou
 
 Set `href` or `to` to make the row navigate. `href` renders an `<a>`, with `target` and `rel` when you set them. `to` renders a vue-router link and takes precedence over `href`; `replace` applies to it, and `target` and `rel` don't. These props mirror [DtButton's link props](button.md#navigation). Without vue-router installed, a `to` row renders without a destination and warns in development.
 
-In a [Dropdown](dropdown.md) menu, give link rows `role="menuitem"` (or `menuitemradio`) and close the menu from `@click`:
+In a [Dropdown](dropdown.md) menu, give link rows `role="menuitem"` (or `menuitemradio` for the current choice of several) and close the menu from `@click`:
 
 ```vue demo
 <dt-dropdown>

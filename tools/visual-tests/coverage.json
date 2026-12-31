@@ -758,6 +758,15 @@
       "globals": {}
     },
     {
+      "id": "components-dropdown--menu-checkboxes",
+      "name": "Components/Dropdown: Menu Checkboxes",
+      "importPath": "./components/Dropdown/Dropdown.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-dropdown--menu-roles",
       "name": "Components/Dropdown: Menu Roles",
       "importPath": "./components/Dropdown/Dropdown.stories.js",

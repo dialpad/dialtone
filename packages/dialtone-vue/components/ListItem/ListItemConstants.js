@@ -1,4 +1,7 @@
-export const LIST_ITEM_ROLES = ['listitem', 'menuitem', 'option', 'menuitemradio'];
+export const LIST_ITEM_ROLES = ['listitem', 'menuitem', 'option', 'menuitemradio', 'menuitemcheckbox'];
+
+// Menu choices that carry aria-checked.
+export const LIST_ITEM_CHECKABLE_ROLES = ['menuitemradio', 'menuitemcheckbox'];
 
 export const LIST_ITEM_TYPES = {
   DEFAULT: 'default',
