@@ -1,3 +1,10 @@
+## [2.5.1](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.5.0...dialtone-tokens/v2.5.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **Dialtone Tokens:** DLT-4256 lighten muted shell action text in dark mode ([#2024](https://github.com/dialpad/dialtone/issues/2024)) ([586e06d](https://github.com/dialpad/dialtone/commit/586e06d7d7fd69efd527f45919c05f392104ed48))
+
 # [2.5.0](https://github.com/dialpad/dialtone/compare/dialtone-tokens/v2.4.0...dialtone-tokens/v2.5.0) (2026-12-18)
 
 
