@@ -8,7 +8,7 @@ Both utility families use the same `--dt-blur-{stop}` tokens. For example, stop 
 
 ## Backdrop blur
 
-Use `d-bd-blur-{stop}` to soften the content behind an element. The example uses the [solid fallback](#solid-fallback) below to keep the text readable. Use `d-bd-blur-none` to clear the blur set by Dialtone utilities. Use `d-bd-filter-none` to clear the entire backdrop filter.
+Use `d-bd-blur-{stop}` to soften the content behind an element. The example below uses a [solid fallback](#solid-fallback) to keep the text readable when browser support or accessibility settings prevent a translucent overlay. Use `d-bd-blur-none` to clear the blur set by Dialtone utilities. Use `d-bd-filter-none` to clear the entire backdrop filter.
 
 ```vue demo
 <!-- @wrapper -->
