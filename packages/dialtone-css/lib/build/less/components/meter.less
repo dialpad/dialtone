@@ -18,7 +18,7 @@
 //  ----------------------------------------------------------------------------
 @layer dialtone.components {
 .d-meter {
-  // Opaque, so a lit segment and the solid fill match, and 3:1 on the track in every theme
+  // Opaque, so a lit segment and the solid fill match
   --meter-color: var(--dt-color-foreground-tertiary);
   --meter-size: calc(var(--dt-layout-25) / 4);
   --meter-radius: var(--dt-size-radius-pill);
@@ -54,7 +54,8 @@
 
 .d-meter__track,
 .d-meter__segment {
-  background: var(--dt-color-border-subtle);
+  // Not --dt-color-border-subtle: the high-contrast theme darkens it, which hides most kinds
+  background: var(--dt-color-surface-moderate-opaque);
   border-radius: var(--meter-radius);
 }
 
