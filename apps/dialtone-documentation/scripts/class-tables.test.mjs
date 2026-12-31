@@ -110,7 +110,7 @@ test.each(['dialtone.css', 'no-layers/dialtone.css'])('%s pairs each logical off
       const physical = `d-${sides[prefix]}${suffix}`;
       const rule = rules.get(`.${logical}`);
       assert.ok(rule, logical);
-      assert.ok(rule.selectors.includes(`.${physical}`), `${logical} should share a rule with ${physical}`);
+      assert.deepEqual(rule.selectors, [`.${logical}`, `.${physical}`], `${logical} should come first for lookup`);
       const declarations = rule.nodes.map(({ prop, value, important }) => ({ prop, value, important }));
       assert.deepEqual(declarations, [{ prop: direction, value, important: true }], logical);
       assert.deepEqual(builtDocs[logical].values, builtDocs[physical].values, logical);
