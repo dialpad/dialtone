@@ -126,6 +126,13 @@ export const cases = [
       },
     },
   ),
+  leads('utility-backdrop-blur-radius', 'utilities', 'backdrop blur 8px', 'd-bd-blur-100'),
+  missing(
+    'utility-backdrop-blur-missing-radius',
+    'utilities',
+    'backdrop blur 10px',
+    'No results found for "backdrop blur 10px".',
+  ),
   baseline(
     'utility-display-facts',
     'utilities',

@@ -2,6 +2,7 @@
 // UTILITY CLASSES SEARCH TOOL
 // ============================================================================
 
+import { searchWordPattern } from '../utils/search-word.js';
 import { applySmartFilterKeepingExact, sortExactFirst } from '../utils/filters.js';
 import { components as bundledComponents } from '../data.js';
 import type {
@@ -278,30 +279,7 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
   const normalized = exactName.replace(/[/-]/g, ' ');
   const words = normalized.split(/\s+/).filter(w => w.length > 0);
 
-  // Create regex for each word (handle px/rem conversion)
-  const regexArray = words.map((word: string) => {
-    // For px values, create regex that matches EITHER px OR rem
-    if (word.endsWith('px')) {
-      const px = parseFloat(word);
-      const rem = `${px / 10}rem`;
-      const escapedPx = word.replace(/\./g, '\\.');
-      const escapedRem = rem.replace(/\./g, '\\.');
-      return new RegExp(`(${escapedPx}|${escapedRem})`, 'i');
-    }
-
-    // For rem values, create regex that matches EITHER rem OR px
-    if (word.endsWith('rem')) {
-      const remValue = parseFloat(word);
-      const px = `${remValue * 10}px`;
-      const escapedRem = word.replace(/\./g, '\\.');
-      const escapedPx = px.replace(/\./g, '\\.');
-      return new RegExp(`(${escapedRem}|${escapedPx})`, 'i');
-    }
-
-    // For other words, simple regex
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(escaped, 'i');
-  });
+  const regexArray = words.map(word => searchWordPattern(word));
 
   console.error(`[CLASS SEARCH DEBUG] Words:`, words);
 
