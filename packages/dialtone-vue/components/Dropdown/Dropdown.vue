@@ -487,7 +487,7 @@ export default {
         },
 
         keydown: event => {
-          const eventCode = event.code;
+          const eventCode = event.key === 'Enter' ? EVENT_KEYNAMES.enter : event.code;
           const isArrow = [EVENT_KEYNAMES.up, EVENT_KEYNAMES.arrowup,
             EVENT_KEYNAMES.down, EVENT_KEYNAMES.arrowdown].includes(eventCode);
 

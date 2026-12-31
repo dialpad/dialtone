@@ -69,6 +69,7 @@ import {
   LIST_ITEM_ROLES,
   LIST_ITEM_TYPES,
   LIST_ITEM_NAVIGATION_TYPES,
+  LIST_ITEM_OWN_ENTER_SELECTOR,
 } from './ListItemConstants';
 import { getCurrentInstance, resolveDynamicComponent, unref, warn } from 'vue';
 import utils from '@/common/utils';
@@ -99,6 +100,7 @@ export default {
    */
   inject: {
     highlightId: { default: null },
+    isInsideCombobox: { default: null },
   },
 
   // Attributes go on the row element, not on the RouterLink wrapper.
@@ -401,7 +403,13 @@ export default {
     },
 
     onKeydown (event) {
-      const code = event.code.toLowerCase();
+      // The keypad's Enter has its own code. A button, link or field keeps its own Enter, the row itself
+      // included; a link row is handled below. Inside a combobox, the combobox handles it.
+      const row = event.currentTarget;
+      const control = event.target.closest(LIST_ITEM_OWN_ENTER_SELECTOR);
+      const isRowEnter = event.key === 'Enter' && !this.isInsideCombobox?.(row) &&
+        !(row.contains(control) && !(control === row && row.tagName === 'A'));
+      const code = isRowEnter ? 'enter' : event.code.toLowerCase();
       // The browser turns Enter on a link into a click, which emits; emitting here too would double it.
       const isNativeLinkEnter = code === 'enter' && this.isNativeLinkActivation(event);
       if (['enter', 'space'].includes(code) && !isNativeLinkEnter) {

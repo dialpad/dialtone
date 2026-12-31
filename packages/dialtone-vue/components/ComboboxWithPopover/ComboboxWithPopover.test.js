@@ -711,4 +711,21 @@ describe('DtComboboxWithPopover Tests', () => {
       expect(dialog.classList.contains('custom-dialog-class')).toBe(true);
     });
   });
+
+  it('lets a row in a body-appended list act on keypad Enter itself', async () => {
+    const onClick = vi.fn();
+    const combobox = mount(DtComboboxWithPopover, {
+      attachTo: document.body,
+      props: { showList: true, label: 'Choose' },
+      slots: {
+        input: '<input />',
+        list: ({ listProps }) => h('ol', listProps, [h(DtListItem, { id: 'body-row', role: 'option', onClick })]),
+      },
+    });
+    await flushPromises();
+    const row = document.getElementById('body-row');
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    combobox.unmount();
+  });
 });

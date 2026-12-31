@@ -547,6 +547,16 @@ describe('ListItem links', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
+    it('leaves keypad Enter on a to row to the browser', () => {
+      mountItem({ to: '/settings', role: 'menuitem' });
+      const event = new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true, cancelable: true });
+      item.element.dispatchEvent(event);
+
+      expect(item.emitted('click')).toBeUndefined();
+      expect(event.defaultPrevented).toBe(false);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
     it('renders an empty href', () => {
       mountItem({ elementType: 'a', href: '' });
 
@@ -789,6 +799,49 @@ describe('ListItem links', () => {
       expect(item.element).toBe(element);
       expect(document.activeElement).toBe(element);
       expect(item.attributes('href')).toBeUndefined();
+    });
+  });
+
+  describe('keypad Enter', () => {
+    const press = el => {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true, cancelable: true });
+      el.dispatchEvent(event);
+      return event;
+    };
+
+    it.each([
+      ['a menu row', { role: 'menuitem' }, 1, false],
+      ['a menu radio', { role: 'menuitemradio', id: 'radio' }, 1, true],
+      ['an option', { role: 'option' }, 1, false],
+      ['a disabled row', { role: 'menuitem', disabled: true }, 0, true],
+      ['a link row, left to the browser', { role: 'menuitem', href: '#settings' }, 0, false],
+      ['a button row, left to the browser', { elementType: 'button' }, 0, false],
+      ['a summary row, left to the browser', { elementType: 'summary' }, 0, false],
+    ])('on %s', (name, props, clicks, prevented) => {
+      const item = mount(DtListItem, { props: { navigationType: 'arrow-keys', ...props } });
+      const event = press(item.element);
+      expect(item.emitted('click') ?? []).toHaveLength(clicks);
+      expect(event.defaultPrevented).toBe(prevented);
+      item.unmount();
+    });
+
+    it.each([
+      ['<button>More</button>', 'button', 0],
+      ['<a href="#more">More</a>', 'a', 0],
+      ['<input>', 'input', 0],
+      ['<span tabindex="0">More</span>', 'span', 1],
+    ])('on %s inside a row', (html, selector, clicks) => {
+      const item = mount(DtListItem, { slots: { default: html } });
+      press(item.find(selector).element);
+      expect(item.emitted('click') ?? []).toHaveLength(clicks);
+      item.unmount();
+    });
+
+    it('emits click once when the row keydown listener cancels it on a link row', () => {
+      const item = mount(DtListItem, { props: { href: '#settings' }, attrs: { onKeydown: e => e.preventDefault() } });
+      press(item.element);
+      expect(item.emitted('click')).toHaveLength(1);
+      item.unmount();
     });
   });
 });

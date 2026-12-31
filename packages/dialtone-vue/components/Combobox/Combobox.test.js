@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils';
 import { h } from 'vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtListItemGroup } from '@/components/ListItemGroup';
@@ -638,6 +639,43 @@ describe('DtCombobox Tests', () => {
         // The browser default stays, so a type="search" input still clears.
         expect(event.defaultPrevented).toBe(false);
       });
+    });
+  });
+
+  // Regression guard: the combobox handles this key, so a row in here must not act on it as well.
+  describe('keypad Enter on a row inside an inline combobox', () => {
+    let combobox;
+    let rowClicks;
+    const mountRows = async (props) => {
+      rowClicks = [];
+      const row = id => h(DtListItem, {
+        id, role: 'option', navigationType: 'arrow-keys', onClick: () => rowClicks.push(id),
+      }, () => [h('span', { tabindex: 0 }, id)]);
+      combobox = mount(DtCombobox, {
+        attachTo: document.body,
+        props: { showList: true, label: 'Choose', ...props },
+        slots: { input: '<input />', list: ({ listProps }) => h('ol', listProps, [row('a'), row('b')]) },
+      });
+      await flushPromises();
+      await combobox.find('#b').trigger('mousemove');
+    };
+
+    afterEach(() => combobox.unmount());
+
+    it.each([
+      [true, '#b', ['b']],
+      [true, '#b span', ['b']],
+      [true, '#a', ['b']],
+      [false, '#b', []],
+      [false, '#a', []],
+    ])('with clickOnSelect %s, from %s, selects the highlighted row', async (clickOnSelect, selector, clicks) => {
+      await mountRows({ clickOnSelect });
+      const target = combobox.find(selector);
+      target.element.focus();
+      expect(document.activeElement).toBe(target.element);
+      await target.trigger('keydown', { key: 'Enter', code: 'NumpadEnter' });
+      expect(rowClicks).toEqual(clicks);
+      expect(combobox.emitted('select')).toEqual([[1]]);
     });
   });
 });

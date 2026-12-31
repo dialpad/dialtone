@@ -1003,4 +1003,11 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
     });
   });
+
+  it.each(['Enter', 'NumpadEnter'])('treats %s on the trigger as a keyboard open', async code => {
+    mountMenu({ open: null });
+    await wrapper.get('[data-qa="trigger"]').trigger('keydown', { key: 'Enter', code });
+    // The first-row highlight that follows is timing-dependent in jsdom; the browser check covers it.
+    expect(wrapper.vm.openedWithKeyboard).toBe(true);
+  });
 });
