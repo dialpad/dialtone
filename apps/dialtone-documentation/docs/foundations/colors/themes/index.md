@@ -299,9 +299,9 @@ This structure allows for a cascading effect: changing a shell base token automa
 
 The shell is the frame around an app: the top bar, the side rail and the sidebar. Page content sits inside it.
 
-Use shell colors only on that frame. They change with the theme, and theming only changes the frame. Most apps set them once, on the wrappers that hold the whole app, so you'll rarely need them in a component. For anything inside a page, use the regular [background](/utilities/backgrounds/color.html), [border](/utilities/borders/color.html), [divider](/utilities/borders/divide-color.html) and [font](/utilities/typography/font-color.html) colors.
+Use shell colors only on that frame. Shell colors change with the theme and with light and dark mode. Page colors only change with the mode. Most apps set them once, on the wrappers that hold the whole app, so you'll rarely need them in a component. For anything inside a page, use the regular [background](../../../utilities/backgrounds/color.md), [border](../../../utilities/borders/color.md), [divider](../../../utilities/borders/divide-color.md) and [font](../../../utilities/typography/font-color.md) colors.
 
-In this example the top bar and sidebar use shell colors, and the page inside them uses regular colors.
+In this example the top bar and sidebar use shell colors, and the page inside them uses regular colors. Point at Channels, then press it, to see its background change.
 
 ```vue demo
 <dt-box class="d-bgc-shell-default d-fc-shell-primary" inline-size="100p">
@@ -312,7 +312,7 @@ In this example the top bar and sidebar use shell colors, and the page inside th
         <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-primary d-bgc-shell-action-muted-selected" aria-current="true">
           Inbox
         </dt-button>
-        <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-primary h:d-bgc-shell-action-muted-hover">
+        <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-primary d-bgc-shell-action-muted">
           Channels
         </dt-button>
       </dt-stack>
@@ -330,10 +330,19 @@ Pick a class by what you're coloring:
 | Text and icons on the frame | `d-fc-shell-primary` | `--dt-shell-color-foreground-primary` |
 | A border on the frame | `d-bc-shell-default` | `--dt-shell-color-border-default` |
 | Lines between items on the frame | `d-divide-shell-default` | `--dt-shell-color-border-default` |
-| A button or navigation item, and its hover, active and selected states | `d-bgc-shell-action-muted-hover` | `--dt-shell-action-color-background-muted-hover` |
+| A button or navigation item | `d-bgc-shell-action-muted` | `--dt-shell-action-color-background-muted-default`, `-hover` and `-active` |
+| The selected button or navigation item | `d-bgc-shell-action-muted-selected` | `--dt-shell-action-color-background-muted-selected` |
 | A mention count | `d-bgc-shell-mention-primary` | `--dt-shell-mention-color-surface-primary` |
 
-Every class is listed in the tables for [background](/utilities/backgrounds/color.html#classes), [border](/utilities/borders/color.html#classes), [divider](/utilities/borders/divide-color.html#classes) and [font](/utilities/typography/font-color.html#classes) color. Use the variable when you write your own CSS. The shell base, logo and presence tokens have no class, so use their variables from the [token catalog](/tokens/).
+Four classes change color by themselves when someone points at the element or presses it: `d-bgc-shell-action-primary`, `d-bgc-shell-action-secondary`, `d-bgc-shell-action-muted` and `d-fc-shell-action-muted`.
+
+- You don't add a class for hover or press. They have no `h:`, `f:` or `fv:` version.
+- They stay still on an element that is `disabled` or has `aria-disabled="true"`.
+- For the selected item, use the `-selected` class. It keeps its color on hover and press.
+- The element that has the class is the one that reacts. Text with `d-fc-shell-action-muted` changes when someone points at the text, not at the row around it.
+- Don't add an opacity class such as `d-bgo50`. The states can then look the same.
+
+Every class is listed in the tables for [background](../../../utilities/backgrounds/color.md#classes), [border](../../../utilities/borders/color.md#classes), [divider](../../../utilities/borders/divide-color.md#classes) and [font](../../../utilities/typography/font-color.md#classes) color. Use the variable when you write your own CSS. The shell base, logo and presence tokens have no class, so use their variables from the [token catalog](/tokens/).
 
 ## Accessibility
 

@@ -150,6 +150,14 @@ const generatedRules = {
   tokenFlexBasis: [],
 };
 
+// :where() keeps each state at one class of specificity, so source order decides.
+const ENABLED = ':not(:disabled, [aria-disabled="true"])';
+const STATE_SELECTORS = {
+  default: '',
+  hover: `:where(:hover${ENABLED})`,
+  active: `:where(:active${ENABLED})`,
+};
+
 //    Utility classes generation      //
 
 /**
@@ -228,6 +236,29 @@ function colorUtilities (clonedSource, declaration) {
     }));
   }
 
+  /**
+   * Turn each set of -default, -hover and -active colors into one class that changes with the pointer.
+   * @returns {Object[]} the colors that aren't part of a set
+   */
+  function _generateStatefulColors (colors, prefix, prop, opacityVar, rules) {
+    const names = new Set(colors.map(({ colorName }) => colorName));
+    const setOf = colorName => colorName.replace(/-(default|hover|active)$/, '');
+    const isStateful = ({ colorName }) => setOf(colorName) !== colorName &&
+      Object.keys(STATE_SELECTORS).every(state => names.has(`${setOf(colorName)}-${state}`));
+
+    // State by state, so every :active rule comes after every :hover rule.
+    Object.entries(STATE_SELECTORS).forEach(([state, stateSelector]) => {
+      colors
+        .filter(color => isStateful(color) && color.colorName.endsWith(`-${state}`))
+        .forEach(({ token, colorName }) => rules.push(new Rule({
+          source: clonedSource,
+          selector: `.${prefix}-${setOf(colorName)}${stateSelector}`,
+          nodes: _generateColorNodes(token, prop, opacityVar),
+        })));
+    });
+    return colors.filter(color => !isStateful(color));
+  }
+
   baseColors.forEach(({ token, colorName }) => {
     _generateForegroundColors(token, colorName);
     _generateBorderColors(token, colorName);
@@ -272,12 +303,11 @@ function colorUtilities (clonedSource, declaration) {
     _generateBorderColors(token, colorName);
     _generateSurfaceColors(token, colorName);
   });
-  shellForegroundColors.forEach(({ token, colorName }) => {
-    _generateForegroundColors(token, colorName);
-  });
-  shellSurfaceColors.forEach(({ token, colorName }) => {
-    _generateSurfaceColors(token, colorName);
-  });
+  // The sets come first, so their -selected class wins when a row has both.
+  _generateStatefulColors(shellForegroundColors, 'd-fc', 'color', '--fco', generatedRules.fontColor)
+    .forEach(({ token, colorName }) => _generateForegroundColors(token, colorName));
+  _generateStatefulColors(shellSurfaceColors, 'd-bgc', 'background-color', '--bgo', generatedRules.backgroundColor)
+    .forEach(({ token, colorName }) => _generateSurfaceColors(token, colorName));
   shellBorderColors.forEach(({ token, colorName }) => {
     _generateBorderColors(token, colorName);
     _generateDividerColors(token, colorName);
