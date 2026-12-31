@@ -1,3 +1,27 @@
+# [1.27.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.26.0...dialtone-mcp-server/v1.27.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **Dialtone Mcp Server:** DLT-4253 wait for a Dialtone upgrade to install ([#2019](https://github.com/dialpad/dialtone/issues/2019)) ([b41ea63](https://github.com/dialpad/dialtone/commit/b41ea63c82216c3ac546e2fe03e34dfb69c18206))
+* **Dialtone Tokens:** DLT-4256 lighten muted shell action text in dark mode ([#2024](https://github.com/dialpad/dialtone/issues/2024)) ([586e06d](https://github.com/dialpad/dialtone/commit/586e06d7d7fd69efd527f45919c05f392104ed48))
+* **Dialtone Vue:** DLT-4255 activate rows with the number keypad's Enter ([#2021](https://github.com/dialpad/dialtone/issues/2021)) ([7a29941](https://github.com/dialpad/dialtone/commit/7a29941fd161d5f14fbfbc041bd2397a8393c2e6))
+* **Eslint Plugin Dialtone, Stylelint Plugin Dialtone:** NO-JIRA name the current migration version ([#2013](https://github.com/dialpad/dialtone/issues/2013)) ([f758aa6](https://github.com/dialpad/dialtone/commit/f758aa66e7d1c74d67d28eb55d63d4759750214f))
+
+
+### Documentation
+
+* DLT-4246 move agent setup up in the nav and mark it new ([#2011](https://github.com/dialpad/dialtone/issues/2011)) ([fa4cf55](https://github.com/dialpad/dialtone/commit/fa4cf5532a78ebca924bb57d3400bcc6c7db4727))
+
+
+### Features
+
+* **Dialtone Mcp Server:** DLT-4247 have assistants offer and refresh the Dialtone setup ([#2015](https://github.com/dialpad/dialtone/issues/2015)) ([2c4198b](https://github.com/dialpad/dialtone/commit/2c4198bedc590809a4ff9b8f8ec3be1d2180cd86))
+* **Empty State:** DLT-4223 add headingLevel prop ([#2010](https://github.com/dialpad/dialtone/issues/2010)) ([bfc81d4](https://github.com/dialpad/dialtone/commit/bfc81d46434bc3184078eb5e4e364b4ed4b9630a))
+* **List Item:** DLT-4224 add the menuitemcheckbox role ([#2018](https://github.com/dialpad/dialtone/issues/2018)) ([fad47d9](https://github.com/dialpad/dialtone/commit/fad47d9c84d35dbf333514e32f96dff55f5161ec))
+* **Utilities:** DLT-4227 add auto-fit and auto-fill grid column classes ([#2016](https://github.com/dialpad/dialtone/issues/2016)) ([41a77da](https://github.com/dialpad/dialtone/commit/41a77da0e0fe46a93b6db961a6971b9fdca21e7d))
+* **Utilities:** DLT-4231 add object-fit utility classes ([#2014](https://github.com/dialpad/dialtone/issues/2014)) ([a49eaa3](https://github.com/dialpad/dialtone/commit/a49eaa30fccbbe3c9df709a33cfe93e39cc69fbb))
+
 # [1.26.0](https://github.com/dialpad/dialtone/compare/dialtone-mcp-server/v1.25.0...dialtone-mcp-server/v1.26.0) (2026-12-30)
 
 
