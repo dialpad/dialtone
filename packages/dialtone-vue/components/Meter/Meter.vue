@@ -127,10 +127,11 @@ const range = computed(() => {
   return { min, max: Math.max(min, max) };
 });
 
-// NaN falls back to min.
+// NaN, or a value that hasn't loaded yet, falls back to min.
 const clampedValue = computed(() => {
   const { min, max } = range.value;
-  return Number.isNaN(props.value) ? min : Math.min(Math.max(props.value, min), max);
+  // The global isNaN, so undefined counts too
+  return isNaN(props.value) ? min : Math.min(Math.max(props.value, min), max);
 });
 
 // 0 to 1

@@ -118,6 +118,7 @@ describe('DtMeter Tests', () => {
       [150, '100', '100%'],
       [-10, '0', ''],
       [NaN, '0', ''],
+      [undefined, '0', ''],
       [Infinity, '100', '100%'],
     ])('warns and clamps a value of %s', (value, valueNow, expectedFill) => {
       mockProps = { value };
