@@ -94,7 +94,10 @@ function captureSummary(root, inventory) {
   assert.equal(summary.renderer.playwright, version, 'Renderer version changed');
   assert.equal(summary.renderer.image, `mcr.microsoft.com/playwright:v${version}-noble`);
   assert.match(summary.browserVersion ?? '', /^\d+\.\d+\.\d+\.\d+$/);
-  assert.deepEqual(summary.build?.source, inventory.source);
+  // captureCommit is added after the build stamp; all stamped fields must still match.
+  const buildSource = { ...inventory.source };
+  delete buildSource.captureCommit;
+  assert.deepEqual(summary.build?.source, buildSource, 'Build provenance differs from captured source');
   const plan = benchmarkPlan(summary.plan?.length === 9 ? '3' : '2');
   assert.deepEqual(summary.plan, plan, 'Incomplete repeatability plan');
   assert.equal(summary.runs?.length, plan.length);

@@ -84,16 +84,20 @@ The existing native capture workflow remains candidate-only. Download its comple
 `current-capture` directory, including inventory, summary, all six or nine run
 reports and their PNG/state files. The offline review command verifies native
 AMD64 renderer provenance, health and repeatability from those files before
-comparing one retained run. It never renders on the reviewer’s machine, starts
-Docker or changes the capture/Percy workflows.
+comparing one retained run. Build stamps contain the source commit and all
+source/index/output hashes; capture metadata adds `captureCommit` later. Preflight
+checks that capture commit separately against the source commit and requires an
+exact match for every stamped provenance field. It never renders on the
+reviewer’s machine, starts Docker or changes the capture/Percy workflows.
 
 The full inventory must match the current coverage decisions: **291 selected
 stories and ten explicit exclusions**. This includes Dropdown Menu Checkboxes,
 Input With Step Buttons and Input With Split Step Buttons. The historical
-288-story control is intentionally rejected as incomplete for this route;
-collect a new native campaign from a reviewed merged source containing all 291.
-These are inventory requirements, not a claim that the new 291-story native
-campaign has already passed.
+288-story control is intentionally rejected as incomplete for this route.
+The [native campaign on `df5c332cc`](https://github.com/dialpad/dialtone/actions/runs/53035454439)
+now supplies the complete 291-story evidence: all six runs passed and all 1,746
+PNG/state pairs were saved. Actual candidate content/state review and baseline
+approval remain separate gates.
 
 From the repository root, compare the downloaded bundle:
 
@@ -171,9 +175,10 @@ relocated-report approval, selective update, restoration and a state-only change
 Run this separate validation when changing the review flow;
 it is kept out of the fast helper suite and existing workflow steps. These are
 integration tests of the review flow, not a native rendering campaign or matched
-Percy validation. After merge, run the native
+Percy validation. After the preflight fix merges, use the retained native
 291-story campaign, review its content/states and exercise this flow on that
 real evidence before accepting production baselines or judging Percy agreement.
+A provenance-only preflight fix does not require recapturing unchanged images.
 
 ### Performance validation
 

@@ -52,6 +52,8 @@ export function reviewFixture(t) {
   });
   const source = { version: 2, sourceCommit: 'a'.repeat(40), captureCommit: 'a'.repeat(40),
     sourceFingerprint: 'b'.repeat(64), indexHash: 'c'.repeat(64), outputHash: 'd'.repeat(64) };
+  const buildSource = { ...source };
+  delete buildSource.captureCommit;
   const coverage = currentCoverage();
   const index = { entries: Object.fromEntries(coverage.stories.map((s) => [s.id, { id: s.id, type: 'story' }])) };
   const inventory = createCurrentInventory(index, coverage.stories.map((s) => ({
@@ -61,7 +63,7 @@ export function reviewFixture(t) {
   const version = createRequire(import.meta.url)('@playwright/test/package.json').version;
   const summary = {
     schemaVersion: 1, candidateOnly: true, fatalError: null, source, policy: inventory.policy,
-    harnessCommit: 'e'.repeat(40), browserVersion: '1.2.3.4', build: { source },
+    harnessCommit: 'e'.repeat(40), browserVersion: '1.2.3.4', build: { source: buildSource },
     renderer: { architecture: 'amd64', playwright: version, image: `mcr.microsoft.com/playwright:v${version}-noble` },
     plan, runs: [],
   };

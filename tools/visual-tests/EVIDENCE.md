@@ -2041,3 +2041,27 @@ differing pixel; encoding-only PNG changes still pass. TypeScript, ESLint,
 Markdown, instruction contracts and all 287 immutable export checks passed.
 All 365 protected inputs matched the pre-fix commit. These are host review-flow
 checks; no native capture was dispatched or production image approved.
+
+## Offline capture provenance preflight
+
+The native 291-story campaign on `df5c332cc` completed successfully in
+[run 53035454439](https://github.com/dialpad/dialtone/actions/runs/53035454439),
+with 1,746 healthy saved PNG/state pairs across two repetitions at 1/2/4 workers.
+The first offline preflight rejected its real metadata: build stamps have five
+provenance fields, while runtime capture provenance adds `captureCommit`.
+
+Preflight now compares every stamped field exactly after separating only that
+capture-only field. The capture commit must still match the source commit.
+Regression fixtures use the actual producer shape; missing, extra or mismatched
+build fields and missing/mismatched capture commits remain rejected. The
+existing native bundle passes complete read-only coverage, source, health and
+repeatability validation without a new capture or an image update. Real candidate
+review and approval remain separate from accepting valid provenance.
+
+Validation passed 151 helper tests, type checking, ESLint and the complete
+291-image comparison/selective-update/restore integration cycle with the
+corrected metadata shape. The real native artifact also passes preflight and
+reaches the comparison command: its first report has 291 missing references,
+as expected for an empty unapproved review set, and no comparator errors.
+No images were approved. Percy, the 69 pilot baselines and all 287 exports
+remain unchanged; no native workflow was retriggered.
