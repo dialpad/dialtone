@@ -155,7 +155,7 @@ function isCatalogValueWord(word: string, data: UtilityClassesData): boolean {
  * A physical side class (d-ml-100, d-l-0) shares its declarations with a logical twin (d-mis-100, d-iis-0), so the
  * twin is found in the catalog rather than from a list of physical prefixes.
  */
-function isPhysicalSideTwin(name: string, data: UtilityClassesData): boolean {
+function isPhysicalSideTwin(name: string, data: UtilityClassesData, matches?: (twin: string) => boolean): boolean {
   if (LOGICAL_SIDE_NAME.test(name)) return false;
   let index = classesBySignature.get(data);
   if (!index) {
@@ -166,7 +166,8 @@ function isPhysicalSideTwin(name: string, data: UtilityClassesData): boolean {
     }
     classesBySignature.set(data, index);
   }
-  return (index.get(JSON.stringify(data[name].values)) ?? []).some(twin => LOGICAL_SIDE_NAME.test(twin));
+  return (index.get(JSON.stringify(data[name].values)) ?? []).some(twin =>
+    LOGICAL_SIDE_NAME.test(twin) && (!matches || matches(twin)));
 }
 
 /**
@@ -327,10 +328,14 @@ export function searchUtilityClasses(query: string, data: UtilityClassesData, co
 
   // Apply smart filter (remove deprecated, swap discouraged with alternatives)
   const { results: ranked, notes } = applySmartFilterKeepingExact(results, data, exactName);
-  // Keep exact/name matches first and preserve source order within each tier.
-  sortExactFirst(ranked, exactName, name => regexArray.every(regex => regex.test(name))
-    ? 0
-    : utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2);
+  const matchesName = (name: string) => regexArray.every(regex => regex.test(name));
+  sortExactFirst(ranked, exactName, name => {
+    if (matchesName(name)) {
+      // Keep distinct name matches on the first page before duplicate offsets (e.g. d-w50p before d-t50p).
+      return /^d-[trbl]n?\d+p(?:-calc)?$/.test(name) && isPhysicalSideTwin(name, data, matchesName) ? 0.5 : 0;
+    }
+    return utilityMatches.has(name) ? 1 + declarationRank(name, data[name], normalized, words, data) / 10 : 2;
+  });
   // Ranked under the physical name first, so a logical name takes its twin's place.
   const filtered = withLogicalNames(ranked, data, exactName);
   if (/\b(padding|margin|inset)\s+(top|bottom|left|right|block|inline)\b/i.test(normalized)) {

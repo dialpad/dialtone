@@ -155,6 +155,19 @@ test.each([
   }
 });
 
+test('a broad offset search shows distinct matches before physical twins', () => {
+  const data = {
+    'd-t50p': declare('inset-block-start', '50%'),
+    'd-ibs50p': declare('inset-block-start', '50%'),
+    'd-ibsn50p': declare('inset-block-start', '-50%'),
+    'd-tn50p': declare('inset-block-start', '-50%'),
+    'd-l50p': declare('inset-inline-start', '50%'), // No logical twin in this catalog.
+    'd-w50p': declare('width', '50%'),
+  };
+  expect(names('50p', data)).toEqual(['d-ibs50p', 'd-ibsn50p', 'd-l50p', 'd-w50p', 'd-t50p', 'd-tn50p']);
+  expect(names('d-t50p', data)[0]).toBe('d-t50p');
+});
+
 test('an exact percentage offset outranks a calc match even when the calc class comes first', () => {
   const data = {
     'd-l100p-calc': declare('inset-inline-start', insetOffsets['100p-calc']),
