@@ -1961,3 +1961,48 @@ CI artifacts have seven-day retention. Retain the downloaded PNG/state/report
 and provenance bundle before expiry when using this campaign for image review
 or later comparisons. Required-check changes, Percy retirement and credential
 removal remain outside this work and need separate explicit authorization.
+
+## Current-source comparison and selective-update implementation
+
+The separate manual `current:compare` / `current:update` route consumes complete
+native capture bundles and writes only ignored review data. It reconciles all
+291 currently selected story IDs and ten explicit exclusions, including the
+three stories absent from the earlier 288-story source. It independently
+recomputes capture health/repeatability from all campaign PNG/state/results files
+before preparing one run for comparison. The older 288-story bundle is not a
+qualified input for the new full-coverage route.
+
+The browserless comparison delegates PNG assertions to the same Playwright
+matcher exposed by test-goblin, and uses its shared report configuration with
+HTML/JSON output. One aggregate test contains a named step/outcome for every
+story, avoiding worker restarts for each expected mismatch. Threshold is zero
+and no differing pixels are allowed. Missing references and state/parameter
+changes fail; expected, actual, diff and source/state provenance are retained.
+Only explicit reviewed IDs can update the separate set. Approvals retain
+reviewer/reason/time and source/build/report hashes, reject stale reports and
+changed evidence, serialize concurrent authors and atomically publish the new
+manifest while preserving unselected entries.
+
+The integration fixture uses 291 generated PNGs and all ten explicit exclusions;
+it does not render Dialtone or promote native candidates. It exercises the real
+matcher/reporter through initial selective approval, unchanged comparisons, a
+single-pixel regression, selective update, restoration and a state-only change.
+The restored comparison checks all 291 images, and original image hashes are
+restored. Additional guards cover tampered evidence, stale/concurrent approval,
+invalid IDs, symlinks and renderer/coverage drift. These host integration results
+are not a native 291-story rendering result or evidence of Percy agreement.
+
+The capture and Percy workflows, existing 69 pilot PNGs and 287 exported images
+plus their manifest are unchanged. No production baseline is accepted, required
+check changed or native workflow dispatched by this implementation. Next collect
+a complete native campaign from the reviewed merged 291-story source, review
+content and states, validate this route on the real artifacts and then evaluate
+matched Percy baseline/head detection and end-to-end performance.
+
+Local checks passed: 147 helper tests, the separate complete 291-image integration
+cycle, TypeScript and ESLint. The longer integration cycle remains an explicit
+`current:review:validate` command and adds no stage to existing workflows. A
+read-only smoke check against the retained real 288-story bundle failed at the
+coverage gate before creating any review set, as intended. Export verification
+still validates all 287 originals. Markdown adds no findings; instruction
+contracts and protected-file checks remain part of the commit validation.
