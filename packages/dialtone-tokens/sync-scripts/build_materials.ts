@@ -43,6 +43,7 @@
 
 import 'dotenv/config';
 import { closeSync, existsSync, openSync, statSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 import FigmaApi, { ApiGetLocalVariablesResponse, loadLocalSnapshot } from './figma_api.js';
 import { parseColor, colorApproximatelyEqual } from './color.js';
@@ -128,7 +129,7 @@ interface Override {
  * the override on its target reaches it without help. Anything else has to be
  * written, because an extension overrides values and cannot re-point an alias.
  */
-function overridesFor (
+export function overridesFor (
   parent: Map<string, ResolvedToken>,
   material: ResolvedToken[],
   types: Map<string, FigmaType>,
@@ -386,10 +387,10 @@ async function main (PARENT: string, fileKey: string | undefined): Promise<void>
   }
 }
 
-(async () => {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { name, fileKey } = collectionTarget();
-  await main(name, fileKey);
-})().catch((error: { response?: { status?: number; data?: unknown }; message?: string }) => {
-  console.error(`failed: ${error.response?.status ?? ''} ${JSON.stringify(error.response?.data ?? error.message).slice(0, 1000)}`);
-  process.exit(1);
-});
+  main(name, fileKey).catch((error: { response?: { status?: number; data?: unknown }; message?: string }) => {
+    console.error(`failed: ${error.response?.status ?? ''} ${JSON.stringify(error.response?.data ?? error.message).slice(0, 1000)}`);
+    process.exit(1);
+  });
+}
