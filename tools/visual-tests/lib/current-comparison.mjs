@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { currentSelection, sha256 } from './current-capture.mjs';
+import { pixelComparison } from './current-pixels.mjs';
 import {
   json, reviewDirectory, reviewName, readRegular, readJSON, currentCoverage,
   loadReviewCapture, loadReviewSet, rendererContract, storyContract,
@@ -46,7 +47,7 @@ export function prepareComparison({ capture: directory, workspace, set, review, 
     };
   });
   const input = {
-    version: 1, workspace, set, review, coverageHash: currentCoverage().hash,
+    version: 1, comparison: pixelComparison, workspace, set, review, coverageHash: currentCoverage().hash,
     baselineHash: baseline.hash, renderer, entries,
     capture: {
       source: capture.inventory.source, harnessCommit: capture.summary.harnessCommit,
@@ -66,8 +67,22 @@ function outcomeStatus(outcome) {
   if (outcome.pixels === 'different') return 'changed';
   return outcome.stateChanged ? 'state-changed' : 'unchanged';
 }
+function assertDiffEvidence(root, entry, outcome, result, config) {
+  assert.ok(outcome.diff, 'Missing pixel diff');
+  const attachment = result.attachments.find((a) => a.name === entry.id + '-diff.png');
+  assert.ok(attachment && path.isAbsolute(attachment.path));
+  assert.equal(config.projects?.length, 1, 'Expected one comparison project');
+  assert.equal(config.projects[0].name, 'images');
+  const artifactRoot = config.projects[0].outputDir;
+  assert.ok(path.isAbsolute(artifactRoot), 'Missing recorded artifact root');
+  const relative = path.relative(artifactRoot, attachment.path);
+  assert.ok(relative && !relative.startsWith('..') && !path.isAbsolute(relative), 'Diff escapes artifact root');
+  assert.equal(path.resolve(root, 'artifacts', relative), path.resolve(root, outcome.diff));
+  readRegular(root, outcome.diff);
+}
 export function completeComparison(root, exitCode) {
   const input = readJSON(root, 'input.json');
+  assert.equal(input.comparison, pixelComparison, 'Create a new comparison with the exact-pixel policy');
   const results = readJSON(root, 'visual/results/results.json');
   const specs = flatten(results.suites ?? []);
   assert.deepEqual(specs.map((s) => s.title), ['current-source-image-comparison']);
@@ -90,10 +105,7 @@ export function completeComparison(root, exitCode) {
     if (outcome.pixels === 'missing') assert.equal(entry.expected, null);
     else if (outcome.pixels !== 'error') assert.ok(entry.expected);
     if (outcome.pixels === 'different') {
-      assert.ok(outcome.diff, 'Missing pixel diff');
-      const attachment = result.attachments.find((a) => a.name === entry.id + '-diff.png');
-      assert.ok(attachment && path.resolve(attachment.path) === path.resolve(root, outcome.diff));
-      readRegular(root, outcome.diff);
+      assertDiffEvidence(root, entry, outcome, result, results.config);
     }
     return { id: entry.id, status: outcomeStatus(outcome), ...outcome,
       diffHash: outcome.diff ? sha256(readRegular(root, outcome.diff)) : null };
@@ -113,7 +125,7 @@ export function comparisonHTML(input, result) {
 <h1>Current-source comparison</h1>
 <p>Source: ${html(input.capture.source.sourceCommit)}. Reviewed set: ${html(input.set)}.</p>
 <p>${result.entries.length} selected stories; passed: ${result.passed}. Missing baselines and state changes fail.</p>
-<p>Pixel threshold: 0; allowed differing pixels: 0. Candidates are not approved automatically.</p>
+<p>Decoded RGBA comparison (including anti-aliased edges); allowed differing pixels: 0. Candidates are not approved automatically.</p>
 <p><a href="visual/reports/index.html">Playwright expected/actual/diff report</a> ·
 <a href="input.json">Source, policy, state and approval provenance</a> · <a href="result.json">Outcomes</a></p>
 <ul>${result.entries.map((e) => `<li>${html(e.id)}: ${html(e.status)}

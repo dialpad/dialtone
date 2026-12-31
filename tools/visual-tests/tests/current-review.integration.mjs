@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, readdirSync, existsSync, symlinkSync, unlinkSync } from 'node:fs';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, readdirSync, existsSync, symlinkSync, unlinkSync, fstatSync, cpSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { reviewPaths, loadReviewSet, json } from '../lib/current-review.mjs';
@@ -50,10 +50,11 @@ test('all 291 images support explicit approval, strict diffs, selective update a
   assert.equal(full.manifest.entries.length, 291);
   const originalHashes = full.manifest.entries.map((e) => [e.id, e.pngHash]);
   assert.equal(compare('unchanged', 0).result.entries.filter((e) => e.status === 'unchanged').length, 291);
-  f.save(target);
+  f.save(target, null, 'edge');
   const mismatch = compare('regression', 1);
   assert.equal(mismatch.result.entries.filter((e) => e.status === 'changed').length, 1,
-    'A single changed pixel must be detected with threshold zero');
+    'One changed anti-aliased edge pixel must be detected');
+  assert.equal(mismatch.result.entries.find((e) => e.id === target).count, 1);
   assert.equal(mismatch.result.entries.filter((e) => e.status === 'unchanged').length, 290);
   assert.ok(existsSync(path.join(mismatch.root, mismatch.result.entries.find((e) => e.id === target).diff)));
   const diffPath = path.join(mismatch.root, mismatch.result.entries.find((e) => e.id === target).diff);
@@ -76,6 +77,33 @@ test('all 291 images support explicit approval, strict diffs, selective update a
   assert.throws(() => approveComparison({ workspace: f.workspace, review: 'regression', ids: [target],
     reviewer: 'fixture', reason: 'Concurrent approval' }), /EEXIST/);
   unlinkSync(locked);
+  let failedDescriptor;
+  const failingWrite = (descriptor, bytes) => {
+    failedDescriptor = descriptor;
+    writeFileSync(descriptor, bytes.subarray(0, 24));
+    throw new Error('ENOSPC: simulated partial image write');
+  };
+  assert.throws(() => approveComparison({ workspace: f.workspace, review: 'regression', ids: [target],
+    reviewer: 'fixture', reason: 'Failed writes must roll back' }, { writeImage: failingWrite }), /ENOSPC/);
+  assert.throws(() => fstatSync(failedDescriptor), { code: 'EBADF' });
+  assert.equal(loadReviewSet(f.workspace, set).hash, full.hash);
+  const candidateHash = JSON.parse(readFileSync(path.join(mismatch.root, 'input.json')))
+    .entries.find((e) => e.id === target).actualHash;
+  assert.ok(!existsSync(path.join(full.root, 'images', candidateHash + '.png')));
+  assert.ok(!existsSync(locked));
+  // Restore the complete workspace into a different checkout path without rewriting evidence.
+  const relocated = path.join(f.root, 'relocated/tools/visual-tests');
+  cpSync(path.join(harness, 'lib'), path.join(relocated, 'lib'), { recursive: true });
+  for (const file of ['coverage.json', 'package.json']) cpSync(path.join(harness, file), path.join(relocated, file));
+  symlinkSync(path.join(harness, 'node_modules'), path.join(relocated, 'node_modules'));
+  cpSync(reviewPaths(f.workspace, 'regression').root,
+    path.join(relocated, 'test-output/current-review', f.workspace), { recursive: true });
+  const call = JSON.stringify({ workspace: f.workspace, review: 'regression', ids: [target],
+    reviewer: 'fixture', reason: 'Approve intact relocated evidence' });
+  execFileSync(process.execPath, ['--input-type=module', '-e',
+    `import { approveComparison } from './lib/current-approval.mjs'; approveComparison(${call});`],
+  { cwd: relocated, stdio: 'pipe' });
+  assert.equal(loadReviewSet(f.workspace, set).hash, full.hash, 'Relocated approval must not alter the original set');
   const updated = approve('regression', [target]);
   for (const entry of full.manifest.entries)
     if (entry.id !== target) assert.deepEqual(updated.manifest.entries.find((e) => e.id === entry.id), entry);

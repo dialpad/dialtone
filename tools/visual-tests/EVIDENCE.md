@@ -2006,3 +2006,38 @@ read-only smoke check against the retained real 288-story bundle failed at the
 coverage gate before creating any review set, as intended. Export verification
 still validates all 287 originals. Markdown adds no findings; instruction
 contracts and protected-file checks remain part of the commit validation.
+
+## Current-source review feedback fixes
+
+Review of PR #2025 identified two valid CodeRabbit findings and one related
+Codex finding. The initial threshold-zero snapshot matcher could exempt
+anti-aliased edge pixels; it is replaced in the offline review route by exact
+decoded RGBA equality and explicit diff PNGs. A pinned decoder is added only to
+the isolated harness. Playwright/test-goblin still supply the assertion and
+HTML/JSON reporting infrastructure. Equivalent PNG encodings do not count as
+pixel differences; changed edge pixels, alpha and dimensions do. The capture
+policy and rendered image inputs remain unchanged. Earlier review reports must
+be regenerated under the exact-pixel comparison policy before approval.
+
+Approval now registers exclusive ownership of a new image before writing bytes,
+closes its descriptor even on failure and removes incomplete files during
+rollback. Retrying the same review can succeed after storage recovery. Diff
+attachment identity is checked relative to the recorded artifact root, allowing
+intact workspaces to be restored under a different checkout without rewriting
+input or result hashes. The regression tests exercise partial-write failure,
+descriptor closure, unchanged manifest/lock cleanup, retry and relocated approval
+alongside the complete 291-image comparison/update/restore cycle.
+
+These fixes do not approve real candidates or establish native 291-story/Percy
+agreement. Percy, its configuration/workflows, the 69 pilot PNGs and all 287
+exports plus their manifest remain unchanged. No required check, root dependency
+or capture workflow is changed; the longer lifecycle validation remains manual.
+
+Local validation passed 150 helper tests and the complete 291-image lifecycle,
+including the anti-aliased one-pixel case, failed-write recovery and approval from
+a relocated checkout. The legacy matcher was separately reproduced passing that
+same changed edge pixel at threshold zero. Exact comparison instead reports one
+differing pixel; encoding-only PNG changes still pass. TypeScript, ESLint,
+Markdown, instruction contracts and all 287 immutable export checks passed.
+All 365 protected inputs matched the pre-fix commit. These are host review-flow
+checks; no native capture was dispatched or production image approved.

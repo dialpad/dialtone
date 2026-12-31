@@ -26,8 +26,18 @@ export function image(changed = false) {
   header[8] = 8; header[9] = 6;
   const pixels = Buffer.alloc((width * 4 + 1) * height, 255);
   for (let row = 0; row < height; row++) pixels[row * (width * 4 + 1)] = 0;
-  // A single opaque black pixel is a deliberate regression against white.
-  if (changed) pixels.fill(0, 1, 4);
+  // A black/gray/white edge gives pixelmatch a genuine anti-aliasing neighborhood.
+  for (let y = 10; y < 15; y++) {
+    for (let x = 10; x < 13; x++) {
+      const offset = y * (width * 4 + 1) + 1 + x * 4;
+      pixels.fill(x === 12 ? 127 : 0, offset, offset + 3);
+    }
+  }
+  if (changed === true) pixels.fill(0, 1, 4);
+  if (changed === 'edge') {
+    const offset = 12 * (width * 4 + 1) + 1 + 12 * 4;
+    pixels.fill(128, offset, offset + 3);
+  }
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header),
     chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0)),
@@ -55,9 +65,9 @@ export function reviewFixture(t) {
     renderer: { architecture: 'amd64', playwright: version, image: `mcr.microsoft.com/playwright:v${version}-noble` },
     plan, runs: [],
   };
-  const original = image(), changed = image(true);
+  const original = image(), changed = image(true), edge = image('edge');
   const selected = currentSelection(inventory);
-  function save(changedId = null, stateChangedId = null) {
+  function save(changedId = null, stateChangedId = null, kind = 'solid') {
     writeFileSync(path.join(root, 'inventory.json'), json(inventory));
     summary.inventorySHA256 = sha256(readFileSync(path.join(root, 'inventory.json')));
     for (const item of plan) {
@@ -65,7 +75,7 @@ export function reviewFixture(t) {
       mkdirSync(path.join(directory, 'candidates'), { recursive: true });
       mkdirSync(path.join(directory, 'visual/results'), { recursive: true });
       const specs = selected.map((entry) => {
-        const png = entry.id === changedId ? changed : original;
+        const png = entry.id === changedId ? (kind === 'edge' ? edge : changed) : original;
         const state = {
           id: entry.id, name: entry.name, source, policy: inventory.policy, ...item,
           effectiveState: { args: entry.id === stateChangedId ? { intentional: true } : {}, globals: {} },

@@ -114,9 +114,13 @@ Existing report names cannot be overwritten.
 Open `reports/first-review/index.html` for outcomes, source/state provenance and
 links to the Playwright HTML report. Image differences retain expected, actual
 and diff PNGs. Missing baselines and effective state/parameter changes fail the
-comparison; matching pixels alone cannot approve a changed state. The matcher
-uses threshold **0** and allows **zero differing pixels**. The first comparison
-against an empty set reports all 291 as missing and imports none automatically.
+comparison; matching pixels alone cannot approve a changed state. Exact decoded
+RGBA comparison counts **every differing pixel**, including anti-aliased edges,
+alpha differences and changed dimensions. A pinned `pngjs` decoder is isolated
+to this harness; Playwright/test-goblin still provide assertions and HTML/JSON
+reports. The default snapshot matcher’s anti-aliasing exemption is not used. The
+first comparison against an empty set reports all 291 as missing and imports
+none automatically.
 Policy, CSS or renderer changes require separate review; this command refuses
 to mix them into an existing set. Removed approved story IDs also require a
 separate coverage decision.
@@ -141,24 +145,30 @@ be approved. There is no wildcard or implicit approve-all option. Each selection
 records reviewer, reason, timestamp, source/build hashes, capture harness and
 report hashes. Other approved entries retain their bytes and provenance. A
 concurrent update is locked out; an approval based on an older set is rejected,
-so create a new comparison before approving another batch. Changed evidence,
+so create a new comparison before approving another batch. Failed image writes
+close their descriptors and remove partial files before retry. Changed evidence,
 failed captures, skipped/retried tests and missing diff evidence cannot be
 approved. Re-run `current:compare` with a fresh review name to verify the update.
 
 Commands exit **0** for an unchanged comparison or successful explicit update,
 **1** for missing/changed images or states, and **2** for invalid or incomplete
-evidence. Updates atomically publish a manifest referencing immutable image
-files in `sets/<set>/`. Retain the set and complete reports outside ephemeral
+evidence. Reports created before the exact-pixel policy must be regenerated
+before approval. Updates atomically publish a manifest referencing immutable
+image files in `sets/<set>/`. Retain the set and complete reports outside ephemeral
 CI artifacts before cleanup; reviewed sets are local review data, not newly
 committed production baselines. They can be retained/restored as a complete
-directory and are revalidated on each operation. No production baseline set is
-created by this implementation commit. The original 69 pilot PNGs and 287 Percy
+directory and are revalidated on each operation. Complete review workspaces
+can also move between checkout paths without rewriting report hashes; attachment
+identity is resolved relative to the retained artifact root. No production
+baseline set is created by this implementation commit. The original 69 pilot PNGs and 287 Percy
 exports remain separate, read-only inputs.
 
 `pnpm --dir tools/visual-tests current:review:validate` exercises the actual
-browserless matcher and reporter with all 291 disposable fixture images: initial selective approval,
-unchanged control, a one-pixel regression, selective update, restoration and a
-state-only change. Run this separate validation when changing the review flow;
+browserless pixel comparison and reporter with all 291 disposable fixture images:
+initial selective approval,
+unchanged control, an anti-aliased one-pixel regression, failed-write recovery,
+relocated-report approval, selective update, restoration and a state-only change.
+Run this separate validation when changing the review flow;
 it is kept out of the fast helper suite and existing workflow steps. These are
 integration tests of the review flow, not a native rendering campaign or matched
 Percy validation. After merge, run the native
@@ -219,8 +229,8 @@ in a separate ignored review set. It does not approve candidates or change
 committed baselines merely by running. The existing 69-reference pilot
 regression/update/restore evidence does not qualify the full current-source route.
 
-The maintainer-only comparison/review route uses test-goblin's Playwright
-PNG snapshot assertions and reports without launching another browser. Bind
+The maintainer-only comparison/review route uses exact decoded RGBA equality
+and test-goblin/Playwright assertions and reports without launching another browser. Bind
 expected and actual images to reviewed source commits, capture policy and story/state coverage;
 retain expected/actual/diff evidence and support explicit selective approval.
 Use disposable copies to prove unchanged controls, deliberate regression

@@ -37,7 +37,7 @@ function requiredText(value, limit, label) {
 }
 
 function updatedManifest({
-  directory, workspace, input, result, selected, reviewer, reason, review, ids, baseline, created,
+  directory, workspace, input, result, selected, reviewer, reason, review, ids, baseline, created, writeImage,
 }) {
   const entries = new Map((baseline.manifest?.entries ?? []).map((e) => [e.id, e]));
   const images = reviewDirectory(workspace, 'sets', input.set, 'images');
@@ -51,8 +51,13 @@ function updatedManifest({
     if (lstatSync(file, { throwIfNoEntry: false }))
       assert.equal(sha256(readRegular(directory, `images/${entry.actualHash}.png`)), entry.actualHash);
     else {
-      writeFileSync(file, png, { flag: 'wx' });
+      const imageDescriptor = openSync(file, 'wx');
       created.push(file);
+      try {
+        writeImage(imageDescriptor, png);
+      } finally {
+        closeSync(imageDescriptor);
+      }
     }
     entries.set(entry.id, {
       id: entry.id, pngHash: entry.actualHash, source: state.source,
@@ -68,7 +73,7 @@ function updatedManifest({
   return manifest;
 }
 
-export function approveComparison({ workspace, review, ids, reviewer, reason }) {
+export function approveComparison({ workspace, review, ids, reviewer, reason }, { writeImage = writeFileSync } = {}) {
   reviewName(workspace);
   reviewName(review);
   requiredText(reviewer, 120, 'Reviewer');
@@ -99,7 +104,7 @@ export function approveComparison({ workspace, review, ids, reviewer, reason }) 
     assert.equal(baseline.hash, input.baselineHash, 'Stale comparison; compare again before approving');
     if (baseline.manifest) assert.deepEqual(baseline.manifest.renderer, input.renderer);
     const manifest = updatedManifest({ directory, workspace, input, result, selected,
-      reviewer, reason, review, ids, baseline, created });
+      reviewer, reason, review, ids, baseline, created, writeImage });
     writeFileSync(temporary, json(manifest), { flag: 'wx' });
     renameSync(temporary, path.join(directory, 'manifest.json'));
     published = true;
