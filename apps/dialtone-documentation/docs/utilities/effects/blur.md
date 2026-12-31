@@ -8,7 +8,7 @@ Both utility families use the same `--dt-blur-{stop}` tokens. For example, stop 
 
 ## Backdrop blur
 
-Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-overlay` with a background opacity utility such as `d-bgo85` to tint the surface while keeping the text opaque. Use `d-bd-blur-none` to clear the blur set by Dialtone utilities. Use `d-bd-filter-none` to clear the entire backdrop filter.
+Use `d-bd-blur-{stop}` to soften the content behind an element. The example uses the [solid fallback](#solid-fallback) below to keep the text readable. Use `d-bd-blur-none` to clear the blur set by Dialtone utilities. Use `d-bd-filter-none` to clear the entire backdrop filter.
 
 ```vue demo
 <!-- @wrapper -->
@@ -24,7 +24,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
     <dt-box
       border-radius="350"
       padding="100"
-      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-none"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-none"
     >
       No blur
     </dt-box>
@@ -40,7 +40,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
     <dt-box
       border-radius="350"
       padding="100"
-      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-50"
     >
       4 px
     </dt-box>
@@ -56,7 +56,7 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
     <dt-box
       border-radius="350"
       padding="100"
-      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-100"
+      class="d-gcs1 d-grs1 d-d-grid d-pli-center d-ta-center d-m-300 dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-100"
     >
       8 px
     </dt-box>
@@ -64,7 +64,31 @@ Use `d-bd-blur-{stop}` to soften the content behind an element. Pair `d-bgc-over
 </dt-stack>
 ```
 
-Check text and control contrast against the backgrounds users will see. Consider providing an opaque background without backdrop blur for users who prefer reduced transparency (`prefers-reduced-transparency: reduce`).
+### Solid fallback
+
+Use this CSS with the backdrop example. Start with a solid overlay and apply an 85% tint only when the browser supports backdrop blur and color mixing. Keep the surface solid for reduced transparency, high contrast, and forced colors. Check text and control contrast against the backgrounds users will see.
+
+```css
+.dialtone-backdrop-blur-surface {
+  background-color: var(--dt-color-surface-overlay);
+}
+
+@supports (backdrop-filter: blur(0)) and (background-color: color-mix(in oklch, white 85%, transparent)) {
+  .dialtone-backdrop-blur-surface {
+    background-color: color-mix(in oklch, var(--dt-color-surface-overlay) 85%, transparent);
+  }
+}
+
+[data-dt-contrast="high"] .dialtone-backdrop-blur-surface {
+  background-color: var(--dt-color-surface-overlay);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .dialtone-backdrop-blur-surface {
+    background-color: var(--dt-color-surface-overlay);
+  }
+}
+```
 
 ## Element blur
 
@@ -131,3 +155,25 @@ Filters create a stacking context and can change the containing block for fixed 
     return [{ name, output, rem }];
   }).sort((a, b) => compareBlurUtilityGroups(a.name, b.name));
 </script>
+
+<style scoped>
+.dialtone-backdrop-blur-surface {
+  background-color: var(--dt-color-surface-overlay);
+}
+
+@supports (backdrop-filter: blur(0)) and (background-color: color-mix(in oklch, white 85%, transparent)) {
+  .dialtone-backdrop-blur-surface {
+    background-color: color-mix(in oklch, var(--dt-color-surface-overlay) 85%, transparent);
+  }
+}
+
+[data-dt-contrast="high"] .dialtone-backdrop-blur-surface {
+  background-color: var(--dt-color-surface-overlay);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .dialtone-backdrop-blur-surface {
+    background-color: var(--dt-color-surface-overlay);
+  }
+}
+</style>

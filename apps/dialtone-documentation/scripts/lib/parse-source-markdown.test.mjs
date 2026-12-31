@@ -106,7 +106,15 @@ test('exports blur declarations and distinguishes blur-only resets from full fil
   try {
     const markdown = parseSourceMarkdown(source, { filePath: '/' + page, utilitiesDir: '/docs/utilities' });
     assert.match(markdown, /src="\/assets\/images\/puffin\.jpg"/);
-    assert.match(markdown, /d-bgc-overlay d-bgo85 d-fc-primary d-bd-blur-50"/);
+    assert.match(markdown, /dialtone-backdrop-blur-surface d-fc-primary d-bd-blur-50"/);
+    const fallback = source.match(/<style scoped>\n([\s\S]*?)<\/style>/)[1];
+    assert.ok(markdown.includes(fallback), 'the exported fallback CSS matches the live demo');
+    assert.match(fallback, /background-color: var\(--dt-color-surface-overlay\);/);
+    assert.match(fallback, /@supports \(backdrop-filter: blur\(0\)\)/);
+    assert.match(fallback, /data-dt-contrast="high"/);
+    assert.match(fallback, /prefers-reduced-transparency: reduce/);
+    assert.match(fallback, /prefers-contrast: more/);
+    assert.match(fallback, /forced-colors: active/);
     assert.deepEqual(markdown.split('\n').filter(line => line.startsWith('| `d-')), [
       '| `d-bd-blur-0` | --d-backdrop-filter-blur: blur(var(--dt-blur-0)) !important; backdrop-filter: var(--d-backdrop-filter-blur,revert-rule) !important; |',
       '| `d-bd-blur-50` | --d-backdrop-filter-blur: blur(var(--dt-blur-50)) !important; backdrop-filter: var(--d-backdrop-filter-blur,revert-rule) !important; |',
