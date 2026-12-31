@@ -51,7 +51,8 @@ describe('theme token source', () => {
     const missing = darkenedPaths(dpShell('default'))
       .filter((path) => {
         const override = path.reduce((node, key) => node?.[key], dark);
-        return !override || modifierType(override) === 'darken';
+        // Without its own value, the light token's modifier survives the merge.
+        return !override?.value || modifierType(override) === 'darken';
       })
       .map((path) => `shell.${path.join('.')}`);
 
