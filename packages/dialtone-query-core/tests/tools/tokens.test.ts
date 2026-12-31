@@ -56,6 +56,13 @@ describe('natural phrasing', () => {
   test('a rem value matches whole numbers too', () => {
     expect(names('1.6rem')).not.toContain('--dt-layout-1450');
   });
+  test.each(['-.5px', '-0.5px', '-0.05rem'])('%s matches a signed shorthand token value', query => {
+    const data: TokensData = {
+      '--dt-spacing-small': { light: { value: '.5px' } },
+      '--dt-spacing-small-negative': { light: { value: '-.5px' } },
+    };
+    expect(searchTokens(query, data).results.map(result => result.name)).toEqual(['--dt-spacing-small-negative']);
+  });
   test('a minus sign selects the negative token', () => {
     expect(names('margin -8px')).toEqual(['--dt-spacing-100-negative']);
     // The "-8px" inside the name --dt-layout-8px is not a negative value.
