@@ -437,6 +437,7 @@ test('shell color tokens get classes named by group, and other shell tokens get 
     ['.d-bgc-shell-default', '--dt-shell-color-surface-default'],
     ['.d-bc-shell-subtle', '--dt-shell-color-border-subtle'],
     ['.d-divide-shell-subtle', '--dt-shell-color-border-subtle'],
+    ['.d-fc-shell-action-primary', '--dt-shell-action-color-foreground-primary-default'],
     ['.d-fc-shell-action-primary-strong', '--dt-shell-action-color-foreground-primary-strong'],
     ['.d-bgc-shell-action-muted', '--dt-shell-action-color-background-muted-default'],
     ['.d-bgc-shell-action-muted-selected', '--dt-shell-action-color-background-muted-selected'],
@@ -449,21 +450,32 @@ test('shell color tokens get classes named by group, and other shell tokens get 
 });
 
 // Reads the built files: run `dialtone-css:build` first.
-test('a shell action color changes on hover and press in one class, and its selected class wins', () => {
-  const selectors = [];
-  postcss.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone.css'), 'utf8'))
-    .walkRules(/^\.d-bgc-shell-action-primary/, rule => selectors.push(rule.selectors[0]));
-  const enabled = ':not(:disabled, [aria-disabled="true"])';
-  assert.deepEqual(selectors, [
-    '.d-bgc-shell-action-primary',
-    `.d-bgc-shell-action-primary:where(:hover${enabled})`,
-    `.d-bgc-shell-action-primary:where(:active${enabled})`,
-    '.d-bgc-shell-action-primary-selected',
-  ]);
-
+test('a shell action color changes on hover and press in one class, between the plain and selected classes', () => {
+  const rules = [];
+  postcss.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone.css'), 'utf8')).walkRules(/^\.d-(fc|bgc)-shell-/, rule => {
+    const { value, important } = rule.first;
+    rules.push({ selector: rule.selectors[0], token: /var\((--dt-[\w-]+)\)/.exec(value)[1], important });
+  });
   const docs = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone-docs.json'), 'utf8'));
-  const { values } = docs['d-bgc-shell-action-primary'];
-  assert.deepEqual(values.map(({ prop }) => prop), ['background-color', ':hover background-color', ':active background-color']);
+  const enabled = ':not(:disabled, [aria-disabled="true"])';
+
+  for (const [className, plain, prop, token] of [
+    ['d-bgc-shell-action-primary', 'd-bgc-shell-default', 'background-color', '--dt-shell-action-color-background-primary'],
+    ['d-bgc-shell-action-secondary', 'd-bgc-shell-default', 'background-color', '--dt-shell-action-color-background-secondary'],
+    ['d-bgc-shell-action-muted', 'd-bgc-shell-default', 'background-color', '--dt-shell-action-color-background-muted'],
+    ['d-fc-shell-action-muted', 'd-fc-shell-primary', 'color', '--dt-shell-action-color-foreground-muted'],
+  ]) {
+    const expected = [
+      { selector: `.${className}`, token: `${token}-default`, important: true },
+      { selector: `.${className}:where(:hover${enabled})`, token: `${token}-hover`, important: true },
+      { selector: `.${className}:where(:active${enabled})`, token: `${token}-active`, important: true },
+      { selector: `.${className}-selected`, token: `${token}-selected`, important: true },
+    ];
+    const order = [`.${plain}`, ...expected.map(({ selector }) => selector)];
+    assert.deepEqual(rules.filter(({ selector }) => order.slice(1).includes(selector)), expected);
+    assert.deepEqual(rules.map(({ selector }) => selector).filter(selector => order.includes(selector)), order);
+    assert.deepEqual(docs[className].values.map(value => value.prop), [prop, `:hover ${prop}`, `:active ${prop}`]);
+  }
 });
 
 // Reads the built file: run `dialtone-css:build` first.

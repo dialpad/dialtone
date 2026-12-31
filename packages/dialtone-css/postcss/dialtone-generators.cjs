@@ -237,26 +237,31 @@ function colorUtilities (clonedSource, declaration) {
   }
 
   /**
-   * Turn each set of -default, -hover and -active colors into one class that changes with the pointer.
-   * @returns {Object[]} the colors that aren't part of a set
+   * Turn each set of -default, -hover and -active action colors into one class that changes with the pointer.
+   * An action color with no set drops -default from its name too.
+   * The order lets an action class win over a plain shell class, and -selected win over its set.
    */
-  function _generateStatefulColors (colors, prefix, prop, opacityVar, rules) {
+  function _generateShellColors (colors, prefix, prop, opacityVar, rules, generateColor) {
     const names = new Set(colors.map(({ colorName }) => colorName));
-    const setOf = colorName => colorName.replace(/-(default|hover|active)$/, '');
-    const isStateful = ({ colorName }) => setOf(colorName) !== colorName &&
-      Object.keys(STATE_SELECTORS).every(state => names.has(`${setOf(colorName)}-${state}`));
+    const baseName = colorName => colorName.replace(/^(shell-action-.+)-(default|hover|active)$/, '$1');
+    const isPlain = ({ colorName }) => !/^shell-(action|mention)-/.test(colorName);
+    const isStateful = ({ colorName }) => baseName(colorName) !== colorName &&
+      Object.keys(STATE_SELECTORS).every(state => names.has(`${baseName(colorName)}-${state}`));
 
+    colors.filter(isPlain).forEach(({ token, colorName }) => generateColor(token, colorName));
     // State by state, so every :active rule comes after every :hover rule.
     Object.entries(STATE_SELECTORS).forEach(([state, stateSelector]) => {
       colors
         .filter(color => isStateful(color) && color.colorName.endsWith(`-${state}`))
         .forEach(({ token, colorName }) => rules.push(new Rule({
           source: clonedSource,
-          selector: `.${prefix}-${setOf(colorName)}${stateSelector}`,
+          selector: `.${prefix}-${baseName(colorName)}${stateSelector}`,
           nodes: _generateColorNodes(token, prop, opacityVar),
         })));
     });
-    return colors.filter(color => !isStateful(color));
+    colors
+      .filter(color => !isPlain(color) && !isStateful(color))
+      .forEach(({ token, colorName }) => generateColor(token, baseName(colorName)));
   }
 
   baseColors.forEach(({ token, colorName }) => {
@@ -303,11 +308,8 @@ function colorUtilities (clonedSource, declaration) {
     _generateBorderColors(token, colorName);
     _generateSurfaceColors(token, colorName);
   });
-  // The sets come first, so their -selected class wins when a row has both.
-  _generateStatefulColors(shellForegroundColors, 'd-fc', 'color', '--fco', generatedRules.fontColor)
-    .forEach(({ token, colorName }) => _generateForegroundColors(token, colorName));
-  _generateStatefulColors(shellSurfaceColors, 'd-bgc', 'background-color', '--bgo', generatedRules.backgroundColor)
-    .forEach(({ token, colorName }) => _generateSurfaceColors(token, colorName));
+  _generateShellColors(shellForegroundColors, 'd-fc', 'color', '--fco', generatedRules.fontColor, _generateForegroundColors);
+  _generateShellColors(shellSurfaceColors, 'd-bgc', 'background-color', '--bgo', generatedRules.backgroundColor, _generateSurfaceColors);
   shellBorderColors.forEach(({ token, colorName }) => {
     _generateBorderColors(token, colorName);
     _generateDividerColors(token, colorName);

@@ -337,7 +337,7 @@ Pick a class by what you're coloring:
 Four classes change color by themselves when someone points at the element or presses it: `d-bgc-shell-action-primary`, `d-bgc-shell-action-secondary`, `d-bgc-shell-action-muted` and `d-fc-shell-action-muted`.
 
 - You don't add a class for hover or press. They have no `h:`, `f:` or `fv:` version.
-- They stay still on an element that is `disabled` or has `aria-disabled="true"`.
+- They stay still on an element that is `disabled` or has `aria-disabled="true"`. Put the class on the button itself, because text inside a disabled button still changes.
 - For the selected item, use the `-selected` class. It keeps its color on hover and press.
 - The element that has the class is the one that reacts. Text with `d-fc-shell-action-muted` changes when someone points at the text, not at the row around it.
 - Don't add an opacity class such as `d-bgo50`. The states can then look the same.
