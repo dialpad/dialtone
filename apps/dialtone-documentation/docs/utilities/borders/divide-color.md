@@ -28,20 +28,9 @@ Use `d-divide-x{n}` to create a divider between an element's child items.
 </dt-stack>
 ```
 
-## Shell colors
-
-Shell colors are for the frame around an app: the top bar, the side rail and the sidebar. For anything inside a page, use the other colors on this page. Dividers can't change color on hover, so this example changes the background of each row instead.
-
-```vue demo
-<dt-box class="d-bgc-shell-default d-fc-shell-primary" inline-size="100p">
-  <dt-stack class="d-divide-y d-divide-shell-default">
-    <dt-box class="h:d-bgc-shell-action-muted-hover" padding="200">Inbox</dt-box>
-    <dt-box class="h:d-bgc-shell-action-muted-hover" padding="200">Channels</dt-box>
-  </dt-stack>
-</dt-box>
-```
-
 ## Classes
+
+For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/#shell-color-classes).
 
 <new-utility-class-table :classes="divideColors">
   <template #example="{ className }">

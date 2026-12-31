@@ -81,19 +81,9 @@ Use `d-bgo{stop}` to change an element's background color opacity. You can also 
 </dt-stack>
 ```
 
-## Shell colors
-
-Shell colors are for the frame around an app: the top bar, the side rail and the sidebar. For anything inside a page, use the other colors on this page.
-
-```vue demo
-<dt-box class="d-bgc-shell-default" padding="200" border-radius="300">
-  <dt-button kind="unstyled" class="d-p-200 d-bar-300 d-fc-shell-primary d-bgc-shell-action-muted-default h:d-bgc-shell-action-muted-hover">
-    Hover over me
-  </dt-button>
-</dt-box>
-```
-
 ## Classes
+
+For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/#shell-color-classes).
 
 <new-utility-class-table :classes="backgroundColors">
   <template #example="{ className }">
