@@ -712,24 +712,34 @@ describe('DtComboboxWithPopover Tests', () => {
     });
   });
 
-  // A body-appended list is outside the combobox, so the row acts; a parent-appended one is inside it.
+  // A body-appended list is outside the combobox, so the row acts; a parent-appended one is inside it,
+  // so only the combobox clicks the highlighted row.
   it.each([
-    ['body', 'lets the row act'],
-    ['parent', 'leaves it to the combobox'],
-  ])('with a %s-appended list, %s on keypad Enter', async (appendTo) => {
+    ['body', 'lets the row act', 0],
+    ['parent', 'leaves it to the combobox', 1],
+  ])('with a %s-appended list, %s on keypad Enter', async (appendTo, _, selects) => {
     const onClick = vi.fn();
     wrapper.unmount();
     wrapper = mount(DtComboboxWithPopover, {
       attachTo: document.body,
-      props: { showList: true, label: 'Choose', appendTo },
+      attrs: { onSelect: selectStub },
+      props: { showList: true, label: 'Choose', appendTo, clickOnSelect: true },
       slots: {
-        input: '<input />',
-        list: ({ listProps }) => h('ol', listProps, [h(DtListItem, { id: 'appended-row', role: 'option', onClick })]),
+        input: ({ inputProps }) => h(DtInput, inputProps),
+        list: ({ listProps }) => h('ol', listProps, [
+          h(DtListItem, { id: 'appended-row', role: 'option', navigationType: 'arrow-keys', onClick }),
+        ]),
       },
+      global: { plugins: [DtFocustrapDirective], stubs: { transition: true } },
     });
     await flushPromises();
-    const row = document.getElementById('appended-row');
-    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true }));
-    expect(onClick).toHaveBeenCalledTimes(appendTo === 'body' ? 1 : 0);
+    const list = wrapper.findComponent(DtPopover).findComponent({ ref: 'content' });
+    list.vm.$emit('after-enter');
+    await flushPromises();
+    const row = list.get('#appended-row');
+    await row.trigger('mousemove');
+    await row.trigger('keydown', { key: 'Enter', code: 'NumpadEnter' });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(selectStub).toHaveBeenCalledTimes(selects);
   });
 });

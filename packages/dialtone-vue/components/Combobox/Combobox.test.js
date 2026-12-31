@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { h, nextTick, ref, Teleport } from 'vue';
 import { DtListItem } from '@/components/ListItem';
 import { DtListItemGroup } from '@/components/ListItemGroup';
@@ -688,7 +688,8 @@ describe('DtCombobox Tests', () => {
       target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
       target.focus();
       expect(document.activeElement).toBe(target);
-      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'NumpadEnter', bubbles: true }));
+      // Not dispatchEvent: Vue skips the combobox's listener when the event lands in the millisecond it was attached.
+      await new DOMWrapper(target).trigger('keydown', { key: 'Enter', code: 'NumpadEnter' });
       expect(rowClicks).toEqual(clicks);
       expect(onSelect.mock.calls).toEqual([[1]]);
     });

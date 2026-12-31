@@ -834,6 +834,7 @@ describe('ListItem keypad Enter', () => {
     ['<select></select>', 'select', 0],
     ['<textarea></textarea>', 'textarea', 0],
     ['<div contenteditable="true">More</div>', '[contenteditable]', 0],
+    ['<div contenteditable="true"><span tabindex="0">More</span></div>', 'span', 0],
     ['<audio controls></audio>', 'audio', 0],
     ['<video controls></video>', 'video', 0],
     ['<span tabindex="0">More</span>', 'span', 1],
