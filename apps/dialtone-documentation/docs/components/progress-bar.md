@@ -27,7 +27,7 @@ DtProgressBar draws only the track and the fill. It has no slots: put a label or
 
 - Don't fake progress with a timer that creeps toward 100. Use `indeterminate` until real values arrive.
 - Don't leave an indeterminate bar moving beside content people are using for more than about 5 seconds.
-- Don't use it for a value that isn't a task's progress, like storage used or a rating.
+- Don't use it for a value that isn't a task's progress, like storage used or a microphone level. Use a [meter](meter.md).
 - Don't add inline margins. Space it with the parent's `gap` or padding.
 
 </template>

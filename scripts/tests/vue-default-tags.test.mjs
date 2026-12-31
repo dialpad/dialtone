@@ -41,6 +41,7 @@ test('a @default tag replaces a constant default and supplies one docgen can\'t 
 // A prop defaulted from a constant states its value twice: the constant and the
 // @default tag the docs show. This fails when the two drift apart.
 const constantDefaults = [
+  ['components/Meter/Meter.vue', 'components/Meter/MeterConstants.ts'],
   ['components/ProgressBar/ProgressBar.vue', 'components/ProgressBar/ProgressBarConstants.ts'],
   ['components/ProgressCircle/ProgressCircle.vue', 'components/ProgressCircle/ProgressCircleConstants.js'],
 ];
@@ -56,5 +57,5 @@ test('each @default tag matches the constant its prop defaults to', async () => 
       checked++;
     }
   }
-  assert.equal(checked, 4);
+  assert.equal(checked, 6);
 });

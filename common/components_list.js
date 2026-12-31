@@ -36,6 +36,7 @@ module.exports = [
   'list_item.vue',
   'list_item_group.vue',
   'loader.vue',
+  'meter.vue',
   'modal.vue',
   'mode_island.vue',
   'notice.vue',

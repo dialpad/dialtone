@@ -35,6 +35,7 @@ import DtLink from './variants_link.js';
 import DtListItem from './variants_list_item.js';
 import DtListItemGroup from './variants_list_item_group.js';
 import DtLoader from './variants_loader.js';
+import DtMeter from './variants_meter.js';
 import DtModal from './variants_modal.js';
 import DtModeIsland from './variants_mode_island.js';
 import DtMotionText from './variants_motion_text.js';
@@ -103,6 +104,7 @@ export default function variants () {
     DtListItem,
     DtListItemGroup,
     DtLoader,
+    DtMeter,
     DtModal,
     DtModeIsland,
     DtMotionText,

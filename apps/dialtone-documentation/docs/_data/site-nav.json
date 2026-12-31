@@ -502,6 +502,10 @@
           "link": "/components/loader.html"
         },
         {
+          "text": "Meter",
+          "link": "/components/meter.html"
+        },
+        {
           "text": "Modal",
           "link": "/components/modal.html"
         },

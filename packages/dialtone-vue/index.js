@@ -44,6 +44,7 @@ export * from './components/Link';
 export * from './components/ListItem';
 export * from './components/ListItemGroup';
 export * from './components/Loader';
+export * from './components/Meter';
 export * from './components/Modal';
 export * from './components/ModeIsland';
 export * from './components/Notice';
