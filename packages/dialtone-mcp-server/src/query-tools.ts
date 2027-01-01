@@ -74,6 +74,7 @@ function callText(tool: string, args: Record<string, unknown>) {
   return `\`${tool}(${JSON.stringify(args)})\``;
 }
 interface SearchSpec {
+  title: string;
   domain: string;
   description: string;
   search: (query: string, data: ResolvedData) => { results: SearchResult[]; notes: string[] };
@@ -83,6 +84,7 @@ interface SearchSpec {
 }
 const specs: Record<string, SearchSpec> = {
   search_utility_classes: {
+    title: 'Search utility classes',
     domain: 'utilityClasses',
     description:
       'Search CSS utility classes with their available properties and usage.',
@@ -90,6 +92,7 @@ const specs: Record<string, SearchSpec> = {
     format: formatResults,
   },
   search_tokens: {
+    title: 'Search design tokens',
     domain: 'tokens',
     description:
       'Search design tokens with three named theme samples and usage. For all available theme records, use projection themes with an exact returned token name.',
@@ -108,6 +111,7 @@ const specs: Record<string, SearchSpec> = {
     },
   },
   search_components: {
+    title: 'Search components',
     domain: 'components',
     description:
       'Search components by name or feature with sampled APIs and import hints. Use get_component for complete APIs. Source-example hints accompany matching subjects; use search_documentation for longer example requests.',
@@ -121,6 +125,7 @@ const specs: Record<string, SearchSpec> = {
     },
   },
   search_icons: {
+    title: 'Search icons',
     domain: 'icons',
     description:
       'Search icons by name, category or keyword with component import examples from @dialpad/dialtone-icons/vue.',
@@ -128,6 +133,7 @@ const specs: Record<string, SearchSpec> = {
     format: formatIconResults,
   },
   search_documentation: {
+    title: 'Search documentation',
     domain: 'documentation',
     description:
       'Search documentation prose about usage, accessibility, migrations or design guidance, including longer example requests. Source sections list available examples/* IDs. Use get_documentation for complete prose or an exact example.',
@@ -244,10 +250,14 @@ const outputSchema = {
   ],
   additionalProperties: false,
 };
+// Every tool only reads the data loaded at startup.
+const annotations = { readOnlyHint: true, openWorldHint: false, idempotentHint: true };
 export function queryToolDefinitions() {
   return [
     ...Object.entries(specs).map(([name, spec]) => ({
       name,
+      title: spec.title,
+      annotations,
       description: spec.description,
       inputSchema: {
         type: 'object' as const,
@@ -271,6 +281,8 @@ export function queryToolDefinitions() {
     })),
     {
       name: 'get_component',
+      title: 'Get component details',
+      annotations,
       description:
         'Retrieve one selected component’s complete available contract or named field: types/defaults, all allowed and deprecated values, required inputs, event payloads, scoped-slot bindings, methods/exposed members, verified export hints and qualified latest documentation links. Selection never substitutes a feature-search candidate; absent metadata is unknown.',
       inputSchema: {
@@ -289,6 +301,8 @@ export function queryToolDefinitions() {
     },
     {
       name: 'get_documentation',
+      title: 'Get documentation',
+      annotations,
       description:
         'Retrieve complete available prose for an exact documentation section ID. Use projection context for compact related source, API, directive, utility and authored-link references (limit/offset). Follow documentation IDs with get_documentation, component-api names with get_component, utility names with search_utility_classes, and link targetDocId with get_documentation projection context. Links are latest references, not installed compatibility. Content uses textOffset/textLimit (default 0/6000). Follow the returned textOffset continuation to read remaining content. Offsets count Unicode code points. Selected examples/* IDs include complete source-derived files and setup; check their pinned consumer profile and validation limits. A continued fragment is not a complete runnable example.',
       inputSchema: {

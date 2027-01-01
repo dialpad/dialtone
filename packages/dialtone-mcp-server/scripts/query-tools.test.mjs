@@ -166,6 +166,23 @@ test('initialization delivers bounded routing instructions and complete selected
     );
     assert.equal(result.source.installedCompatibility, 'not_checked');
   }));
+test('every tool lists a title and read-only, closed-world, idempotent annotations', async () =>
+  fixture(async (client) => {
+    const expected = [
+      ['search_utility_classes', 'Search utility classes'],
+      ['search_tokens', 'Search design tokens'],
+      ['search_components', 'Search components'],
+      ['search_icons', 'Search icons'],
+      ['search_documentation', 'Search documentation'],
+      ['get_component', 'Get component details'],
+      ['get_documentation', 'Get documentation'],
+    ];
+    const annotations = { readOnlyHint: true, openWorldHint: false, idempotentHint: true };
+    assert.deepEqual(
+      (await client.listTools()).tools.map(tool => [tool.name, tool.title, tool.annotations]),
+      expected.map(([name, title]) => [name, title, annotations]),
+    );
+  }));
 test('scoped bindings and event payloads match the generated Combobox data', async () =>
   fixture(async (client) => {
     const record = components.find(
