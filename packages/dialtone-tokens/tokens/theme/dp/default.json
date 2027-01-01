@@ -242,34 +242,39 @@
     "link": {
       "primary": {
         "value": "{color.purple.500}",
-        "type": "color"
+        "type": "color",
+        "description": "The standard link color."
       },
       "primary-hover": {
         "value": "{color.purple.700}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for primary links."
       },
       "critical": {
         "value": "{color.foreground.critical}",
-        "type": "color"
+        "type": "color",
+        "description": "Link color for critical messaging, such as an error or danger."
       },
       "critical-hover": {
         "value": "{color.foreground.critical-strong}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for critical links."
       },
       "positive": {
         "value": "{color.foreground.positive}",
         "type": "color",
-        "description": "positive"
+        "description": "Link color for positive messaging."
       },
       "positive-hover": {
         "value": "{color.foreground.positive-strong}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for positive links."
       },
       "success": {
         "value": "{color.foreground.positive}",
         "type": "color",
         "$deprecated": "Use positive instead.",
-        "description": "positive",
+        "description": "Link color for positive messaging.",
         "$extensions": {
           "dt": {
             "deprecation": {
@@ -288,6 +293,7 @@
       "success-hover": {
         "value": "{color.foreground.positive-strong}",
         "type": "color",
+        "description": "Hover color for positive links.",
         "$deprecated": "Use positive-hover instead.",
         "$extensions": {
           "dt": {
@@ -306,63 +312,78 @@
       },
       "warning": {
         "value": "{color.foreground.warning}",
-        "type": "color"
+        "type": "color",
+        "description": "Link color for warning messages."
       },
       "warning-hover": {
         "value": "{color.gold.900}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for warning links."
       },
       "info": {
         "value": "{color.blue.600}",
-        "type": "color"
+        "type": "color",
+        "description": "Link color for informational messaging."
       },
       "info-hover": {
         "value": "{color.blue.700}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for informational links."
       },
       "muted": {
         "value": "{color.foreground.tertiary}",
-        "type": "color"
+        "type": "color",
+        "description": "A lower-emphasis link that should not compete with surrounding content, such as in breadcrumbs."
       },
       "muted-hover": {
         "value": "{color.foreground.secondary}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for muted links."
       },
       "disabled": {
         "value": "{color.foreground.disabled}",
-        "type": "color"
+        "type": "color",
+        "description": "Text color for a disabled control styled as a link."
       },
       "disabled-hover": {
         "value": "{color.link.disabled}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover text color for a disabled control styled as a link."
       },
       "primary-inverted": {
         "value": "{color.purple.200}",
-        "type": "color"
+        "type": "color",
+        "description": "The standard link color in inverted areas."
       },
       "primary-inverted-hover": {
         "value": "{color.purple.200}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for primary links in inverted areas."
       },
       "critical-inverted": {
         "value": "{color.foreground.critical-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Critical link color in inverted areas."
       },
       "critical-inverted-hover": {
         "value": "{color.foreground.critical-strong-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for critical links in inverted areas."
       },
       "positive-inverted": {
         "value": "{color.foreground.positive-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Positive link color in inverted areas."
       },
       "positive-inverted-hover": {
         "value": "{color.foreground.positive-strong-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for positive links in inverted areas."
       },
       "success-inverted": {
         "value": "{color.foreground.positive-inverted}",
         "type": "color",
+        "description": "Positive link color in inverted areas.",
         "$deprecated": "Use positive-inverted instead.",
         "$extensions": {
           "dt": {
@@ -382,6 +403,7 @@
       "success-inverted-hover": {
         "value": "{color.foreground.positive-strong-inverted}",
         "type": "color",
+        "description": "Hover color for positive links in inverted areas.",
         "$deprecated": "Use positive-inverted-hover instead.",
         "$extensions": {
           "dt": {
@@ -400,47 +422,58 @@
       },
       "warning-inverted": {
         "value": "{color.foreground.warning-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Warning link color in inverted areas."
       },
       "warning-inverted-hover": {
         "value": "{color.gold.300}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for warning links in inverted areas."
       },
       "info-inverted": {
         "value": "{color.foreground.info-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Informational link color in inverted areas."
       },
       "info-inverted-hover": {
         "value": "{color.foreground.info-strong-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for informational links in inverted areas."
       },
       "muted-inverted": {
         "value": "{color.foreground.secondary-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Muted link color in inverted areas."
       },
       "muted-inverted-hover": {
         "value": "{color.black.100}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover color for muted links in inverted areas."
       },
       "disabled-inverted": {
         "value": "{color.foreground.disabled-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Text color for the disabled link style in inverted areas."
       },
       "disabled-inverted-hover": {
         "value": "{color.foreground.disabled-inverted}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover text color for the disabled link style in inverted areas."
       },
       "mention": {
         "value": "{color.link.primary}",
-        "type": "color"
+        "type": "color",
+        "description": "Text color for links that mention a person or channel."
       },
       "mention-hover": {
         "value": "{color.link.primary-hover}",
-        "type": "color"
+        "type": "color",
+        "description": "Hover text color for person or channel mentions."
       },
       "mention-background": {
         "value": "{color.surface.brand-opaque}",
         "type": "color",
+        "description": "Fill behind a person or channel mention link.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -454,6 +487,7 @@
       "mention-background-hover": {
         "value": "{color.surface.brand-opaque}",
         "type": "color",
+        "description": "Fill behind a person or channel mention link on hover.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -467,6 +501,7 @@
       "mention-inverted-background": {
         "value": "{color.surface.brand-opaque}",
         "type": "color",
+        "description": "Fill behind a mention in inverted areas.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -480,6 +515,7 @@
       "mention-inverted-background-hover": {
         "value": "{color.surface.brand-opaque}",
         "type": "color",
+        "description": "Hover fill for a mention in inverted areas.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1359,6 +1395,7 @@
       "subtle": {
         "value": "{color.black.900}",
         "type": "color",
+        "description": "A subtle neutral border for separating content areas, such as cards and panels.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1372,6 +1409,7 @@
       "default": {
         "value": "{color.black.900}",
         "type": "color",
+        "description": "The standard neutral border for dividers, tables, and form fields.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1385,6 +1423,7 @@
       "moderate": {
         "value": "{color.black.900}",
         "type": "color",
+        "description": "A neutral border that defines the edge of an empty selection control.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1398,6 +1437,7 @@
       "bold": {
         "value": "{color.black.900}",
         "type": "color",
+        "description": "A prominent neutral border for slider ticks and progress fills.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1410,15 +1450,18 @@
       },
       "critical": {
         "value": "{color.red.600}",
-        "type": "color"
+        "type": "color",
+        "description": "Border for an error, danger, or otherwise critical state, such as an invalid field."
       },
       "positive": {
         "value": "{color.green.700}",
-        "type": "color"
+        "type": "color",
+        "description": "Border for a positive or successful state, such as a validated field."
       },
       "success": {
         "value": "{color.border.positive}",
         "type": "color",
+        "description": "Border for a positive or successful state, such as a validated field.",
         "$deprecated": "Use positive instead.",
         "$extensions": {
           "dt": {
@@ -1437,27 +1480,33 @@
       },
       "warning": {
         "value": "{color.gold.500}",
-        "type": "color"
+        "type": "color",
+        "description": "Border for a warning state, such as a field that needs attention."
       },
       "info": {
         "value": "{color.blue.600}",
-        "type": "color"
+        "type": "color",
+        "description": "Border for a generally informational state."
       },
       "brand": {
         "value": "{color.brand.purple}",
-        "type": "color"
+        "type": "color",
+        "description": "Brand-colored border, such as on a selected choice card."
       },
       "critical-subtle": {
         "value": "{color.red.300}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer critical border, for boxed messages where the content carries most of the emphasis."
       },
       "positive-subtle": {
         "value": "{color.green.300}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer positive border, for boxed messages where the content carries most of the emphasis."
       },
       "success-subtle": {
         "value": "{color.border.positive-subtle}",
         "type": "color",
+        "description": "A softer positive border, for boxed messages where the content carries most of the emphasis.",
         "$deprecated": "Use positive-subtle instead.",
         "$extensions": {
           "dt": {
@@ -1476,27 +1525,33 @@
       },
       "warning-subtle": {
         "value": "{color.gold.300}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer warning border, for boxed messages where the content carries most of the emphasis."
       },
       "info-subtle": {
         "value": "{color.blue.300}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer border for informational content."
       },
       "brand-subtle": {
         "value": "{color.purple.300}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer brand border for tinted boxes."
       },
       "critical-strong": {
         "value": "{color.red.800}",
-        "type": "color"
+        "type": "color",
+        "description": "A critical border for areas that require greater emphasis."
       },
       "positive-strong": {
         "value": "{color.green.900}",
-        "type": "color"
+        "type": "color",
+        "description": "A positive border for areas that require greater emphasis."
       },
       "success-strong": {
         "value": "{color.border.positive-strong}",
         "type": "color",
+        "description": "A positive border for areas that require greater emphasis.",
         "$deprecated": "Use positive-strong instead.",
         "$extensions": {
           "dt": {
@@ -1515,19 +1570,23 @@
       },
       "warning-strong": {
         "value": "{color.gold.700}",
-        "type": "color"
+        "type": "color",
+        "description": "A warning border for areas that require greater emphasis."
       },
       "info-strong": {
         "value": "{color.blue.800}",
-        "type": "color"
+        "type": "color",
+        "description": "An informational border for areas that require greater emphasis."
       },
       "brand-strong": {
         "value": "{color.purple.800}",
-        "type": "color"
+        "type": "color",
+        "description": "A brand border for areas that require greater emphasis."
       },
       "subtle-inverted": {
         "value": "{color.neutral.white}",
         "type": "color",
+        "description": "The quietest neutral border in inverted areas.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1541,6 +1600,7 @@
       "default-inverted": {
         "value": "{color.neutral.white}",
         "type": "color",
+        "description": "The standard neutral border in inverted areas.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1554,6 +1614,7 @@
       "moderate-inverted": {
         "value": "{color.neutral.white}",
         "type": "color",
+        "description": "A more prominent neutral border in inverted areas.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1567,6 +1628,7 @@
       "bold-inverted": {
         "value": "{color.neutral.white}",
         "type": "color",
+        "description": "The most prominent neutral border in inverted areas.",
         "$extensions": {
           "studio.tokens": {
             "modify": {
@@ -1579,15 +1641,18 @@
       },
       "critical-inverted": {
         "value": "{color.red.300}",
-        "type": "color"
+        "type": "color",
+        "description": "Critical border in inverted areas."
       },
       "positive-inverted": {
         "value": "{color.green.500}",
-        "type": "color"
+        "type": "color",
+        "description": "Positive border in inverted areas."
       },
       "success-inverted": {
         "value": "{color.border.positive-inverted}",
         "type": "color",
+        "description": "Positive border in inverted areas.",
         "$deprecated": "Use positive-inverted instead.",
         "$extensions": {
           "dt": {
@@ -1606,27 +1671,33 @@
       },
       "warning-inverted": {
         "value": "{color.gold.500}",
-        "type": "color"
+        "type": "color",
+        "description": "Warning border in inverted areas."
       },
       "info-inverted": {
         "value": "{color.blue.300}",
-        "type": "color"
+        "type": "color",
+        "description": "Informational border in inverted areas."
       },
       "brand-inverted": {
         "value": "{color.purple.400}",
-        "type": "color"
+        "type": "color",
+        "description": "Brand border in inverted areas."
       },
       "critical-subtle-inverted": {
         "value": "{color.red.900}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer critical border in inverted areas."
       },
       "positive-subtle-inverted": {
         "value": "{color.green.900}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer positive border in inverted areas."
       },
       "success-subtle-inverted": {
         "value": "{color.border.positive-subtle-inverted}",
         "type": "color",
+        "description": "A softer positive border in inverted areas.",
         "$deprecated": "Use positive-subtle-inverted instead.",
         "$extensions": {
           "dt": {
@@ -1645,27 +1716,33 @@
       },
       "warning-subtle-inverted": {
         "value": "{color.gold.800}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer warning border in inverted areas."
       },
       "info-subtle-inverted": {
         "value": "{color.blue.900}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer informational border in inverted areas."
       },
       "brand-subtle-inverted": {
         "value": "{color.purple.600}",
-        "type": "color"
+        "type": "color",
+        "description": "A softer brand border in inverted areas."
       },
       "critical-strong-inverted": {
         "value": "{color.red.200}",
-        "type": "color"
+        "type": "color",
+        "description": "A stronger critical border in inverted areas."
       },
       "positive-strong-inverted": {
         "value": "{color.green.500}",
-        "type": "color"
+        "type": "color",
+        "description": "The strong positive border in inverted areas."
       },
       "success-strong-inverted": {
         "value": "{color.border.positive-strong-inverted}",
         "type": "color",
+        "description": "The strong positive border in inverted areas.",
         "$deprecated": "Use positive-strong-inverted instead.",
         "$extensions": {
           "dt": {
@@ -1684,27 +1761,33 @@
       },
       "warning-strong-inverted": {
         "value": "{color.gold.300}",
-        "type": "color"
+        "type": "color",
+        "description": "A stronger warning border in inverted areas."
       },
       "info-strong-inverted": {
         "value": "{color.blue.200}",
-        "type": "color"
+        "type": "color",
+        "description": "A stronger informational border in inverted areas."
       },
       "brand-strong-inverted": {
         "value": "{color.purple.200}",
-        "type": "color"
+        "type": "color",
+        "description": "A stronger brand border in inverted areas."
       },
       "focus": {
         "value": "{color.blue.500}",
-        "type": "color"
+        "type": "color",
+        "description": "Border for the focused state of a control. For the standard focus ring, use the focus shadow."
       },
       "ai": {
         "value": "{color.gradient.gold-red-magenta-purple}",
-        "type": "color"
+        "type": "color",
+        "description": "Gradient border that marks AI features. Apply it as an image, such as a border image, not as a border color."
       },
       "accent": {
         "value": "{color.brand.magenta}",
-        "type": "color"
+        "type": "color",
+        "description": "An accent border that draws attention to a particular element."
       }
     },
     "chart": {
