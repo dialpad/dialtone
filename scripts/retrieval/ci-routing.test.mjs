@@ -56,6 +56,7 @@ test('lookup source, data, adapter and harness changes route to the mandatory su
     'scripts/retrieval/cases.mjs',
     '.github/workflows/unit_tests.yml',
     '.github/workflows/dialtone-documentation-tests.yml',
+    '.github/workflows/agent-guidance.yml',
   ];
   assertRouted('lookup', paths, [
     workflow.on.pull_request.paths,
@@ -361,6 +362,14 @@ esac
     assert.throws(() => shell(select.run, { ...env, EVENT_BRANCH: 'alpha', RELEASE_SHA: 'HEAD' }));
     assert.throws(() => shell(select.run, { ...env, EVENT_BRANCH: 'alpha', RELEASE_SHA: '' }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// A `paths` filter would leave the check off some PRs, and a required check left off stays pending.
+test('the agent guidance check runs on every pull request and staging push', () => {
+  const guidance = readWorkflow('agent-guidance.yml');
+  assert.deepEqual(guidance.on, { pull_request: null, push: { branches: ['staging'] } });
+  assert.ok(guidance.jobs['test-agent-guidance'].steps.some(
+    (step) => step.run === 'node .agents/evals/run-skill-contract-evals.mjs'));
 });
 
 test('migration script changes run every migration test', () => {

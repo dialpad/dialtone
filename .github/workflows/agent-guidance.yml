@@ -1,0 +1,40 @@
+name: Agent Guidance
+
+# Checks agent skills, rules and review config, and that no guidance shows a deprecated Dialtone name
+# as current.
+#
+# The job runs on EVERY pull request (no `paths:` filter) so it is safe to mark as a required status
+# check: a path-filtered required check stays pending on PRs that don't touch the paths and would
+# block their merge. It is quick enough to run unconditionally because it installs no dependencies.
+on:
+  pull_request:
+  push:
+    branches:
+      - staging
+
+env:
+  HUSKY: 0
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  test-agent-guidance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The eval uses only Node built-ins and git, so it needs no dependency install.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Run the skill contract eval and the deprecated-names check
+        run: node .agents/evals/run-skill-contract-evals.mjs
