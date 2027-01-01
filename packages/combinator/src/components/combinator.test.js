@@ -11,6 +11,8 @@ import filterPillVariants from '@/src/variants/variants_filter_pill';
 import tabGroupVariants from '@/src/variants/variants_tab_group';
 import buttonVariants from '@/src/variants/variants_button';
 import dropdownVariants from '@/src/variants/variants_dropdown';
+import iconVariants from '@/src/variants/variants_icon';
+import { DtIcon } from '@dialpad/dialtone-vue';
 
 const documentation = allDocs;
 const buttonDoc = allDocs.find(d => d.displayName === 'DtButton');
@@ -193,6 +195,55 @@ describe('combinator.vue test', function () {
       expect(document.querySelector('[role="menuitem"]')).not.toBeNull();
       expect(document.querySelector('.d-list-item--highlighted')).toBeNull();
     });
+  });
+
+  it.each([true, false])('offers the icon name list and named tag only with namePickers: %s', async (namePickers) => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const wrapper = mount(DtcCombinator, {
+      attachTo: document.body,
+      props: {
+        component: markRaw(DtIcon),
+        documentation: allDocs.find(d => d.displayName === 'DtIcon'),
+        variants: iconVariants,
+        namePickers,
+        devMode: true,
+      },
+      global: { directives: { 'dt-focustrap': {}, 'dt-scrollbar': {} }, stubs: { DtcRenderer: true } },
+    });
+    const copy = async (button) => {
+      await wrapper.get(`[data-qa="${button}"]`).trigger('click');
+      return writeText.mock.lastCall[0];
+    };
+    try {
+      await flushPromises();
+      const name = wrapper.findAllComponents({ name: 'DtcOptionBarControl' })
+        .find(control => control.props('label') === 'name');
+      expect(name.findComponent({ name: 'DtcControlSelection' }).exists()).toBe(namePickers);
+      const panel = wrapper.findComponent({ name: 'DtcCodeEditor' }).text().replace(/\s+/g, ' ');
+      const markup = await copy('dtc-code-copy');
+
+      if (!namePickers) {
+        expect(markup).toContain('<dt-icon\n  size="500"\n  name="settings"\n/>');
+        expect(panel).not.toContain('import');
+        return;
+      }
+      const importLine = '<!-- import { DtIconSettings } from \'@dialpad/dialtone-icons/vue\' -->';
+      expect(markup).toBe(`${importLine}\n<dt-icon-settings\n  size="500"\n/>`);
+      expect(panel).toContain(importLine);
+      expect(panel).toContain('dt-icon-settings');
+      expect(panel).not.toContain('name=');
+      // Copy JSON appears once something is edited.
+      wrapper.findComponent({ name: 'DtcOptionBar' }).vm
+        .$emit('update:options', model => { model.props.size = '200'; });
+      await flushPromises();
+      expect(await copy('dtc-code-copy-json')).toMatch(/name: \{\s+initialValue: 'settings'/);
+      await name.get('.d-w100p').trigger('click');
+      await flushPromises();
+      expect(document.querySelector('[role="menuitem"] svg.d-icon--size-400')).not.toBeNull();
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it('resets an edited grid cell to its owned preset values', async () => {

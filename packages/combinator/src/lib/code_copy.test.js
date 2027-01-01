@@ -1,4 +1,6 @@
-import { serializeExampleTemplate } from './code_copy';
+import { getCodeTarget, serializeExampleTemplate } from './code_copy';
+import { applyNamePickers } from '../variants/name_pickers';
+import variantBank from '../variants/variants';
 import filterPillVariants from '../variants/variants_filter_pill';
 
 it.each(['-->', '--!>'])('keeps copy notices containing %s inside one template comment', terminator => {
@@ -37,4 +39,36 @@ it.each([
     disabledMembers: new Set(),
   });
   expect(template).toContain(destination);
+});
+
+const bindings = values => ({ bindings: { get: () => values } });
+
+it('names the icon component only for a listed, enabled name', () => {
+  const picked = applyNamePickers('DtIcon', variantBank().DtIcon);
+  const info = {
+    displayName: 'DtIcon',
+    metadata: picked.defaults.metadata,
+    props: [{ name: 'name', values: picked.defaults.props.name.values }],
+  };
+
+  expect(getCodeTarget(info, bindings({ name: 'settings' }))).toEqual({
+    name: 'dt-icon-settings',
+    omitted: 'name',
+    importLine: '<!-- import { DtIconSettings } from \'@dialpad/dialtone-icons/vue\' -->',
+  });
+  for (const name of ['nope', '']) {
+    expect(getCodeTarget(info, bindings({ name }))).toEqual({ name: 'dt-icon' });
+  }
+  expect(getCodeTarget(info, bindings({ name: 'settings' }), new Set(['name']))).toEqual({ name: 'dt-icon' });
+});
+
+// Preset examples, lookups and other tools read the exported bank.
+it('leaves the exported bank without name pickers', () => {
+  const bank = variantBank();
+  for (const component of ['DtIcon', 'DtIllustration']) {
+    const before = structuredClone(bank[component]);
+    applyNamePickers(component, bank[component]);
+    expect(bank[component]).toEqual(before);
+    expect(JSON.stringify(bank[component])).not.toMatch(/picker|codeComponent|values/);
+  }
 });

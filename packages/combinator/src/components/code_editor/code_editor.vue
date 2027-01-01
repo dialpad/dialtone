@@ -9,6 +9,13 @@
     <div
       class="d-fl1"
     >
+      <div
+        v-if="codeTarget.importLine"
+        class="d-fc-tertiary"
+        data-qa="dtc-code-import"
+      >
+        {{ codeTarget.importLine }}
+      </div>
       <dtc-code-editor-element
         :tag-name="tagName"
         :self-closing="hasSlotContent"
@@ -16,7 +23,7 @@
         <template #opening>
           <dtc-code-editor-tag-attributes
             :info-bindings="info.bindings.get()"
-            :option-bindings="options.bindings.get()"
+            :option-bindings="attributeBindings"
             :verbose="verbose"
             :disabled-members="disabledMembers"
           />
@@ -97,8 +104,7 @@ import { DtButton, DtStack } from '@dialpad/dialtone-vue';
 
 import { OPTIONS_UPDATE_EVENT, SETTINGS_INDENT_KEY } from '@/src/lib/constants';
 import { ref, computed, provide } from 'vue';
-import { paramCase } from 'change-case';
-import { serializeExampleTemplate } from '@/src/lib/code_copy';
+import { getCodeTarget, serializeExampleTemplate } from '@/src/lib/code_copy';
 
 const props = defineProps({
   /**
@@ -163,7 +169,13 @@ const indent = computed(() => {
 
 provide(SETTINGS_INDENT_KEY, indent);
 
-const tagName = computed(() => paramCase(props.info.displayName));
+const codeTarget = computed(() => getCodeTarget(props.info, props.options, props.disabledMembers));
+const tagName = computed(() => codeTarget.value.name);
+const attributeBindings = computed(() => {
+  const bindings = { ...props.options.bindings.get() };
+  delete bindings[codeTarget.value.omitted];
+  return bindings;
+});
 
 const slotInfoMap = computed(() => Object.fromEntries(
   (props.info.slots || []).map(slot => [slot.name, slot]),

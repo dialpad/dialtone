@@ -180,7 +180,7 @@
           v-else
           :component="component"
           :documentation="documentation"
-          :variants="variants"
+          :variants="bank"
           :library="library"
           :reset-generation="info.metadata?.previewIdentity ? _forceReset : undefined"
           @select="onSelectVariant"
@@ -260,6 +260,7 @@ import {
 } from '@/src/lib/constants';
 import defaultSettings from '@/src/settings.json';
 import DtcCodePanel from './code_panel/code_panel.vue';
+import { applyNamePickers } from '@/src/variants/name_pickers';
 import DtIconMinimize from '@dialpad/dialtone-icons/vue/minimize';
 import DtIconExpand from '@dialpad/dialtone-icons/vue/expand';
 import DtIconRefresh from '@dialpad/dialtone-icons/vue/refresh';
@@ -319,6 +320,14 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  /**
+   * Turns on the searchable DtIcon and DtIllustration name lists, and named icon tags in the code.
+   * Only applies when the component is DtIcon or DtIllustration.
+   */
+  namePickers: {
+    type: Boolean,
+    default: false,
+  },
   fullScreen: {
     type: Boolean,
     default: undefined,
@@ -330,9 +339,13 @@ defineOptions({
 
 const emit = defineEmits(['update:fullScreen', 'update:preset']);
 
+const bank = computed(() => (
+  props.namePickers ? applyNamePickers(props.component.name, props.variants) : props.variants
+));
+
 const initialPreset = computed(() => {
-  const preferred = props.variants.defaults?.metadata?.initialPreset;
-  return preferred && listVariantNames(props.variants).includes(preferred) ? preferred : 'default';
+  const preferred = bank.value.defaults?.metadata?.initialPreset;
+  return preferred && listVariantNames(bank.value).includes(preferred) ? preferred : 'default';
 });
 const selectedVariant = ref(initialPreset.value);
 const activeVariant = ref(initialPreset.value);
@@ -362,7 +375,7 @@ const isFullScreen = computed({
 });
 
 const variantOptions = computed(() => {
-  return listVariantNames(props.variants).map((key) => ({
+  return listVariantNames(bank.value).map((key) => ({
     value: key,
     label: key,
   }));
@@ -563,7 +576,7 @@ function updateVariant(e, notify = true) {
 }
 
 watch(
-  [() => props.component.name, () => props.preset, () => listVariantNames(props.variants), initialPreset],
+  [() => props.component.name, () => props.preset, () => listVariantNames(bank.value), initialPreset],
   ([componentName, preset, names, preferred], [previousComponentName, previousPreset] = []) => {
     const componentChanged = componentName !== previousComponentName;
     if (preset === undefined || preset === null) {
@@ -616,7 +629,7 @@ const defaultInfo = computed(() => {
   return buildVariantInfo(
     props.component,
     props.documentation,
-    props.variants,
+    bank.value,
     initialPreset.value,
   );
 });
@@ -631,7 +644,7 @@ function initializeInfo() {
   return buildVariantInfo(
     props.component,
     props.documentation,
-    props.variants,
+    bank.value,
     activeVariant.value,
   );
 }

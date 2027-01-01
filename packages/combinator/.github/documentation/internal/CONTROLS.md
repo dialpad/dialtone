@@ -130,6 +130,24 @@ string such as:
 If the slot has a documented `iconSize`, `icon-size`, or `size` binding, the
 generated template includes `:size="iconSize"`.
 
+Search matches names first, in list order, then adds icons whose
+`keywords-icons.json` keywords have a word starting with the query.
+
+## Name pickers
+
+With the Combinator's `namePickers` prop, `src/variants/name_pickers.js` gives
+the DtIcon and DtIllustration `name` member a `picker`, and
+`control_selection.vue` changes behavior for it alone:
+
+- exact, then prefix, then other name matches, then keyword matches;
+- icon previews (DtIcon only);
+- the trigger is named by the field label and current value;
+- a value that isn't listed is shown until it is replaced;
+- Tab or Shift+Tab onto the field opens the list with focus in its search.
+  Escape or picking a name returns focus to the field without reopening it;
+- the menu isn't modal, so Tab closes it and moves to the next or previous
+  control.
+
 ## Raw mode
 
 `option_bar_control.vue` exposes a RAW editor for array and object controls. RAW

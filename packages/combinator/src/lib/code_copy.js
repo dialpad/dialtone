@@ -1,4 +1,4 @@
-import { paramCase, camelCase } from 'change-case';
+import { paramCase, camelCase, pascalCase } from 'change-case';
 import { DEFAULT_SLOT_NAME } from './constants';
 import { stringifyDocValue } from './parse';
 import { isOmittedBindingValue } from './utils';
@@ -11,12 +11,31 @@ export function getSlotScope (slot, content) {
   return usedBindings.length ? `{ ${usedBindings.join(', ')} }` : '';
 }
 
+/**
+ * The tag to print. A bank can name a prop whose listed values each have their own component;
+ * the prop then moves into the tag. `omitted` is separate from disabled members.
+ */
+export function getCodeTarget (info, options, disabledMembers = new Set()) {
+  const rule = info.metadata?.codeComponent;
+  const value = rule && options.bindings.get()[rule.prop];
+  const listed = rule && info.props?.find(p => p.name === rule.prop)?.values?.includes(value);
+  if (!listed || disabledMembers.has(rule.prop)) return { name: paramCase(info.displayName) };
+  const exportName = rule.exportPrefix + pascalCase(value);
+  return {
+    name: rule.prefix + value,
+    omitted: rule.prop,
+    importLine: rule.importFrom && `<!-- import { ${exportName} } from '${rule.importFrom}' -->`,
+  };
+}
+
 /** Same markup used by the clipboard UI and build-time preset delivery. */
 export function serializeExampleTemplate ({ info, options, disabledMembers, verbose = false, indentSpaces = 2 }) {
   const pad = ' '.repeat(indentSpaces);
-  const name = paramCase(info.displayName);
+  const { name, omitted, importLine } = getCodeTarget(info, options, disabledMembers);
   const lines = [];
   if (info.metadata?.copyNotice) lines.push(`<!-- ${info.metadata.copyNotice.replace(/--(!?)>/g, '--$1&gt;')} -->`);
+
+  if (importLine) lines.push(importLine);
 
   // Visible bindings (same filter logic as code_editor_tag_attributes)
   const infoBindings = info.bindings.get();
@@ -27,7 +46,7 @@ export function serializeExampleTemplate ({ info, options, disabledMembers, verb
       return { ...info, name: bindingName, value };
     })
     .filter(member => {
-      if (disabledMembers.has(member.name)) return false;
+      if (member.name === omitted || disabledMembers.has(member.name)) return false;
       if (isOmittedBindingValue(member.value)) return false;
       if (verbose) return true;
       return JSON.stringify(member.defaultValue) !== JSON.stringify(member.value);

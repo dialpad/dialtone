@@ -29,6 +29,7 @@
     <Combinator
       :key="componentKey"
       class="d-w100p"
+      name-pickers
       :component="component"
       :variants="variants"
       :documentation="componentDocumentation"
