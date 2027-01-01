@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-31
+last_updated: 2027-01-01
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -473,11 +473,40 @@ Secrets required: `SMARTLING_API_USER`, `SMARTLING_API_SECRET`, `SMARTLING_PROJE
 **Trigger:** `workflow_dispatch`, schedule — `0 20 * * *` (daily at 8 PM UTC)
 
 **What it does:**
-1. Checks whether new translations are available from Smartling
-2. If yes, pulls translated FTL files
-3. Creates a branch `translation-sync-{timestamp}`
-4. Deduplicates (checks for already-open translation PRs before creating a new one)
-5. Opens a PR to `staging` titled `ci: [Automated] Sync Translations`
+
+1. Checks out `staging` with full history and serializes sync runs.
+2. Runs `scripts/sync-translations.sh`, using the existing `should-pull` and
+   `pull-translations` commands from `packages/dialtone-vue`.
+3. Reuses the `translation-sync` branch, merging current `staging` into it.
+   Manual commits, changes outside the 11 target locale files, and merge
+   conflicts stop the run for a maintainer to resolve. The script never force-pushes.
+4. Commits only target locale changes. With no branch difference from `staging`,
+   it succeeds without pushing or opening a PR.
+5. Finds an open PR by its exact head and base, or opens one titled
+   `fix(dialtone-vue): NO-JIRA sync translations`. A retry can open a PR for an
+   already-pushed branch even when it downloads nothing new.
+
+A nonzero exit from a translation, Git or GitHub command fails the run. A
+successful run writes its no-change or PR result to the job summary. Review the
+translation PR and its required checks before merging; this workflow does not
+auto-merge it.
+
+This repairs workflow delivery. Job selection and download behavior inside the
+translation service commands are unchanged.
+
+---
+
+### `translation-sync-tests.yml`
+
+**Trigger:** Pull requests and pushes to `staging` that change the translation
+pull workflow, this test workflow, `scripts/sync-translations.{sh,test.mjs}` or
+`scripts/fixtures/translation-sync.mjs`.
+
+Runs `node --test scripts/sync-translations.test.mjs` with the repository's Node
+version. Tests use temporary local Git repositories and stubbed translation and
+GitHub commands; they need no service credentials and do not contact Smartling.
+They cover no-change runs, command failures, repeated syncs, failed-PR recovery,
+locale-only staging and preservation of manual branch edits.
 
 ---
 

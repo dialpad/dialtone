@@ -1,0 +1,37 @@
+name: Translation sync tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pull-translations.yml'
+      - '.github/workflows/translation-sync-tests.yml'
+      - 'scripts/sync-translations.sh'
+      - 'scripts/sync-translations.test.mjs'
+      - 'scripts/fixtures/translation-sync.mjs'
+  push:
+    branches: [staging]
+    paths:
+      - '.github/workflows/pull-translations.yml'
+      - '.github/workflows/translation-sync-tests.yml'
+      - 'scripts/sync-translations.sh'
+      - 'scripts/sync-translations.test.mjs'
+      - 'scripts/fixtures/translation-sync.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translation-sync-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  translation-sync-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Test workflow reliability without service credentials
+        run: node --test scripts/sync-translations.test.mjs
