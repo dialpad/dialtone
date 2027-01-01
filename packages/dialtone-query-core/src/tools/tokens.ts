@@ -28,6 +28,10 @@ const PROPERTY_FAMILIES: Record<string, RegExp> = {
   text: /^--dt-(color-foreground|text)-/,
 };
 
+/** After "border", these words name a border size token, not a layout width. */
+const BORDER_SIZE_WORDS = new Set(['width', 'thickness']);
+const BORDER_SIZE_FAMILY = /^--dt-size-border-/;
+
 /** Negative spacing is a margin value only; padding and gap can't be negative. */
 const NEGATIVE_SPACING = /^--dt-spacing-.*-negative$/;
 const NON_NEGATIVE_PROPERTIES = new Set(['padding', 'gap']);
@@ -105,8 +109,11 @@ export function searchTokens(query: string, data: TokensData, options?: { includ
   // property word keeps its literal matches, as "width" finds checkbox width,
   // and a token name never widens, so a wrong name stays empty.
   const usesFamilies = options?.propertyWords !== false && words.length > 1 && !isTokenName;
-  const families = words.map(word => usesFamilies && Object.hasOwn(PROPERTY_FAMILIES, word)
-    ? PROPERTY_FAMILIES[word] : undefined);
+  const families = words.map((word, index) => {
+    if (!usesFamilies) return undefined;
+    if (words[index - 1] === 'border' && BORDER_SIZE_WORDS.has(word)) return BORDER_SIZE_FAMILY;
+    return Object.hasOwn(PROPERTY_FAMILIES, word) ? PROPERTY_FAMILIES[word] : undefined;
+  });
   const queryFamilies = families.filter((family): family is RegExp => family !== undefined);
   const excludesNegative = words.some((word, index) => families[index] && NON_NEGATIVE_PROPERTIES.has(word));
   // A signed value matches values and descriptions only: the -8px inside

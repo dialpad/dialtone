@@ -50,6 +50,16 @@ describe('natural phrasing', () => {
     expect(names('width')).toEqual(['--dt-checkbox-size-width']);
     expect(names('height')).toEqual(['--dt-checkbox-size-height']);
   });
+  test('border width and border thickness find the border size tokens first', () => {
+    // The color token is listed first and says "border width", so ranking has to move the size token up.
+    const borders = {
+      '--dt-color-border-default': { light: { value: '#aaa', description: 'Use with any border width.' } },
+      '--dt-size-border-100': { light: { value: '0.1rem' } },
+    };
+    const found = (query: string) => searchTokens(query, borders).results.map(result => result.name);
+    expect(found('border width')).toEqual(['--dt-size-border-100', '--dt-color-border-default']);
+    expect(found('border thickness')).toEqual(['--dt-size-border-100']);
+  });
   test.each(['8px height', '.8rem height'])('%s matches whole numbers, not the end of a larger one', query => {
     expect(names(query)).toEqual(['--dt-layout-8px']);
   });

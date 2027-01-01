@@ -179,7 +179,7 @@ Find design tokens (CSS variables) from Dialtone's design system. Use when your 
 "32px height"              → --dt-layout-50
 ```
 
-Next to another word, CSS property words select their token family: padding, margin and gap find spacing tokens, width and height find layout tokens, and text finds foreground colors and text styles.
+Next to another word, CSS property words select their token family: padding, margin and gap find spacing tokens, width and height find layout tokens, and text finds foreground colors and text styles. "border width" and "border thickness" find border size tokens instead.
 
 **Parameters:**
 
