@@ -233,8 +233,10 @@ now produces expected/actual pixel diffs and supports explicit selective updates
 in a separate ignored review set. It does not approve candidates or change
 committed baselines merely by running. The existing 69-reference pilot
 regression/update/restore evidence does not qualify the full current-source route.
-Policy 5 introduces the five manual-only fixtures below and needs fresh native
-repeatability, candidate review and paired detection evidence.
+Policy 5's [native repeatability control](EVIDENCE.md#policy-5-native-291-story-repeatability)
+passed **291/291 stories and 1,746/1,746 captures** on `afee29fc7`, including the
+five manual-only fixtures below. Candidate review, paired detection and full-route
+regression/update/restore with disposable copies remain gates.
 
 The maintainer-only comparison/review route uses exact decoded RGBA equality
 and test-goblin/Playwright assertions and reports without launching another browser. Bind

@@ -2119,3 +2119,69 @@ in the base README/evidence; the new fixture sections pass without reformatting
 historical tables. All 365 protected input hashes matched. The local renderer
 preflight could not run because Docker was unavailable; native AMD64 evidence
 remains a post-merge gate.
+
+## Policy 5: native 291-story repeatability
+
+PR [#2035](https://github.com/dialpad/dialtone/pull/2035) merged as
+`afee29fc750b9b6fa8b2e194b27654ca0eaaf8e4`. Native AMD64
+[run 53179223366](https://github.com/dialpad/dialtone/actions/runs/53179223366)
+used that same commit for the trusted `staging` harness and fixed capture source,
+with capture policy 5. Its 301-story inventory selected **291 stories** and
+retained the **ten explicit exclusions**. All six interleaved 1/2/4-worker runs
+passed **291/291 capture checks** and saved all **1,746 PNG/state pairs**.
+
+Every selected story had identical PNG bytes and effective args/globals across
+all six runs. There were zero capture failures, unstable stories, retries,
+skipped selected cases or flakes; the aggregate health/repeatability gate passed.
+This qualifies policy 5's capture health and repeatability for the recorded source.
+It does not qualify later source revisions or approve canonical references.
+
+Independent offline preflight reread the complete retained bundle and recomputed
+PNG hashes/dimensions, source/build provenance, state/health contracts,
+single-attempt Playwright results and aggregate repeatability. Tooltip segment
+order, crop bounds, repeated-paint evidence and native RGBA segment hashes also
+passed. All **49 native browser contracts** passed without skipped, flaky or
+unexpected cases. The renderer was native AMD64 with Playwright **1.64.1**,
+`mcr.microsoft.com/playwright:v1.64.1-noble`, Chrome **156.0.8078.80** and four
+available CPUs.
+
+The five repaired native views were visually spot-checked: Box's examples wrap
+and remain visible, Text's headline variants fit while intentional truncation and
+nowrap demos remain, both RTL examples have readable panel labels, and Custom
+Emoji renders the registered local SVG fixture without the invalid-image fallback.
+Tooltip Variants contains all **19 isolated states** with their selected anchors
+and tooltips fully visible in the native-pixel sheet. The fixture metadata is
+retained. This spot-check covers the five repairs, not a new full-suite human
+baseline approval or proof of production custom-emoji artwork parity.
+
+| Workers | Runs | Capture median | Capture range   | Scaling vs. one worker |
+| ------- | ---- | -------------- | --------------- | ---------------------- |
+| 1       | 2    | 497.47 s       | 497.19–497.75 s | 1.00×                  |
+| 2       | 2    | 306.08 s       | 299.04–313.13 s | 1.63×                  |
+| 4       | 2    | 239.98 s       | 230.22–249.74 s | 2.07×                  |
+
+Per-run timing includes browser startup, capture and reporting. The shared
+uncached source build took **110.73 s** and inventory took **5.07 s**; the complete
+benchmark phase took **2,094.93 s**. The six-run job took **39m50s**, excluding
+queue time and including setup/build, evidence upload and cleanup. The four-worker
+median is approximately four minutes for one capture run; the 2.07× ratio measures
+scaling within this campaign. Matched end-to-end speed improvement over Percy
+remains unproven.
+
+Artifact **18419117436**, named
+`visual-current-afee29fc750b9b6fa8b2e194b27654ca0eaaf8e4-1`, retained the
+candidate/report, native renderer and browser-contract evidence. Its compressed
+size was **217,504,796 bytes**; the bundle was downloaded for independent review.
+Source/protected-input checks, artifact upload, browser-container cleanup and
+private dependency cleanup all passed. All **365 protected input hashes** matched,
+including Percy configuration/workflow, the **69 canonical pilot PNGs**, all
+**287 exported originals** and their manifest.
+
+No baseline was imported, accepted or updated. Shared stories, Percy screenshots,
+normal CI, required checks and credentials remain unchanged. This evidence update
+updates only this evidence and the harness guide's status link; contributor
+instructions, public component guidance and harness commands need no changes. Next review the current-source candidate
+set and complete matched Percy baseline/head detection, full-route
+regression/update/restore with disposable copies and end-to-end timing before
+replacement sign-off. The existing 69-reference pilot validation and the earlier
+synthetic 291-story lifecycle remain separate evidence.
