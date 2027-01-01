@@ -2185,3 +2185,30 @@ set and complete matched Percy baseline/head detection, full-route
 regression/update/restore with disposable copies and end-to-end timing before
 replacement sign-off. The existing 69-reference pilot validation and the earlier
 synthetic 291-story lifecycle remain separate evidence.
+
+## Paired-source validation preparation
+
+A read-only inspection of existing Percy build #2296 (ID 56596576) identified
+its actual baseline as #2295 (ID 56589306): source
+`eb75bd7db3c478f50c427f058829371811af0489` to
+`5be0da19ac34de9f9e58fcc52fff5f1b9779bf3e`. The service lists 291 snapshots,
+two changed (Focusgroup Recipes and Tabs Overflow Menu), 289 unchanged and Auto
+Approved status with AI Review enabled. These are observed service outcomes, not
+yet matched Playwright detections. The head's legacy Button icon state is absent
+from the dedicated block-slot examples; commit titles do not prove that the
+changed behavior was exercised. The state/fixture gaps are recorded in the
+[paired-source guide](PERCY-PAIRED.md).
+
+The separate manual paired-source workflow prepares two complete four-worker
+repetitions for each exact merged source, using unchanged policy 5 and the same
+health/provenance guards. Both roles use isolated runners/builds/artifacts,
+merged-only source/harness checks and bounded inputs. The default six/nine-run
+benchmark and all Percy workflows remain unchanged. The two-run campaign is
+explicitly identified and validated; it makes no 1/2/4-worker scaling claim.
+
+This is capture preparation, not completed paired validation. Dispatch requires
+this harness/workflow to be merged into staging. No paired run has been triggered,
+no new baseline approved and no Percy image changed. Matched per-state expected,
+actual and diff review, positive-case coverage, regression/update/restore and
+end-to-end timing remain gates. The successful 291-story/1,746-capture policy-5
+control above remains unchanged and applies only to its recorded source.

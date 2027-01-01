@@ -247,7 +247,7 @@ inactive. It captures every other story with Percy-style initial URL states in
 separate runs at 1, 2 and 4 workers, interleaved over the requested repetitions.
 
 Candidates use the pinned test-goblin renderer with 1280×1024 framing, normal-motion
-media preference, native time and first-frame GIF handling. Policy version 4 loads
+media preference, native time and first-frame GIF handling. Policy version 5 loads
 metadata without mounting the target story, records guarded Datepicker Date and
 Banner null-background repairs, seeds Focusgroup Recipes' initial avatar colors,
 settles looping Motion Text at its public resting state, and waits for Jumpy
@@ -261,10 +261,14 @@ and Tabs Overflow Menu Clipped's three chevrons use guarded compositor hints;
 target counts, styles, content, descendant geometry, closed menus and focus must
 remain unchanged. Byte comparisons stay exact.
 
-Custom Emoji's unregistered shortcode remains an explicit known source issue:
-its exact invalid-image fallback and 404 are asserted. Other asset, console and
-runtime failures remain blocking. The report does not claim that custom emoji
-rendering is healthy. Declared/effective args, state and PNG hashes, per-story
+Policy 5 wraps Box/Text presentation galleries, applies a guarded column argument
+to the RTL story root, and captures Tooltip Variants as 19 isolated native-pixel
+views in one story sheet. Shared stories and Percy screenshots remain unchanged.
+Custom Emoji's unregistered source shortcode is recorded; this manual view uses
+registered `:blinkingguy:` with a hash-pinned local SVG. The former invalid-image
+404 exception is removed. All asset, console and runtime failures remain blocking;
+the fixture tests custom-image rendering, not production artwork parity.
+Declared/effective args, state and PNG hashes, per-story
 stage timings, per-run wall timings and separate build/inventory timing are
 retained in HTML/JSON reports. Missing, failed, skipped or retried captures,
 observed-state drift and byte instability fail the benchmark and suppress speedup
@@ -284,6 +288,28 @@ containers, upload only selected ignored report directories with seven-day
 retention, and remove private dependencies. The workflow has its own concurrency
 group and never cancels or blocks Percy. See `tools/visual-tests/README.md` for
 commands, report contents and the remaining acceptance gates.
+
+### `visual_paired_capture.yml`
+
+**Trigger:** Maintainer-only `workflow_dispatch` from trusted `staging`, with the
+actual Percy comparison's full `base_source_sha` and `head_source_sha`. Both
+sources must already be merged into `staging`; the trusted harness is checked out
+separately. No Percy token, automatic PR/push trigger or required check is added.
+
+**What it does:** Runs at most two isolated native AMD64 jobs, one per source,
+with separate source builds, temporary dependency stores and named artifacts.
+Each captures the full reviewed selection twice at four workers under unchanged
+policy 5. Explicit `paired-source` metadata and its exact two-run plan distinguish
+this from the six/nine-run scaling benchmark. The same health, provenance,
+coverage and PNG/state checks apply; worker-scaling ratios are not reported.
+
+Final artifact preflight validates all retained evidence and writes role/source,
+harness and run identity. Always-run checks protect tracked sources, detect
+surviving containers, upload evidence for seven days and remove private dependencies.
+Its concurrency group is separate from Percy and the existing benchmark. See
+`tools/visual-tests/PERCY-PAIRED.md` for the recorded source pair and usage.
+Successful capture alone does not prove matched detection: Percy images, state
+mapping, per-state diff review and deliberate-regression evidence remain gates.
 
 ### `visual_goblin_regression.yml`
 

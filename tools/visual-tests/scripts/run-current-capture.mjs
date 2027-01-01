@@ -10,7 +10,6 @@ import {
   currentOutput,
   currentInventoryFile,
   ensureCurrentOutput,
-  benchmarkPlan,
   readCurrentInventory,
   sha256,
 } from '../lib/current-capture.mjs';
@@ -21,18 +20,24 @@ import {
   currentCaptureCSS,
 } from '../lib/current-source.mjs';
 import { readCurrentRun, summarizeCurrentRuns, currentReportHTML } from '../lib/current-report.mjs';
+import { currentCampaign } from '../lib/current-campaign.mjs';
 
 const args = process.argv.slice(2);
 assert.ok(
-  args.length === 0 || (args.length === 1 && ['--build', '--list'].includes(args[0])),
-  'Only --build or --list is supported; updates and overrides are forbidden',
+  [[], ['--build'], ['--list'], ['--paired-source'], ['--paired-source', '--list']]
+    .some((valid) => JSON.stringify(valid) === JSON.stringify(args)),
+  'Only --build, --list or --paired-source [--list] is supported; updates and overrides are forbidden',
 );
-const plan = benchmarkPlan(process.env.VISUAL_CURRENT_REPETITIONS ?? '2');
-if (args[0] === '--list') {
+const paired = args.includes('--paired-source');
+const campaign = currentCampaign(paired ? 'paired-source' : 'benchmark',
+  process.env.VISUAL_CURRENT_REPETITIONS ?? '2');
+const { plan } = campaign;
+if (args.includes('--list')) {
   console.log(
     JSON.stringify(
       {
         candidateOnly: true,
+        ...(paired ? { campaign: campaign.profile } : {}),
         plan,
         selection: 'Live source inventory; no fixed historical story count',
       },
@@ -78,6 +83,7 @@ if (args[0] === '--list') {
     const report = {
       schemaVersion: 1,
       candidateOnly: true,
+      ...(paired ? { campaign: campaign.profile } : {}),
       harnessCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
         cwd: repoRoot,
         encoding: 'utf8',
@@ -110,6 +116,7 @@ if (args[0] === '--list') {
           report.runs,
           plan.length,
           report.fatalError,
+          campaign.profile,
         );
       writeFileSync(
         path.join(currentOutput, 'summary.json'),

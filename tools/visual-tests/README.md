@@ -281,7 +281,11 @@ labels, credentials or approval behavior. Prepare Playwright in a separate
 maintainer-run workflow with isolated build/output and concurrency; its failure
 must not block or cancel Percy. Public/fork work retains maintainer visual review
 under the existing trust policy. The manual current-source candidate/benchmark route is described below.
-The separate offline comparison/update route is described
+The [manual paired-source workflow](PERCY-PAIRED.md) prepares the actual Percy
+baseline/head sources with two full-selection four-worker runs per source, on
+separate native runners. It preserves capture policy 5 and reports no scaling
+ratio; matched detection still requires the Percy images, state mapping and diff
+review. The separate offline comparison/update route is described
 [above](#current-source-comparison-and-selective-updates). Publishing its
 reviewed set as production baselines and matched-pair Percy detection reporting
 remain later gates.
