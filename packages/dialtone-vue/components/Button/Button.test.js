@@ -721,6 +721,7 @@ describe('DtButton Tests', () => {
         icon = wrapper.find('[data-qa="dt-button-icon"]');
 
         expect(icon.classes().includes('d-btn__icon--top')).toBe(true);
+        expect(button.classes().includes('d-btn--vertical')).toBe(true);
       });
     });
 
@@ -737,6 +738,18 @@ describe('DtButton Tests', () => {
         icon = wrapper.find('[data-qa="dt-button-icon"]');
 
         expect(icon.classes().includes('d-btn__icon--bottom')).toBe(true);
+        expect(button.classes().includes('d-btn--vertical')).toBe(true);
+      });
+    });
+
+    describe('With no icon and iconPosition "blockStart"', () => {
+      it('Should not apply vertical layout class', () => {
+        mockSlots = { default: 'text', leading: EmptyComponentFixture };
+        mockProps = { iconPosition: 'blockStart' };
+
+        updateWrapper();
+
+        expect(button.classes().includes('d-btn--vertical')).toBe(false);
       });
     });
 
