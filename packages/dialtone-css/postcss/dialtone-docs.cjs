@@ -75,7 +75,7 @@ const knownClasses = new Set();
 // and :where/:is wrappers so pseudo/state variants (`.h\:d-fc-primary:hover`) are skipped.
 const PLAIN_CLASS_SELECTOR = /^\.[\w-]+$/;
 
-// A utility class with a state built in (`.d-foo:where(:hover...)`), as _generateStatefulColors writes it.
+// A utility class with a state built in (`.d-foo:where(:hover...)`), as _generateShellColors writes it.
 const BUILT_IN_STATE_SELECTOR = /^\.(d-[\w-]+):where\((:hover|:active)\b/;
 
 // The properties the typography notice is about.

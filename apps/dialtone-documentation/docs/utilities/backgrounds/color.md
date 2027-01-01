@@ -83,7 +83,7 @@ Use `d-bgo{stop}` to change an element's background color opacity. You can also 
 
 ## Classes
 
-For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/#shell-color-classes).
+For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/index.md#shell-color-classes).
 
 <new-utility-class-table :classes="backgroundColors">
   <template #example="{ className }">

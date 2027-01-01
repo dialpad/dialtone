@@ -261,7 +261,7 @@ function colorUtilities (clonedSource, declaration) {
     });
     colors
       .filter(color => !isPlain(color) && !isStateful(color))
-      .forEach(({ token, colorName }) => generateColor(token, baseName(colorName)));
+      .forEach(({ token, colorName }) => generateColor(token, colorName.replace(/^(shell-action-.+)-default$/, '$1')));
   }
 
   baseColors.forEach(({ token, colorName }) => {

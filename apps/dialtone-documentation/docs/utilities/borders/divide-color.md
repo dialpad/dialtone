@@ -30,7 +30,7 @@ Use `d-divide-x{n}` to create a divider between an element's child items.
 
 ## Classes
 
-For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/#shell-color-classes).
+For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/index.md#shell-color-classes).
 
 <new-utility-class-table :classes="divideColors">
   <template #example="{ className }">

@@ -299,7 +299,7 @@ This structure allows for a cascading effect: changing a shell base token automa
 
 The shell is the frame around an app: the top bar, the side rail and the sidebar. Page content sits inside it.
 
-Use shell colors only on that frame. Shell colors change with the theme and with light and dark mode. Page colors only change with the mode. Most apps set them once, on the wrappers that hold the whole app, so you'll rarely need them in a component. For anything inside a page, use the regular [background](../../../utilities/backgrounds/color.md), [border](../../../utilities/borders/color.md), [divider](../../../utilities/borders/divide-color.md) and [font](../../../utilities/typography/font-color.md) colors.
+Use shell colors only on that frame. Brand themes change the shell colors and leave page colors alone. Light and dark mode change both, and so do the accessibility themes and high contrast. Most apps set shell colors once, on the wrappers that hold the whole app, so you'll rarely need them in a component. For anything inside a page, use the regular [background](../../../utilities/backgrounds/color.md), [border](../../../utilities/borders/color.md), [divider](../../../utilities/borders/divide-color.md) and [font](../../../utilities/typography/font-color.md) colors.
 
 In this example the top bar and sidebar use shell colors, and the page inside them uses regular colors. Point at Channels, then press it, to see its background change.
 
@@ -342,7 +342,7 @@ Four classes change color by themselves when someone points at the element or pr
 - The element that has the class is the one that reacts. Text with `d-fc-shell-action-muted` changes when someone points at the text, not at the row around it.
 - Don't add an opacity class such as `d-bgo50`. The states can then look the same.
 
-Every class is listed in the tables for [background](../../../utilities/backgrounds/color.md#classes), [border](../../../utilities/borders/color.md#classes), [divider](../../../utilities/borders/divide-color.md#classes) and [font](../../../utilities/typography/font-color.md#classes) color. Use the variable when you write your own CSS. The shell base, logo and presence tokens have no class, so use their variables from the [token catalog](/tokens/).
+Every class is listed in the tables for [background](../../../utilities/backgrounds/color.md#classes), [border](../../../utilities/borders/color.md#classes), [divider](../../../utilities/borders/divide-color.md#classes) and [font](../../../utilities/typography/font-color.md#classes) color. Use the variable when you write your own CSS. The shell base, logo and presence tokens have no class, so use their variables from the [token catalog](/tokens/index.md).
 
 ## Accessibility
 
