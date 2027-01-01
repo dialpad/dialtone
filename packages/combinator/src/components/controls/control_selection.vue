@@ -14,6 +14,7 @@
     </template>
     <template #expanded-label>
       <dt-text
+        :id="labelId"
         kind="label"
         :size="100"
         tone="secondary"
@@ -30,8 +31,10 @@
       class="d-fl1"
       navigation-type="arrow-keys"
       placement="bottom-start"
+      :aria-labelledby="picker ? labelId : undefined"
       content-width="anchor"
       list-class="d-m-0"
+      :modal="!picker"
       :open="dropdownOpen"
       @update:open="onOpenUpdate"
       @opened="onOpened"
@@ -39,7 +42,7 @@
       <template #anchor="{ attrs }">
         <dt-button
           ref="anchorRef"
-          v-bind="attrs"
+          v-bind="{ ...attrs, ...(picker && { 'aria-labelledby': `${labelId} ${valueId}` }) }"
           importance="outlined"
           kind="muted"
           :size="100"
@@ -47,6 +50,7 @@
           class="d-w100p"
           label-class="d-jc-space-between d-fw-normal"
           leading-class="d-pis-75"
+          v-on="picker ? { keyup: onAnchorKeyup, keydown: onAnchorKeydown } : {}"
         >
           <template
             v-if="(selectedOption?.resolved && isColor(selectedOption.resolved)) || selectedOption?.previewComponent"
@@ -64,7 +68,7 @@
               class="d-fc-muted"
             />
           </template>
-          {{ selectedLabel }}
+          <span :id="valueId">{{ selectedLabel }}</span>
           <span aria-hidden="true">&nbsp;<!-- hold the space --></span>
           <dt-text
             v-if="selectedOption?.resolved && !isColor(selectedOption.resolved)"
@@ -90,6 +94,7 @@
           border-width-block-end="100"
           border-color="subtle"
           padding="25"
+          @keydown.tab="onListTab($event, close)"
         >
           <dt-input
             :id="searchId"
@@ -139,6 +144,8 @@
           padding="50"
           class="d-of-y-auto"
           @keydown.up="onListArrowUp"
+          @keydown.tab="onListTab($event, close)"
+          @keydown.enter="onRowEnter"
           @mousemove="onRowsMouseMove"
           @mouseleave="highlightCurrentRow"
         >
@@ -203,6 +210,8 @@ import { DtBox, DtButton, DtEmptyState, DtInput, DtStack, DtText } from '@dialpa
 import { DtIconClose, DtIconChevronsUpDown, DtIconSearch } from '@dialpad/dialtone-icons/vue';
 
 import DtcControlClearableShell from './control_clearable_shell.vue';
+import { KEYWORD_SETS, toSearchWords } from './icon_keywords';
+import { iconNameToComponent } from './icon_preview';
 import { VALUE_UPDATE_EVENT } from '@/src/lib/constants';
 import { CLEARED_VALUE, isSelectionOptionDisabled, selectionEmitValue } from '@/src/lib/control_emit';
 import { resolveTokenValue } from '@/src/lib/tokens';
@@ -262,6 +271,23 @@ const props = defineProps({
     type: Function,
     default: null,
   },
+  /**
+   * Name picker mode: 'icon' (with previews) or 'illustration'. Ranks exact and prefix matches
+   * first, names the trigger from the field label, shows a value that isn't listed, opens on
+   * keyboard focus and lets Tab leave the open list.
+   */
+  picker: {
+    type: String,
+    default: undefined,
+  },
+  /**
+   * 'icon' or 'illustration': search also matches the icons package's keywords for each value.
+   * Only needed without `picker`, which already sets it.
+   */
+  keywordSet: {
+    type: String,
+    default: undefined,
+  },
 });
 
 const emit = defineEmits([VALUE_UPDATE_EVENT]);
@@ -270,6 +296,9 @@ const expanded = ref(false);
 const dropdownOpen = ref(null);
 const anchorRef = ref(null);
 const hasPendingValue = ref(false);
+
+// `word` starts with the separator, so it matches from a keyword's start or after a space inside one.
+const wordStarts = (keywords, word) => keywords.includes(word) || keywords.includes(` ${word.slice(2)}`);
 
 const isColor = (v) => /^(rgb|oklch|#)/.test(v);
 
@@ -288,6 +317,8 @@ function onInput (e) {
 // Ids by position in the full list, so filtering doesn't move them.
 const idPrefix = getUniqueString('dtc-selection');
 const searchId = `${idPrefix}-search`;
+const labelId = `${idPrefix}-label`;
+const valueId = `${idPrefix}-value`;
 
 const options = computed(() => {
   return props.validValues?.map((selection, index) => {
@@ -304,8 +335,10 @@ const options = computed(() => {
       label,
       resolved,
       disabled: optionDisabled,
-      previewComponent: props.generatePreviewComponent?.(selection) ?? null,
+      previewComponent: props.generatePreviewComponent?.(selection) ??
+        (props.picker === 'icon' ? iconNameToComponent(selection) : null),
       searchCorpus: `${label} ${resolved ?? ''}`.toLowerCase(),
+      keywords: KEYWORD_SETS[props.keywordSet ?? props.picker]?.[selection] ?? '',
     };
   }) ?? [];
 });
@@ -317,11 +350,16 @@ const selectedOption = computed(() => {
 const { isEmpty, clearDisabled } = useClearableState(props);
 
 // non-breaking space prevents label height collapse when no value is selected
-const selectedLabel = computed(() => isEmpty.value ? '\u00A0' : selectedOption.value?.label ?? '');
+const selectedLabel = computed(() => {
+  if (isEmpty.value) return '\u00A0';
+  return selectedOption.value?.label ?? (props.picker ? String(props.value) : '');
+});
 
 const query = ref('');
 // Whether anything was typed since the menu opened.
 let queried = false;
+// Logical state, set as the menu starts to open or close.
+let menuOpen = false;
 const searchInput = ref(null);
 
 const showSearch = computed(() => options.value.length > SEARCH_THRESHOLD);
@@ -336,15 +374,63 @@ const focusSearchAttrs = computed(() => {
 
 // Reset as the menu starts to open, so the current row is rendered when DtDropdown looks for it.
 function onVisibilityChange (isOpen) {
-  if (!isOpen) return;
+  menuOpen = isOpen;
+  if (!isOpen) {
+    if (props.picker) returnFocusToAnchor();
+    return;
+  }
   query.value = '';
   queried = false;
+}
+
+// A picker's menu isn't modal, so nothing else brings focus back when it closes with focus inside.
+function returnFocusToAnchor () {
+  const active = document.activeElement;
+  const menu = rows.value?.$el.closest('[role="menu"]');
+  if (active === document.body || menu?.contains(active)) anchorRef.value?.$el.focus({ preventScroll: true });
+}
+
+// Tab released on the trigger means the keyboard has just arrived: focus returning after Escape, a pick,
+// Tab or a window switch sends no Tab keyup, so none of those reopen the list.
+function onAnchorKeyup (e) {
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!menuOpen) e.currentTarget.click();
+}
+
+// The list is still opening and focus hasn't moved into it yet.
+function onAnchorKeydown (e) {
+  if (e.key === 'Tab' && menuOpen) e.currentTarget.click();
+}
+
+// A picked row closes with focus back on the trigger, and Enter's default would then click it open again.
+function onRowEnter (e) {
+  if (props.picker) e.preventDefault();
+}
+
+// Close with focus back on the trigger and leave the key alone, so the browser moves on from there.
+function onListTab (e, close) {
+  if (!props.picker) return;
+  e.stopPropagation();
+  anchorRef.value?.$el.focus({ preventScroll: true });
+  close();
 }
 
 const filteredOptions = computed(() => {
   const q = query.value.trim().toLowerCase();
   if (!q) return options.value;
-  return options.value.filter(o => o.searchCorpus.includes(q));
+  const matches = options.value.filter(o => o.searchCorpus.includes(q));
+  if (props.picker) {
+    const rank = (label) => {
+      const text = label.toLowerCase();
+      if (text === q) return 0;
+      return text.startsWith(q) ? 1 : 2;
+    };
+    matches.sort((a, b) => rank(a.label) - rank(b.label));
+  }
+  // Keyword matches only add rows after the name matches, so the top row never changes when a name matches.
+  const word = `| ${toSearchWords(q)}`;
+  const byKeyword = options.value.filter(o => !o.searchCorpus.includes(q) && wordStarts(o.keywords, word));
+  return [...matches, ...byKeyword];
 });
 
 /**
