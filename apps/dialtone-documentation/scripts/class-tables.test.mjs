@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import { test } from 'vitest';
@@ -14,7 +15,8 @@ const built = (file) => readFileSync(
   fileURLToPath(new URL(`../../../packages/dialtone-css/lib/dist/${file}`, import.meta.url)),
   'utf8',
 );
-const builtClasses = new Set([...built('dialtone.css').matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
+const classesIn = (file) => new Set([...built(file).matchAll(/\.([a-zA-Z_][\w-]*)/g)].map(m => m[1]));
+const builtClasses = classesIn('dialtone.css');
 // dialtone-css's lookup data: classes its Less marks @deprecated and legacy Dialtone 9 utilities carry metadata.deprecated.
 const builtDocs = JSON.parse(built('dialtone-docs.json'));
 
@@ -64,6 +66,61 @@ test('a class table row for a class dialtone-css deprecates is marked legacy', (
 });
 
 const dataFile = (file) => JSON.parse(readFileSync(`${dataDir}${file}`, 'utf8'));
+
+test('every class in the positive and negative coordinate tables ships in both CSS builds and lookup', () => {
+  const { coordinateDirections, coordinates } = dataFile('spacing.json');
+  const names = [];
+  // Mirror coordinates.md: skip N/A cells and separate only numeric stops with a hyphen.
+  for (const { prefix, percent } of coordinateDirections) {
+    for (const { coordinate, negative, combo } of coordinates) {
+      if (percent === 'no' && combo === 'no') continue;
+      const base = `d-${prefix}${/^\d+$/.test(coordinate) ? '-' : ''}`;
+      names.push(`${base}${coordinate}`);
+      if (negative === 'yes') names.push(`${base}n${coordinate}`);
+    }
+  }
+
+  assert.notEqual(names.length, 0);
+  const unlayered = classesIn('no-layers/dialtone.css');
+  assert.deepEqual(names.filter(name => !builtClasses.has(name)), [], 'dialtone.css');
+  assert.deepEqual(names.filter(name => !unlayered.has(name)), [], 'no-layers/dialtone.css');
+  assert.deepEqual(names.filter(name => !builtDocs[name]), [], 'dialtone-docs.json');
+});
+
+// Use the token builder's PostCSS dependency, as in dialtone-css's build tests.
+const postcss = createRequire(new URL('../../../packages/dialtone-tokens/package.json', import.meta.url))('postcss');
+
+test.each(['dialtone.css', 'no-layers/dialtone.css'])('%s pairs each logical offset with the correct physical rule', (file) => {
+  const rules = new Map();
+  postcss.parse(built(file)).walkRules(rule => {
+    for (const selector of rule.selectors) rules.set(selector, rule);
+  });
+
+  const offsets = {
+    '50p': '50%',
+    '100p': '100%',
+    '100p-calc': 'calc(100% + var(--fixed-value, 8px))',
+    n50p: '-50%',
+    n100p: '-100%',
+    'n100p-calc': 'calc(-100% + var(--fixed-value, 8px))',
+  };
+  const sides = { ibs: 't', iie: 'r', ibe: 'b', iis: 'l' };
+  const directions = dataFile('spacing.json').coordinateDirections.filter(side => side.percent === 'yes');
+  assert.equal(directions.length, 4);
+  for (const { prefix, direction } of directions) {
+    for (const [suffix, value] of Object.entries(offsets)) {
+      const logical = `d-${prefix}${suffix}`;
+      const physical = `d-${sides[prefix]}${suffix}`;
+      const rule = rules.get(`.${logical}`);
+      assert.ok(rule, logical);
+      assert.deepEqual(rule.selectors, [`.${logical}`, `.${physical}`], `${logical} should come first for lookup`);
+      const declarations = rule.nodes.map(({ prop, value, important }) => ({ prop, value, important }));
+      assert.deepEqual(declarations, [{ prop: direction, value, important: true }], logical);
+      assert.deepEqual(builtDocs[logical].values, builtDocs[physical].values, logical);
+      assert.deepEqual(builtDocs[logical].values, [{ prop: direction, value: `${value} !important` }], logical);
+    }
+  }
+});
 
 // The pages build their "Deprecated" badges from these sources; CLI/MCP lookup flags them in dialtone-css.
 test('lookup flags the physical direction classes the docs badge, and no others', () => {

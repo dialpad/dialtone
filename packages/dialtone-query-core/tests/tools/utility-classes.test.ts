@@ -146,6 +146,53 @@ test.each([
   expect(names(query, directions)).toEqual(expected);
 });
 
+const insetOffsets = {
+  '50p': '50%',
+  '100p': '100%',
+  '100p-calc': 'calc(100% + var(--fixed-value, 8px))',
+  n50p: '-50%',
+  n100p: '-100%',
+  'n100p-calc': 'calc(-100% + var(--fixed-value, 8px))',
+};
+
+test.each([
+  ['inset-block-start', 'ibs', 't'],
+  ['inset-inline-end', 'iie', 'r'],
+  ['inset-block-end', 'ibe', 'b'],
+  ['inset-inline-start', 'iis', 'l'],
+])('a %s search ranks logical percentage and calc offsets before their physical twins', (prop, prefix, side) => {
+  for (const [suffix, value] of Object.entries(insetOffsets)) {
+    const logical = `d-${prefix}${suffix}`;
+    const physical = `d-${side}${suffix}`;
+    // Put the physical name first so source order alone cannot satisfy the ranking check.
+    const data = { [physical]: declare(prop, value), [logical]: declare(prop, value) };
+    expect(names(prop, data)).toEqual([logical, physical]);
+    expect(names(logical, data)[0]).toBe(logical);
+    expect(names(physical, data)[0]).toBe(physical);
+  }
+});
+
+test('a broad offset search shows distinct matches before physical twins', () => {
+  const data = {
+    'd-t50p': declare('inset-block-start', '50%'),
+    'd-ibs50p': declare('inset-block-start', '50%'),
+    'd-ibsn50p': declare('inset-block-start', '-50%'),
+    'd-tn50p': declare('inset-block-start', '-50%'),
+    'd-l50p': declare('inset-inline-start', '50%'), // No logical twin in this catalog.
+    'd-w50p': declare('width', '50%'),
+  };
+  expect(names('50p', data)).toEqual(['d-ibs50p', 'd-ibsn50p', 'd-l50p', 'd-w50p', 'd-t50p', 'd-tn50p']);
+  expect(names('d-t50p', data)[0]).toBe('d-t50p');
+});
+
+test('an exact percentage offset outranks a calc match even when the calc class comes first', () => {
+  const data = {
+    'd-l100p-calc': declare('inset-inline-start', insetOffsets['100p-calc']),
+    'd-l100p': declare('inset-inline-start', insetOffsets['100p']),
+  };
+  expect(names('d-l100p', data)).toEqual(['d-l100p', 'd-l100p-calc']);
+});
+
 test('a logical name takes the rank of the physical name it stands in for', () => {
   const data = { ...directions, 'd-bgg-pattern-html': declare('background-image', 'none') };
   expect(names('d-ml', data)[0]).toBe('d-mis-100');
