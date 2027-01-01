@@ -3,7 +3,7 @@ type: workflow
 category: workflows
 keywords: [ci, github-actions, workflows, unit-tests, visual-tests, a11y, percy, deploy, bundle-size, lint, nx, gcp, storybook]
 ai_summary: All GitHub Actions workflows in Dialtone — what each does, what triggers it, required checks before merge, and the tools used at each step.
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 related_packages: [dialtone-vue, dialtone-documentation, dialtone-query-core, dialtone-cli, dialtone-mcp-server, dialtone-docs]
 ---
 
@@ -69,7 +69,7 @@ The lookup build runs `pnpm nx run-many -t build -p dialtone-cli dialtone-mcp-se
 
 Directive MDX sources (`packages/dialtone-vue/directives/**/*.mdx`) also feed the corpus and route to `test-cli`. They run `docs_tests.yml` as well, which builds the corpus before testing extraction.
 
-The lookup job also checks generated utility metadata, recommendation strings, the built flex-basis, zero sizing and shell color rules with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/flex-basis.test.cjs packages/dialtone-css/postcss/zero-sizing.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
+The lookup job also checks generated utility metadata, recommendation strings, the built flex-basis, zero sizing and shell color rules, and that the built stylesheets compile through Less, with `node --test scripts/tests/dialtone-recommendations.test.mjs packages/dialtone-css/postcss/dialtone-docs.test.cjs packages/dialtone-css/postcss/flex-basis.test.cjs packages/dialtone-css/postcss/zero-sizing.test.cjs packages/dialtone-css/postcss/less-compile.test.cjs`. A separate `test-lint-plugins` job checks generated migration guidance and the token deprecation records against the unchanged helper configs, runs the token deprecation and lint-projection tests and every migration script test, and runs Stylelint. The token deprecation test also checks that every hand-written copy of a migration command is the pinned form, so guide and guidance changes trigger the job. The lint-projection test checks the shared reference parser and checks the lint plugins' property routes against the real size-to-layout helper. ESLint runs once in `test-cli`.
 
 Documentation-link inputs also include the shared component-name normalizer, site-reference, frontmatter and source-page helpers. MCP protocol contracts run with `pnpm nx run dialtone-mcp-server:test-protocol`, whose target depends on the MCP build; the documentation suite runs once and includes source-derived link checks.
 
