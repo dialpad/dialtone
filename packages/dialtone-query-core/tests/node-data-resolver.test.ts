@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { createConsumerFixture, sha256 } from '../../../scripts/retrieval/fixtures.mjs';
@@ -83,6 +83,25 @@ test('symlinked packages are accepted inside the boundary and refused outside it
   await rename(stored, outside);
   await symlink(outside, app.pkg);
   expect(resolveProjectData(app.dependencyRoot).provenance.domains.components).toMatchObject({ selection: 'bundled', fallbackReason: 'outside-lookup-boundary' });
+  // Refused by where it is, before anything in it is read.
+  await writeFile(join(outside, 'package.json'), '{');
+  expect(resolveProjectData(app.dependencyRoot).provenance.domains.components.fallbackReason).toBe('outside-lookup-boundary');
+});
+
+// The MCP server waits out an install in one process, and Node remembers where a link first led.
+test('a package relinked to another folder is read from there by the same process', async () => {
+  const app = await fixture();
+  const store = (name: string) => join(app.dependencyRoot, 'node_modules/.pnpm', name);
+  await mkdir(join(app.dependencyRoot, 'node_modules/.pnpm'), { recursive: true });
+  await rename(app.pkg, store('old'));
+  await cp(store('old'), store('new'), { recursive: true });
+  const manifest = JSON.parse(await readFile(join(store('new'), 'package.json'), 'utf8'));
+  await writeFile(join(store('new'), 'package.json'), JSON.stringify({ ...manifest, version: '9.186.0' }));
+  await symlink(store('old'), app.pkg);
+  expect(resolveProjectData(app.dependencyRoot).provenance.domains.components.version).toBe('9.185.0');
+  await rm(app.pkg);
+  await symlink(store('new'), app.pkg);
+  expect(resolveProjectData(app.dependencyRoot).provenance.domains.components).toMatchObject({ selection: 'installed', version: '9.186.0' });
 });
 
 test.each([null, { displayName: 'DtButton' }, [{ displayName: 'DtButton', props: {} }], [{ displayName: 'DtButton', props: [{ name: 'kind', values: 'primary' }] }], [{ displayName: 'DtButton', schemaVersion: 99 }]])('malformed component data falls back to qualified bundled metadata: %j', async data => {

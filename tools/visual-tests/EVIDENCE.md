@@ -1895,3 +1895,149 @@ generation, instruction contracts and export verification. The stale ignored
 preset intermediate was refreshed with its owning generator; the full Nx
 dependency build was not rerun. Markdown added no findings and all 365 protected
 files were unchanged. Host results do not replace the post-merge native campaign.
+
+## Native current-source repeatability confirmed
+
+PR #2012 merged as `545607370c625e21ee459893e3bca2babbfb13db`. Native AMD64
+run [52812083686](https://github.com/dialpad/dialtone/actions/runs/52812083686)
+used that harness and capture policy 4 with fixed source
+`104c7b3487f406ec3e83edcbbbe29d550e0472c9`. Its 298-story inventory selected
+288 and retained the same ten explicit skips. All six interleaved 1/2/4-worker
+runs passed **288/288 capture checks** and saved all **1,728 PNG/state pairs**.
+Every selected story had identical PNG bytes and effective args/globals across
+the six runs. There were no capture failures or unstable stories; the aggregate
+quality gate passed. This confirms the Hovercard Default fix as well as the
+previous avatar, Emoji Text Wrapper and Tabs compositor fixes for this source.
+
+Independent offline verification recomputed every candidate's PNG hash, dimensions,
+state/health contract, single-attempt Playwright result, source provenance and the
+aggregate comparison. The renderer was native AMD64 with Playwright 1.64.1,
+`mcr.microsoft.com/playwright:v1.64.1-noble`, Chrome `156.0.8078.80` and four
+available CPUs. All **43 native browser contracts** passed without skipped,
+flaky or unexpected cases. Source/protected-input checks, artifact upload,
+browser-container cleanup and private dependency removal all passed.
+All 365 protected file hashes matched, including Percy, the 69 canonical pilot
+PNGs and the 287 exported originals plus their manifest. No baseline was accepted
+or updated. Custom Emoji continues to assert its documented invalid-code fallback;
+the successful run does not validate a functioning custom emoji asset.
+
+| Workers | Runs | Capture median | Capture range | Scaling vs. one worker |
+| --- | --- | --- | --- | --- |
+| 1 | 2 | 637.51 s | 632.36–642.66 s | 1.00× |
+| 2 | 2 | 391.06 s | 389.42–392.70 s | 1.63× |
+| 4 | 2 | 325.31 s | 324.77–325.84 s | 1.96× |
+
+Per-run timing includes browser startup, capture and reporting. The shared
+uncached source build took **176.39 s**; inventory took **6.49 s** and is included
+in the **2,717.09 s** benchmark phase. The complete six-run job took **51m03s**,
+excluding queue time and including setup/build, evidence upload and cleanup.
+The compressed artifact was **212,229,146 bytes**. This was one four-CPU runner
+job with shared preparation and a warmed renderer image, not six independent
+cold CI runs or a completed expected/actual comparison workflow. The measured
+1.96× is capture scaling within this campaign, not speedup over Percy. No matched
+end-to-end Percy comparison or substantial overall speed improvement is proven.
+
+The successful candidates remain review inputs. Before replacement sign-off,
+review their content/states and implement the current-source expected/actual/diff
+and selective approval/update route, including deliberate regression/update/restore
+with disposable copies. The existing 69-reference pilot regression evidence is
+separate from those 288-story operations. Native repeatability does not prove
+baseline acceptance, correct detection of every possible future change, or
+agreement with Percy on real changes.
+
+A read-only pairing audit found that the 287-image Percy archive belongs to
+source `9aa6e9eb4a34a65a07fbc95af8b7a82f3b2d1bf3`, not the native control's
+`104c7b348` source. All 287 archive IDs are present in the native selection;
+`components-input--textarea-scrollbar` is the additional native case. The fixed
+source and harness commits have no Percy-related GitHub status/check-run result,
+consistent with the unchanged Visual Tests workflow's path filters. An older
+archive and a later native control are not a matched detection comparison.
+Use the actual baseline/head pair from an existing Percy UI-change comparison,
+retain source/state mappings and both systems' outputs, then evaluate unchanged
+controls, real changes and deliberate regressions. Candidate-only capture, canonical
+comparison/update and paired detection reporting must remain distinct claims.
+
+CI artifacts have seven-day retention. Retain the downloaded PNG/state/report
+and provenance bundle before expiry when using this campaign for image review
+or later comparisons. Required-check changes, Percy retirement and credential
+removal remain outside this work and need separate explicit authorization.
+
+## Current-source comparison and selective-update implementation
+
+The separate manual `current:compare` / `current:update` route consumes complete
+native capture bundles and writes only ignored review data. It reconciles all
+291 currently selected story IDs and ten explicit exclusions, including the
+three stories absent from the earlier 288-story source. It independently
+recomputes capture health/repeatability from all campaign PNG/state/results files
+before preparing one run for comparison. The older 288-story bundle is not a
+qualified input for the new full-coverage route.
+
+The browserless comparison delegates PNG assertions to the same Playwright
+matcher exposed by test-goblin, and uses its shared report configuration with
+HTML/JSON output. One aggregate test contains a named step/outcome for every
+story, avoiding worker restarts for each expected mismatch. Threshold is zero
+and no differing pixels are allowed. Missing references and state/parameter
+changes fail; expected, actual, diff and source/state provenance are retained.
+Only explicit reviewed IDs can update the separate set. Approvals retain
+reviewer/reason/time and source/build/report hashes, reject stale reports and
+changed evidence, serialize concurrent authors and atomically publish the new
+manifest while preserving unselected entries.
+
+The integration fixture uses 291 generated PNGs and all ten explicit exclusions;
+it does not render Dialtone or promote native candidates. It exercises the real
+matcher/reporter through initial selective approval, unchanged comparisons, a
+single-pixel regression, selective update, restoration and a state-only change.
+The restored comparison checks all 291 images, and original image hashes are
+restored. Additional guards cover tampered evidence, stale/concurrent approval,
+invalid IDs, symlinks and renderer/coverage drift. These host integration results
+are not a native 291-story rendering result or evidence of Percy agreement.
+
+The capture and Percy workflows, existing 69 pilot PNGs and 287 exported images
+plus their manifest are unchanged. No production baseline is accepted, required
+check changed or native workflow dispatched by this implementation. Next collect
+a complete native campaign from the reviewed merged 291-story source, review
+content and states, validate this route on the real artifacts and then evaluate
+matched Percy baseline/head detection and end-to-end performance.
+
+Local checks passed: 147 helper tests, the separate complete 291-image integration
+cycle, TypeScript and ESLint. The longer integration cycle remains an explicit
+`current:review:validate` command and adds no stage to existing workflows. A
+read-only smoke check against the retained real 288-story bundle failed at the
+coverage gate before creating any review set, as intended. Export verification
+still validates all 287 originals. Markdown adds no findings; instruction
+contracts and protected-file checks remain part of the commit validation.
+
+## Current-source review feedback fixes
+
+Review of PR #2025 identified two valid CodeRabbit findings and one related
+Codex finding. The initial threshold-zero snapshot matcher could exempt
+anti-aliased edge pixels; it is replaced in the offline review route by exact
+decoded RGBA equality and explicit diff PNGs. A pinned decoder is added only to
+the isolated harness. Playwright/test-goblin still supply the assertion and
+HTML/JSON reporting infrastructure. Equivalent PNG encodings do not count as
+pixel differences; changed edge pixels, alpha and dimensions do. The capture
+policy and rendered image inputs remain unchanged. Earlier review reports must
+be regenerated under the exact-pixel comparison policy before approval.
+
+Approval now registers exclusive ownership of a new image before writing bytes,
+closes its descriptor even on failure and removes incomplete files during
+rollback. Retrying the same review can succeed after storage recovery. Diff
+attachment identity is checked relative to the recorded artifact root, allowing
+intact workspaces to be restored under a different checkout without rewriting
+input or result hashes. The regression tests exercise partial-write failure,
+descriptor closure, unchanged manifest/lock cleanup, retry and relocated approval
+alongside the complete 291-image comparison/update/restore cycle.
+
+These fixes do not approve real candidates or establish native 291-story/Percy
+agreement. Percy, its configuration/workflows, the 69 pilot PNGs and all 287
+exports plus their manifest remain unchanged. No required check, root dependency
+or capture workflow is changed; the longer lifecycle validation remains manual.
+
+Local validation passed 150 helper tests and the complete 291-image lifecycle,
+including the anti-aliased one-pixel case, failed-write recovery and approval from
+a relocated checkout. The legacy matcher was separately reproduced passing that
+same changed edge pixel at threshold zero. Exact comparison instead reports one
+differing pixel; encoding-only PNG changes still pass. TypeScript, ESLint,
+Markdown, instruction contracts and all 287 immutable export checks passed.
+All 365 protected inputs matched the pre-fix commit. These are host review-flow
+checks; no native capture was dispatched or production image approved.

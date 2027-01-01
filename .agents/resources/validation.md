@@ -135,6 +135,16 @@ public/fork validation remains maintainer-run. `current:benchmark --list` is a
 read-only plan check without browser execution. Native timing and image stability
 remain post-merge evidence; host smoke checks do not qualify as native benchmarks.
 
+The manual `current:compare` and `current:update` commands consume complete native
+capture artifacts and never rebuild or render. Comparison writes only ignored
+review reports/copies. Update is an explicit author operation that atomically
+changes a separate ignored review-set manifest and immutable images; it never
+updates the original 69 PNGs or Percy exports. Run `pnpm --dir tools/visual-tests current:review:validate` for
+the complete 291-story browserless comparison/update/restore integration cycle,
+plus `typecheck` and ESLint for changed scripts. Native 291-story capture and
+matched-Percy validation remain post-merge gates. No automatic/required workflow
+or private-package trust boundary changes with these commands.
+
 ## Done when
 
 - Every changed area has at least one focused check selected or an explicit reason it was skipped.

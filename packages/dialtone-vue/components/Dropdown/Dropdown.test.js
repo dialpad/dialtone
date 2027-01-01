@@ -479,6 +479,24 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
     expect(document.activeElement.id).toBe('radio:one');
   });
 
+  it('moves through menuitem and menuitemcheckbox rows with the arrow keys', async () => {
+    const popover = mountMenu({}, undefined, () => [
+      h(DtListItem, { id: 'refresh', role: 'menuitem', navigationType: 'arrow-keys' }, () => 'Refresh'),
+      h(DtListItem, { id: 'unread', role: 'menuitemcheckbox', navigationType: 'arrow-keys' }, () => 'Unread'),
+      h(DtListItem, { id: 'muted', role: 'menuitemcheckbox', navigationType: 'arrow-keys' }, () => 'Muted'),
+    ]);
+    await flushPromises();
+    const menu = popover.findComponent({ ref: 'content' });
+    const press = async key => {
+      await menu.trigger('keydown', { key, code: key });
+      return document.activeElement.id;
+    };
+    expect(await press('ArrowDown')).toBe('refresh');
+    expect(await press('ArrowDown')).toBe('unread');
+    expect(await press('ArrowDown')).toBe('muted');
+    expect(await press('ArrowUp')).toBe('unread');
+  });
+
   it('preserves legacy highlight notifications when hovering a group heading', async () => {
     const popover = mountMenu({}, undefined, () => [
       h(DtListItemGroup, { id: 'sort-options', heading: 'Sort order' }, () => [
@@ -983,6 +1001,17 @@ describe('Dropdown menu roles and controlled arrow opt-in', () => {
       await settle(popover);
 
       expect([highlightedRow(), document.activeElement.id]).toEqual(['r3', 'r3']);
+    });
+
+    it.each(['Enter', 'NumpadEnter'])('focuses the first row when %s on the trigger opens the menu', async code => {
+      const popover = mountMenu({ open: null }, undefined, rowsOf());
+      const trigger = wrapper.get('[data-qa="trigger"]');
+      await trigger.trigger('keydown', { key: 'Enter', code });
+      // The click the browser sends for Enter on a button.
+      await trigger.trigger('click');
+      await settle(popover);
+
+      expect(document.activeElement.id).toBe('r1');
     });
   });
 });

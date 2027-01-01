@@ -1,3 +1,11 @@
+# [1.20.0](https://github.com/dialpad/dialtone/compare/combinator/v1.19.0...combinator/v1.20.0) (2026-12-31)
+
+
+### Features
+
+* **Empty State:** DLT-4223 add headingLevel prop ([#2010](https://github.com/dialpad/dialtone/issues/2010)) ([bfc81d4](https://github.com/dialpad/dialtone/commit/bfc81d46434bc3184078eb5e4e364b4ed4b9630a))
+* **List Item:** DLT-4224 add the menuitemcheckbox role ([#2018](https://github.com/dialpad/dialtone/issues/2018)) ([fad47d9](https://github.com/dialpad/dialtone/commit/fad47d9c84d35dbf333514e32f96dff55f5161ec))
+
 # [1.19.0](https://github.com/dialpad/dialtone/compare/combinator/v1.18.0...combinator/v1.19.0) (2026-12-30)
 
 

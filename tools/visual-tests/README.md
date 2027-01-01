@@ -78,11 +78,108 @@ under the earlier pilot policy. Hold it while selecting the final capture policy
 reuse its image-review evidence and reassess whether to supersede it. It is not
 required for the diagnostic or automatically part of the replacement baseline set.
 
+### Current-source comparison and selective updates
+
+The existing native capture workflow remains candidate-only. Download its complete
+`current-capture` directory, including inventory, summary, all six or nine run
+reports and their PNG/state files. The offline review command verifies native
+AMD64 renderer provenance, health and repeatability from those files before
+comparing one retained run. It never renders on the reviewer’s machine, starts
+Docker or changes the capture/Percy workflows.
+
+The full inventory must match the current coverage decisions: **291 selected
+stories and ten explicit exclusions**. This includes Dropdown Menu Checkboxes,
+Input With Step Buttons and Input With Split Step Buttons. The historical
+288-story control is intentionally rejected as incomplete for this route;
+collect a new native campaign from a reviewed merged source containing all 291.
+These are inventory requirements, not a claim that the new 291-story native
+campaign has already passed.
+
+From the repository root, compare the downloaded bundle:
+
+```sh
+pnpm --dir tools/visual-tests current:compare \
+  --capture /absolute/path/to/current-capture \
+  --set reviewed --review first-review
+```
+
+By default the command compares the four-worker, first-repetition images.
+`--workers 1|2|4` and `--repetition 1|2|3` select another run present in the verified
+campaign. `--workspace <name>` isolates review campaigns; reuse that workspace on
+both commands. Reports and reviewed images live only under the ignored directory
+`tools/visual-tests/test-output/current-review/<workspace>/`, with workspace
+`default` when omitted. Names accept lowercase letters, digits and hyphens.
+Existing report names cannot be overwritten.
+
+Open `reports/first-review/index.html` for outcomes, source/state provenance and
+links to the Playwright HTML report. Image differences retain expected, actual
+and diff PNGs. Missing baselines and effective state/parameter changes fail the
+comparison; matching pixels alone cannot approve a changed state. Exact decoded
+RGBA comparison counts **every differing pixel**, including anti-aliased edges,
+alpha differences and changed dimensions. A pinned `pngjs` decoder is isolated
+to this harness; Playwright/test-goblin still provide assertions and HTML/JSON
+reports. The default snapshot matcher’s anti-aliasing exemption is not used. The
+first comparison against an empty set reports all 291 as missing and imports
+none automatically.
+Policy, CSS or renderer changes require separate review; this command refuses
+to mix them into an existing set. Removed approved story IDs also require a
+separate coverage decision.
+
+After reviewing the images and states, create a JSON array containing only the
+story IDs to approve, for example:
+
+```json
+["components-dropdown--menu-checkboxes"]
+```
+
+Then explicitly update that selection:
+
+```sh
+pnpm --dir tools/visual-tests current:update \
+  --review first-review --ids-file /absolute/path/to/approved-ids.json \
+  --reviewer maintainer --reason "Reviewed expected appearance and state"
+```
+
+Only missing, pixel-changed or state-changed stories with complete evidence can
+be approved. There is no wildcard or implicit approve-all option. Each selection
+records reviewer, reason, timestamp, source/build hashes, capture harness and
+report hashes. Other approved entries retain their bytes and provenance. A
+concurrent update is locked out; an approval based on an older set is rejected,
+so create a new comparison before approving another batch. Failed image writes
+close their descriptors and remove partial files before retry. Changed evidence,
+failed captures, skipped/retried tests and missing diff evidence cannot be
+approved. Re-run `current:compare` with a fresh review name to verify the update.
+
+Commands exit **0** for an unchanged comparison or successful explicit update,
+**1** for missing/changed images or states, and **2** for invalid or incomplete
+evidence. Reports created before the exact-pixel policy must be regenerated
+before approval. Updates atomically publish a manifest referencing immutable
+image files in `sets/<set>/`. Retain the set and complete reports outside ephemeral
+CI artifacts before cleanup; reviewed sets are local review data, not newly
+committed production baselines. They can be retained/restored as a complete
+directory and are revalidated on each operation. Complete review workspaces
+can also move between checkout paths without rewriting report hashes; attachment
+identity is resolved relative to the retained artifact root. No production
+baseline set is created by this implementation commit. The original 69 pilot PNGs and 287 Percy
+exports remain separate, read-only inputs.
+
+`pnpm --dir tools/visual-tests current:review:validate` exercises the actual
+browserless pixel comparison and reporter with all 291 disposable fixture images:
+initial selective approval,
+unchanged control, an anti-aliased one-pixel regression, failed-write recovery,
+relocated-report approval, selective update, restoration and a state-only change.
+Run this separate validation when changing the review flow;
+it is kept out of the fast helper suite and existing workflow steps. These are
+integration tests of the review flow, not a native rendering campaign or matched
+Percy validation. After merge, run the native
+291-story campaign, review its content/states and exercise this flow on that
+real evidence before accepting production baselines or judging Percy agreement.
+
 ### Performance validation
 
 A substantial speed improvement is a migration objective, not a property assumed
 from using test-goblin. Benchmark it together with paired detection quality before
-proposing cutover. The final workflow has no demonstrated speedup yet.
+proposing cutover. Matched end-to-end speedup over Percy remains unproven.
 
 The historical [287-case run](https://github.com/dialpad/dialtone/actions/runs/51661753040)
 took 17m 16s end to end, including 12m 12s for capture/comparison and about five
@@ -91,10 +188,12 @@ so it is a diagnostic reference, not the finished suite's performance claim.
 Even ideal fourfold capture scaling would leave that job near eight minutes;
 setup and build overhead must also improve for a much larger overall gain.
 
-Benchmark one, two and four capture workers first, increasing concurrency only
-when native runner CPU/memory and image stability support it. Profile repeated
-navigation/metadata work before removing duplication. Evaluate reuse of a
-verified Storybook build for the exact same source and capture inputs, plus
+The fixed-source native 1/2/4-worker campaign now passes the complete capture
+quality gate: [288 stories were identical across six runs](EVIDENCE.md#native-current-source-repeatability-confirmed).
+Four workers measured 1.96× capture scaling relative to one worker, with setup and
+build excluded. This does not measure Percy agreement or end-to-end speedup.
+Profile repeated navigation/metadata work before removing duplication. Evaluate reuse
+of a verified Storybook build for the exact same source and capture inputs, plus
 integrity-checked public fixture caching. Preserve provenance validation and
 private-package isolation; do not share private dependencies through caches.
 These are experiments to implement, not changed settings in this plan.
@@ -119,6 +218,32 @@ speedup and any shortfall explicitly rather than promising an unmeasured target.
 Both outputs must remain available during the validation period. The current
 historical `percy:capture` comparison is useful migration evidence; it does not
 compare how Percy and Playwright detect the same new change.
+
+The unchanged-source capture control is now complete for policy 4 on
+`104c7b348`: 288/288 stories and 1,728/1,728 captures passed, with matching PNGs
+and effective states across two runs each at 1/2/4 workers. Candidate content/state
+review and Playwright baseline approval are still separate gates. The
+[manual comparison/review route](#current-source-comparison-and-selective-updates)
+now produces expected/actual pixel diffs and supports explicit selective updates
+in a separate ignored review set. It does not approve candidates or change
+committed baselines merely by running. The existing 69-reference pilot
+regression/update/restore evidence does not qualify the full current-source route.
+
+The maintainer-only comparison/review route uses exact decoded RGBA equality
+and test-goblin/Playwright assertions and reports without launching another browser. Bind
+expected and actual images to reviewed source commits, capture policy and story/state coverage;
+retain expected/actual/diff evidence and support explicit selective approval.
+Use disposable copies to prove unchanged controls, deliberate regression
+detection, intended updates and restoration before treating that route as ready.
+Keep the 69 pilot PNGs and 287 exported originals read-only throughout.
+
+The archive is source `9aa6e9eb4`, while the successful native control is source
+`104c7b348`. All 287 archive story IDs are in the native selection, with Textarea
+Scrollbar as one additional native story. Matching IDs are not proof of matching
+source or rendered state. Select an actual existing Percy comparison, inspect
+its real baseline/head source pair and map the states before collecting the
+corresponding Playwright results. Missing baseline provenance remains a gap;
+never assume Percy's baseline equals the GitHub PR base.
 
 For each evaluated change, retain:
 
@@ -147,8 +272,10 @@ labels, credentials or approval behavior. Prepare Playwright in a separate
 maintainer-run workflow with isolated build/output and concurrency; its failure
 must not block or cancel Percy. Public/fork work retains maintainer visual review
 under the existing trust policy. The manual current-source candidate/benchmark route is described below.
-Canonical comparison/update and matched-pair Percy detection reporting remain
-separate implementation work.
+The separate offline comparison/update route is described
+[above](#current-source-comparison-and-selective-updates). Publishing its
+reviewed set as production baselines and matched-pair Percy detection reporting
+remain later gates.
 
 Pinning means controlled upgrades, not permanent dependency versions or proof of
 complete calibration. Browser/container/font changes need reviewed captures and
@@ -328,10 +455,10 @@ property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
 story added with `descriptionPosition`, two Input stories added with
-`stepButtons` and the Tabs overflow arrows story are recorded as explicit
-includes in `intentionalDifferences`.
-The current inventory therefore accounts for 290 selected stories: 41 pilot and
-249 pending. Ten stories are excluded, including two Tabs overflow interaction
+`stepButtons`, the Tabs overflow arrows story and the Dropdown Menu Checkboxes
+story are recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 291 selected stories: 41 pilot and
+250 pending. Ten stories are excluded, including two Tabs overflow interaction
 checks and the Popover Z Index story added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 
@@ -537,7 +664,7 @@ sizing; Pinned matches Default at the initial scroll position. These observation
 do not validate scroll or navigation interactions.
 
 The default pilot now includes all 69 references across 41 stories; coverage is
-41 pilot, 249 pending and ten excluded. Regression validation rejects focused
+41 pilot, 250 pending and ten excluded. Regression validation rejects focused
 batches and restores all 69 references. The complete suite
 [passed three native comparisons](EVIDENCE.md#expanded-69-capture-native-repeatability)
 (207/207) and the [69-case native regression/update/restore cycle](EVIDENCE.md#69-case-native-regression-update-and-restore)

@@ -1,3 +1,11 @@
+# [9.19.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.18.0...dialtone-css/v9.19.0) (2026-12-31)
+
+
+### Features
+
+* **Utilities:** DLT-4227 add auto-fit and auto-fill grid column classes ([#2016](https://github.com/dialpad/dialtone/issues/2016)) ([41a77da](https://github.com/dialpad/dialtone/commit/41a77da0e0fe46a93b6db961a6971b9fdca21e7d))
+* **Utilities:** DLT-4231 add object-fit utility classes ([#2014](https://github.com/dialpad/dialtone/issues/2014)) ([a49eaa3](https://github.com/dialpad/dialtone/commit/a49eaa30fccbbe3c9df709a33cfe93e39cc69fbb))
+
 # [9.18.0](https://github.com/dialpad/dialtone/compare/dialtone-css/v9.17.0...dialtone-css/v9.18.0) (2026-12-30)
 
 

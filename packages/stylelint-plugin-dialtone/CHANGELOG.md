@@ -1,3 +1,10 @@
+## [1.5.2](https://github.com/dialpad/dialtone/compare/stylelint-plugin-dialtone/v1.5.1...stylelint-plugin-dialtone/v1.5.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **Eslint Plugin Dialtone, Stylelint Plugin Dialtone:** NO-JIRA name the current migration version ([#2013](https://github.com/dialpad/dialtone/issues/2013)) ([f758aa6](https://github.com/dialpad/dialtone/commit/f758aa66e7d1c74d67d28eb55d63d4759750214f))
+
 ## [1.5.1](https://github.com/dialpad/dialtone/compare/stylelint-plugin-dialtone/v1.5.0...stylelint-plugin-dialtone/v1.5.1) (2026-12-08)
 
 

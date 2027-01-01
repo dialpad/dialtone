@@ -1,5 +1,6 @@
 import Dom from './dom';
 import { returnFirstEl } from '@/common/utils';
+import { LIST_ITEM_CHECKABLE_ROLES } from '@/components/ListItem/ListItemConstants';
 
 const ERROR_INVALID_LIST_ELEMENT = (
   'listElementKey is required or the referenced ' +
@@ -99,11 +100,11 @@ export default ({
         return null;
       }
 
-      // Require IDs for the new radio navigation path; preserve ID-less rows for legacy roles.
+      // Require IDs for checkable rows; preserve ID-less rows for legacy roles.
       const roles = Array.isArray(listItemRole) ? listItemRole : [listItemRole];
       const selector = roles.map(role => `[role="${role}"]`).join(', ');
       return Array.from(listElement.querySelectorAll(`${selector}, #sr-only-close-button`))
-        .filter(item => item.getAttribute('role') !== 'menuitemradio' || item.id);
+        .filter(item => !LIST_ITEM_CHECKABLE_ROLES.includes(item.getAttribute('role')) || item.id);
     },
 
     onUpKey () {
