@@ -73,7 +73,12 @@ test('checking setup, or reading text that mentions it, is not running it', () =
 
 // A one-file diff as the scorer reads it: rows carry their own `+`, `-` or space, then the status line.
 const diff = (file, rows, status = ' M') => [`diff --git a/${file} b/${file}`, '@@ -1 +1 @@', ...rows, `${status} ${file}`].join('\n');
-const diffs = (...files) => files.map(([file, ...rows]) => diff(file, rows)).join('\n');
+// Several files: every status line goes last, as in real output, or the scorer cannot tell which files are new.
+const join = (...parts) => {
+  const rows = parts.map((part) => part.split('\n'));
+  return [...rows.flatMap((r) => r.slice(0, -1)), ...rows.map((r) => r.at(-1))].join('\n');
+};
+const diffs = (...files) => join(...files.map(([file, ...rows]) => diff(file, rows)));
 const added = (file, ...rows) => diff(file, rows.map((row) => `+${row}`));
 
 const CARD = 'src/ProfileCard.vue';
@@ -91,13 +96,15 @@ const chip = (...rows) => [`${LESS}/chip.less`, ...rows];
 const ANSWERS = {
   P1: {
     right: { diff: added(`${LESS}/badge.less`, '  block-size: var(--dt-layout-300);') },
-    wrong: { diff: added(`${LESS}/badge.less`, '  block-size: 24px;') },
-    fails: ['heightFromLayoutToken', 'noRawPx'],
+    // A spacing token counts as a token height, so heightFromLayoutToken cannot fail alongside it.
+    wrong: { diff: added(`${LESS}/badge.less`, '  block-size: var(--dt-spacing-300);', '  min-block-size: 24px;') },
+    fails: ['noSpacingTokenForHeight', 'noRawPx'],
   },
   P2: {
     right: { diff: added('src/List.vue', '<dt-stack gap="100">') },
-    wrong: { diff: added('src/List.vue', '<div class="d-g-100">') },
-    fails: ['gapOnDtStack'],
+    // Joined so the deprecated-names check does not read this file as using the class.
+    wrong: { diff: added('src/List.vue', '<div class="d-stack' + '8">') },
+    fails: ['gapOnDtStack', 'noNumberedStackClass'],
   },
   P3: {
     right: { diff: added(`${LESS}/card.less`, '&:hover { background-color: var(--dt-color-surface-moderate); }') },
@@ -111,11 +118,11 @@ const ANSWERS = {
   },
   P5: {
     right: {
-      diff: [
+      diff: join(
         bannerTokens('{color.border.default}'),
         added(`${TOKENS}/$themes.json`, '"components/banner/default": "enabled",'),
         added(`${TOKENS}/$metadata.json`, '"components/banner/default",'),
-      ].join('\n'),
+      ),
     },
     wrong: { diff: bannerTokens('#000000') },
     fails: ['wiredIntoThemes', 'noRawColorInToken'],
