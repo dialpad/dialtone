@@ -233,6 +233,8 @@ now produces expected/actual pixel diffs and supports explicit selective updates
 in a separate ignored review set. It does not approve candidates or change
 committed baselines merely by running. The existing 69-reference pilot
 regression/update/restore evidence does not qualify the full current-source route.
+Policy 5 introduces the five manual-only fixtures below and needs fresh native
+repeatability, candidate review and paired detection evidence.
 
 The maintainer-only comparison/review route uses exact decoded RGBA equality
 and test-goblin/Playwright assertions and reports without launching another browser. Bind
@@ -317,7 +319,8 @@ inactive as observed. New stories are included automatically as candidates, with
 unknown parameter options rejected. Declared and effective args/globals are
 retained. Metadata is loaded with no selected story, so a throwaway render cannot
 pollute the capture's error evidence. Ordinary URL coercion/dropped args and the
-known closed Popover/EmojiPicker and composite Tooltip states remain asserted.
+known closed Popover/EmojiPicker states remain asserted. Tooltip Variants first
+asserts the source composite, then records isolated views as described below.
 Two guarded repairs are recorded: Datepicker's declared Date is applied before
 its first mount, and the six no-background Banners normalize the source's null
 background to an empty string. Focusgroup Recipes seeds its three unseeded avatar
@@ -325,7 +328,7 @@ colors during first mount and restores normal randomness after rendering.
 Unexpected source/parameter changes fail the repair.
 These candidates still need human state/content review before baseline acceptance.
 
-Capture policy version 4 uses the pinned native AMD64 test-goblin browser,
+Capture policy version 5 uses the pinned native AMD64 test-goblin browser,
 1280×1024 viewport, normal-motion media preference, native clock, full-height
 framing, existing progress CSS, verified public fixtures and first-frame loaded
 GIFs. Looping Motion Text demos use their public `skipToEnd()` method; finite
@@ -344,15 +347,37 @@ and focus. The hints do not replace source transforms, colors, filters or masks.
 No masks, pixel tolerances or new font/renderer flags are introduced.
 An unstable last PNG remains diagnostic evidence and cannot pass the quality gate.
 
-Custom Emoji's source currently uses an unregistered `:shipit:` shortcode. Its
-existing Invalid Emoji fallback is preserved and listed as a known source issue
-in inventory/reports. Only that story can accept its exact same-origin `/invalid`
-image 404, broken image and matching resource-console message, with the source
-code and visible fallback asserted. A changed source value, missing failure path,
-extra HTTP failure, failed request, font error or other console/runtime error
-still fails. This contract does not verify a functioning custom emoji. All other
-empty content, asset/request/console failures and incomplete evidence remain
-blocking. Capturable failures retain candidate images and metadata for diagnosis.
+Five reviewed presentation gaps have **manual-capture-only** fixtures. Shared
+Storybook source, Percy screenshots/config/workflow, the 69 pilot PNGs and all
+287 exports stay unchanged:
+
+- Box Variants wraps its eight presentation rows; Text Variants wraps its headline
+  row. Child content/styles are retained and the repaired rows must fit the viewport.
+- Resizable RTL applies `direction: column` to its story root so the inherited
+  Resizable `row` argument does not squeeze its two examples. Both internal
+  Resizable directions remain explicit; panel widths and label bounds are checked.
+- Custom Emoji's unregistered source `:shipit:` is replaced **only in this capture**
+  with the already registered `:blinkingguy:` shortcode. Its exact source image URL
+  is served an authored, hash-pinned local SVG. This tests registered custom-image
+  rendering, not the production emoji artwork or the invalid-shortcode fallback.
+  The source value, applied value and fixture hash are retained. `/invalid` is not
+  intercepted; the previous HTTP/console 404 exception is removed.
+- Tooltip Variants requires all 19 original requested-open states before sibling
+  cleanup. The existing overlay helper isolates each state through Tippy's public
+  API and checks full viewport visibility. Each 1280×1024 view must settle twice;
+  vertical crops containing the full selected anchor and tooltip plus padding are
+  concatenated at native pixel size into one 1280px-wide story PNG. No labels,
+  scaling, masks or altered tooltip styles are drawn into it. `views` metadata
+  records the fixed order, source crop, output offset, repeated-paint proof and
+  RGBA hash. Offline preflight verifies every segment's pixels and completeness.
+
+These are explicit differences from Percy's unchanged URL views. They improve
+capture coverage without asserting that the shared stories were repaired.
+Policy 4 repeatability evidence remains historical; its candidates must not be
+silently approved under policy 5. Rerun native AMD64 repeatability and review the
+new fixed-source output before any selective approval. All 291 selected stories
+and ten explicit exclusions remain accounted for; Tooltip still has one story
+PNG, containing 19 views. Failures retain diagnosis evidence and remain blocking.
 
 Two repetitions are the default; three are optional. Worker counts are fixed at
 1, 2 and 4 and interleaved by repetition, producing six or nine separate runs.

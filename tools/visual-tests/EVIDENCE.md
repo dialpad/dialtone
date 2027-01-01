@@ -2065,3 +2065,57 @@ reaches the comparison command: its first report has 291 missing references,
 as expected for an empty unapproved review set, and no comparator errors.
 No images were approved. Percy, the 69 pilot baselines and all 287 exports
 remain unchanged; no native workflow was retriggered.
+
+## Five held current-source views: capture-only repairs
+
+The saved [291-story native campaign](https://github.com/dialpad/dialtone/actions/runs/53035454439)
+on `df5c332cc39c36a61fb624de12c92ffa57a8d021` retained all 1,746 images/state pairs.
+Visual review inspected every representative story plus detailed tall/dense views.
+Five views were held: Box Variants and Text Variants clipped horizontal examples,
+Resizable RTL squeezed panel labels, Custom Emoji showed the known invalid image,
+and the Tooltip Variants composite obscured sibling examples. Stability alone did
+not qualify those images as healthy canonical references. No image was approved.
+
+The repairs are scoped to the manual current-source harness under **policy 5**.
+Box's presentation rows and Text's headline row wrap, without changing descendant
+styles/content. Resizable RTL receives a column argument on its story root; its
+internal row/column examples retain their explicit directions. The original
+source direction and applied argument are recorded and panel/label bounds checked.
+Custom Emoji uses the already registered `:blinkingguy:` entry with an authored,
+hash-pinned SVG served only for that entry's exact source URL. The original
+`:shipit:` source remains recorded as a source gap. The old invalid-image HTTP
+and console exceptions are removed; this is not production custom-artwork parity.
+
+Tooltip Variants records all 19 isolated states in a single story sheet. Each
+state must originally be requested open, remain fully visible after sibling
+cleanup and produce consecutive identical viewport paints. Crops include the
+complete active anchor and tooltip; concatenation preserves decoded native RGBA
+pixels, with no resize or drawn labels. Named segment offsets, crops, hashes and
+stability evidence are saved and checked when loading offline comparison evidence.
+This preserves 291-story accounting while preventing an overlapping composite
+from standing in for 19 readable states. The existing 69-reference pilot and its
+isolated-overlay helper/configuration are unchanged.
+
+Local browser diagnostics reuse the prepared Storybook build from `104c7b348`
+and exercise the five views twice. These macOS ARM64 checks are functional
+capture diagnostics, not new native AMD64 qualification or current-staging
+rendering evidence. The capture-policy changes require a new fixed-source native
+campaign, candidate review and matched Percy detection validation before approval.
+The earlier policy 4 repeatability remains scoped to its recorded sources.
+
+The changes affect neither shared component/story source nor normal CI, required
+checks, credentials, Percy configuration/workflow, the 69 pilot PNGs, the 287
+exports or their manifest. No baseline import/update occurs. Contributor workflow
+and public component guidance need no change; this harness guide documents the
+new fixture semantics and the remaining gates.
+
+Validation passed 154 helper tests, all 49 browser contracts, TypeScript and the
+complete synthetic 291-story comparison/selective-update/restore lifecycle.
+The five real Storybook diagnostics passed twice (10/10), with byte-identical
+PNGs per story; all 19 Tooltip views were inspected. ESLint had no errors
+(three complexity warnings), Markdown lint, workflow actionlint, instruction
+contracts and diff checks passed. Whole-document Prettier findings also exist
+in the base README/evidence; the new fixture sections pass without reformatting
+historical tables. All 365 protected input hashes matched. The local renderer
+preflight could not run because Docker was unavailable; native AMD64 evidence
+remains a post-merge gate.
