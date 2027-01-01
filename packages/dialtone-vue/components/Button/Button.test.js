@@ -719,8 +719,10 @@ describe('DtButton Tests', () => {
         updateWrapper();
 
         icon = wrapper.find('[data-qa="dt-button-icon"]');
+        button = wrapper.find('.base-button__button');
 
         expect(icon.classes().includes('d-btn__icon--top')).toBe(true);
+        expect(button.classes().includes('d-btn--vertical')).toBe(true);
       });
     });
 
@@ -735,8 +737,10 @@ describe('DtButton Tests', () => {
         updateWrapper();
 
         icon = wrapper.find('[data-qa="dt-button-icon"]');
+        button = wrapper.find('.base-button__button');
 
         expect(icon.classes().includes('d-btn__icon--bottom')).toBe(true);
+        expect(button.classes().includes('d-btn--vertical')).toBe(true);
       });
     });
 

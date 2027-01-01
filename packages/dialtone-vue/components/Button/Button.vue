@@ -717,7 +717,7 @@ export default {
     isVerticalIconLayout () {
       if (this.isIconOnly()) return false;
       if (this.hasBlockStartIcon() || this.hasBlockEndIcon()) return true;
-      return !this.hasNewIconSlots() && ['top', 'bottom'].includes(this.iconPosition);
+      return !this.hasNewIconSlots() && ['top', 'bottom', 'blockStart', 'blockEnd'].includes(this.iconPosition);
     },
   },
 };
