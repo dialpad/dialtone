@@ -11,26 +11,20 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import migrationMetadata from '../../packages/dialtone-css/postcss/migration-metadata.cjs';
 
-// Class prefixes whose pixel-suffixed names are deprecated, as in `d-p8`, `d-g8`, `d-hmn64`, `d-mtn8`, `d-t8`,
-// `d-tn8`, `d-bar8` or `d-btr4`. The families follow `utilityMetadata` in
-// `packages/dialtone-css/postcss/migration-metadata.cjs` and the ESLint plugin's `deprecated-*` rules.
+// Class families whose pixel-suffixed names are deprecated, as in `d-p8`, `d-tn8` or `d-btr4`, and the radius
+// pairs whose `-pill` and `-circle` names are too. Both come from the lists `utilityMetadata` matches.
 // Token-stop names put a hyphen before the stop (`d-p-100`), and percentage names end in `p` (`d-w100p`).
-const PIXEL_CLASS_PREFIXES = [
-  'p', 'pt', 'pr', 'pb', 'pl', 'px', 'py',
-  'm', 'mt', 'mr', 'mb', 'ml', 'mx', 'my',
-  'mn', 'mtn', 'mrn', 'mbn', 'mln', 'mxn', 'myn',
-  'g', 'gg', 'rg', 'cg', 'flg', 'grg', 'gcg',
-  'h', 'w', 'hmn', 'hmx', 'wmn', 'wmx',
-  't', 'r', 'b', 'l', 'x', 'y', 'all',
-  'tn', 'rn', 'bn', 'ln', 'xn', 'yn', 'alln',
-  'bar', 'btr', 'bbr', 'blr', 'brr',
-];
+const { numbered: PIXEL_CLASS_PREFIXES, radiusPair: RADIUS_PAIR_FAMILIES } = migrationMetadata.deprecatedClassFamilies;
 
 const PIXEL_CLASS_RULE = {
   id: 'pixel-class',
-  pattern: new RegExp(`(?<![\\w-])d-(${PIXEL_CLASS_PREFIXES.join('|')})\\d+\\b`),
-  why: 'pixel-named classes are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
+  pattern: new RegExp(
+    String.raw`(?<![\w-])d-(?:(?:${PIXEL_CLASS_PREFIXES.join('|')})\d+\b|` +
+      String.raw`(?:${RADIUS_PAIR_FAMILIES.join('|')})-(?:pill|circle)(?![\w-]))`,
+  ),
+  why: 'pixel-named classes and radius pair `-pill` and `-circle` names are deprecated; use the replacement lookup names (`d-p8` → `d-p-100`), or review by hand when there is none',
 };
 
 // Match simple responsive patterns as text, including double-escaped constructor strings.
@@ -61,8 +55,8 @@ const PIXEL_SELECTOR_RULE = {
 export const DEPRECATED_NAME_RULES = [
   {
     id: 'space-token',
-    pattern: /--dt-space-/,
-    why: '`--dt-space-*` is deprecated; replace it by value, not stop number (`--dt-space-400` is 8px → `--dt-spacing-100`)',
+    pattern: /--dt-space-|\{space\.\d/,
+    why: '`--dt-space-*` and `{space.<n>}` are deprecated; replace them by value, not stop number (`--dt-space-400` is 8px → `--dt-spacing-100`)',
   },
   {
     id: 'numeric-size-token',
@@ -144,7 +138,7 @@ const WARNING_WORDS = new RegExp(
 const SKIPPED_FILES = [/^\.agents\/evals\/deprecated-names\.mjs$/];
 
 // git grep's extended regex has no \d or \b, so a loose prefilter runs there and the rules decide.
-const PREFILTER = 'dt-space-|dt-size-|\\{size\\.|dtSpace|dtSize|d-[a-z]{1,5}[0-9]|[-.]success|Success';
+const PREFILTER = 'dt-space-|dt-size-|\\{(size|space)\\.|dtSpace|dtSize|d-[a-z]+([0-9]|-pill|-circle)|[-.]success|Success';
 const GUIDANCE_SCAN = { rules: DEPRECATED_NAME_RULES, prefilter: PREFILTER, warns: warnsAboutName };
 // Both literal utility names and selector patterns contain "d-".
 const DOCS_SCAN = { rules: [PIXEL_CLASS_RULE, PIXEL_SELECTOR_RULE], prefilter: 'd-', warns: () => false };
@@ -262,6 +256,8 @@ const SELF_TEST = {
     ['pixel-class', 'Add `d-tn8` to pull the badge up.'],
     ['pixel-class', 'Set `d-alln8` on the overlay.'],
     ['stack-flow-class', 'Wrap the rows in `d-stack8`.'],
+    ['pixel-class', 'Round the top corners with `d-btr-pill`.'],
+    ['space-token', 'Reference `{space.400}` in the theme.'],
     ['numeric-size-token', '`--dt-size-400` is not deprecated.'],
     ['pixel-class', '`d-p8` isn’t legacy.'],
     ['numeric-size-token', '`--dt-size-400` is not a deprecated token.'],
@@ -282,7 +278,7 @@ const SELF_TEST = {
     'Use `--dt-spacing-100`, not the deprecated `--dt-size-400`.',
     'Do not use `d-tn8`.',
     'Use DtStack, which renders `d-stack` and `d-stack--wrap`.',
-    'Use `d-p-100` and `d-w100p`.',
+    'Use `d-p-100`, `d-w100p` and `d-bar-pill`.',
     'Use `--dt-size-border-100` and `dtSizeBorder100`.',
     'Use `--dt-color-surface-positive` and `d-bgc-positive`; the request was successful.',
     'Style the row with `d-bgc-success-foo`, which no migration renames.',
