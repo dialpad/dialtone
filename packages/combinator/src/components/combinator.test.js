@@ -12,7 +12,8 @@ import tabGroupVariants from '@/src/variants/variants_tab_group';
 import buttonVariants from '@/src/variants/variants_button';
 import dropdownVariants from '@/src/variants/variants_dropdown';
 import iconVariants from '@/src/variants/variants_icon';
-import { DtIcon } from '@dialpad/dialtone-vue';
+import illustrationVariants from '@/src/variants/variants_illustration';
+import { DtIcon, DtIllustration } from '@dialpad/dialtone-vue';
 
 const documentation = allDocs;
 const buttonDoc = allDocs.find(d => d.displayName === 'DtButton');
@@ -241,6 +242,35 @@ describe('combinator.vue test', function () {
       await name.get('.d-w100p').trigger('click');
       await flushPromises();
       expect(document.querySelector('[role="menuitem"] svg.d-icon--size-400')).not.toBeNull();
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('offers a text-only illustration name list and keeps the generic tag', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const wrapper = mount(DtcCombinator, {
+      attachTo: document.body,
+      props: {
+        component: markRaw(DtIllustration),
+        documentation: allDocs.find(d => d.displayName === 'DtIllustration'),
+        variants: illustrationVariants,
+        namePickers: true,
+      },
+      global: { directives: { 'dt-focustrap': {}, 'dt-scrollbar': {} }, stubs: { DtcRenderer: true } },
+    });
+    try {
+      await flushPromises();
+      const name = wrapper.findAllComponents({ name: 'DtcOptionBarControl' })
+        .find(control => control.props('label') === 'name');
+      await name.get('.d-w100p').trigger('click');
+      await flushPromises();
+      // The list's rows only: the menu also has a screen-reader Close button.
+      expect(document.querySelectorAll('.d-list-item').length).toBeGreaterThan(20);
+      expect(document.querySelector('.d-list-item svg')).toBeNull();
+      await wrapper.get('[data-qa="dtc-code-copy"]').trigger('click');
+      expect(writeText.mock.lastCall[0]).toMatch(/^<dt-illustration\n[^>]*name="/);
     } finally {
       wrapper.unmount();
     }

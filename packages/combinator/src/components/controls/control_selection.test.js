@@ -265,6 +265,8 @@ describe('control_selection.vue test', function () {
       expect(anchor.attributes('aria-expanded')).toBe('false');
       expect(anchor.attributes('aria-controls')).toBeTruthy();
 
+      // A mouse click focuses the trigger first; focus alone mustn't open the list for the click to close.
+      anchor.element.focus();
       await anchor.trigger('click');
       await settle();
       expect(anchor.attributes('aria-expanded')).toBe('true');
@@ -309,15 +311,19 @@ describe('control_selection.vue test', function () {
       expect(menu.emitted('update:value')).toEqual([['alpha']]);
     });
 
-    it.each([{}, { shiftKey: true }])('lets Tab out from the menu itself: %o', async (modifiers) => {
+    it.each([
+      ['[role="menu"]', {}],
+      ['[role="menu"]', { shiftKey: true }],
+      ['input[type="search"]', { shiftKey: true }],
+    ])('lets Tab out from %s: %o', async (selector, modifiers) => {
       const anchor = mountPicker({ validValues: manySelections, value: 'gamma' });
       await anchor.trigger('click');
       await settle();
-      // Where a click on the menu's padding or "No matches" leaves focus.
-      const list = document.querySelector('[role="menu"]');
-      list.focus();
+      // The menu itself is where a click on its padding or "No matches" leaves focus.
+      const target = document.querySelector(selector);
+      target.focus();
       const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...modifiers });
-      list.dispatchEvent(tab);
+      target.dispatchEvent(tab);
       await settle();
 
       expect(tab.defaultPrevented).toBe(false);
