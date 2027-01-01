@@ -189,6 +189,10 @@ icon component. Prefer individual icon components for new examples. The legacy
 preset keeps its existing name, is excluded from recommended lookup examples,
 and prints `<dt-icon name>` unless `namePickers` is on.
 
+`DtTooltip/inverted` also remains a legacy preset, excluded by the existing
+support policy. A current mode/overlay fixture is separate work; this preset does
+not establish supported Tooltip retrieval.
+
 ## Name pickers
 
 `namePickers` (default `false`) applies to DtIcon and DtIllustration only. It
@@ -198,9 +202,7 @@ named component (`<dt-icon-settings>`) under a comment with its import. The
 exported variant bank doesn't change. The Dialtone documentation site and the
 standalone app turn it on.
 
-`DtTooltip/inverted` also remains a legacy preset, excluded by the existing
-support policy. A current mode/overlay fixture is separate work; this preset does
-not establish supported Tooltip retrieval.
+Keyword search in the icon slot pickers doesn't depend on `namePickers`.
 
 ## Blueprint mode
 

@@ -39,10 +39,10 @@
       @update:open="onOpenUpdate"
       @opened="onOpened"
     >
-      <template #anchor="{ attrs }">
+      <template #anchor="anchorAttrs">
         <dt-button
           ref="anchorRef"
-          v-bind="{ ...attrs, ...(picker && { 'aria-labelledby': `${labelId} ${valueId}` }) }"
+          v-bind="picker ? pickerAnchorAttrs(anchorAttrs) : {}"
           importance="outlined"
           kind="muted"
           :size="100"
@@ -103,6 +103,7 @@
             size="200"
             type="search"
             aria-label="Search"
+            :aria-describedby="picker ? valueId : undefined"
             placeholder="Search"
             input-wrapper-class="
               d-bgc-transparent
@@ -274,7 +275,7 @@ const props = defineProps({
   /**
    * Name picker mode: 'icon' (with previews) or 'illustration'. Ranks exact and prefix matches
    * first, names the trigger from the field label, shows a value that isn't listed, opens on
-   * keyboard focus and lets Tab leave the open list.
+   * Tab or Shift+Tab focus and lets Tab leave the open list.
    */
   picker: {
     type: String,
@@ -297,8 +298,10 @@ const dropdownOpen = ref(null);
 const anchorRef = ref(null);
 const hasPendingValue = ref(false);
 
-// `word` starts with the separator, so it matches from a keyword's start or after a space inside one.
-const wordStarts = (keywords, word) => keywords.includes(word) || keywords.includes(` ${word.slice(2)}`);
+// Each keyword is matched on its own, from its start or the start of a word inside it.
+const wordStarts = (keywords, word) => keywords.some(k => k.startsWith(word) || k.includes(` ${word}`));
+
+const isPlainTab = (e) => e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey;
 
 const isColor = (v) => /^(rgb|oklch|#)/.test(v);
 
@@ -338,7 +341,7 @@ const options = computed(() => {
       previewComponent: props.generatePreviewComponent?.(selection) ??
         (props.picker === 'icon' ? iconNameToComponent(selection) : null),
       searchCorpus: `${label} ${resolved ?? ''}`.toLowerCase(),
-      keywords: KEYWORD_SETS[props.keywordSet ?? props.picker]?.[selection] ?? '',
+      keywords: KEYWORD_SETS[props.keywordSet ?? props.picker]?.[selection] ?? [],
     };
   }) ?? [];
 });
@@ -383,6 +386,16 @@ function onVisibilityChange (isOpen) {
   queried = false;
 }
 
+// The trigger is a menu button named by its label and value. DtDropdown passes the menu state as slot props.
+function pickerAnchorAttrs (attrs) {
+  return {
+    'aria-labelledby': `${labelId} ${valueId}`,
+    'aria-haspopup': attrs['aria-haspopup'],
+    'aria-controls': attrs['aria-controls'],
+    'aria-expanded': attrs['aria-expanded'],
+  };
+}
+
 // A picker's menu isn't modal, so nothing else brings focus back when it closes with focus inside.
 function returnFocusToAnchor () {
   const active = document.activeElement;
@@ -393,13 +406,13 @@ function returnFocusToAnchor () {
 // Tab released on the trigger means the keyboard has just arrived: focus returning after Escape, a pick,
 // Tab or a window switch sends no Tab keyup, so none of those reopen the list.
 function onAnchorKeyup (e) {
-  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (!isPlainTab(e)) return;
   if (!menuOpen) e.currentTarget.click();
 }
 
 // The list is still opening and focus hasn't moved into it yet.
 function onAnchorKeydown (e) {
-  if (e.key === 'Tab' && menuOpen) e.currentTarget.click();
+  if (isPlainTab(e) && menuOpen) e.currentTarget.click();
 }
 
 // A picked row closes with focus back on the trigger, and Enter's default would then click it open again.
@@ -409,10 +422,15 @@ function onRowEnter (e) {
 
 // Close with focus back on the trigger and leave the key alone, so the browser moves on from there.
 function onListTab (e, close) {
-  if (!props.picker) return;
+  if (!props.picker || !isPlainTab(e)) return;
   e.stopPropagation();
   anchorRef.value?.$el.focus({ preventScroll: true });
   close();
+}
+
+// Focus can sit on the menu itself (a click on its padding or "No matches"), outside both boxes' handlers.
+function onMenuKeydown (e) {
+  if (e.target === e.currentTarget) onListTab(e, () => anchorRef.value.$el.click());
 }
 
 const filteredOptions = computed(() => {
@@ -428,8 +446,10 @@ const filteredOptions = computed(() => {
     matches.sort((a, b) => rank(a.label) - rank(b.label));
   }
   // Keyword matches only add rows after the name matches, so the top row never changes when a name matches.
-  const word = `| ${toSearchWords(q)}`;
-  const byKeyword = options.value.filter(o => !o.searchCorpus.includes(q) && wordStarts(o.keywords, word));
+  const word = toSearchWords(q);
+  const byKeyword = word
+    ? options.value.filter(o => !o.searchCorpus.includes(q) && wordStarts(o.keywords, word))
+    : [];
   return [...matches, ...byKeyword];
 });
 
@@ -446,6 +466,8 @@ function onOpened (open) {
     collapseIfEmpty();
     return;
   }
+  // The same function each time, so the browser keeps one listener.
+  if (props.picker) rows.value?.$el.closest('[role="menu"]')?.addEventListener('keydown', onMenuKeydown);
   // The popover already focused it; a second, later focus would undo a quick arrow key.
   if (focusSearchAttrs.value.initialFocusElement) return;
   requestAnimationFrame(focusSearch);
@@ -492,6 +514,11 @@ function clearValue () {
   onInput(CLEARED_VALUE);
 }
 
+// Collapsing unmounts the dropdown without reporting that it closed.
+watch(expanded, isExpanded => {
+  if (!isExpanded) menuOpen = false;
+});
+
 watch(() => props.value, () => {
   hasPendingValue.value = false;
   if (isEmpty.value) {
@@ -513,7 +540,7 @@ function onSearchKeydown (e, close) {
     e.preventDefault(); // no page scroll
     return; // let DtDropdown's navigation handle it
   }
-  if (e.key === 'Tab') return; // let focus trap handle Tab/Shift+Tab
+  if (e.key === 'Tab') return; // the focus trap, or onListTab for a picker, handles Tab
   e.stopPropagation();
   if (e.key === 'Enter') {
     e.preventDefault();

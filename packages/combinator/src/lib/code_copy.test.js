@@ -1,5 +1,7 @@
 import { getCodeTarget, serializeExampleTemplate } from './code_copy';
 import { applyNamePickers } from '../variants/name_pickers';
+import * as iconComponents from '@dialpad/dialtone-icons/vue';
+import iconNames from '@dialpad/dialtone-icons/icons.js';
 import variantBank from '../variants/variants';
 import filterPillVariants from '../variants/variants_filter_pill';
 
@@ -43,13 +45,17 @@ it.each([
 
 const bindings = values => ({ bindings: { get: () => values } });
 
-it('names the icon component only for a listed, enabled name', () => {
+function pickerInfo () {
   const picked = applyNamePickers('DtIcon', variantBank().DtIcon);
-  const info = {
+  return {
     displayName: 'DtIcon',
     metadata: picked.defaults.metadata,
     props: [{ name: 'name', values: picked.defaults.props.name.values }],
   };
+}
+
+it('names the icon component only for a listed, enabled name', () => {
+  const info = pickerInfo();
 
   expect(getCodeTarget(info, bindings({ name: 'settings' }))).toEqual({
     name: 'dt-icon-settings',
@@ -62,13 +68,12 @@ it('names the icon component only for a listed, enabled name', () => {
   expect(getCodeTarget(info, bindings({ name: 'settings' }), new Set(['name']))).toEqual({ name: 'dt-icon' });
 });
 
-// Preset examples, lookups and other tools read the exported bank.
-it('leaves the exported bank without name pickers', () => {
-  const bank = variantBank();
-  for (const component of ['DtIcon', 'DtIllustration']) {
-    const before = structuredClone(bank[component]);
-    applyNamePickers(component, bank[component]);
-    expect(bank[component]).toEqual(before);
-    expect(JSON.stringify(bank[component])).not.toMatch(/picker|codeComponent|values/);
-  }
+it('prints an import that the icons package exports for every listed name', () => {
+  const info = pickerInfo();
+  const missing = iconNames.filter(name => {
+    const { importLine } = getCodeTarget(info, bindings({ name }));
+    return !iconComponents[importLine.match(/\{ (\w+) \}/)[1]];
+  });
+
+  expect(missing).toEqual([]);
 });

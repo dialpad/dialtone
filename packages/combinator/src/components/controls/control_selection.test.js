@@ -237,10 +237,12 @@ describe('control_selection.vue test', function () {
       return menu.get(anchorButtonSelector);
     }
 
+    // The transition and the search field's focus each take a few frames.
     const settle = async () => {
-      await flushPromises();
-      await new Promise(resolve => setTimeout(resolve, 100));
-      await flushPromises();
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await flushPromises();
+      }
     };
     const search = () => document.querySelector('input[type="search"]');
     const rowNames = () => [...document.querySelectorAll('.d-list-item')].map(row => row.textContent.trim());
@@ -258,8 +260,15 @@ describe('control_selection.vue test', function () {
       const labelledBy = anchor.attributes('aria-labelledby').split(' ');
       expect(labelledBy.map(id => document.getElementById(id).textContent.trim())).toEqual(['Name', 'nope']);
 
+      // Menu button state, before the list has ever opened.
+      expect(anchor.attributes('aria-haspopup')).toBe('menu');
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(anchor.attributes('aria-controls')).toBeTruthy();
+
       await anchor.trigger('click');
       await settle();
+      expect(anchor.attributes('aria-expanded')).toBe('true');
+      expect(document.getElementById(search().getAttribute('aria-describedby')).textContent).toBe('nope');
       await type('CHECK');
       expect(rowNames()).toEqual(['check', 'check-circle', 'alarm-check']);
       search().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -286,6 +295,8 @@ describe('control_selection.vue test', function () {
       document.querySelector('.d-list-item').dispatchEvent(enter);
       expect(enter.defaultPrevented).toBe(true);
       await settle();
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(anchor.element);
       await anchor.trigger('keyup', { key: 'Tab' });
       await settle();
       const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
@@ -296,6 +307,34 @@ describe('control_selection.vue test', function () {
       expect(document.activeElement).toBe(anchor.element);
       expect(anchor.attributes('aria-expanded')).toBe('false');
       expect(menu.emitted('update:value')).toEqual([['alpha']]);
+    });
+
+    it.each([{}, { shiftKey: true }])('lets Tab out from the menu itself: %o', async (modifiers) => {
+      const anchor = mountPicker({ validValues: manySelections, value: 'gamma' });
+      await anchor.trigger('click');
+      await settle();
+      // Where a click on the menu's padding or "No matches" leaves focus.
+      const list = document.querySelector('[role="menu"]');
+      list.focus();
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...modifiers });
+      list.dispatchEvent(tab);
+      await settle();
+
+      expect(tab.defaultPrevented).toBe(false);
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(anchor.element);
+    });
+
+    it.each(['ctrlKey', 'altKey', 'metaKey'])('keeps the list open on Tab with %s', async (modifier) => {
+      const anchor = mountPicker({ validValues: manySelections, value: 'gamma' });
+      await anchor.trigger('click');
+      await settle();
+      const list = document.querySelector('[role="menu"]');
+      for (const target of [search(), document.querySelector('.d-list-item'), list, anchor.element]) {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, [modifier]: true }));
+        await settle();
+        expect(anchor.attributes('aria-expanded')).toBe('true');
+      }
     });
 
     it.each([
@@ -316,6 +355,11 @@ describe('control_selection.vue test', function () {
       // "microphone" is a keyword of mic and headset; only a word's start matches.
       await type('phone');
       expect(rowNames()).not.toContain('mic');
+      // The separator between keywords isn't something to search for.
+      await type('|');
+      expect(rowNames()).toEqual([]);
+      await type('-arrow-');
+      expect(rowNames()).toContain('chevron-down');
     });
   });
 

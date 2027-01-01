@@ -1,7 +1,7 @@
-import { paramCase, camelCase, pascalCase } from 'change-case';
+import { paramCase, camelCase } from 'change-case';
 import { DEFAULT_SLOT_NAME } from './constants';
 import { stringifyDocValue } from './parse';
-import { isOmittedBindingValue } from './utils';
+import { iconExportSuffix, isOmittedBindingValue } from './utils';
 
 export function getSlotScope (slot, content) {
   if (slot?.scopeName && content.includes(slot.scopeName)) return slot.scopeName;
@@ -20,7 +20,7 @@ export function getCodeTarget (info, options, disabledMembers = new Set()) {
   const value = rule && options.bindings.get()[rule.prop];
   const listed = rule && info.props?.find(p => p.name === rule.prop)?.values?.includes(value);
   if (!listed || disabledMembers.has(rule.prop)) return { name: paramCase(info.displayName) };
-  const exportName = rule.exportPrefix + pascalCase(value);
+  const exportName = rule.exportPrefix + iconExportSuffix(value);
   return {
     name: rule.prefix + value,
     omitted: rule.prop,

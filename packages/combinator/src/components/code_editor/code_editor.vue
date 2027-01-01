@@ -172,6 +172,7 @@ provide(SETTINGS_INDENT_KEY, indent);
 const codeTarget = computed(() => getCodeTarget(props.info, props.options, props.disabledMembers));
 const tagName = computed(() => codeTarget.value.name);
 const attributeBindings = computed(() => {
+  if (!codeTarget.value.omitted) return props.options.bindings.get();
   const bindings = { ...props.options.bindings.get() };
   delete bindings[codeTarget.value.omitted];
   return bindings;
