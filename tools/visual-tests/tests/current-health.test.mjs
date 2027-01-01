@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertCurrentHealth, invalidEmojiConsole } from '../lib/current-health.mjs';
+import {
+  assertCurrentHealth,
+  currentEmojiFixtureSHA256,
+} from '../lib/current-health.mjs';
 
 const healthy = () => ({
   id: 'ordinary-story',
@@ -11,25 +14,17 @@ const healthy = () => ({
   externalFailures: [],
   errors: [],
 });
-const invalidEmoji = () => ({
+const customEmoji = () => ({
   ...healthy(),
   id: 'components-emoji--custom-emoji',
-  story: {
-    url: 'http://localhost:5175/iframe.html',
-    sourceValues: { code: ':shipit:' },
+  captureFixtures: ['registered-custom-emoji'],
+  story: { sourceValues: { code: ':shipit:' } },
+  effectiveState: { args: { code: ':blinkingguy:' } },
+  customEmoji: {
+    code: ':blinkingguy:',
+    image: 'https://example.test/custom',
+    sha256: currentEmojiFixtureSHA256,
   },
-  assets: { broken: ['http://localhost:5175/invalid'], fonts: [] },
-  requests: {
-    httpErrors: [
-      {
-        url: 'http://localhost:5175/invalid',
-        status: 404,
-        resourceType: 'image',
-      },
-    ],
-    requestFailures: [],
-  },
-  expectedInvalidEmoji: true,
 });
 
 test('ordinary captures still reject missing roots, assets, fonts, requests and preparation errors', () => {
@@ -60,45 +55,53 @@ test('ordinary captures still reject missing roots, assets, fonts, requests and 
   }
 });
 
-test('known custom emoji fallback is an exact, observed failure-path contract', () => {
-  assert.doesNotThrow(() => assertCurrentHealth(invalidEmoji()));
+test('custom emoji must be healthy, registered and bound to the local fixture; the old 404 waiver is gone', () => {
+  assert.doesNotThrow(() => assertCurrentHealth(customEmoji()));
   for (const alter of [
     (s) => {
       s.story.sourceValues.code = ':smile:';
     },
     (s) => {
-      s.expectedInvalidEmoji = false;
+      s.effectiveState.args.code = ':shipit:';
     },
     (s) => {
-      s.assets.broken = [];
-    },
-    (s) => s.assets.broken.push('http://localhost:5175/another-image'),
-    (s) => {
-      s.requests.httpErrors[0].status = 500;
+      s.customEmoji.sha256 = '0'.repeat(64);
     },
     (s) => {
-      s.requests.httpErrors[0].resourceType = 'script';
+      s.customEmoji.image = 'http://example.test/custom';
     },
     (s) => {
-      s.requests.httpErrors[0].url = 'http://other.example/invalid';
+      s.captureFixtures = [];
     },
-    (s) => s.requests.httpErrors.push(s.requests.httpErrors[0]),
-    (s) => s.requests.requestFailures.push({ error: 'aborted' }),
-    (s) => s.assets.fonts.push('download failed'),
+    (s) => {
+      s.assets.broken = ['/invalid'];
+    },
+    (s) => {
+      s.requests.httpErrors = [{ status: 404 }];
+    },
   ]) {
-    const state = invalidEmoji();
+    const state = customEmoji();
     alter(state);
     assert.throws(() => assertCurrentHealth(state));
   }
-  assert.ok(
-    invalidEmojiConsole.test(
-      'Failed to load resource: the server responded with a status of 404 (Not Found)',
-    ),
-  );
-  for (const message of [
-    'TypeError: bad',
-    'Failed to load resource: the server responded with a status of 500 (Internal Server Error)',
-    'prefix Failed to load resource: the server responded with a status of 404 (Not Found)',
+});
+
+test('held views cannot silently return to unmodified or incomplete capture states', () => {
+  for (const id of [
+    'components-box--variants',
+    'components-text--variants',
+    'components-resizable--right-to-left',
+    'components-tooltip--variants',
   ])
-    assert.ok(!invalidEmojiConsole.test(message));
+    assert.throws(() => assertCurrentHealth({ ...healthy(), id }));
+  const rtl = {
+    ...healthy(),
+    id: 'components-resizable--right-to-left',
+    captureFixtures: ['rtl-story-column'],
+    story: { sourceValues: { direction: 'row' } },
+    effectiveState: { args: { direction: 'column' } },
+  };
+  assert.doesNotThrow(() => assertCurrentHealth(rtl));
+  rtl.effectiveState.args.direction = 'row';
+  assert.throws(() => assertCurrentHealth(rtl));
 });

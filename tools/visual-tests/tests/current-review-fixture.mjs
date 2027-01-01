@@ -10,6 +10,12 @@ import {
 } from '../lib/current-capture.mjs';
 import { readCurrentRun, summarizeCurrentRuns } from '../lib/current-report.mjs';
 import { currentCoverage, reviewRoot, json } from '../lib/current-review.mjs';
+import {
+  currentFixtureNames,
+  currentTooltipViews,
+  composeCurrentViews,
+} from '../lib/current-fixture-policy.mjs';
+import { currentEmojiFixtureSHA256 } from '../lib/current-health.mjs';
 
 function chunk(type, data) {
   const name = Buffer.from(type);
@@ -67,7 +73,18 @@ export function reviewFixture(t) {
     renderer: { architecture: 'amd64', playwright: version, image: `mcr.microsoft.com/playwright:v${version}-noble` },
     plan, runs: [],
   };
-  const original = image(), changed = image(true), edge = image('edge');
+  const original = image(),
+    changed = image(true),
+    edge = image('edge');
+  const tooltipSheet = composeCurrentViews(
+    currentTooltipViews.map((view) => ({
+      name: view.name,
+      png: original,
+      top: 0,
+      bottom: 54,
+      pixelStability: { matched: true, attempts: 2 },
+    })),
+  );
   const selected = currentSelection(inventory);
   function save(changedId = null, stateChangedId = null, kind = 'solid') {
     writeFileSync(path.join(root, 'inventory.json'), json(inventory));
@@ -77,21 +94,53 @@ export function reviewFixture(t) {
       mkdirSync(path.join(directory, 'candidates'), { recursive: true });
       mkdirSync(path.join(directory, 'visual/results'), { recursive: true });
       const specs = selected.map((entry) => {
-        const png = entry.id === changedId ? (kind === 'edge' ? edge : changed) : original;
+        const tooltip = entry.id === 'components-tooltip--variants';
+        const png = tooltip
+          ? tooltipSheet.png
+          : entry.id === changedId
+            ? kind === 'edge'
+              ? edge
+              : changed
+            : original;
+        const height = tooltip ? tooltipSheet.clip.height : 1024;
         const state = {
-          id: entry.id, name: entry.name, source, policy: inventory.policy, ...item,
-          effectiveState: { args: entry.id === stateChangedId ? { intentional: true } : {}, globals: {} },
-          browserVersion: summary.browserVersion, clip: { height: 1024 },
-          png: { sha256: sha256(png), width: 1280, height: 1024 },
-          pixelStability: { matched: true, attempts: 2 }, root: { attached: true, visibleElements: 1 },
-          assets: { broken: [], fonts: [] }, requests: { httpErrors: [], requestFailures: [] },
-          externalFailures: [], errors: [], timings: { totalMs: 2 },
+          id: entry.id,
+          name: entry.name,
+          source,
+          policy: inventory.policy,
+          ...item,
+          effectiveState: {
+            args: entry.id === stateChangedId ? { intentional: true } : {},
+            globals: {},
+          },
+          browserVersion: summary.browserVersion,
+          clip: { height },
+          captureFixtures: currentFixtureNames(entry.id),
+          ...(tooltip ? { views: tooltipSheet.views } : {}),
+          png: { sha256: sha256(png), width: 1280, height },
+          pixelStability: { matched: true, attempts: 2 },
+          root: { attached: true, visibleElements: 1 },
+          assets: { broken: [], fonts: [] },
+          requests: { httpErrors: [], requestFailures: [] },
+          externalFailures: [],
+          errors: [],
+          timings: { totalMs: 2 },
         };
         if (entry.id === 'components-emoji--custom-emoji') {
-          state.story = { sourceValues: { code: ':shipit:' }, url: 'http://localhost:12345/iframe.html' };
-          state.assets.broken = ['http://localhost:12345/invalid'];
-          state.requests.httpErrors = [{ url: 'http://localhost:12345/invalid', status: 404, resourceType: 'image' }];
-          state.expectedInvalidEmoji = true;
+          state.story = {
+            sourceValues: { code: ':shipit:' },
+            url: 'http://localhost:12345/iframe.html',
+          };
+          state.effectiveState.args.code = ':blinkingguy:';
+          state.customEmoji = {
+            code: ':blinkingguy:',
+            image: 'https://example.test/custom',
+            sha256: currentEmojiFixtureSHA256,
+          };
+        }
+        if (entry.id === 'components-resizable--right-to-left') {
+          state.story = { sourceValues: { direction: 'row' } };
+          state.effectiveState.args.direction = 'column';
         }
         writeFileSync(path.join(directory, 'candidates', entry.id + '.png'), png);
         writeFileSync(path.join(directory, 'candidates', entry.id + '.json'), json(state));

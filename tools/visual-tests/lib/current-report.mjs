@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { assertCurrentHealth } from './current-health.mjs';
+import { assertCurrentViewPixels } from './current-fixture-policy.mjs';
 import { currentSelection, currentRunDirectory, sha256 } from './current-capture.mjs';
 
 function specs(suites) {
@@ -39,6 +40,7 @@ function assertCaptureEvidence(state, png, inventory, entry, plan, browserVersio
     'Changed PNG bytes',
   );
   assertCurrentHealth(state);
+  assertCurrentViewPixels(png, state);
   assert.equal(typeof state.effectiveState.args, 'object', 'Missing effective args');
   assert.equal(typeof state.effectiveState.globals, 'object', 'Missing effective globals');
   assert.ok(state.timings && Object.keys(state.timings).length > 0, 'Missing timings');

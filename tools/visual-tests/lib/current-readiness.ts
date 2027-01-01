@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { percyClip, serializePercyArgs, inspectPercyAssets } from './percy-story.js';
 import { prepareCaptureArgs } from './capture-readiness.js';
 import { freezePercyGifs } from './percy-capture.js';
+import { currentFixtureArgs } from './current-fixture-policy.mjs';
 
 /** Load metadata without mounting a throwaway copy of the target story. */
 export async function openCurrentStory(
@@ -26,6 +27,10 @@ export async function openCurrentStory(
       sourceValues: {
         backgroundImage: context.args.backgroundImage,
         code: context.args.code,
+        direction:
+          id === 'components-resizable--right-to-left'
+            ? context.args.direction
+            : undefined,
       },
     };
   }, entry.id);
@@ -41,22 +46,35 @@ export async function openCurrentStory(
     'warning',
     'pinned',
   ].some((name) => entry.id === `components-banner--${name}`);
-  const applied = await prepareCaptureArgs(page, { id: entry.id, normalizeBackgroundImage }, args);
+  const fixtureArgs = currentFixtureArgs(entry.id, details.sourceValues);
+  const applied = {
+    ...(await prepareCaptureArgs(
+      page,
+      { id: entry.id, normalizeBackgroundImage },
+      args,
+    )),
+    ...fixtureArgs,
+  };
   const typedDate = [
     'components-datepicker--default',
     'components-datepicker--with-popover',
   ].includes(entry.id);
   const seededContacts = entry.id === 'directives-focusgroup--recipes';
-  if (typedDate || seededContacts) {
+  const customEmoji = entry.id === 'components-emoji--custom-emoji';
+  if (typedDate || seededContacts || customEmoji) {
     // Storybook's URL control coercion converts this Date to a numeric value.
     // Apply the declared Date before the story copies it into local component state.
     if (typedDate) expect(args.date).toBeInstanceOf(Date);
     expect(Object.keys(args).sort()).toEqual(
-      seededContacts ? [] : entry.id.endsWith('--with-popover') ? ['date', 'opened'] : ['date'],
+      seededContacts || customEmoji
+        ? []
+        : entry.id.endsWith('--with-popover')
+          ? ['date', 'opened']
+          : ['date'],
     );
     expect(details.globals).toEqual({});
     await page.evaluate(
-      async ({ id, iso, opened, seed }) => {
+      async ({ id, iso, opened, seed, customArgs }) => {
         const preview = (globalThis as any).__STORYBOOK_PREVIEW__;
         if (seed !== null) {
           const original = Math.random;
@@ -70,6 +88,8 @@ export async function openCurrentStory(
             delete (globalThis as any).__visualCurrentRestoreRandom;
           };
         }
+        if (customArgs)
+          await preview.onUpdateArgs({ storyId: id, updatedArgs: customArgs });
         if (iso !== null)
           await preview.onUpdateArgs({
             storyId: id,
@@ -85,6 +105,7 @@ export async function openCurrentStory(
         iso: typedDate ? args.date.toISOString() : null,
         opened: args.opened,
         seed: seededContacts ? 4177 : null,
+        customArgs: customEmoji ? applied : null,
       },
     );
   } else {
@@ -113,6 +134,10 @@ export async function openCurrentStory(
       ...(normalizeBackgroundImage ? ['banner-null-background'] : []),
       ...(typedDate ? ['typed-date-before-mount'] : []),
       ...(seededContacts ? ['focusgroup-avatar-random-seed-4177'] : []),
+      ...(customEmoji ? ['registered-custom-emoji'] : []),
+      ...(entry.id === 'components-resizable--right-to-left'
+        ? ['rtl-story-column']
+        : []),
     ],
   };
 }
@@ -171,8 +196,14 @@ export async function prepareCurrentMotion(page: Page, id: string) {
 }
 
 /** Require consecutive identical paints without thresholds, masks or baseline writes. */
-export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_000) {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid screenshot timeout');
+export async function currentScreenshot(
+  page: Page,
+  css: string,
+  timeoutMs = 5_000,
+  viewportOnly = false,
+) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0)
+    throw new Error('Invalid screenshot timeout');
   const start = performance.now();
   let previous: Buffer | undefined,
     attempts = 0;
@@ -184,10 +215,11 @@ export async function currentScreenshot(page: Page, css: string, timeoutMs = 5_0
       // Animation completion can reveal images/fonts after the initial asset pass.
       const assets = await inspectPercyAssets(page);
       gifs.push(...(await freezePercyGifs(page)));
-      const clip = await percyClip(page);
+      const clip = viewportOnly
+        ? { x: 0, y: 0, width: 1280, height: 1024 }
+        : await percyClip(page);
       const png = await page.screenshot({
-        clip,
-        fullPage: true,
+        ...(viewportOnly ? {} : { clip, fullPage: true }),
         animations: 'disabled',
         caret: 'hide',
         style: css,

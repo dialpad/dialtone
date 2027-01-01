@@ -9,12 +9,13 @@ export const currentOutput = fileURLToPath(
 );
 export const currentInventoryFile = path.join(currentOutput, 'inventory.json');
 export const currentPolicy = Object.freeze({
-  version: 4,
+  version: 5,
   viewport: { width: 1280, height: 1024 },
   reducedMotion: 'no-preference',
   clock: 'native',
   gifs: 'loaded-first-frame',
-  framing: 'full-height-viewport-width',
+  framing: 'full-height-viewport-width-tooltip-view-sheet',
+  fixtures: 'guarded-galleries-rtl-and-registered-custom-emoji',
   focus: 'preserve',
   animations: 'finite-finish-infinite-first-frame',
   storySetup: 'unmounted-metadata-with-guarded-date-and-banner-repairs',
@@ -23,7 +24,7 @@ export const currentPolicy = Object.freeze({
   pixels: 'consecutive-identical-paints',
   random: 'focusgroup-avatar-seed-4177-during-first-mount',
   compositing: 'guarded-avatar-button-and-tabs-layers',
-  invalidCustomEmoji: 'assert-source-fallback-and-exact-404',
+  customEmoji: 'registered-source-entry-local-svg',
 });
 export function ensureCurrentOutput(root = currentOutput) {
   const output = path.resolve(root);
@@ -112,7 +113,7 @@ export function createCurrentInventory(index, extracted, source, percyCSS) {
         excluded: percy.skip === true,
         sourceIssue:
           story.id === 'components-emoji--custom-emoji'
-            ? 'Unregistered :shipit: shortcode; capture asserts the existing Invalid Emoji fallback and exact /invalid image 404.'
+            ? 'Source :shipit: is unregistered; this manual view uses registered :blinkingguy: with a local SVG fixture.'
             : null,
       };
     });
