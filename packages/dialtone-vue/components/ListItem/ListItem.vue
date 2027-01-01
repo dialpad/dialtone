@@ -46,7 +46,11 @@
             v-for="(_, slotName) in $slots"
             #[slotName]
           >
-            <!-- @slot named slots for custom list items -->
+            <!--
+              @slot named slots for custom list items
+              @forwardsTo DtItemLayout
+              @forwardedNote Only with the default type.
+            -->
             <slot :name="slotName" />
           </template>
           <template

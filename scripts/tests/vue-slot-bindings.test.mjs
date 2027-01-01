@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseSource } from 'vue-docgen-api';
-import { preserveDeclaredSlotBindings, tagDeprecatedSlots } from '../lib/vue-slot-bindings.mjs';
+import { fileURLToPath } from 'node:url';
+import { parse, parseSource } from 'vue-docgen-api';
+import { forwardSlots, preserveDeclaredSlotBindings, tagDeprecatedSlots } from '../lib/vue-slot-bindings.mjs';
 
 const fixture = `<template>
   <div>
@@ -80,4 +81,31 @@ test('tagDeprecatedSlots keeps existing slot tags and leaves docs without slots 
   assert.deepEqual(slot.tags, { since: [{ title: 'since', description: '1.0' }] });
   const bare = { displayName: 'NoSlots' };
   assert.equal(tagDeprecatedSlots(bare), bare);
+});
+
+const componentsRoot = new URL('../../packages/dialtone-vue/', import.meta.url);
+const parseComponent = async name => tagDeprecatedSlots(await parse(
+  fileURLToPath(new URL(`components/${name}/${name}.vue`, componentsRoot)),
+  { alias: { '@': fileURLToPath(componentsRoot) } },
+));
+
+test('ListItem lists every slot it forwards to ItemLayout, with its deprecations', async () => {
+  const docs = await Promise.all(['ListItem', 'ItemLayout'].map(parseComponent));
+  const [listItem] = forwardSlots(docs);
+  assert.deepEqual(listItem.slots.map(slot => slot.name),
+    ['start', 'left', 'default', 'subtitle', 'blockEnd', 'bottom', 'end', 'right', 'selected']);
+  assert.deepEqual(Object.fromEntries(listItem.slots.filter(slot => slot.tags?.deprecated)
+    .map(slot => [slot.name, slot.tags.deprecated[0].description])),
+  { left: 'Use start', bottom: 'Use blockEnd', right: 'Use end' });
+  const descriptions = Object.fromEntries(listItem.slots.map(slot => [slot.name, slot.description]));
+  assert.equal(descriptions.selected, 'Slot for selected icon. Only with the default type.');
+  assert.equal(descriptions.default, 'slot for the main content');
+  assert.equal(descriptions.left, '@deprecated Use start');
+});
+
+test('forwarding slots leaves the target and unrelated components unchanged', async () => {
+  const docs = await Promise.all(['Badge', 'ItemLayout', 'ListItem'].map(parseComponent));
+  const before = structuredClone(docs.slice(0, 2));
+  assert.deepEqual(forwardSlots(docs).slice(0, 2), before);
+  assert.deepEqual(docs.slice(0, 2), before);
 });

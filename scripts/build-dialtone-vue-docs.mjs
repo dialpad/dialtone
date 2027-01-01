@@ -2,7 +2,7 @@ import { parse } from 'vue-docgen-api';
 import path, { join } from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
-import { preserveDeclaredSlotBindings, tagDeprecatedSlots } from './lib/vue-slot-bindings.mjs';
+import { forwardSlots, preserveDeclaredSlotBindings, tagDeprecatedSlots } from './lib/vue-slot-bindings.mjs';
 import { applyDefaultTags } from './lib/vue-default-tags.mjs';
 import { getValidFileList } from '../common/utils/server.mjs';
 import { readPublicComponentExports, uniqueComponentFiles, withComponentIdentity } from './lib/vue-component-identity.mjs';
@@ -119,7 +119,7 @@ async function parseDocumentation (fileList) {
 
 parseDocumentation(fileList).then(parsed => {
   const repoRoot = join(__dirname, '..');
-  const { docs, findings } = applyDeprecatedValues(parsed, { repoRoot });
+  const { docs, findings } = applyDeprecatedValues(forwardSlots(parsed), { repoRoot });
   process.exitCode = publishDocumentation(docs, [...findBuildProblems(parsed, { repoRoot }), ...findings], {
     write: writeDocumentationFile,
     remove: () => fs.rmSync(outputPath, { force: true }),

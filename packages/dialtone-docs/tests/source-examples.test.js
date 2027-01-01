@@ -50,6 +50,13 @@ describe('source-driven component examples', () => {
     }
   });
 
+  it('delivers the ListItem starters that fill forwarded slots', () => {
+    const records = buildRecords(resolve('../../apps/dialtone-documentation/docs/components/list-item.md'));
+    const ids = records.filter(record => record.example).map(record => record.id);
+    for (const section of ['intro', 'base-style', 'disabled', 'links'])
+      expect(ids).toContain(`examples/docs/components/list-item/${section}`);
+  });
+
   it('delivers an unannotated public demo with a derived exact ID', () => {
     const [record] = produce(ordinary);
     expect(record?.id).toBe('examples/docs/components/example/default');
