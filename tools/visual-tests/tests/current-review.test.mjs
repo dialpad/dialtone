@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, symlinkSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { loadReviewCapture, assertReviewCoverage, currentCoverage, reviewDirectory, reviewName } from '../lib/current-review.mjs';
 import { prepareComparison } from '../lib/current-comparison.mjs';
+import { sha256 } from '../lib/current-capture.mjs';
 import { reviewFixture } from './current-review-fixture.mjs';
 
 test('review coverage selects all 291 stories and preserves ten explicit exclusions', () => {
@@ -61,4 +62,48 @@ test('existing reviewed sets cannot silently change renderer policy', (t) => {
   writeFileSync(file, JSON.stringify({ version: 1, set: 'reviewed', renderer: {}, entries: [] }));
   assert.throws(() => prepareComparison({ capture: f.root, workspace: f.workspace,
     set: 'reviewed', review: 'policy-change' }), /renderer\/policy upgrades/);
+});
+
+test('native build stamps omit captureCommit while all provenance checks remain strict', (t) => {
+  const f = reviewFixture(t);
+  const summaryFile = path.join(f.root, 'summary.json');
+  const inventoryFile = path.join(f.root, 'inventory.json');
+  const summaryBytes = readFileSync(summaryFile);
+  const inventoryBytes = readFileSync(inventoryFile);
+  const original = JSON.parse(summaryBytes);
+  assert.deepEqual(Object.keys(original.build.source).sort(),
+    ['indexHash', 'outputHash', 'sourceCommit', 'sourceFingerprint', 'version']);
+  const loaded = loadReviewCapture(f.root);
+  assert.equal(loaded.inventory.source.captureCommit, original.build.source.sourceCommit);
+  assert.deepEqual(readFileSync(summaryFile), summaryBytes, 'Preflight must not rewrite evidence');
+  assert.deepEqual(readFileSync(inventoryFile), inventoryBytes);
+  for (const key of Object.keys(original.build.source)) {
+    const altered = JSON.parse(summaryBytes);
+    altered.build.source[key] = key === 'version' ? 3 : '0'.repeat(key === 'sourceCommit' ? 40 : 64);
+    writeFileSync(summaryFile, JSON.stringify(altered));
+    assert.throws(() => loadReviewCapture(f.root), /Build provenance differs/);
+    delete altered.build.source[key];
+    writeFileSync(summaryFile, JSON.stringify(altered));
+    assert.throws(() => loadReviewCapture(f.root), /Build provenance differs/);
+  }
+  for (const change of [
+    (s) => { delete s.build; },
+    (s) => { s.build.source.captureCommit = s.source.sourceCommit; },
+    (s) => { s.build.source.unexpected = true; },
+  ]) {
+    const altered = JSON.parse(summaryBytes);
+    change(altered); writeFileSync(summaryFile, JSON.stringify(altered));
+    assert.throws(() => loadReviewCapture(f.root), /Build provenance differs/);
+  }
+  for (const captureCommit of [undefined, 'f'.repeat(40)]) {
+    const inventory = JSON.parse(inventoryBytes);
+    const summary = JSON.parse(summaryBytes);
+    inventory.source.captureCommit = captureCommit;
+    summary.source.captureCommit = captureCommit;
+    const bytes = JSON.stringify(inventory);
+    summary.inventorySHA256 = sha256(bytes);
+    writeFileSync(inventoryFile, bytes);
+    writeFileSync(summaryFile, JSON.stringify(summary));
+    assert.throws(() => loadReviewCapture(f.root), 'Missing/mismatched captureCommit must still fail');
+  }
 });
