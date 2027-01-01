@@ -1,0 +1,69 @@
+{
+  "classes": [
+    {
+      "class": "d-meter",
+      "applies": "N/A",
+      "description": "Base meter style. Fills the inline size of its container."
+    },
+    {
+      "class": "d-meter--size-{100|200|300|400}",
+      "applies": ".d-meter",
+      "description": "Sets the thickness, matching DtProgressBar's sizes. 200 is the default."
+    },
+    {
+      "class": "d-meter--brand",
+      "applies": ".d-meter",
+      "description": "Applies brand color to the filled part."
+    },
+    {
+      "class": "d-meter--critical",
+      "applies": ".d-meter",
+      "description": "Applies critical color to the filled part."
+    },
+    {
+      "class": "d-meter--positive",
+      "applies": ".d-meter",
+      "description": "Applies positive color to the filled part."
+    },
+    {
+      "class": "d-meter--warning",
+      "applies": ".d-meter",
+      "description": "Applies warning color to the filled part."
+    },
+    {
+      "class": "d-meter--info",
+      "applies": ".d-meter",
+      "description": "Applies info color to the filled part."
+    },
+    {
+      "class": "d-meter--has-value",
+      "applies": ".d-meter",
+      "description": "Fills the solid bar to --meter-value, keeping a dot visible at either end."
+    },
+    {
+      "class": "d-meter--complete",
+      "applies": ".d-meter",
+      "description": "Fills the whole solid bar."
+    },
+    {
+      "class": "d-meter__track",
+      "applies": ".d-meter",
+      "description": "Background track of the solid bar."
+    },
+    {
+      "class": "d-meter__fill",
+      "applies": ".d-meter__track",
+      "description": "Filled part of the solid bar."
+    },
+    {
+      "class": "d-meter__segment",
+      "applies": ".d-meter",
+      "description": "One piece of a segmented meter."
+    },
+    {
+      "class": "d-meter__segment--lit",
+      "applies": ".d-meter__segment",
+      "description": "Fills the piece with the meter's color."
+    }
+  ]
+}

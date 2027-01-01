@@ -1412,6 +1412,51 @@
       "globals": {}
     },
     {
+      "id": "components-meter--default",
+      "name": "Components/Meter: Default",
+      "importPath": "./components/Meter/Meter.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-meter--kinds",
+      "name": "Components/Meter: Kinds",
+      "importPath": "./components/Meter/Meter.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-meter--right-to-left",
+      "name": "Components/Meter: Right To Left",
+      "importPath": "./components/Meter/Meter.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-meter--segmented",
+      "name": "Components/Meter: Segmented",
+      "importPath": "./components/Meter/Meter.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
+      "id": "components-meter--sizes",
+      "name": "Components/Meter: Sizes",
+      "importPath": "./components/Meter/Meter.stories.js",
+      "decision": "pending",
+      "reason": null,
+      "args": {},
+      "globals": {}
+    },
+    {
       "id": "components-modal--default",
       "name": "Components/Modal: Default",
       "importPath": "./components/Modal/Modal.stories.js",

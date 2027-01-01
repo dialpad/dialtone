@@ -1,0 +1,103 @@
+//
+//  DIALTONE
+//  COMPONENTS: METER
+//
+//  https://dialtone.dialpad.com/components/meter
+//
+//  TABLE OF CONTENTS
+//  • BASE
+//  • SEGMENTS
+//  • FORCED COLORS
+//
+//  Every selector stays at one class. Modifiers set --meter-* custom
+//  properties that the track, fill and segments read. Nothing animates: a
+//  level can change many times a second, and easing would lag behind it.
+//
+//  ============================================================================
+//  $   BASE
+//  ----------------------------------------------------------------------------
+@layer dialtone.components {
+.d-meter {
+  // Opaque, so a lit segment and the solid fill match
+  --meter-color: var(--dt-color-foreground-tertiary);
+  --meter-size: calc(var(--dt-layout-25) / 4);
+  --meter-radius: var(--dt-size-radius-pill);
+  --meter-gap: var(--dt-spacing-25);
+
+  display: flex;
+  gap: var(--meter-gap);
+  block-size: var(--meter-size);
+  inline-size: 100%;
+
+  //  $$  SIZES
+  //  The same thicknesses as DtProgressBar.
+  &--size-100 { --meter-size: var(--dt-layout-2px); }
+  &--size-200 { --meter-size: calc(var(--dt-layout-25) / 4); }
+  &--size-300 { --meter-size: var(--dt-layout-8px); }
+  &--size-400 { --meter-size: calc(var(--dt-layout-25) * 0.75); }
+
+  // Solid bar only. A value above the minimum fills at least as wide as the
+  // meter is thick, and one below the maximum stops that far short of the end,
+  // so only an empty or full meter looks empty or full.
+  &--has-value { --meter-fill: clamp(var(--meter-size), var(--meter-value), calc(100% - var(--meter-size))); }
+
+  // Declared after --has-value so it wins at the maximum
+  &--complete { --meter-fill: 100%; }
+
+  //  $$  KINDS
+  &--brand { --meter-color: var(--dt-color-border-brand); }
+  &--critical { --meter-color: var(--dt-color-border-critical); }
+  &--positive { --meter-color: var(--dt-color-border-positive); }
+  &--warning { --meter-color: var(--dt-color-border-warning-strong); }
+  &--info { --meter-color: var(--dt-color-border-info); }
+}
+
+.d-meter__track,
+.d-meter__segment {
+  // Not --dt-color-border-subtle: the high-contrast theme darkens it, which hides most kinds
+  background: var(--dt-color-surface-moderate-opaque);
+  border-radius: var(--meter-radius);
+}
+
+.d-meter__track {
+  overflow: hidden;
+  inline-size: 100%;
+}
+
+.d-meter__fill {
+  background: var(--meter-color);
+  border-radius: inherit;
+  block-size: 100%;
+  inline-size: var(--meter-fill, 0%);
+}
+
+//  ============================================================================
+//  $   SEGMENTS
+//  ----------------------------------------------------------------------------
+.d-meter__segment {
+  // Equal shares whatever the count, with no content width to skew them
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.d-meter__segment--lit { background: var(--meter-color); }
+
+//  ============================================================================
+//  $   FORCED COLORS
+//  Backgrounds are dropped in forced colors, so the track and segments get an
+//  edge and the filled parts a system color, like DtProgressBar. The gap widens
+//  so the edges of neighboring segments don't touch.
+//  ----------------------------------------------------------------------------
+@media (forced-colors: active) {
+  .d-meter { --meter-gap: var(--dt-spacing-50); }
+
+  .d-meter__track,
+  .d-meter__segment { outline: var(--dt-size-border-100) solid GrayText; }
+
+  .d-meter__fill,
+  .d-meter__segment--lit {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+}

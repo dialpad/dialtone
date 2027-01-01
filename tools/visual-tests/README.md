@@ -455,10 +455,10 @@ property: its 62 configured exclusions are inactive, and only seven story-level
 skips take effect. That observed run selected 278 stories. Six Avatar Group stories
 added in PR #1746, the Input Auto Grow and Textarea Scrollbar stories, an Input
 story added with `descriptionPosition`, two Input stories added with
-`stepButtons`, the Tabs overflow arrows story and the Dropdown Menu Checkboxes
-story are recorded as explicit includes in `intentionalDifferences`.
-The current inventory therefore accounts for 291 selected stories: 41 pilot and
-250 pending. Ten stories are excluded, including two Tabs overflow interaction
+`stepButtons`, the Tabs overflow arrows story, the Dropdown Menu Checkboxes story
+and five Meter stories are recorded as explicit includes in `intentionalDifferences`.
+The current inventory therefore accounts for 296 selected stories: 41 pilot and
+255 pending. Ten stories are excluded, including two Tabs overflow interaction
 checks and the Popover Z Index story added after that run. Inactive configured patterns
 remain visible on their affected entries rather than silently reducing coverage.
 

@@ -353,6 +353,31 @@
       "name": "Components/Dropdown: Menu Checkboxes",
       "action": "include",
       "reason": "Dropdown story added with menuitemcheckbox after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Meter: Default",
+      "action": "include",
+      "reason": "Meter story added after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Meter: Kinds",
+      "action": "include",
+      "reason": "Meter story added after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Meter: Right To Left",
+      "action": "include",
+      "reason": "Meter story added after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Meter: Segmented",
+      "action": "include",
+      "reason": "Meter story added after the observed capture run; keep visible as pending migration coverage."
+    },
+    {
+      "name": "Components/Meter: Sizes",
+      "action": "include",
+      "reason": "Meter story added after the observed capture run; keep visible as pending migration coverage."
     }
   ]
 }
