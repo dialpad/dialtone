@@ -120,6 +120,32 @@ function logicalNameMetadata (name, hasClass) {
   );
 }
 
+// The families with a deprecated pixel-named class. utilityMetadata matches these lists, and the agent guidance
+// check (.agents/evals/deprecated-names.mjs) imports them, so they must load with Node alone.
+const sides = (prefix) => ['', ...'trblxy'].map(side => `${prefix}${side}`);
+const INSET_FAMILIES = [...'trblxy', 'all'];
+const SIZING_FAMILIES = ['h', 'w', 'hmn', 'hmx', 'wmn', 'wmx'];
+const NEGATIVE_FAMILIES = [...sides('m'), ...INSET_FAMILIES]; // named `<family>n<number>`
+const SPACING_FAMILIES = [...sides('m'), ...sides('p'), 'g', 'rg', 'cg', ...INSET_FAMILIES];
+const RADIUS_FAMILIES = ['bar', 'btr', 'bbr', 'blr', 'brr'];
+const GAP_FAMILIES = Object.keys(LEGACY_GAP_PREFIXES);
+
+const SIZING_CLASS = new RegExp(`^d-(${SIZING_FAMILIES.join('|')})(\\d+)$`);
+const NEGATIVE_CLASS = new RegExp(`^d-(${NEGATIVE_FAMILIES.join('|')})n(\\d+)$`);
+const SPACING_CLASS = new RegExp(`^d-(${SPACING_FAMILIES.join('|')})(\\d+)$`);
+const RADIUS_CLASS = new RegExp(`^d-(${RADIUS_FAMILIES.join('|')})(\\d+|-pill|-circle)$`);
+const GAP_CLASS = new RegExp(`^d-(${GAP_FAMILIES.join('|')})(\\d+)$`);
+
+const deprecatedClassFamilies = {
+  // Followed by a number, as in `d-p8` or `d-mtn8`.
+  numbered: [...new Set([
+    ...SIZING_FAMILIES, ...NEGATIVE_FAMILIES.map(family => `${family}n`), ...SPACING_FAMILIES,
+    ...RADIUS_FAMILIES, ...GAP_FAMILIES,
+  ])],
+  // Also deprecated as `-pill` and `-circle`: only the pairs are renamed, so `d-bar-pill` stays current.
+  radiusPair: Object.keys(RADIUS_PAIR_PREFIX_MAP),
+};
+
 function utilityMetadata (name, hasClass = () => false) {
   const logical = logicalNameMetadata(name, hasClass);
   if (logical) return logical;
@@ -128,18 +154,18 @@ function utilityMetadata (name, hasClass = () => false) {
   let match;
   let replacement;
   let layoutReview = false;
-  if ((match = /^d-(h|w|hmn|hmx|wmn|wmx)(\d+)$/.exec(name))) {
+  if ((match = SIZING_CLASS.exec(name))) {
     if (SIZING_MAP[match[2]]) replacement = `d-${match[1]}-${SIZING_MAP[match[2]]}`;
-  } else if ((match = /^d-(m[trblxy]?|[trblxy]|all)n(\d+)$/.exec(name))) {
+  } else if ((match = NEGATIVE_CLASS.exec(name))) {
     if (NEGATIVE_SPACING_MAP[match[2]]) replacement = `d-${match[1]}-n${NEGATIVE_SPACING_MAP[match[2]]}`;
-  } else if ((match = /^d-(m[trblxy]?|p[trblxy]?|g|rg|cg|[trblxy]|all)(\d+)$/.exec(name))) {
+  } else if ((match = SPACING_CLASS.exec(name))) {
     if (SPACING_MAP[match[2]]) replacement = `d-${match[1]}-${SPACING_MAP[match[2]]}`;
     layoutReview = ['g', 'cg'].includes(match[1]);
-  } else if ((match = /^d-(bar|btr|bbr|blr|brr)(\d+|-pill|-circle)$/.exec(name))) {
+  } else if ((match = RADIUS_CLASS.exec(name))) {
     const prefix = RADIUS_PAIR_PREFIX_MAP[match[1]] || match[1];
     const stop = match[2].startsWith('-') ? match[2].slice(1) : RADIUS_MAP[match[2]];
     if (stop != null) replacement = `d-${prefix}-${stop}`;
-  } else if ((match = /^d-(flg|gg|grg|gcg)(\d+)$/.exec(name))) {
+  } else if ((match = GAP_CLASS.exec(name))) {
     const prefix = LEGACY_GAP_PREFIXES[match[1]];
     if (SPACING_MAP[match[2]]) replacement = `d-${prefix}-${SPACING_MAP[match[2]]}`;
     layoutReview = match[1] === 'flg';
@@ -185,4 +211,4 @@ function tokenMetadata (name, deprecated, record) {
   } : null;
 }
 
-module.exports = { utilityMetadata, tokenMetadata };
+module.exports = { utilityMetadata, tokenMetadata, deprecatedClassFamilies };
