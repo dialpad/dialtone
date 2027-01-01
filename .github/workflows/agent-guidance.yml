@@ -1,7 +1,7 @@
 name: Agent Guidance
 
-# Checks agent skills, rules and review config, and that no guidance shows a deprecated Dialtone name
-# as current.
+# Checks agent skills, rules and review config, that no guidance shows a deprecated Dialtone name
+# as current, and that the skill-activation eval's scorer passes its tests.
 #
 # The job runs on EVERY pull request (no `paths:` filter) so it is safe to mark as a required status
 # check: a path-filtered required check stays pending on PRs that don't touch the paths and would
@@ -38,3 +38,6 @@ jobs:
 
       - name: Run the skill contract eval and the deprecated-names check
         run: node .agents/evals/run-skill-contract-evals.mjs
+
+      - name: Run the skill-activation scorer tests
+        run: node --test .agents/evals/skill-activation/score.test.mjs

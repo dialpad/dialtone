@@ -88,7 +88,7 @@ The MCP startup target (`pnpm nx run dialtone-mcp-server:test-startup`) also dep
 
 **Trigger:** Every pull request and every push to `staging`, with no path filter.
 
-**What it does:** The `test-agent-guidance` job runs `node .agents/evals/run-skill-contract-evals.mjs`: skill structure, wrappers, rule parity, and no deprecated Dialtone names shown as current. No dependency install.
+**What it does:** The `test-agent-guidance` job runs `node .agents/evals/run-skill-contract-evals.mjs`: skill structure, wrappers, rule parity, and no deprecated Dialtone names shown as current. It then runs `node --test .agents/evals/skill-activation/score.test.mjs`, which scores a right and a wrong answer for every case in `cases.json`. No dependency install.
 
 ---
 
