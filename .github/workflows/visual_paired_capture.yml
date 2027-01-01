@@ -1,0 +1,193 @@
+name: Paired-source Visual Capture (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_source_sha:
+        description: Full merged source SHA from Percy's actual comparison baseline
+        required: true
+        type: string
+      head_source_sha:
+        description: Full merged source SHA from the existing Percy head build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-paired-capture-${{ inputs.base_source_sha }}-${{ inputs.head_source_sha }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+  NX_DAEMON: 'false'
+  pnpm_config_verify_deps_before_run: 'false'
+  VISUAL_CURRENT_SOURCE_ROOT: ${{ github.workspace }}/.visual-paired-source
+  VISUAL_CURRENT_REPETITIONS: '2'
+
+jobs:
+  paired-source:
+    if: github.ref == 'refs/heads/staging'
+    name: Native AMD64 paired source (${{ matrix.role }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        role: [base, head]
+    env:
+      VISUAL_CURRENT_SOURCE_SHA: ${{ matrix.role == 'base' && inputs.base_source_sha || inputs.head_source_sha }}
+    permissions:
+      contents: read
+      packages: read # Private package authority lasts for this trusted job.
+    steps:
+      - name: Validate bounded inputs
+        env:
+          BASE_SOURCE_SHA: ${{ inputs.base_source_sha }}
+          HEAD_SOURCE_SHA: ${{ inputs.head_source_sha }}
+        shell: bash
+        run: |
+          [[ "$BASE_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ "$HEAD_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+
+      - name: Check out reviewed source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VISUAL_CURRENT_SOURCE_SHA }}
+          path: .visual-paired-source
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify merged source before repository execution
+        working-directory: .visual-paired-source
+        env:
+          SOURCE_SHA: ${{ env.VISUAL_CURRENT_SOURCE_SHA }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" refs/remotes/origin/staging
+
+      # Keep the source outside the harness so Nx does not find duplicate projects.
+      - name: Check out trusted capture harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .visual-paired-harness
+          persist-credentials: false
+
+      - name: Setup source pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          package_json_file: .visual-paired-source/package.json
+
+      - name: Setup source Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .visual-paired-source/.nvmrc
+          cache: pnpm
+          cache-dependency-path: .visual-paired-source/pnpm-lock.yaml
+
+      - name: Install source dependencies
+        working-directory: .visual-paired-source
+        run: pnpm install --frozen-lockfile
+
+      - name: Install isolated capture dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/visual-paired.npmrc
+        shell: bash
+        run: |
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          # shellcheck disable=SC2016
+          printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm --dir .visual-paired-harness/tools/visual-tests install --frozen-lockfile --ignore-scripts \
+            --store-dir "${RUNNER_TEMP:?}/visual-paired-store"
+
+      - name: Test and type-check capture helpers
+        run: |
+          pnpm --dir .visual-paired-harness/tools/visual-tests test
+          pnpm --dir .visual-paired-harness/tools/visual-tests typecheck
+
+      - name: Verify native renderer and browser contracts
+        run: |
+          pnpm --dir .visual-paired-harness/tools/visual-tests renderer:check
+          pnpm --dir .visual-paired-harness/tools/visual-tests percy:check-browser
+
+      - name: Build and fingerprint the selected source once
+        run: pnpm --dir .visual-paired-harness/tools/visual-tests current:build
+
+      - name: Prepare verified public fixtures
+        run: pnpm --dir .visual-paired-harness/tools/visual-tests percy:assets
+
+      - name: Capture all selected stories twice at four workers
+        run: pnpm --dir .visual-paired-harness/tools/visual-tests current:pair-source
+
+      - name: Verify complete native evidence and retain pair identity
+        working-directory: .visual-paired-harness/tools/visual-tests
+        env:
+          PAIR_ROLE: ${{ matrix.role }}
+          PAIR_BASE_SHA: ${{ inputs.base_source_sha }}
+          PAIR_HEAD_SHA: ${{ inputs.head_source_sha }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { writeFileSync } from 'node:fs';
+          import { loadReviewCapture } from './lib/current-review.mjs';
+          const { summary } = loadReviewCapture('./test-output/current-capture');
+          assert.equal(summary.campaign, 'paired-source');
+          assert.equal(summary.source.sourceCommit, process.env.VISUAL_CURRENT_SOURCE_SHA);
+          assert.equal(summary.harnessCommit, process.env.GITHUB_SHA);
+          const pair = {
+            role: process.env.PAIR_ROLE,
+            baseSource: process.env.PAIR_BASE_SHA,
+            headSource: process.env.PAIR_HEAD_SHA,
+            harnessCommit: summary.harnessCommit,
+            runId: process.env.GITHUB_RUN_ID,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT,
+            captureOnly: true,
+          };
+          writeFileSync('./test-output/current-capture/pair.json', JSON.stringify(pair, null, 2) + '\n');
+          JS
+
+      - name: Verify protected inputs and tracked sources remain unchanged
+        if: always()
+        shell: bash
+        run: |
+          git -C .visual-paired-source diff --exit-code HEAD --
+          git -C .visual-paired-harness diff --exit-code HEAD --
+          test -z "$(git -C .visual-paired-source status --porcelain --untracked-files=normal)"
+          test -z "$(git -C .visual-paired-harness status --porcelain --untracked-files=normal)"
+
+      - name: Remove any surviving job browser containers
+        if: always()
+        shell: bash
+        run: |
+          capture_ids="$(docker ps -aq --filter 'name=^/test-goblin-visual-')"
+          if [[ -n "$capture_ids" ]]; then
+            mapfile -t capture_containers <<< "$capture_ids"
+            docker rm -f "${capture_containers[@]}"
+            echo 'Unexpected surviving browser containers were removed' >&2
+            exit 1
+          fi
+
+      - name: Preserve paired-source evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-paired-${{ matrix.role }}-${{ env.VISUAL_CURRENT_SOURCE_SHA }}-${{ github.run_attempt }}
+          path: |
+            .visual-paired-harness/tools/visual-tests/test-output/current-capture/
+            .visual-paired-harness/tools/visual-tests/test-output/renderer-check/amd64/
+            .visual-paired-harness/tools/visual-tests/test-output/percy-helper-check/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: true
+
+      - name: Remove private capture dependency files
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- .visual-paired-harness/tools/visual-tests/node_modules "${RUNNER_TEMP:?}/visual-paired-store"

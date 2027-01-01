@@ -6,7 +6,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import {
-  createCurrentInventory, currentSelection, benchmarkPlan, currentRunDirectory, sha256,
+  createCurrentInventory, currentSelection, currentRunDirectory, sha256,
 } from '../lib/current-capture.mjs';
 import { readCurrentRun, summarizeCurrentRuns } from '../lib/current-report.mjs';
 import { currentCoverage, reviewRoot, json } from '../lib/current-review.mjs';
@@ -16,6 +16,7 @@ import {
   composeCurrentViews,
 } from '../lib/current-fixture-policy.mjs';
 import { currentEmojiFixtureSHA256 } from '../lib/current-health.mjs';
+import { currentCampaign } from '../lib/current-campaign.mjs';
 
 function chunk(type, data) {
   const name = Buffer.from(type);
@@ -49,7 +50,7 @@ export function image(changed = false) {
     chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0)),
   ]);
 }
-export function reviewFixture(t) {
+export function reviewFixture(t, campaign = 'benchmark') {
   const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'current-review-'));
   const workspace = 'test-' + randomUUID();
   t.after(() => {
@@ -65,10 +66,11 @@ export function reviewFixture(t) {
   const inventory = createCurrentInventory(index, coverage.stories.map((s) => ({
     id: s.id, percyName: s.name, percy: s.decision === 'excluded' ? { skip: true } : {},
   })), source, 'fixture-only CSS');
-  const plan = benchmarkPlan();
+  const { plan } = currentCampaign(campaign);
   const version = createRequire(import.meta.url)('@playwright/test/package.json').version;
   const summary = {
     schemaVersion: 1, candidateOnly: true, fatalError: null, source, policy: inventory.policy,
+    ...(campaign === 'paired-source' ? { campaign } : {}),
     harnessCommit: 'e'.repeat(40), browserVersion: '1.2.3.4', build: { source: buildSource },
     renderer: { architecture: 'amd64', playwright: version, image: `mcr.microsoft.com/playwright:v${version}-noble` },
     plan, runs: [],
@@ -151,7 +153,7 @@ export function reviewFixture(t) {
       }));
     }
     summary.runs = plan.map((item) => readCurrentRun(inventory, item, 10, 0, summary.browserVersion, root));
-    summary.comparison = summarizeCurrentRuns(inventory, summary.runs, plan.length);
+    summary.comparison = summarizeCurrentRuns(inventory, summary.runs, plan.length, null, campaign);
     writeFileSync(path.join(root, 'summary.json'), json(summary));
   }
   save();

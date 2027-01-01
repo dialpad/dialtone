@@ -113,7 +113,7 @@
       "prefixes": [
         "tools/visual-tests/"
       ],
-      "paths": [],
+      "paths": [".github/workflows/visual_paired_capture.yml"],
       "targets": [
         {
           "path": "tools/visual-tests/README.md",

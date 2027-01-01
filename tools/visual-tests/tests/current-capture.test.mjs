@@ -258,7 +258,7 @@ test('CLI discovery exposes only the bounded plan and rejects updates or config 
   for (const flag of ['--update', '--workers=8', '--config=other.ts', '--update-snapshots'])
     assert.throws(
       () => execFileSync(process.execPath, [cli, flag], { env, stdio: 'pipe' }),
-      /Only --build or --list/,
+      /Only --build, --list or --paired-source/,
     );
   assert.throws(
     () =>

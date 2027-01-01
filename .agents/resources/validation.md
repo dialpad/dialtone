@@ -114,7 +114,8 @@ configuration. Run `renderer:check` on native AMD64, or
 `renderer:check --diagnostic-arm64` for the separate native ARM64 control.
 Lint `.github/workflows/visual_goblin_pilot.yml` and
 `.github/workflows/visual_goblin_regression.yml` and the separate
-`.github/workflows/visual_current_capture.yml` with actionlint. Dispatch remains
+`.github/workflows/visual_current_capture.yml` and
+`.github/workflows/visual_paired_capture.yml` with actionlint. Dispatch remains
 a separate maintainer action for commits already merged into `staging`.
 The native-only `pnpm --dir tools/visual-tests regression:validate` command writes
 only ignored self-test copies/reports and needs the prepared exclusive build.
@@ -147,6 +148,15 @@ the complete 291-story browserless comparison/update/restore integration cycle,
 plus `typecheck` and ESLint for changed scripts. Native 291-story capture and
 matched-Percy validation remain post-merge gates. No automatic/required workflow
 or private-package trust boundary changes with these commands.
+
+The separate manual paired-source workflow uses `current:pair-source` to capture
+each reviewed merged source twice at four workers under the same capture policy.
+Its explicit campaign/plan and full source coverage are checked by artifact
+preflight; it reports no worker-scaling ratio. Run `current:pair-source --list`
+for a read-only schedule check, plus the same helper/type/lint and native-renderer
+checks above. The default benchmark is unchanged. Matched Percy detection still
+requires the service's actual baseline/head images, state mapping and diff review;
+source-pair capture alone does not qualify cutover or approve any baseline.
 
 ## Done when
 

@@ -3,8 +3,9 @@ import { createRequire } from 'node:module';
 import { readFileSync, lstatSync, mkdirSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { benchmarkPlan, currentRunDirectory, currentSelection, readCurrentInventory, sha256 } from './current-capture.mjs';
+import { currentRunDirectory, currentSelection, readCurrentInventory, sha256 } from './current-capture.mjs';
 import { readCurrentRun, summarizeCurrentRuns } from './current-report.mjs';
+import { currentCampaign } from './current-campaign.mjs';
 
 const require = createRequire(import.meta.url);
 export const reviewRoot = fileURLToPath(new URL('../test-output/current-review/', import.meta.url));
@@ -98,7 +99,7 @@ function captureSummary(root, inventory) {
   const buildSource = { ...inventory.source };
   delete buildSource.captureCommit;
   assert.deepEqual(summary.build?.source, buildSource, 'Build provenance differs from captured source');
-  const plan = benchmarkPlan(summary.plan?.length === 9 ? '3' : '2');
+  const { plan } = currentCampaign(summary.campaign ?? 'benchmark', summary.plan?.length === 9 ? '3' : '2');
   assert.deepEqual(summary.plan, plan, 'Incomplete repeatability plan');
   assert.equal(summary.runs?.length, plan.length);
   return { summary, plan };
@@ -122,7 +123,7 @@ export function loadReviewCapture(root, workers = '4', repetition = '1') {
     assert.deepEqual(run, summary.runs[i], 'Retained run/report evidence changed');
     return run;
   });
-  const comparison = summarizeCurrentRuns(inventory, runs, plan.length, summary.fatalError);
+  const comparison = summarizeCurrentRuns(inventory, runs, plan.length, summary.fatalError, summary.campaign ?? 'benchmark');
   assert.deepEqual(comparison, summary.comparison, 'Retained repeatability report changed');
   assert.ok(comparison.qualityPassed, 'Capture health/repeatability gate failed');
   const directory = currentRunDirectory(workers, repetition, root);

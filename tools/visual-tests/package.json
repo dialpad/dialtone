@@ -22,6 +22,7 @@
     "percy:check-browser": "node scripts/check-percy-browser.mjs",
     "current:build": "node scripts/run-current-capture.mjs --build",
     "current:benchmark": "node scripts/run-current-capture.mjs",
+    "current:pair-source": "node scripts/run-current-capture.mjs --paired-source",
     "current:compare": "node scripts/run-current-review.mjs compare",
     "current:update": "node scripts/run-current-review.mjs update",
     "current:review:validate": "node --test tests/current-review.integration.mjs"

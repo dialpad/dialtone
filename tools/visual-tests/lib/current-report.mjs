@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { assertCurrentHealth } from './current-health.mjs';
+import { currentCampaign } from './current-campaign.mjs';
 import { assertCurrentViewPixels } from './current-fixture-policy.mjs';
 import { currentSelection, currentRunDirectory, sha256 } from './current-capture.mjs';
 
@@ -145,7 +146,7 @@ export function readCurrentRun(inventory, plan, wallMs, exitCode, browserVersion
   };
 }
 function scalingRatio(qualified, base, row) {
-  if (!qualified || !(row.medianMs > 0)) return null;
+  if (!qualified || !(base > 0) || !(row.medianMs > 0)) return null;
   return base / row.medianMs;
 }
 const median = (values) => {
@@ -153,8 +154,9 @@ const median = (values) => {
     mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
-export function summarizeCurrentRuns(inventory, runs, expectedRuns, fatalError = null) {
-  const control = runs.find((r) => r.workers === 1 && r.repetition === 1);
+export function summarizeCurrentRuns(inventory, runs, expectedRuns, fatalError = null, campaign = 'benchmark') {
+  const { controlWorkers } = currentCampaign(campaign);
+  const control = runs.find((r) => r.workers === controlWorkers && r.repetition === 1);
   const images = currentSelection(inventory).map((entry) => {
     const first = control?.cases.find((c) => c.id === entry.id);
     const initial = first?.sha256;
@@ -236,6 +238,7 @@ function storyHTML(story) {
     <div class="images">${story.observations.map((capture) => observationHTML(capture, story.name)).join('')}</div></details>`;
 }
 export function currentReportHTML(report) {
+  const title = report.campaign === 'paired-source' ? 'Current-source paired capture' : 'Current-source capture benchmark';
   const summary = report.comparison ?? {
     timing: [],
     images: [],
@@ -250,12 +253,12 @@ export function currentReportHTML(report) {
         `<li><a href="${html(run.report)}">${run.workers} workers / repetition ${run.repetition}</a>: healthy=${run.healthy}; ${html(run.issues.join('; '))}</li>`,
     )
     .join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Current-source capture benchmark</title>
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${title}</title>
 <style>body{font:16px system-ui;margin:2rem}td,th{padding:.5rem;border:1px solid #ccc;text-align:left}
 table{border-collapse:collapse}.images{display:flex;gap:1rem;overflow:auto}
 .images section{min-width:280px;max-width:420px}.images img{max-width:100%;max-height:600px;object-fit:contain;object-position:top}
 summary{padding:.5rem;cursor:pointer}pre{white-space:pre-wrap}</style>
-<h1>Current-source capture benchmark</h1>
+<h1>${title}</h1>
 <p>Candidate captures only. No baseline approvals, Percy comparisons or validated regression-detection speedup.</p>
 <p>Source: ${html(report.source?.sourceCommit ?? 'unavailable')}. Capture contracts and byte/state stability passed: ${summary.qualityPassed && !report.fatalError}.</p>
 <p>Known source issues: ${sourceIssues.length}. ${sourceIssues.map((story) => `${html(story.id)}: ${html(story.sourceIssue)}`).join('; ')}</p>

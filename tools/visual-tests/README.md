@@ -233,8 +233,10 @@ now produces expected/actual pixel diffs and supports explicit selective updates
 in a separate ignored review set. It does not approve candidates or change
 committed baselines merely by running. The existing 69-reference pilot
 regression/update/restore evidence does not qualify the full current-source route.
-Policy 5 introduces the five manual-only fixtures below and needs fresh native
-repeatability, candidate review and paired detection evidence.
+Policy 5's [native repeatability control](EVIDENCE.md#policy-5-native-291-story-repeatability)
+passed **291/291 stories and 1,746/1,746 captures** on `afee29fc7`, including the
+five manual-only fixtures below. Candidate review, paired detection and full-route
+regression/update/restore with disposable copies remain gates.
 
 The maintainer-only comparison/review route uses exact decoded RGBA equality
 and test-goblin/Playwright assertions and reports without launching another browser. Bind
@@ -279,7 +281,11 @@ labels, credentials or approval behavior. Prepare Playwright in a separate
 maintainer-run workflow with isolated build/output and concurrency; its failure
 must not block or cancel Percy. Public/fork work retains maintainer visual review
 under the existing trust policy. The manual current-source candidate/benchmark route is described below.
-The separate offline comparison/update route is described
+The [manual paired-source workflow](PERCY-PAIRED.md) prepares the actual Percy
+baseline/head sources with two full-selection four-worker runs per source, on
+separate native runners. It preserves capture policy 5 and reports no scaling
+ratio; matched detection still requires the Percy images, state mapping and diff
+review. The separate offline comparison/update route is described
 [above](#current-source-comparison-and-selective-updates). Publishing its
 reviewed set as production baselines and matched-pair Percy detection reporting
 remain later gates.
