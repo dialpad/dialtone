@@ -198,7 +198,7 @@
       position: absolute;
       inset-block: var(--dt-spacing-0);
       inset-inline-end: calc(var(--dt-layout-100-percent) + var(--avatar-group-overlap) - var(--avatar-group-travel));
-      inline-size: ~"calc(max(var(--dt-spacing-0), var(--avatar-group-shift) - var(--avatar-group-overlap)) * min(var(--avatar-group-item-index, 0), 1))";
+      inline-size: ~"calc(max(var(--dt-spacing-0), calc(var(--avatar-group-shift) - var(--avatar-group-overlap))) * min(var(--avatar-group-item-index, 0), 1))";
       content: '';
       pointer-events: auto;
     }
