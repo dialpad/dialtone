@@ -39,7 +39,8 @@
     "ticketMode": "DLT-1234",
     "removals": ["oldProp"],
     "expected": {
-      "titlePrefix": "feat!: DLT-1234",
+      "titlePrefix": "feat: DLT-1234",
+      "includeBreakingFooter": true,
       "includeVueChecklist": true,
       "includeCssChecklist": false,
       "allowJiraCreation": false
