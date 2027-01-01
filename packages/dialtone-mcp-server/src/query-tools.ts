@@ -54,11 +54,20 @@ const MISSING_COMPONENT_NOTES: Record<MissingComponentReason, string> = {
 };
 const query = z.string().max(256).trim().min(1);
 const offset = z.number().int().min(0).max(100000).default(0);
-const searchLimit = z.preprocess(
-  (value) =>
-    typeof value === 'string' && value.trim() ? Number(value) : value,
-  z.number().optional(),
-);
+const toNumber = (value: unknown) =>
+  typeof value === 'string' && value.trim() ? Number(value) : value;
+const searchLimit = z.preprocess(toNumber, z.number().optional());
+// Detail tools: zero and below mean the default, because a negative slice would drop or empty the page.
+const detailLimit = z.preprocess((value) => {
+  const number = toNumber(value);
+  return Number.isInteger(number) && (number as number) <= 0 ? undefined : number;
+}, z.number().int().optional());
+const DETAIL_LIMIT_CAP = 50;
+const DETAIL_LIMIT_NOTE = `limit capped at ${DETAIL_LIMIT_CAP}`;
+/** Lowers a large detail limit to the cap and reports whether it did. */
+function capLimit(limit = COMPONENT_DETAIL_LIMIT) {
+  return { limit: Math.min(limit, DETAIL_LIMIT_CAP), capped: limit > DETAIL_LIMIT_CAP };
+}
 // Search tools keep their published lenient inputs: unknown keys are stripped.
 const searchArgs = z.object({ query: z.string(), limit: searchLimit, offset });
 const tokenSearchArgs = searchArgs.extend({
@@ -146,7 +155,7 @@ const detailSchema = z
     component: query,
     projection: z.enum(['all', ...COMPONENT_SECTIONS]).default('all'),
     field: query.optional(),
-    limit: z.number().int().min(1).max(50).default(COMPONENT_DETAIL_LIMIT),
+    limit: detailLimit,
     offset,
   })
   .strict();
@@ -158,7 +167,7 @@ const docsSchema = z.object({
   projection: z.enum(['content', 'context']).optional(),
   textOffset: z.number().int().min(0).max(1000000).optional(),
   textLimit: z.number().int().min(1).max(10000).optional(),
-  limit: z.number().int().min(1).max(50).optional(),
+  limit: detailLimit,
   offset: z.number().int().min(0).max(100000).optional(),
 }).strict().superRefine((args, ctx) => {
   const incompatible: Record<string, number> = args.projection === 'context' ? CONTENT_DEFAULTS : CONTEXT_DEFAULTS;
@@ -272,14 +281,14 @@ export function queryToolDefinitions() {
     {
       name: 'get_component',
       description:
-        'Retrieve one selected component’s complete available contract or named field: types/defaults, all allowed and deprecated values, required inputs, event payloads, scoped-slot bindings, methods/exposed members, verified export hints and qualified latest documentation links. Selection never substitutes a feature-search candidate; absent metadata is unknown.',
+        'Retrieve one selected component’s complete available contract or named field: types/defaults, all allowed and deprecated values, required inputs, event payloads, scoped-slot bindings, methods/exposed members, verified export hints and qualified latest documentation links. Selection never substitutes a feature-search candidate; absent metadata is unknown. A limit above 50 is capped at 50.',
       inputSchema: {
         type: 'object' as const,
         properties: {
           component: stringSchema,
           projection: { enum: ['all', ...COMPONENT_SECTIONS], default: 'all' },
           field: stringSchema,
-          limit: { type: 'integer', minimum: 1, maximum: 50, default: COMPONENT_DETAIL_LIMIT },
+          limit: { type: 'integer', default: COMPONENT_DETAIL_LIMIT },
           offset: offsetSchema,
         },
         required: ['component'],
@@ -290,13 +299,13 @@ export function queryToolDefinitions() {
     {
       name: 'get_documentation',
       description:
-        'Retrieve complete available prose for an exact documentation section ID. Use projection context for compact related source, API, directive, utility and authored-link references (limit/offset). Follow documentation IDs with get_documentation, component-api names with get_component, utility names with search_utility_classes, and link targetDocId with get_documentation projection context. Links are latest references, not installed compatibility. Content uses textOffset/textLimit (default 0/6000). Follow the returned textOffset continuation to read remaining content. Offsets count Unicode code points. Selected examples/* IDs include complete source-derived files and setup; check their pinned consumer profile and validation limits. A continued fragment is not a complete runnable example.',
+        'Retrieve complete available prose for an exact documentation section ID. Use projection context for compact related source, API, directive, utility and authored-link references (limit/offset; a limit above 50 is capped at 50). Follow documentation IDs with get_documentation, component-api names with get_component, utility names with search_utility_classes, and link targetDocId with get_documentation projection context. Links are latest references, not installed compatibility. Content uses textOffset/textLimit (default 0/6000). Follow the returned textOffset continuation to read remaining content. Offsets count Unicode code points. Selected examples/* IDs include complete source-derived files and setup; check their pinned consumer profile and validation limits. A continued fragment is not a complete runnable example.',
       inputSchema: {
         type: 'object' as const,
         properties: {
           id: stringSchema,
           projection: { type: 'string', enum: ['content', 'context'] },
-          limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Context reference count; default 20.' },
+          limit: { type: 'integer', description: 'Context reference count; default 20, capped at 50.' },
           offset: { type: 'integer', minimum: 0, maximum: 100000, description: 'Context reference offset; default 0.' },
           textOffset: {
             type: 'integer',
@@ -321,9 +330,11 @@ export function queryToolDefinitions() {
 // Bundled documentation ships with this server release; its own package is never released.
 const RELEASE = `${pkg.name}@${pkg.version}`;
 function reply(envelope: RetrievalEnvelope, isError = false) {
+  // Prefixed to the first line, so the JSON stays on the second.
+  const lead = envelope.notes.includes(DETAIL_LIMIT_NOTE) ? `${DETAIL_LIMIT_NOTE}. ` : '';
   return {
     content: [
-      { type: 'text' as const, text: formatRetrievalEnvelope(envelope, RELEASE) },
+      { type: 'text' as const, text: lead + formatRetrievalEnvelope(envelope, RELEASE) },
     ],
     structuredContent: envelope as unknown as Record<string, unknown>,
     ...(isError ? { isError: true } : {}),
@@ -374,12 +385,14 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
     if (name === 'get_documentation') {
       const inputArgs = docsSchema.parse(input ?? {});
       if (inputArgs.projection === 'context') {
+        const { limit, capped } = capLimit(inputArgs.limit);
         const args = { id: inputArgs.id, projection: 'context',
-          limit: inputArgs.limit ?? CONTEXT_DEFAULTS.limit, offset: inputArgs.offset ?? CONTEXT_DEFAULTS.offset };
+          limit, offset: inputArgs.offset ?? CONTEXT_DEFAULTS.offset };
         const selected = getDocumentationContext(args, data.documentation, componentDocumentation);
         return reply(createRetrievalEnvelope({
           tool: name, args, mode: 'detail', domain: ['documentation', 'componentDocumentation'],
-          match: selected.match, items: selected.items, notes: selected.notes,
+          match: selected.match, items: selected.items,
+          notes: capped ? [DETAIL_LIMIT_NOTE, ...selected.notes] : selected.notes,
           detail: { id: args.id, docId: selected.docId, sourceSectionId: selected.sourceSectionId,
             documentation: selected.documentation },
         }, provenance));
@@ -417,7 +430,9 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
       );
     }
     if (name === 'get_component') {
-      const args = detailSchema.parse(input ?? {});
+      const parsed = detailSchema.parse(input ?? {});
+      const { limit, capped } = capLimit(parsed.limit);
+      const args = { ...parsed, limit };
       const selected = getComponentDetail(args, data.components, provenance.domains.components.selection === 'installed' ? context.componentExports : undefined);
       const component = selected.component;
       // A missing field retries the component; any miss except a verified absence can still be searched.
@@ -444,6 +459,7 @@ export function executeQueryTool(name: string, input: unknown, context: ProjectD
               },
             };
       const notes = [
+        ...(capped ? [DETAIL_LIMIT_NOTE] : []),
         'Absent metadata fields are unknown; an empty generated array reports no documented records.',
         'Import verification describes exports only; installed runtime, peer dependencies and compatibility are not checked.',
       ];
