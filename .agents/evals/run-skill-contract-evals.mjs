@@ -360,15 +360,15 @@ function prCreatePolicy(caseData) {
     Boolean(caseData.renames?.length);
   const hasFeatureChange =
     caseData.changeType === 'feature' || Boolean(caseData.newExports?.length);
-  const type = hasBreakingChange
-    ? 'feat!'
-    : hasFeatureChange || hasVue
-      ? 'feat'
-      : isCodex
-        ? 'chore'
-        : 'chore';
+  // A break keeps a normal type; only the BREAKING CHANGE: footer marks it.
+  const type = hasBreakingChange || hasFeatureChange || hasVue
+    ? 'feat'
+    : isCodex
+      ? 'chore'
+      : 'chore';
   return {
     titlePrefix: `${type}: ${caseData.ticketMode}`,
+    includeBreakingFooter: hasBreakingChange,
     includeVueChecklist: hasVue,
     includeCssChecklist: hasCss,
     allowJiraCreation: false,
