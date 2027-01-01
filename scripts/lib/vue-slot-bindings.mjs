@@ -45,3 +45,25 @@ export function tagDeprecatedSlots (doc) {
     }),
   };
 }
+
+// A slot tagged `@forwardsTo` passes every named slot on to another component, so list that
+// component's slots in its place. The component's own slots win, and `@forwardedNote` is added
+// to the copies that aren't deprecated.
+export function forwardSlots (docs) {
+  return docs.map(doc => {
+    const forwarding = doc.slots?.find(slot => slot.tags?.forwardsTo);
+    if (!forwarding) return doc;
+    const targetName = forwarding.tags.forwardsTo[0].description;
+    const target = docs.find(candidate => candidate.displayName === targetName);
+    if (!target?.slots) throw new Error(`${doc.displayName} forwards slots to ${targetName}, which has no slot docs`);
+    const note = forwarding.tags.forwardedNote?.[0].description;
+    const own = new Map(doc.slots.filter(slot => slot !== forwarding).map(slot => [slot.name, slot]));
+    const copies = target.slots.map(slot => {
+      if (own.has(slot.name)) return own.get(slot.name);
+      if (!note || slot.tags?.deprecated) return { ...slot };
+      return { ...slot, description: `${slot.description.replace(/\.$/, '')}. ${note}` };
+    });
+    const names = new Set(copies.map(slot => slot.name));
+    return { ...doc, slots: [...copies, ...[...own.values()].filter(slot => !names.has(slot.name))] };
+  });
+}

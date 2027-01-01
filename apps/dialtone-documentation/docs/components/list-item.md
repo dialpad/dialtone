@@ -19,7 +19,7 @@ keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item", "link ro
     <template #subtitle>
       Description
     </template>
-    <template #bottom>
+    <template #blockEnd>
       <dt-badge text="Label" />
     </template>
     <template #end>
@@ -33,7 +33,7 @@ keywords: ["list element", "d-list-item", "DtListItem", "dt-list-item", "link ro
 
 A list item provides accessibility controls and common functionality. The component uses child components that provide styling and slots for different types of list items. If you want to create a custom list item you can pass a type "custom", which will let you define the structure of the content.
 
-The default list item has 5 slots that can be used for the most common use cases, **start**, **end**, **default**, **subtitle** and **bottom** slot. All of the slots are optional.
+The default list item has 6 slots that can be used for the most common use cases, **start**, **end**, **default**, **subtitle**, **blockEnd** and **selected** slot. All of the slots are optional.
 
 The **start** slot can contain content, such as an avatar, that will be positioned at the start (left in LTR) of the main content.
 
@@ -43,7 +43,9 @@ The **default** slot contains the main content of the list item.
 
 The **subtitle** slot can be used to display content below the default slot. The slot has smaller text size and lighter color than default slot.
 
-The **bottom** slot can be used to display content below the subtitle slot.
+The **blockEnd** (aka bottom) slot can be used to display content below the subtitle slot.
+
+The **selected** slot is placed after the other content. When `selected=true`, it shows a checkmark in place of anything you pass to this slot.
 
 ```vue demo
 <!-- @class d-d-block -->
@@ -56,7 +58,7 @@ The **bottom** slot can be used to display content below the subtitle slot.
     <template #subtitle>
       Description
     </template>
-    <template #bottom>
+    <template #blockEnd>
       <dt-badge text="Label" />
     </template>
     <template #end>
@@ -202,7 +204,7 @@ How a link row behaves:
 
 ### Custom list item
 
-When `type` is set to "custom" the list item will not render any styles or slots. This type can be used when the list item has to support content that does not work with the default structure.
+When `type` is set to "custom" the list item renders only the default slot, without the default layout or its styles. This type can be used when the list item has to support content that does not work with the default structure.
 
 ```vue demo
 <!-- @class d-d-block -->
