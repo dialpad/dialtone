@@ -503,6 +503,7 @@ jobs:
           packages/dialtone-css/postcss/dialtone-docs.test.cjs
           packages/dialtone-css/postcss/flex-basis.test.cjs
           packages/dialtone-css/postcss/zero-sizing.test.cjs
+          packages/dialtone-css/postcss/less-compile.test.cjs
 
       - name: Test MCP query protocol contracts
         run: pnpm --dir packages/dialtone-mcp-server test:protocol
