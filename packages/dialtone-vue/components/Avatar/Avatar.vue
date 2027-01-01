@@ -4,9 +4,12 @@
     :id="id"
     :class="avatarClasses"
     :style="avatarStyles()"
-    :data-avatar-family="!iconOnly ? getFamily() : undefined"
-    :data-avatar-variant="!iconOnly ? getVariant() : undefined"
+    :data-avatar-family="!resolvedIconOnly ? getFamily() : undefined"
+    :data-avatar-variant="!resolvedIconOnly ? getVariant() : undefined"
     data-qa="dt-avatar"
+    :role="glyphIsNamedImage ? 'img' : undefined"
+    :aria-label="ariaLabel"
+    :aria-labelledby="ariaLabelledby"
     :type="resolvedInteractive ? 'button' : undefined"
     @click="handleClick"
   >
@@ -15,7 +18,7 @@
       :class="[
         canvasClass,
         'd-avatar__canvas',
-        { 'd-avatar--image-loaded': imageLoadedSuccessfully },
+        { 'd-avatar--image-loaded': imageLoadedSuccessfully && showImage },
       ]"
     >
       <div class="d-avatar__canvas-inner">
@@ -27,6 +30,40 @@
           :src="imageSrc"
           :alt="imageAlt"
         >
+        <svg
+          v-else-if="glyphRender"
+          :class="AVATAR_KIND_MODIFIERS.glyph"
+          :viewBox="`0 0 ${AVATAR_GLYPH_VIEWBOX} ${AVATAR_GLYPH_VIEWBOX}`"
+          aria-hidden="true"
+          focusable="false"
+          data-qa="dt-avatar-glyph"
+          @animationiteration="onGlyphIteration"
+        >
+          <g :transform="`translate(${AVATAR_GLYPH_OFFSET} ${AVATAR_GLYPH_OFFSET})`">
+            <g
+              v-for="(glyphGroup, groupIndex) in glyphRender.groups"
+              :key="groupIndex"
+              :class="`d-avatar__glyph-${glyphGroup.role}`"
+            >
+              <g
+                v-for="(glyphDot, dotIndex) in glyphGroup.dots"
+                :key="dotIndex"
+                class="d-avatar__glyph-dot"
+                :style="{ '--avatar-glyph-ripple-delay': `${glyphDot.ripple * AVATAR_GLYPH_RIPPLE_LOOP_SECONDS}s` }"
+              >
+                <rect
+                  :class="glyphDotClass(glyphDot)"
+                  :style="glyphDotStyle(glyphDot)"
+                  :x="glyphDot.x - glyphRender.side / 2"
+                  :y="glyphDot.y - glyphRender.side / 2"
+                  :width="glyphRender.side"
+                  :height="glyphRender.side"
+                  :rx="glyphRender.side / 4"
+                />
+              </g>
+            </g>
+          </g>
+        </svg>
         <div
           v-else-if="isIconType()"
           :class="[iconClass, AVATAR_KIND_MODIFIERS.icon]"
@@ -68,7 +105,7 @@
       :aria-label="`${group} participants`"
     >{{ formattedGroup }}</span>
     <dt-presence
-      v-if="presence && !showGroup && AVATAR_PRESENCE_SIZE_MODIFIERS[size]"
+      v-if="presence && !glyphRender && !showGroup && AVATAR_PRESENCE_SIZE_MODIFIERS[size]"
       :presence="presence"
       :class="[
         'd-avatar__presence',
@@ -90,16 +127,26 @@ import {
   AVATAR_PRESENCE_SIZE_MODIFIERS,
   AVATAR_PRESENCE_STATES,
   AVATAR_GROUP_VALIDATOR,
+  AVATAR_GLYPH_VALIDATOR,
   AVATAR_FAMILY_COUNT,
   AVATAR_VARIANT_COUNT,
   colorToFamilyVariant,
   getRandomFamilyVariant,
   computeAvatarHex,
 } from './AvatarConstants';
+import {
+  AVATAR_GLYPH_OFFSET,
+  AVATAR_GLYPH_VIEWBOX,
+  AVATAR_GLYPH_RIPPLE_LOOP_SECONDS,
+  getGlyphIdleDelay,
+  getGlyphRender,
+} from './AvatarGlyphs';
 import { extractInitialsFromName } from './Utils';
 
 // Check if browser supports oklch() - only compute hex fallback if not
 const supportsOklch = typeof CSS !== 'undefined' && CSS.supports?.('background', 'oklch(0.5 0.1 0)');
+// Slightly longer than the longest glyph loop (2.4 s), for when no animation runs to end it.
+const GLYPH_STOP_FALLBACK_MS = 2500;
 
 /**
  * An avatar is a visual representation of a user or object.
@@ -321,6 +368,49 @@ export default {
       type: Boolean,
       default: false,
     },
+
+    /**
+     * Renders an AI agent avatar. Use it only for AI agents, never for people. A pattern of dots is drawn over
+     * the avatar color instead of an image, initials or icon. The avatar keeps the same shape and sizes as every
+     * other avatar. Color is still set with `seed`, `family` and `variant`.
+     * Like an image over initials, the glyph takes precedence: `imageSrc`, `fullName`, `presence`, `group`,
+     * `iconOnly` and the `icon` slot are ignored.
+     * The glyph is decorative: show the agent's name next to the avatar (for example "Sarah, AI agent"),
+     * or set `aria-label` on the avatar. Without an `aria-label` or `aria-labelledby` the avatar is hidden from
+     * assistive technology. With `interactive`, set `aria-label` so the button has a name.
+     * @values plus-fold, ring-turn, ring-hand-off, grid-turn, saltire-turn
+     */
+    glyph: {
+      type: String,
+      default: undefined,
+      validator: AVATAR_GLYPH_VALIDATOR,
+    },
+
+    /**
+     * Plays the glyph's motion while the agent is speaking, thinking or acting. When false the glyph finishes its current loop, then rests.
+     * Motion stops for people who prefer reduced motion. Only applies when `glyph` is set.
+     */
+    glyphActive: {
+      type: Boolean,
+      default: false,
+    },
+
+    /**
+     * Accessible name for the avatar. A glyph avatar with a name is exposed as an image. Without one it is hidden
+     * from assistive technology. With `interactive`, it names the button.
+     */
+    ariaLabel: {
+      type: String,
+      default: undefined,
+    },
+
+    /**
+     * Id of the element that names the avatar. Use it instead of `ariaLabel` when the name is visible.
+     */
+    ariaLabelledby: {
+      type: String,
+      default: undefined,
+    },
   },
 
   emits: [
@@ -338,15 +428,26 @@ export default {
       AVATAR_SIZE_MODIFIERS,
       AVATAR_KIND_MODIFIERS,
       AVATAR_PRESENCE_SIZE_MODIFIERS,
+      AVATAR_GLYPH_OFFSET,
+      AVATAR_GLYPH_VIEWBOX,
+      AVATAR_GLYPH_RIPPLE_LOOP_SECONDS,
       imageLoadedSuccessfully: null,
       formattedInitials: '',
       initializing: false,
       hasSlotContent,
       anchorHue: 0,
+      // Stays true after glyphActive turns off until the running loop ends, so the motion finishes instead of snapping.
+      glyphPlaying: this.glyphActive,
+      glyphStopTimer: null,
     };
   },
 
   computed: {
+    // A glyph avatar always has a color background, so icon-only doesn't apply.
+    resolvedIconOnly () {
+      return this.iconOnly && !this.glyphRender;
+    },
+
     resolvedInteractive () {
       return this.clickable ?? this.interactive;
     },
@@ -373,15 +474,28 @@ export default {
           'd-avatar--group-digits-2': this.showGroup && String(this.formattedGroup).length === 2,
           'd-avatar--group-digits-3': this.showGroup && String(this.formattedGroup).length >= 3,
           'd-avatar--clickable': this.resolvedInteractive,
-          'd-avatar--presence': this.presence && !this.showGroup,
-          'd-avatar--icon-only': this.iconOnly,
+          'd-avatar--presence': this.presence && !this.showGroup && !this.glyphRender,
+          'd-avatar--icon-only': this.resolvedIconOnly,
           'd-avatar--deactivated': this.deactivated,
+          'd-avatar--glyph': !!this.glyphRender,
+          'd-avatar--glyph-active': !!this.glyphRender && (this.glyphActive || this.glyphPlaying),
         },
       ];
     },
 
+    // A glyph is an image only when a consumer names it; otherwise it is decorative (the SVG is aria-hidden)
+    // and the adjacent text, for example the agent's name, is what assistive technology reads.
+    glyphIsNamedImage () {
+      return !!this.glyphRender && !this.resolvedInteractive &&
+        !!(this.ariaLabel || this.ariaLabelledby);
+    },
+
+    glyphRender () {
+      return this.glyph ? getGlyphRender(this.glyph, this.validatedSize) : null;
+    },
+
     showGroup () {
-      return AVATAR_GROUP_VALIDATOR(this.group);
+      return !this.glyphRender && AVATAR_GROUP_VALIDATOR(this.group);
     },
 
     formattedGroup () {
@@ -400,7 +514,7 @@ export default {
     },
 
     showImage () {
-      return this.imageLoadedSuccessfully !== false && this.imageSrc;
+      return !this.glyphRender && this.imageLoadedSuccessfully !== false && this.imageSrc;
     },
   },
 
@@ -426,6 +540,29 @@ export default {
       },
     },
 
+    // A glyph set again while a stop is pending must not inherit the old glyph's motion.
+    glyph () {
+      if (!this.glyphActive) this.stopGlyph();
+    },
+
+    // The image element is recreated when the glyph is cleared, so its error handling is bound again.
+    glyphRender (render, previous) {
+      if (!render && previous && this.imageSrc) this.setImageListeners();
+    },
+
+    glyphActive (active) {
+      if (active) {
+        this.clearGlyphStopTimer();
+        this.glyphPlaying = true;
+        return;
+      }
+      // Let the running loop finish (see onGlyphIteration). The timer covers the case where no
+      // animation runs, such as reduced motion, so no iteration event ever arrives.
+      if (this.glyphPlaying) {
+        this.glyphStopTimer = setTimeout(this.stopGlyph, GLYPH_STOP_FALLBACK_MS);
+      }
+    },
+
     imageSrc (newSrc) {
       this.imageLoadedSuccessfully = null;
       if (!newSrc) return;
@@ -444,14 +581,32 @@ export default {
     }
   },
 
+  beforeUnmount () {
+    this.clearGlyphStopTimer();
+  },
+
   methods: {
+    onGlyphIteration () {
+      if (!this.glyphActive && this.glyphPlaying) this.stopGlyph();
+    },
+
+    stopGlyph () {
+      this.clearGlyphStopTimer();
+      this.glyphPlaying = false;
+    },
+
+    clearGlyphStopTimer () {
+      clearTimeout(this.glyphStopTimer);
+      this.glyphStopTimer = null;
+    },
+
     // These read $slots, which is not reactive, so they must not be cached as computeds.
     hasOverlayIcon () {
       return hasSlotContent(this.$slots.overlayIcon);
     },
 
     isIconType () {
-      return hasSlotContent(this.$slots.icon);
+      return !this.glyphRender && hasSlotContent(this.$slots.icon);
     },
 
     /**
@@ -502,6 +657,11 @@ export default {
     avatarStyles () {
       const baseStyles = [];
 
+      // Spread the first idle ripple of each glyph avatar, so avatars on one screen don't ripple in step
+      if (this.glyphRender) {
+        baseStyles.push({ '--avatar-glyph-idle-delay': `${getGlyphIdleDelay(this.seed ?? this.id)}s` });
+      }
+
       // Only compute hex fallback for browsers that don't support oklch()
       if (!supportsOklch && !this.isIconType() && this.getFamily() && this.getVariant() !== undefined) {
         const fallbackHex = computeAvatarHex(this.getFamily(), this.getVariant(), this.anchorHue);
@@ -509,6 +669,19 @@ export default {
       }
 
       return baseStyles.length > 0 ? baseStyles : undefined;
+    },
+
+    glyphDotClass (glyphDot) {
+      if (glyphDot.fold) return 'd-avatar__glyph-fold';
+      if (glyphDot.handOff) return `d-avatar__glyph-hand-off-${glyphDot.handOff.step}`;
+      return undefined;
+    },
+
+    // The motion distance reaches the CSS keyframes through custom properties, in glyph units.
+    glyphDotStyle (glyphDot) {
+      const move = glyphDot.fold ?? glyphDot.handOff;
+      if (!move) return undefined;
+      return { '--avatar-glyph-dx': `${move.dx}px`, '--avatar-glyph-dy': `${move.dy}px` };
     },
 
     overlayClasses () {
@@ -568,8 +741,13 @@ export default {
     },
 
     validateProps () {
-      if (this.imageSrc && this.imageAlt === undefined) {
+      // A glyph never renders the image, so its alt text is not required.
+      if (this.imageSrc && this.imageAlt === undefined && !this.glyphRender) {
         console.error('image-alt required if image-src is provided. Can be set to "" (empty string) if the image is described in text nearby');
+      }
+
+      if (this.glyphRender && this.resolvedInteractive && !this.ariaLabel && !this.ariaLabelledby) {
+        console.error('aria-label or aria-labelledby required on an interactive glyph avatar, so the button has an accessible name');
       }
     },
 

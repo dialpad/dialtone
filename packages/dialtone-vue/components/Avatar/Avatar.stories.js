@@ -3,6 +3,8 @@ import DtAvatar from './Avatar.vue';
 import { AVATAR_SIZE_MODIFIERS, AVATAR_PRESENCE_STATES } from './AvatarConstants';
 import DtAvatarDefaultTemplate from './AvatarDefault.story.vue';
 import DtAvatarVariantsTemplate from './AvatarVariants.story.vue';
+import DtAvatarGlyphTemplate from './AvatarGlyph.story.vue';
+import { AVATAR_GLYPH_NAMES } from './AvatarGlyphs';
 import { action } from 'storybook/actions';
 
 import defaultImage from '@/common/assets/avatar2.png';
@@ -31,6 +33,15 @@ export const argTypesData = {
       type: 'text',
     },
     description: 'Legacy color prop. Use seed instead for auto-generated colors.',
+  },
+  glyph: {
+    control: 'select',
+    options: AVATAR_GLYPH_NAMES,
+    table: { category: 'props' },
+  },
+  glyphActive: {
+    control: 'boolean',
+    table: { category: 'props' },
   },
   iconName: {
     options: ICONS_LIST,
@@ -112,6 +123,9 @@ const DefaultTemplate = (args, { argTypes }) =>
 const VariantsTemplate = (args, { argTypes }) =>
   createTemplateFromVueFile(args, argTypes, DtAvatarVariantsTemplate);
 
+const GlyphTemplate = (args, { argTypes }) =>
+  createTemplateFromVueFile(args, argTypes, DtAvatarGlyphTemplate);
+
 // Stories
 export const Default = {
   render: DefaultTemplate,
@@ -132,5 +146,15 @@ export const Variants = {
     },
     options: { showPanel: false },
     controls: { disable: true },
+  },
+};
+
+export const AiAgent = {
+  name: 'AI Agent',
+  render: GlyphTemplate,
+  args: {
+    glyph: AVATAR_GLYPH_NAMES[0],
+    glyphActive: false,
+    seed: 'agent-1',
   },
 };

@@ -112,6 +112,38 @@
       </dt-stack>
     </div>
     <div>
+      <h2>AI Agent (Glyph)</h2>
+      <dt-stack
+        direction="row"
+        gap="200"
+        align="center"
+      >
+        <dt-avatar
+          v-for="size in glyphSizes"
+          :key="`glyph-${size}`"
+          glyph="ring-turn"
+          :seed="$attrs.seed"
+          :size="size"
+          aria-label="Sarah, AI agent"
+        />
+      </dt-stack>
+      <dt-stack
+        direction="row"
+        gap="200"
+        align="center"
+        class="d-mbs-200"
+      >
+        <dt-avatar
+          v-for="glyph in glyphNames"
+          :key="`glyph-name-${glyph}`"
+          :glyph="glyph"
+          :seed="$attrs.seed"
+          size="400"
+          :aria-label="`${glyph}, AI agent`"
+        />
+      </dt-stack>
+    </div>
+    <div>
       <h2>Deactivated</h2>
       <dt-stack
         direction="row"
@@ -338,6 +370,7 @@ import {
 import DtAvatar from './Avatar.vue';
 import { DtStack } from '@/components/Stack';
 import { AVATAR_PRESENCE_STATES, AVATAR_SIZE_MODIFIERS } from './AvatarConstants.js';
+import { AVATAR_GLYPH_NAMES } from './AvatarGlyphs.js';
 
 export default {
   name: 'DtAvatarVariants',
@@ -357,6 +390,8 @@ export default {
   data () {
     return {
       avatarSizes: Object.keys(AVATAR_SIZE_MODIFIERS),
+      glyphSizes: [100, 150, 200, 250, 300, 400, 500, 600, 700, 800, 900],
+      glyphNames: AVATAR_GLYPH_NAMES,
       groupSizes: ['100', '150', '200', '250', '300', '400', '500'],
     };
   },
