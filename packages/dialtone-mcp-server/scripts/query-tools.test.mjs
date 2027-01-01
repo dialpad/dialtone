@@ -305,6 +305,33 @@ test('selected component detail pagination makes progress and missing selectors 
     assert.equal(absent.match, 'no-match');
     assert.equal(absent.continuation.tool, 'search_components');
   }));
+test('detail limits above 50 are capped and say so at the top of the text', async () =>
+  fixture(async (client) => {
+    const tools = (await client.listTools()).tools;
+    for (const [name, args] of [
+      // DtSplitButton has more than 50 records, so the cap changes the page.
+      ['get_component', { component: 'DtSplitButton', limit: 200 }],
+      ['get_documentation', { id: 'examples/toggle-base-styles', projection: 'context', limit: '100' }],
+    ]) {
+      // A schema maximum would let a validating client reject the call before the cap applies.
+      assert.equal(tools.find((tool) => tool.name === name).inputSchema.properties.limit.maximum, undefined);
+      const result = await client.callTool({ name, arguments: args });
+      assert.ok(!result.isError, name);
+      assert.match(result.content[0].text, /^limit capped at 50\. /, name);
+      const envelope = structured(result);
+      assert.ok(envelope.notes.includes('limit capped at 50'), name);
+      assert.ok(envelope.counts.returned <= 50, name);
+      if (envelope.continuation) assert.equal(envelope.continuation.arguments.limit, 50, name);
+    }
+  }));
+test('detail limits of zero or below use the default, and numeric strings are read as numbers', async () =>
+  fixture(async (client) => {
+    for (const [limit, returned] of [[0, 20], [-1, 20], ['30', 30], [50, 50]]) {
+      const result = await client.callTool({ name: 'get_component', arguments: { component: 'DtSplitButton', limit } });
+      assert.equal(structured(result).counts.returned, returned, `limit ${JSON.stringify(limit)}`);
+      assert.doesNotMatch(result.content[0].text, /limit capped/);
+    }
+  }));
 test('exact documentation retrieval preserves guidance beyond the discovery excerpt', async () =>
   fixture(async (client) => {
     const { documentation } = await import('@dialpad/dialtone-query-core');
