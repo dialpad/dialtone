@@ -118,6 +118,8 @@ You can also change the border color opacity value on `:hover`
 
 ## Classes
 
+For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/index.md#shell-color-classes).
+
 <new-utility-class-table :classes="borderColors">
   <template #example="{ className }">
     <div :class="['d-d-inline-flex', {'d-bgc-contrast': className.endsWith('inverted')}]" >

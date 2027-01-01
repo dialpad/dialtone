@@ -426,6 +426,58 @@ test('physical direction classes name a logical class with the same declarations
   for (const name of ['d-r-100', 'd-iie-100', 'd-pt-200']) assert.equal(utilities[name].metadata, undefined, name);
 });
 
+// Reads the built CSS: run `dialtone-css:build` first.
+test('shell color tokens get classes named by group, and other shell tokens get none', () => {
+  const tokenByClass = {};
+  postcss.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone.css'), 'utf8')).walkRules(/^\.d-[\w-]*shell-[\w-]*(?!:|[\w-])/, rule => {
+    tokenByClass[rule.selectors[0].split(' ')[0]] = /var\((--dt-[\w-]+)\)/.exec(rule.first.value)[1];
+  });
+  for (const [className, token] of [
+    ['.d-fc-shell-primary', '--dt-shell-color-foreground-primary'],
+    ['.d-bgc-shell-default', '--dt-shell-color-surface-default'],
+    ['.d-bc-shell-subtle', '--dt-shell-color-border-subtle'],
+    ['.d-divide-shell-subtle', '--dt-shell-color-border-subtle'],
+    ['.d-fc-shell-action-primary', '--dt-shell-action-color-foreground-primary-default'],
+    ['.d-fc-shell-action-primary-strong', '--dt-shell-action-color-foreground-primary-strong'],
+    ['.d-bgc-shell-action-muted', '--dt-shell-action-color-background-muted-default'],
+    ['.d-bgc-shell-action-muted-selected', '--dt-shell-action-color-background-muted-selected'],
+    ['.d-fc-shell-mention-primary', '--dt-shell-mention-color-foreground-primary'],
+    ['.d-bgc-shell-mention-primary', '--dt-shell-mention-color-surface-primary'],
+  ]) {
+    assert.equal(tokenByClass[className], token, className);
+  }
+  assert.deepEqual(Object.values(tokenByClass).filter(token => /^--dt-shell-(base|logo|presence)-/.test(token)), []);
+});
+
+// Reads the built files: run `dialtone-css:build` first.
+test('a shell action color changes on hover and press in one class, between the plain and selected classes', () => {
+  const rules = [];
+  postcss.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone.css'), 'utf8')).walkRules(/^\.d-(fc|bgc)-shell-/, rule => {
+    const { value, important } = rule.first;
+    rules.push({ selector: rule.selectors[0], token: /var\((--dt-[\w-]+)\)/.exec(value)[1], important });
+  });
+  const docs = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone-docs.json'), 'utf8'));
+  const enabled = ':not(:disabled, [aria-disabled="true"])';
+
+  for (const [className, plain, prop, token] of [
+    ['d-bgc-shell-action-primary', 'd-bgc-shell-default', 'background-color', '--dt-shell-action-color-background-primary'],
+    ['d-bgc-shell-action-secondary', 'd-bgc-shell-default', 'background-color', '--dt-shell-action-color-background-secondary'],
+    ['d-bgc-shell-action-muted', 'd-bgc-shell-default', 'background-color', '--dt-shell-action-color-background-muted'],
+    ['d-fc-shell-action-muted', 'd-fc-shell-primary', 'color', '--dt-shell-action-color-foreground-muted'],
+  ]) {
+    const expected = [
+      { selector: `.${className}`, token: `${token}-default`, important: true },
+      { selector: `.${className}:where(:hover${enabled})`, token: `${token}-hover`, important: true },
+      { selector: `.${className}:where(:active${enabled})`, token: `${token}-active`, important: true },
+      { selector: `.${className}-selected`, token: `${token}-selected`, important: true },
+    ];
+    const order = [`.${plain}`, ...expected.map(({ selector }) => selector)];
+    assert.deepEqual(rules.filter(({ selector }) => order.slice(1).includes(selector)), expected);
+    assert.deepEqual(rules.map(({ selector }) => selector).filter(selector => order.includes(selector)), order);
+    assert.deepEqual(docs[className].values.map(value => value.prop), [prop, `:hover ${prop}`, `:active ${prop}`]);
+  }
+});
+
 // Reads the built file: run `dialtone-css:build` first.
 test('lookup data carries auto-fit and auto-fill grid columns that cannot overflow', () => {
   const docs = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lib/dist/dialtone-docs.json'), 'utf8'));

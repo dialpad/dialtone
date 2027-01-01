@@ -37,6 +37,19 @@ function doc(docId: string, title: string, content: string): DocumentationRecord
 }
 
 describe('exact names and bounded utility intent', () => {
+  test('ranks shell token classes after others in the same tier unless the query says shell', () => {
+    const colors: UtilityClassesData = {
+      'd-fc-shell-primary': { values: [{ prop: 'color', value: 'var(--dt-shell-color-foreground-primary) !important' }] },
+      'd-fc-primary': { values: [{ prop: 'color', value: 'var(--dt-color-foreground-primary) !important' }] },
+      'd-link': { values: [{ prop: 'color', value: 'var(--dt-color-link-primary) !important' }] },
+    };
+    const names = (query: string) => searchUtilityClasses(query, colors, []).results.map(result => result.name);
+    // d-link matches by declaration only, a later tier, so the shell class stays ahead of it.
+    expect(names('primary')).toEqual(['d-fc-primary', 'd-fc-shell-primary', 'd-link']);
+    expect(names('shell primary')).toEqual(['d-fc-shell-primary']);
+    expect(names('d-fc-shell-primary')[0]).toBe('d-fc-shell-primary');
+  });
+
   test('ranks an exact class first and preserves match order within each tier', () => {
     expect(searchUtilityClasses('d-p-100', utilities).results.map(result => result.name)).toEqual([
       'd-p-100', 'd-p-100-z', 'd-p-100-extra', 'd-pbs-100', 'd-card',

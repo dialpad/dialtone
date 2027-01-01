@@ -137,10 +137,14 @@ Use `d-fco{n}` to change an element's text color opacity. You can also change fo
 
 ## Classes
 
+For the frame around an app, such as its top bar and sidebar, see [Shell color classes](/foundations/colors/themes/index.md#shell-color-classes).
+
 <new-utility-class-table :classes="fontColors">
   <template #example="{ className }">
     <dt-stack direction="row" align="center" justify="center" class="d-fl-shrink0 d-size-75 d-bar-circle d-ba d-bc-moderate" :class="[
-        {'d-bgc-primary': !className.endsWith('inverted')},
+        {'d-bgc-primary': !className.endsWith('inverted') && !className.includes('-shell-')},
+        {'d-bgc-shell-default': className.includes('-shell-') && !className.includes('-mention-')},
+        {'d-bgc-shell-mention-primary': className.includes('-shell-mention-')},
         {'d-bgc-contrast': className.endsWith('inverted')},
         className
       ]">

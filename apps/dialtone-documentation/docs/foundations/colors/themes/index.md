@@ -295,6 +295,55 @@ This structure allows for a cascading effect: changing a shell base token automa
 
 <div class="d-m-400"></div>
 
+### Shell color classes
+
+The shell is the frame around an app: the top bar, the side rail and the sidebar. Page content sits inside it.
+
+Use shell colors only on that frame. Brand themes change the shell colors and leave page colors alone. Light and dark mode change both, and so do the accessibility themes and high contrast. Most apps set shell colors once, on the wrappers that hold the whole app, so you'll rarely need them in a component. For anything inside a page, use the regular [background](../../../utilities/backgrounds/color.md), [border](../../../utilities/borders/color.md), [divider](../../../utilities/borders/divide-color.md) and [font](../../../utilities/typography/font-color.md) colors.
+
+In this example the top bar and sidebar use shell colors, and the page inside them uses regular colors. Point at Channels, then press it, to see its background change.
+
+```vue demo
+<dt-box class="d-bgc-shell-default d-fc-shell-primary" inline-size="100p">
+  <dt-box class="d-bb d-bc-shell-default" padding="200">Top bar</dt-box>
+  <dt-stack direction="row">
+    <dt-box padding="200">
+      <dt-stack gap="100">
+        <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-primary d-bgc-shell-action-muted-selected" aria-current="true">
+          Inbox
+        </dt-button>
+        <dt-button kind="unstyled" class="d-p-100 d-bar-300 d-fc-shell-primary d-bgc-shell-action-muted">
+          Channels
+        </dt-button>
+      </dt-stack>
+    </dt-box>
+    <dt-box class="d-fl-grow1 d-fc-primary" surface="primary" padding="400">Page content</dt-box>
+  </dt-stack>
+</dt-box>
+```
+
+Pick a class by what you're coloring:
+
+| What you're coloring | Example class | Its variable |
+| --- | --- | --- |
+| The frame's background | `d-bgc-shell-default` | `--dt-shell-color-surface-default` |
+| Text and icons on the frame | `d-fc-shell-primary` | `--dt-shell-color-foreground-primary` |
+| A border on the frame | `d-bc-shell-default` | `--dt-shell-color-border-default` |
+| Lines between items on the frame | `d-divide-shell-default` | `--dt-shell-color-border-default` |
+| A button or navigation item | `d-bgc-shell-action-muted` | `--dt-shell-action-color-background-muted-default`, `-hover` and `-active` |
+| The selected button or navigation item | `d-bgc-shell-action-muted-selected` | `--dt-shell-action-color-background-muted-selected` |
+| A mention count | `d-bgc-shell-mention-primary` | `--dt-shell-mention-color-surface-primary` |
+
+Four classes change color by themselves when someone points at the element or presses it: `d-bgc-shell-action-primary`, `d-bgc-shell-action-secondary`, `d-bgc-shell-action-muted` and `d-fc-shell-action-muted`.
+
+- You don't add a class for hover or press. They have no `h:`, `f:` or `fv:` version.
+- They stay still on an element that is `disabled` or has `aria-disabled="true"`. Put the class on the button itself, because text inside a disabled button still changes.
+- For the selected item, use the `-selected` class. It keeps its color on hover and press.
+- The element that has the class is the one that reacts. Text with `d-fc-shell-action-muted` changes when someone points at the text, not at the row around it.
+- Don't add an opacity class such as `d-bgo50`. The states can then look the same.
+
+Every class is listed in the tables for [background](../../../utilities/backgrounds/color.md#classes), [border](../../../utilities/borders/color.md#classes), [divider](../../../utilities/borders/divide-color.md#classes) and [font](../../../utilities/typography/font-color.md#classes) color. Use the variable when you write your own CSS. The shell base, logo and presence tokens have no class, so use their variables from the [token catalog](/tokens/index.md).
+
 ## Accessibility
 
 When creating a custom theme, it is important to ensure that the colors used are accessible. This means that the colors should be easy to read and contrast well with the background.

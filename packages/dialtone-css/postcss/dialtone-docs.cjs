@@ -75,6 +75,9 @@ const knownClasses = new Set();
 // and :where/:is wrappers so pseudo/state variants (`.h\:d-fc-primary:hover`) are skipped.
 const PLAIN_CLASS_SELECTOR = /^\.[\w-]+$/;
 
+// A utility class with a state built in (`.d-foo:where(:hover...)`), as _generateShellColors writes it.
+const BUILT_IN_STATE_SELECTOR = /^\.(d-[\w-]+):where\((:hover|:active)\b/;
+
 // The properties the typography notice is about.
 const TYPOGRAPHY_PROPERTIES = new Set(['font-weight', 'font-size', 'line-height']);
 
@@ -185,8 +188,10 @@ function generateUtilityClassDocumentation (docs, rule, exclusionRegex) {
   // A component class with a `// @deprecated` note in the Less source stays, and so does the class its note
   // names as the replacement: a lookup of `d-input--error` points at `d-input--critical`, which must resolve.
   const classNames = utilityClassNames(rule).filter(name => lessKept.has(name) || !exclusionRegex.test(name));
+  const [, statefulClass, state] = BUILT_IN_STATE_SELECTOR.exec(rule.selector) ?? [];
+  const statefulRecord = documentation[statefulClass];
 
-  if (classNames.length === 0) return;
+  if (classNames.length === 0 && !statefulRecord) return;
 
   const values = rule.nodes.filter(node => node.type === 'decl').map(node => {
     const _value = node.value;
@@ -205,6 +210,11 @@ function generateUtilityClassDocumentation (docs, rule, exclusionRegex) {
 
     return result;
   });
+
+  // Listed under the class's own name, so class tables and lookups show every color it can take.
+  if (statefulRecord) {
+    statefulRecord.values.push(...values.map(value => ({ ...value, prop: `${state} ${value.prop}` })));
+  }
 
   classNames.forEach(className => {
     const metadata = getMetadataForClass(className, values);

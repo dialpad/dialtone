@@ -150,6 +150,14 @@ const generatedRules = {
   tokenFlexBasis: [],
 };
 
+// :where() keeps each state at one class of specificity, so source order decides.
+const ENABLED = ':not(:disabled, [aria-disabled="true"])';
+const STATE_SELECTORS = {
+  default: '',
+  hover: `:where(:hover${ENABLED})`,
+  active: `:where(:active${ENABLED})`,
+};
+
 //    Utility classes generation      //
 
 /**
@@ -168,6 +176,10 @@ function colorUtilities (clonedSource, declaration) {
   const borderColorsRegex = /dtColorBorder.+/i;
   const baseColorsRegex = /dtColor(?!(Foreground|Surface|Border|Brand|Gradient|Link|Chart)).+/i;
   const chartColorsRegex = /dtColorChart.+/i;
+  // Anchored so the shell base, logo and presence tokens get no class.
+  const shellForegroundColorsRegex = /^dtShell(Action|Mention)?ColorForeground.+/;
+  const shellSurfaceColorsRegex = /^dtShell(ActionColorBackground|(Mention)?ColorSurface).+/;
+  const shellBorderColorsRegex = /^dtShellColorBorder.+/;
 
   const tokens = { ...TokensBaseLight, ...TokensDpLight };
 
@@ -176,6 +188,9 @@ function colorUtilities (clonedSource, declaration) {
   const surfaceColors = Object.entries(tokens).filter(([key]) => surfaceColorsRegex.test(key)).reduce(processColors, []);
   const borderColors = Object.entries(tokens).filter(([key]) => borderColorsRegex.test(key)).reduce(processColors, []);
   const chartColors = Object.entries(tokens).filter(([key]) => chartColorsRegex.test(key)).reduce(processColors, []);
+  const shellForegroundColors = Object.entries(tokens).filter(([key]) => shellForegroundColorsRegex.test(key)).reduce(processColors, []);
+  const shellSurfaceColors = Object.entries(tokens).filter(([key]) => shellSurfaceColorsRegex.test(key)).reduce(processColors, []);
+  const shellBorderColors = Object.entries(tokens).filter(([key]) => shellBorderColorsRegex.test(key)).reduce(processColors, []);
 
   function _generateColorNodes (token, prop, opacityVar) {
     return [
@@ -221,6 +236,34 @@ function colorUtilities (clonedSource, declaration) {
     }));
   }
 
+  /**
+   * Turn each set of -default, -hover and -active action colors into one class that changes with the pointer.
+   * An action color with no set drops -default from its name too.
+   * The order lets an action class win over a plain shell class, and -selected win over its set.
+   */
+  function _generateShellColors (colors, prefix, prop, opacityVar, rules, generateColor) {
+    const names = new Set(colors.map(({ colorName }) => colorName));
+    const baseName = colorName => colorName.replace(/^(shell-action-.+)-(default|hover|active)$/, '$1');
+    const isPlain = ({ colorName }) => !/^shell-(action|mention)-/.test(colorName);
+    const isStateful = ({ colorName }) => baseName(colorName) !== colorName &&
+      Object.keys(STATE_SELECTORS).every(state => names.has(`${baseName(colorName)}-${state}`));
+
+    colors.filter(isPlain).forEach(({ token, colorName }) => generateColor(token, colorName));
+    // State by state, so every :active rule comes after every :hover rule.
+    Object.entries(STATE_SELECTORS).forEach(([state, stateSelector]) => {
+      colors
+        .filter(color => isStateful(color) && color.colorName.endsWith(`-${state}`))
+        .forEach(({ token, colorName }) => rules.push(new Rule({
+          source: clonedSource,
+          selector: `.${prefix}-${baseName(colorName)}${stateSelector}`,
+          nodes: _generateColorNodes(token, prop, opacityVar),
+        })));
+    });
+    colors
+      .filter(color => !isPlain(color) && !isStateful(color))
+      .forEach(({ token, colorName }) => generateColor(token, colorName.replace(/^(shell-action-.+)-default$/, '$1')));
+  }
+
   baseColors.forEach(({ token, colorName }) => {
     _generateForegroundColors(token, colorName);
     _generateBorderColors(token, colorName);
@@ -264,6 +307,12 @@ function colorUtilities (clonedSource, declaration) {
   chartColors.forEach(({ token, colorName }) => {
     _generateBorderColors(token, colorName);
     _generateSurfaceColors(token, colorName);
+  });
+  _generateShellColors(shellForegroundColors, 'd-fc', 'color', '--fco', generatedRules.fontColor, _generateForegroundColors);
+  _generateShellColors(shellSurfaceColors, 'd-bgc', 'background-color', '--bgo', generatedRules.backgroundColor, _generateSurfaceColors);
+  shellBorderColors.forEach(({ token, colorName }) => {
+    _generateBorderColors(token, colorName);
+    _generateDividerColors(token, colorName);
   });
 }
 

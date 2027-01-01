@@ -259,6 +259,9 @@ export const cases = [
     ],
     { limit: 1 },
   ),
+  topThree('utility-shell-color-after-page-colors', 'utilities', 'primary', 'd-bgc-primary'),
+  leads('utility-shell-color-when-asked', 'utilities', 'shell primary', 'd-fc-shell-primary'),
+  leads('utility-shell-color-with-hover-built-in', 'utilities', 'shell hover background', 'd-bgc-shell-action-primary'),
   missing(
     'utility-table-class-excluded',
     'utilities',
