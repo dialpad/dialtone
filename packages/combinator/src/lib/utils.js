@@ -12,6 +12,16 @@ export function nonEmptySlots (slots) {
 }
 
 /**
+ * The PascalCase part of an icon's export name: 'clock-1' is 'Clock1', as in DtIconClock1.
+ *
+ * @param {string} name - A hyphenated icon name.
+ * @returns {string} The joined, capitalized segments.
+ */
+export function iconExportSuffix (name) {
+  return name.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('');
+}
+
+/**
  * Copy all the entries of an object into a new object.
  *
  * @param {object} obj - The target object.

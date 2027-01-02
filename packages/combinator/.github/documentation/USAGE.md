@@ -186,12 +186,23 @@ before publishing. Keep preset names stable to preserve their URLs.
 
 `DtIcon/default` remains a compatibility demonstration of the deprecated generic
 icon component. Prefer individual icon components for new examples. The legacy
-preset keeps its existing name and behavior and is excluded from recommended
-lookup examples.
+preset keeps its existing name, is excluded from recommended lookup examples,
+and prints `<dt-icon name>` unless `namePickers` is on.
 
 `DtTooltip/inverted` also remains a legacy preset, excluded by the existing
 support policy. A current mode/overlay fixture is separate work; this preset does
 not establish supported Tooltip retrieval.
+
+## Name pickers
+
+`namePickers` (default `false`) applies to DtIcon and DtIllustration only. It
+replaces the `name` text field with a searchable list of the names in the
+installed icons package. For DtIcon, the code panel and Copy then print the
+named component (`<dt-icon-settings>`) under a comment with its import. The
+exported variant bank doesn't change. The Dialtone documentation site and the
+standalone app turn it on.
+
+Keyword search in the icon slot pickers doesn't depend on `namePickers`.
 
 ## Blueprint mode
 

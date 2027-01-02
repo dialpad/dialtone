@@ -224,6 +224,151 @@ describe('control_selection.vue test', function () {
     });
   });
 
+  describe('Name pickers', function () {
+    let menu;
+
+    function mountPicker (props) {
+      menu = mount(DtcControlSelection, {
+        attachTo: document.body,
+        props: { picker: 'icon', required: true, value: 'check-circle', ...props },
+        slots: { default: 'Name' },
+        global: { directives: { 'dt-focustrap': {} }, stubs: { transition: false } },
+      });
+      return menu.get(anchorButtonSelector);
+    }
+
+    // The transition and the search field's focus each take a few frames.
+    const settle = async () => {
+      for (let frame = 0; frame < 5; frame++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await flushPromises();
+      }
+    };
+    const search = () => document.querySelector('input[type="search"]');
+    const rowNames = () => [...document.querySelectorAll('.d-list-item')].map(row => row.textContent.trim());
+    const type = async (text) => {
+      await menu.findComponent({ name: 'DtInput' }).vm.$emit('update:modelValue', text);
+    };
+
+    afterEach(function () {
+      menu.unmount();
+    });
+
+    it('takes the exact name first, shows an unlisted value and names the trigger', async () => {
+      const validValues = ['alarm-check', 'check', 'check-circle', 'a', 'b', 'c'];
+      const anchor = mountPicker({ validValues, value: 'nope' });
+      const labelledBy = anchor.attributes('aria-labelledby').split(' ');
+      expect(labelledBy.map(id => document.getElementById(id).textContent.trim())).toEqual(['Name', 'nope']);
+
+      // Menu button state, before the list has ever opened.
+      expect(anchor.attributes('aria-haspopup')).toBe('menu');
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(anchor.attributes('aria-controls')).toBeTruthy();
+
+      // A mouse click focuses the trigger first; focus alone mustn't open the list for the click to close.
+      anchor.element.focus();
+      await anchor.trigger('click');
+      await settle();
+      expect(anchor.attributes('aria-expanded')).toBe('true');
+      expect(document.getElementById(search().getAttribute('aria-describedby')).textContent).toBe('nope');
+      await type('CHECK');
+      expect(rowNames()).toEqual(['check', 'check-circle', 'alarm-check']);
+      search().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      expect(menu.emitted('update:value')).toEqual([['check']]);
+    });
+
+    it('opens on Tab focus, stays shut after Escape and lets Tab out', async () => {
+      const anchor = mountPicker({ validValues: manySelections, value: 'gamma' });
+      anchor.element.focus();
+      await anchor.trigger('keyup', { key: 'Tab' });
+      await settle();
+      expect(document.activeElement).toBe(search());
+
+      search().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(anchor.element);
+
+      await anchor.trigger('keyup', { key: 'Tab', shiftKey: true });
+      await settle();
+      // Enter on a row closes with focus back on the trigger, so its default would click the trigger open again.
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      document.querySelector('.d-list-item').dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(true);
+      await settle();
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(anchor.element);
+      await anchor.trigger('keyup', { key: 'Tab' });
+      await settle();
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      search().dispatchEvent(tab);
+      await settle();
+      // Focus is back on the trigger and the key is not cancelled, so the browser moves on from there.
+      expect(tab.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(anchor.element);
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(menu.emitted('update:value')).toEqual([['alpha']]);
+    });
+
+    it.each([
+      ['[role="menu"]', {}],
+      ['[role="menu"]', { shiftKey: true }],
+      ['input[type="search"]', { shiftKey: true }],
+    ])('lets Tab out from %s: %o', async (selector, modifiers) => {
+      const anchor = mountPicker({ validValues: manySelections, value: 'gamma' });
+      await anchor.trigger('click');
+      await settle();
+      // The menu itself is where a click on its padding or "No matches" leaves focus.
+      const target = document.querySelector(selector);
+      target.focus();
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...modifiers });
+      target.dispatchEvent(tab);
+      await settle();
+
+      expect(tab.defaultPrevented).toBe(false);
+      expect(anchor.attributes('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(anchor.element);
+    });
+
+    it.each(['ctrlKey', 'altKey', 'metaKey'])('keeps the list open on Tab with %s', async (modifier) => {
+      const anchor = mountPicker({ validValues: manySelections, value: 'gamma' });
+      await anchor.trigger('click');
+      await settle();
+      const list = document.querySelector('[role="menu"]');
+      for (const target of [search(), document.querySelector('.d-list-item'), list, anchor.element]) {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, [modifier]: true }));
+        await settle();
+        expect(anchor.attributes('aria-expanded')).toBe('true');
+      }
+    });
+
+    it.each([
+      // A picker ranks its own matches; an icon slot keeps list order. Both put keyword matches last.
+      [{ picker: 'icon' }, ['arrow-up', 'up-arrow', 'chevron-down']],
+      [{ picker: undefined, keywordSet: 'icon' }, ['up-arrow', 'arrow-up', 'chevron-down']],
+    ])('finds icons by keyword after name matches: %o', async (props, expected) => {
+      const anchor = mountPicker({
+        ...props,
+        value: 'mic',
+        validValues: ['chevron-down', 'up-arrow', 'arrow-up', 'mic', 'headset', 'a'],
+      });
+      await anchor.trigger('click');
+      await settle();
+
+      await type('Arrow');
+      expect(rowNames()).toEqual(expected);
+      // "microphone" is a keyword of mic and headset; only a word's start matches.
+      await type('phone');
+      expect(rowNames()).not.toContain('mic');
+      // The separator between keywords isn't something to search for.
+      await type('|');
+      expect(rowNames()).toEqual([]);
+      await type('-arrow-');
+      expect(rowNames()).toContain('chevron-down');
+    });
+  });
+
   describe('Clearable collapsed state', function () {
     let behaviorWrapper;
 

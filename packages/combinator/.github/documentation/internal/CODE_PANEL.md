@@ -25,7 +25,10 @@ for callers. The current root component does not pass any overlay content.
 ## Code editor
 
 `DtcCodeEditor` renders one root element for the target component. It derives the
-tag name from `info.displayName` with `paramCase`.
+tag name from `info.displayName` with `paramCase`, except where the bank has
+`metadata.codeComponent` (added for DtIcon by `namePickers`): a listed value of
+that prop becomes the tag (`<dt-icon-settings>`), the prop is left out, and an
+import comment is printed above it. Copy does the same.
 
 The editor shows:
 

@@ -6,6 +6,7 @@
     :variants="componentVariants"
     :preset="preset"
     :dev-mode="isDev"
+    name-pickers
     :full-screen="fullScreen"
     @update:full-screen="$emit('update:fullScreen', $event)"
     @update:preset="updatePreset"
